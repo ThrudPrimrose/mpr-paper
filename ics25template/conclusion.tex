@@ -1,0 +1,63 @@
+\section{Conclusion}
+
+We have introduced the Maximally Parallel Representation (\mpr), a canonical state that captures the limit of parallelism provably extractable from a program within a First-Order Logic system. To derive this state, we propose a fixed-point framework that iteratively applies semantics-preserving transformations. By encoding the program's dependency structure in a unified logical system, we enable the formal verification of loop irreducibility even for kernels with non-linear arithmetic and data-dependent control flow --- domains traditionally inaccessible to affine models. Our evaluation on the CLOUDSC kernel and the NPBench suite demonstrates that this formulation is tractable for modern \smt solvers, efficiently resolving complex, often theoretically undecidable, dependency queries. Ultimately, this work establishes that strictly separating algorithmic intent from implementation artifacts provides a robust, verifiable pathway for maximizing parallelism in scientific codes.
+
+%%
+%% The acknowledgments section is defined using the "acks" environment
+%% (and NOT an unnumbered section). This ensures the proper
+%% identification of the section in the article metadata, and the
+%% consistent spelling of the heading.
+% \begin{acks}
+% \warn{TODO}
+% \end{acks}
+
+
+% \warn{FURTHER SECTIONS HAVE OBSOLETE CONTENT THAT NEED REWRITING}
+% \newpage
+% \warn{FURTHER SECTIONS HAVE OBSOLETE CONTENT THAT NEED REWRITING}
+% \newpage
+
+
+% \section{Related Work}
+
+% Having introduced the MPR as a canonical, general representation, we now provide a detailed comparison with prior work. We survey the landscape of parallel IRs to elaborate on the trade-offs in abstraction, analysis, and domain-specificity that motivated our approach.
+
+% \subsection{Dependence-Centric Graphs}
+% While the \textbf{Control-Flow Graph (CFG)}~\cite{allen_control_1970, aho_compilers_2006} is foundational, its artificial sequential ordering limits parallelism exposure. Dependence-centric graphs were the first step in moving beyond this by making sequencing constraints explicit.
+% \begin{itemize}
+%     \item \textbf{Program Dependence Graph (PDG)~\cite{pdg}:} The PDG exposes potential parallelism by removing the CFG's artificial ordering, leaving only true data and control dependencies. However, it remains descriptive, modeling the dependencies present in the \emph{original} program text, including implementation-induced false dependencies.
+
+%     \item \textbf{Parallel Program Graph (PPG)~\cite{sarkar_parallel_1994}:} The PPG generalizes the PDG to represent programs that are already parallel by introducing explicit parallel control flow and synchronization edges to model constructs like fork-join.
+
+%     \item \textbf{Parallel Semantics PDG (PS-PDG)~\cite{homerding_parallel_2024}:} This recent extension correctly models explicitly parallel programs (e.g., using OpenMP) by capturing programmer-specified semantics (like reducibility or privatisability) using constructs like \emph{Parallel Semantic Variables (PSVs)}, which cannot be inferred from simple read/write analysis. This allows compilers to preserve the developer's intended parallel schedules.
+
+%     \item \textbf{Hierarchical Task Graphs (HTG)~\cite{girkar_hierarchical_1994}:} Used in compilers like Parafrase-2~\cite{polychronopoulos_parafrase-2_1989}, HTGs build upon the PDG by organizing a program into a hierarchy of nodes (loops, basic blocks) to identify tasks at a granularity suitable for the target architecture.
+% \end{itemize}
+% These dependence-centric graphs are powerful analysis tools. However, their primary function is to model and analyze parallelism within a \emph{given} implementation rather than systematically deriving a canonical form like the MPR as an optimization target.
+
+% \subsection{Value-Centric Graphs}
+% A more aggressive approach abandons control-flow as the primary organizing principle, focusing instead on the flow of values between operations. This inherently exposes more fine-grained, instruction-level parallelism.
+% \begin{itemize}
+%     \item \textbf{Sea of Nodes (SoN)~\cite{click_global_1995, demange_semantic_2018}:} Common in high-performance JIT compilers, the SoN is a low-level IR using Static Single Assignment (SSA)~\cite{fastssa, rastello_ssa-based_2022} that allows instructions to \emph{float}, constrained only by their true data dependencies.
+%     \item \textbf{Value Dependence Graph (VDG)~\cite{weise_value_1994}:} VDG and its modern extension, the Regionalized Value State Dependence Graph (RVSDG)~\cite{reissmann_rvsdg_2020}, represent control flow as another form of data flow, seeking a partial order based solely on data dependence. The RVSDG explicitly models memory side-effects to expose more concurrency.
+% \end{itemize}
+% While these representations achieve maximal parallelism at a low level, they often lose the high-level program structure needed for coarse-grained optimizations and primarily target machine-level execution rather than serving as a portable algorithmic abstraction.
+
+% \subsection{High-Level and Data-Centric Abstractions}
+% This category of IRs operates at a higher level, separating the algorithm from its implementation schedule, a philosophy our work shares.
+% \begin{itemize}
+%     \item \textbf{The Polyhedral Model~\cite{feautrier_polyhedron_2011}:} Rooted in the theory of Uniform Recurrence Equations~\cite{karp_organization_1967}, this powerful algebraic framework optimizes loop nests by representing \textbf{loop iterations as integer points within a polyhedron} and using \textbf{affine transformations to find optimal schedules} that maximize parallelism and data locality. While highly effective for its specific domain of applicability (SCoPs), its reliance on affine bounds and memory accesses limits its generality. Alleviating these limitations~\cite{benabderrahmane_polyhedral_2010} has seen limited practical success.
+
+%     \item \textbf{Stateful DataFlow multiGraphs (SDFG)~\cite{ben-nun_stateful_2020}:} An SDFG is structured as a \textbf{hierarchical state machine of acyclic dataflow multigraphs}, explicitly designed for performance portability by decoupling control flow from data dependencies. Its constructs for data movement (\textbf{memlets}), parametric parallelism (\textbf{Map scopes}), and streaming (\textbf{Consume scopes}) make it a versatile substrate for data-centric optimization. As demonstrated in this paper, the SDFG serves as a suitable practical substrate for realizing and optimizing from the MPR state, confirming the MPR's role as a precursor representation.
+% \end{itemize}
+
+% \subsection{Modern Parallel and Dataflow Representations}
+% Recent work explores other alternatives for parallel program representation and optimization.
+% \begin{itemize}
+%     \item \textbf{Tapir}~\cite{schardl_tapir_2017} integrates fork-join parallelism into low-level IRs like LLVM, enabling traditional compiler passes to optimise code that is \emph{already} explicitly parallel. This contrasts with our goal of \emph{deriving} maximal parallelism from sequential specifications.
+%     \item \textbf{High-Level Synthesis (HLS)} tools~\cite{matteis_streaming_2023} convert imperative code (e.g., C++) into dataflow graphs, but their primary aim is generating hardware-specific circuits (e.g., for FPGAs), rather than creating a general, portable algorithmic representation.
+%     \item \textbf{Functional-dataflow languages} achieve maximal parallelism by construction due to their inherent lack of side-effects. However, this typically requires adopting a new programming model and often intertwines algorithmic expression with execution-model specifics, unlike the MPR's focus on separating these concerns by defining a canonical, platform-agnostic state.
+% \end{itemize}
+
+
+

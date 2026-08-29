@@ -1,0 +1,228 @@
+\section{A Loop Analysis Framework for \mpr}
+\label{sec:loop-analysis}
+
+To certify a \ppg $g^*$ as an \mpr, we must be able to prove that it satisfies the three formal properties defined in \Cref{ssec:mpr-def}. Properties (1) and (3) are relatively straightforward to verify via standard data-flow analysis. The central challenge, and the focus of this section, is Property (2) --- certifying that a given Loop node is (or is not) irreducible. This requires a static analysis framework capable of reasoning about all possible data interactions between all pairs of iterations in a parametric loop.
+
+\subsection{A Unified Logical System for Dependence}
+\label{ssec:logical-system}
+
+To certify dependencies, we express all control and data constraints within a unified First-Order Logic system, implemented via a Satisfiability Modulo Theories (\smt) solver. This framework prioritizes soundness --- never incorrectly claiming parallelism --- while leveraging \smt's multi-theory support to model constructs beyond the affine domain. We rely on a combination of three background theories~\cite{bjorner_programming_2019}:
+\begin{itemize}
+    \item \textbf{Linear Integer Arithmetic (LIA).} Models affine constraints (e.g., $i < N$, $A[2i+1]$). Restricting the framework to this would reduce all the checks to linear Diophantine equations~\cite{pugh_omega_1991}.
+    \item \textbf{Non-Linear Integer Arithmetic (NIA).} Extends support to polynomial expressions in scientific kernels (e.g., \texttt{i*i}). While generally undecidable, modern solvers employ effective heuristics for such constraints.
+    \item \textbf{Theory of Arrays (TOA).} Essential for the \acd, TOA models data-dependent control (e.g., \texttt{if (B[i] > 0)}) and indirect access (\texttt{A[B[i]]}) by treating arrays as uninterpreted functions.
+\end{itemize}
+
+This combination strictly subsumes affine-only models in expressivity, trading constructive scheduling proofs for the ability to verify a wider class of programs. While granular conflicts are quantifier-free, the complete formula requires quantifying dependencies over the full iteration space. This construction naturally yields formulas in Prenex Normal Form (i.e., a prefix of quantifiers followed by a quantifier-free body), which is critical for tractability as it enables efficient solver instantiation and quantifier elimination heuristics.
+
+\subsubsection*{\textbf{Incorporating Domain Knowledge}}
+Expressing the dependency structure in this logical system unlocks capabilities often missed by standard analysis. Practical programming languages rarely offer mechanisms to encode semantic invariants known to the developer, such as the uniqueness of indices in an \texttt{IDX} array. Consequently, developers are often forced to bypass the compiler and parallelize code manually. Our \smt formulation naturally accommodates these invariants by accepting them as additional logical assertions. This allows users to inject domain knowledge to resolve dependencies that are otherwise theoretically undecidable based on source code alone.
+
+\subsection{Analyzable Control Domain (\acd)}
+\label{ssec:analytic-domain}
+
+The primary obstacle to this formal analysis is when control-flow decisions or data-access patterns depend on data that is mutated within the program subgraph being analyzed. We therefore define the Analyzable Control Domain (\acd) as a local property of a specific \ppg subgraph (e.g., a \texttt{Loop} node and its nested body), and the logical system introduced in \Cref{ssec:logical-system} can only be fully applied within this domain. A subgraph is in the \acd if all its control-flow expressions (e.g., \texttt{Branch} conditions, \texttt{Loop} bounds) and data access functions (e.g., array indices) are expressed solely as functions of:
+\begin{enumerate}
+    \item Symbolic parameters ($\Sigma$).
+    \item The iteration variables of enclosing loops.
+    \item Data containers that are not mutated within the subgraph (i.e., are locally read-only).
+\end{enumerate}
+
+The local read-only property of data used for control is the key precondition for formal verification. It ensures that all constraints can be successfully translated into the \smt-based logic described in \Cref{ssec:logical-system}, enabling formal analysis of data-dependent branches (like \texttt{if (B[i] > 0)}) as long as \texttt{B} is locally read-only. For any subgraph that falls outside this domain (i.e., exhibits dynamic control), the framework must default to a sound, conservative heuristic, such as ``assume an irreducible dependency exists''.
+
+\subsubsection*{\textbf{Expressiveness and Over-Approximation}}
+The precision of our framework is bounded by the inherent limitations of the chosen logical system. If a program's access patterns or predicates are too complex to be expressed, or if the resulting expressive formula falls outside a decidable or practically tractable fragment, the analysis must soundly over-approximate them. This practical reliance on the expressive power of the underlying logical system dictates the limits of our framework, not the transformations themselves.
+
+\subsection{Formal Mapping of \ppg to \smt}
+\label{ssec:p3g-to-smt-mapping}
+
+To prove the irreducibility of a loop with iteration variable $i$ over a parametric iteration domain $\mathcal{B}$ and a data domain $\mathcal{D}$, we formulate its dependency analysis as an SMT satisfiability query. We define this iteration domain $\mathcal{B}$ as the set of all valid iterations $i$ via a conjunction of logical predicates. For example, a loop \texttt{for i = 0...N} has a domain $\mathcal{B} \equiv \{i \in \mathbb{N} : 0 \le i \leq N\}$. We define the data domain $\mathcal{D}$ as the space of valid data that influences control-flow or dependency structure (e.g., an array access in a branch condition, or an indirect access index list).
+
+\paragraph{\textbf{Step 1: Flatten Control Flow.}} The loop body (a nested \ppg) may contain \texttt{Branch} nodes. We enumerate all $M$ disjoint, acyclic, predicated control-flow paths ($p_1, \dots, p_M$) through this body. Each path $p_m$ is associated with a path predicate $\pi_m(i)$ that must be true for $p_m$ to be taken, consisting of a logical formula over $i$, $\Sigma$, and data containers that are locally read-only.
+
+\paragraph{\textbf{Step 2: Define Access Sets per Path.}} For each path $p_m$, we symbolically derive its static Read Set $\mathcal{R}_m(i)$ and Write Set $\mathcal{W}_m(i)$, parametrized on the iteration variable $i$. These sets contain tuples of a container $A$ and an access expression $f$, where $f$ is a function of $i$ (e.g., $f(i) = 2i+1$).
+
+\paragraph{\textbf{Step 3: Formulate the Dependency Query.}} We partition loop-carried dependencies into disjoint sets among RAW, WAR, and WAW types. The query checks for conflicts between all pairs of paths. The general form is:
+\[
+\exists j, k, p_a, p_b:
+\;
+j, k\in\mathcal{B}
+\;\wedge\;
+j<_{\mathrm{lex}}k
+\;\wedge\;
+\pi_a(j) \wedge \pi_b(k)
+\;\wedge\;
+\Phi_{\text{?}}
+\]
+where $\Phi_{\text{?}}$ is the conflict condition according to the following table:
+\[
+\setlength{\arraycolsep}{8pt}
+\begin{array}{c|c}
+\text{Type} & \text{Conflict Condition}~(\Phi_{?}) \\ \hline
+\text{RAW} & \mathcal{W}_a(j) \cap \mathcal{R}_b(k) \neq \emptyset \\[4pt]
+\text{WAR} & \mathcal{R}_a(j) \cap \mathcal{W}_b(k) \neq \emptyset \\[4pt]
+\text{WAW} & \mathcal{W}_a(j) \cap \mathcal{W}_b(k) \neq \emptyset
+\end{array}
+\]
+Finally, for reduction dependencies (a subset of RAW), the query adds the constraint:
+\[
+\forall (A, f) \in \mathcal{W}_A(j), (A, g) \in \mathcal{R}_b(k): IsReduction(p_a, p_b, A, f, g)
+\]
+where $IsReduction$ is true if the accesses on the given paths syntactically match a known reduction pattern (e.g., a monoid operator). We denote the non-reduction RAW dependency predicate as $\Phi_{\text{RAW}/\oplus}$.
+
+\subsubsection*{\textbf{Complexity and Tractability}}
+The formulation above introduces three potential sources of computational complexity:
+\begin{enumerate}
+    \item \textbf{Path Explosion.} In the theoretical worst case, $x$ conditional branches can result in $2^x$ disjoint paths. While $x$ is typically small in scientific kernels, this exponential blowup can be intractable, even after pruning paths that are statically determined to be false.
+    \item \textbf{Constraint Quadraticity.} The dependency query must consider interactions between every pair of paths, generating $O(M^2)$ constraints; although, here too we can prune path pairs that are statically determined to be false or conflict-free.
+    \item \textbf{Solver Complexity.} The satisfiability check itself is NP-hard (for LIA) or undecidable (for NIA). Modern \smt solvers handle the sparse constraints of typical programs efficiently, but the solver is explicitly bounded by a timeout to ensure termination.
+\end{enumerate}
+
+
+\subsection{Loop Classification via SMT}
+\label{ssec:loop-class}
+
+Using the SMT formulation from \Cref{ssec:p3g-to-smt-mapping}, we can now address the primary classification task: certifying whether a remaining Loop, when conformant to \Cref{ssec:analytic-domain}, is truly sequential. First, however, we identify loops that are eligible for transformation into \texttt{Map} or \texttt{Reduce} nodes.
+
+\subsubsection*{\textbf{Eliding Full and Reduction-Parallelizability}}
+
+We first define a helper formula $\Phi$ as any of the three types of dependencies:
+\[
+\Phi \equiv \Phi_{\text{RAW}} ~\lor~ \Phi_{\text{WAR}} ~\lor~ \Phi_{\text{WAW}}
+\]
+$\Phi(i, j)$ will denote the formula restricted to specific iterations $i$ and $j$. The following two formulae identify loops that we can immediately transform (as discussed in \Cref{ssec:mpr-transformations}).
+\begin{itemize}
+    \item \textbf{Full Parallelizability:} A loop is fully parallelizable if no loop-carried dependencies of any kind exist.
+    \[
+    \Phi_{\text{PAR}} \equiv \forall j, k \in \mathcal{B} : j < k \implies \neg\Phi(j, k)
+    \]
+    \item \textbf{Reduction-Parallelizability:} A loop is reduction-parallelizable if its only loop-carried dependencies match a known reduction pattern ($IsReduction$ is true).
+    \[
+    \Phi_{\text{RED}} \equiv \forall j, k \in \mathcal{B} : j < k \implies \neg \Phi^{\oplus}(j, k)
+    \]
+    where
+    \[
+    \Phi^{\oplus} \equiv \Phi_{\text{RAW}/\oplus} ~\lor~ \Phi_{\text{WAR}} ~\lor~ \Phi_{\text{WAW}}
+    \]
+\end{itemize}
+We assume for the remainder of this section that we have already applied these transformations. We are primarily interested in certifying full sequentiality for the verification oracle (\Cref{ssec:par-framework}).
+
+\subsubsection*{\textbf{Verifying Full Sequentiality}}
+
+Intuitively, a Loop is fully sequential only if a loop-carried dependency exists between every adjacent iteration. The base proposition for this sequential chain is:
+\[
+\Phi_{\text{FS}}^{\mathcal{D}, \mathcal{B}} \equiv \forall k \in \mathcal{B} : (k+1) \in \mathcal{B} \implies \Phi(k, k+1)
+\]
+where $\Phi_{\text{FS}}^{\mathcal{D}, \mathcal{B}}$ denotes the sequential chain proposition for a given data $\mathcal{D}$ and a given loop bound $\mathcal{B}$.
+
+This general definition works for any conformant loop. However, we have assumed that transformations will have eliminated WAR and WAW dependencies already; at that point, the formula for $\Phi$ simplifies to $\Phi \equiv \Phi_{\text{RAW}}$. This base proposition alone is incomplete without a quantification over $\mathcal{D}$ and $\mathcal{B}$. We propose the definitive query as: ``Does there exist some $\mathcal{D}$, for which the loop becomes fully sequential for all valid $\mathcal{B}$?'' The existence of Loop Partitioning transformations (\Cref{ssec:mpr-transformations}) validates this stronger formulation, as it can partition even a parametrically bounded $\mathcal{B}$ to test smaller, disjoint regions.
+\[
+\Phi_{\text{FS/B}} \equiv \exists \mathcal{D} \text{ such that } \forall \mathcal{B}, \Phi_{\text{FS}}^{\mathcal{D}, \mathcal{B}}
+\]
+To verify if a loop satisfies the \mpr Property (2), we check the satisfiability of $\Phi_{\text{FS/B}}$:
+\begin{itemize}
+    \item \textbf{\sat:} Some input data exists where the loop is irreducible.
+    \item \textbf{\unsat:} The loop contains latent parallelism --- for every input data, we can find one iteration that does not depend on its immediate predecessor. We leave it to the transformations (\Cref{ssec:mpr-transformations}) to partition the loop iteration space.
+    \item \textbf{\undecided:} Solver could not decide. We fall back to sequential case.
+\end{itemize}
+Thus, \smt solving replaces conservative syntactic tests with a unified, sound decision procedure for the entire \acd. 
+% \Cref{alg:build_conflict,alg:build,alg:certify} gives a sketch of how to construct the formulae we have discussed in this section.
+
+\subsection{Formula Construction}
+\label{ssec:formula-construction}
+
+The dependency query construction proceeds in three stages:
+\begin{enumerate}
+    \item \textbf{Control Flow Flattening.} We recursively enumerate all acyclic paths $p$ in the loop body, associating each with a path predicate $\pi_p$ and symbolic access sets ($\mathcal{R}_p, \mathcal{W}_p$).
+    \item \textbf{Conflict Generation.} For every possible pair of paths $(p_a, p_b)$ between two consecutive iterations $k$ and $k+1$, we generate conflict clauses asserting a dependency if the appropriate access sets intersect (e.g., $\mathcal{W}_a(k) \cap \mathcal{R}_b(k+1) \neq \emptyset$).
+    \item \textbf{Global Formulation} The final satisfiability formula $\Phi_{FS/B}$ is constructed by conjoining these pairwise conflicts with loop domain constraints, quantified over all valid iteration spaces $\mathcal{B}$ and data inputs $\mathcal{D}$.
+\end{enumerate}
+
+\subsection{Mitigating Undecidability}
+\label{ssec:bag-of-tricks}
+
+To address potential undecidability, we incorporate pragmatic constraints, such as secondary queries for witness extraction and auxiliary clauses for encoding the aliasing constraint. Furthermore, because Z3's default strategy is not universally effective for all undecidable queries, we employ a prioritized portfolio of (possibly composite) preprocessing tactics. We attempt each tactic alone before the standard solver; the process terminates upon a successful decision or exhaustion of tactics. Our implementation utilizes three composite tactics:
+\begin{enumerate}
+    \item \textsc{qe} (quantifier elimination);
+    \item \textsc{simplify} $\to$ \textsc{propagate-values};
+    \item \textsc{simplify} $\to$ \textsc{propagate-values} $\to$ \textsc{ctx-solver-simplify} $\to$ \textsc{qe-light}.
+\end{enumerate}
+While we do not claim theoretical optimality, this specific selection successfully resolved every formula encountered in our evaluation.
+
+% \begin{algorithm}[t]
+% \caption{BuildConflict($\mathcal{C}$, $v_a$, $v_b$, $NonReduction$)}
+% \label{alg:build_conflict}
+% \small
+% \begin{algorithmic}
+%     \Statex \textbf{Input:} Path/Access info $\mathcal{C}$, Iteration variables $v_a, v_b$
+%     \Statex \textbf{Input:} $NonReduction \in \{\text{TRUE}, \text{FALSE}\}$
+%     \Statex \textbf{Output:} The SMT conflict formula $\Phi_{\text{conflict}}$
+    
+%     \State $\Phi_{\text{conflict}} \gets \texttt{false}$
+%     \For{$(p_a, \pi_a, \mathcal{R}_a, \mathcal{W}_a) \times (p_b, \pi_b, \mathcal{R}_b, \mathcal{W}_b) \in \mathcal{C} \times \mathcal{C}$}
+%         \State \Comment{Define all conflicts \Cref{ssec:p3g-to-smt-mapping}}
+%         \State $\Phi_{\text{RAW}} \gets \mathcal{W}_a(v_a) \cap \mathcal{R}_b(v_b) \neq \emptyset$
+%         \State $\Phi_{\text{WAR}} \gets \mathcal{R}_a(v_a) \cap \mathcal{W}_b(v_b) \neq \emptyset$
+%         \State $\Phi_{\text{WAW}} \gets \mathcal{W}_a(v_a) \cap \mathcal{W}_b(v_b) \neq \emptyset$
+%         \State $\Phi_{\text{RAW}/\oplus} \gets \Phi_{\text{RAW}} \land \neg \texttt{IsReduction}(p_a, p_b, ...)$
+
+%         \State $\Phi_{\text{dep}} \gets \Phi_{\text{WAR}} \lor \Phi_{\text{WAW}} \lor \begin{cases}
+%             \Phi_{\text{RAW}/\oplus}, \quad \text{If } NonReduction \\
+%             \Phi_{\text{RAW}}, \quad \text{Otherwise}
+%         \end{cases}$
+        
+%         \State $\Phi_{\text{conflict}} \gets \Phi_{\text{conflict}} \lor (\pi_a(v_a) \land \pi_b(v_b) \land \Phi_{\text{dep}})$
+%     \EndFor
+    
+%     \State \Return $\Phi_{\text{conflict}}$
+% \end{algorithmic}
+% \end{algorithm}
+
+% \begin{algorithm}[t]
+% \caption{BuildFormula($L$, $QueryType$)}
+% \label{alg:build}
+% \small
+% \begin{algorithmic}
+%     \Statex \textbf{Input:} A `Loop` node $L$, $QueryType \in \{\text{PAR, RED, FS/B}\}$
+%     \Statex \textbf{Output:} The SMT formula $\Phi$
+    
+%     \State $\mathcal{P} \gets \texttt{EnumeratePaths}(L.\text{body})$ \Comment{Per \Cref{ssec:p3g-to-smt-mapping}}
+    
+%     \State $\mathcal{C} \gets \emptyset$ \Comment{Set of (path, predicate, reads, writes)}
+%     \For{$p \in \mathcal{P}$}
+%         \State $\pi_p, \mathcal{C} \gets \texttt{GetPathPredicate}(p), \mathcal{C} \cup \{(p, \pi_p, \mathcal{R}_p, \mathcal{W}_p)\}$
+%         \State $\mathcal{R}_p, \mathcal{W}_p \gets \texttt{GetReadSet}(p), \texttt{GetWriteSet}(p)$
+%     \EndFor
+%     \State \Comment{Formulate query (per \Cref{ssec:loop-class})}
+%     \State $\Phi_{\text{X}}(j, k) \gets \begin{cases}
+%         \texttt{BuildConflict}(\mathcal{C}, j, k, \text{FALSE}), \quad \text{If PAR or FS/B} \\
+%         \texttt{BuildConflict}(\mathcal{C}, j, k, \text{TRUE}), \quad \text{If RED} \\
+%     \end{cases}$
+%     \State $\Phi \gets \begin{cases}
+%         \forall j, k \in \mathcal{B} : j < k \implies \neg \Phi_{\text{X}}(j, k), \quad \text{If PAR or RED} \\
+%         \forall k \in \mathcal{B} : k+1 \in \mathcal{B} \implies \Phi_{\text{conflict}}(k, k+1),~\text{If PAR or RED}
+%     \end{cases}$    
+%     \State \Return $\Phi$
+% \end{algorithmic}
+% \end{algorithm}
+
+% \begin{algorithm}[t]
+% \caption{CertifyLoop($L$)}
+% \label{alg:certify}
+% \small
+% \begin{algorithmic}
+%     \Statex \textbf{Input:} A `Loop` node $L$.
+%     \Statex \textbf{Output:} Classification PAR, RED, SEQ, NOT\_MPR.
+    
+%     \State \Comment{Run classification queries}
+%     \State \Return $\begin{cases}
+%     \text{SEQ}, \quad \text{If $L$ is not in ACD (\Cref{ssec:analytic-domain})} \\
+%     \text{PAR}, \quad \text{Else If \texttt{BuildFormula}(L, \text{PAR}) is \sat} \\
+%     \text{RED}, \quad \text{Else If \texttt{BuildFormula}(L, \text{RED}) is \sat} \\
+%     \text{SEQ}, \quad \text{Else If \texttt{BuildFormula}(L, \text{SEQ}) is \sat} \\
+%     \text{NOT\_MPR}, \quad \text{Otherwise.}
+%     \end{cases}$
+% \end{algorithmic}
+% \end{algorithm}
+
+

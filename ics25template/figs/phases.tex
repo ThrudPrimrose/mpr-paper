@@ -1,48 +1,49 @@
-% Canonicalization phases + the device-specialization band.
-% STUB: layout is provisional; the phase names and the stage labels beneath them
-% are the real ones, grouped from CANONICALIZE_STAGES in
-% dace/transformation/passes/canonicalize/pipeline.py (51 stage runs, 46 labels).
-% Requires: tikz with positioning, fit, arrows.meta.
+% Canonicalization phases and the device-specialization band that follows them.
+% Phase names are conceptual; no implementation identifiers appear here on purpose.
+% Requires: tikz with positioning, fit, calc, arrows.meta.
 \begin{tikzpicture}[
     font=\small,
-    ph/.style={draw, rounded corners=2pt, align=center, minimum height=8mm,
-               text width=20mm, inner sep=2pt},
-    sub/.style={font=\scriptsize\ttfamily, align=center, text width=22mm},
-    dev/.style={draw, dashed, rounded corners=2pt, align=center,
-                minimum height=8mm, text width=26mm, inner sep=2pt},
+    ph/.style={draw, rounded corners=2pt, align=center, minimum height=9mm,
+               text width=19mm, inner sep=2pt, font=\scriptsize},
+    sub/.style={font=\scriptsize, align=center, text width=21mm, inner sep=1pt},
+    dev/.style={draw, dashed, rounded corners=2pt, align=center, minimum height=9mm,
+                text width=25mm, inner sep=2pt, font=\scriptsize},
     ar/.style={-{Stealth[length=2mm]}},
   ]
-  \node[ph] (p1) {Recognize};
-  \node[ph, right=3mm of p1] (p2) {Decompose};
-  \node[ph, right=3mm of p2] (p3) {Rename};
-  \node[ph, right=3mm of p3] (p4) {Parallelize};
-  \node[ph, right=3mm of p4] (p5) {Recompose};
-  \node[ph, right=3mm of p5] (p6) {Finalize};
+  \node[ph] (p1) {Recovering\\Algorithmic Intent};
+  \node[ph, right=2.5mm of p1] (p2) {Decomposition};
+  \node[ph, right=2.5mm of p2] (p3) {Detecting\\Semantics};
+  \node[ph, right=2.5mm of p3] (p4) {Parallelization};
+  \node[ph, right=2.5mm of p4] (p5) {Composition\\and Fusion};
+  \node[ph, right=2.5mm of p5] (p6) {Finalization};
 
   \foreach \a/\b in {p1/p2, p2/p3, p3/p4, p4/p5, p5/p6} \draw[ar] (\a) -- (\b);
 
-  \node[sub, below=1mm of p1] {loop\_to\_symm\\ loop\_to\_syrk\\ lift\_inv, reroll};
-  \node[sub, below=1mm of p2] {distribute, peel\\ rotate, fission\\ break\_antidep};
-  \node[sub, below=1mm of p3] {ssa\\ privatize\_*};
-  \node[sub, below=1mm of p4] {loop\_to\_x\\ loop\_to\_scan\\ parallelize\\ scatter};
-  \node[sub, below=1mm of p5] {loop\_fuse, fuse\\ collapse\\ interchange};
-  \node[sub, below=1mm of p6] {licm\\ hoist\_guards\\ normalize\_wcr};
+  \node[sub, below=1mm of p1] {rerolling\\ statement reassembly\\ algebraic shapes};
+  \node[sub, below=1mm of p2] {fission, peeling\\ privatization\\ anti-dependence\\ snapshot};
+  \node[sub, below=1mm of p3] {reduction, scan\\ transpose\\ compaction, argmax};
+  \node[sub, below=1mm of p4] {certified maps\\ reductions\\ parallelism\\ under contract};
+  \node[sub, below=1mm of p5] {map fusion\\ collapse\\ interchange};
+  \node[sub, below=1mm of p6] {invariant motion\\ guard hoisting\\ normal form};
 
-  % The canonical form: everything left of here is device-neutral.
-  \draw[thick] ($(p6.north east)+(2mm,3mm)$) -- ($(p6.south east)+(2mm,-14mm)$);
-  \node[font=\scriptsize, anchor=south, rotate=90] at ($(p6.east)+(4mm,-6mm)$)
-       {maximally parallel form};
+  % Everything to the left of this line is device-neutral.
+  \coordinate (rtop) at ($(p6.north east)+(4mm,4mm)$);
+  \coordinate (rbot) at ($(p6.south east)+(4mm,-14mm)$);
+  \draw[thick] (rtop) -- (rbot);
+  \node[font=\scriptsize, anchor=north east] at ($(rbot)+(0,-1mm)$)
+       {canonicalized representation};
 
-  \node[dev, right=8mm of p6, yshift=5mm] (cpu) {CPU specialization};
-  \node[dev, right=8mm of p6, yshift=-7mm] (gpu) {GPU specialization};
-  \draw[ar] (p6.east) -- ++(6mm,0) |- (cpu.west);
-  \draw[ar] (p6.east) -- ++(6mm,0) |- (gpu.west);
-  \node[sub, text width=28mm, below=1mm of gpu]
-       {chunk\_anti\_dependence\\ sequentialize\_unprofitable};
+  \node[dev, right=17mm of p6, yshift=6mm]  (cpu) {CPU specialization};
+  \node[dev, right=17mm of p6, yshift=-7mm] (gpu) {GPU specialization};
+  \draw[ar] (p6.east) -- ++(13mm,0) |- (cpu.west);
+  \draw[ar] (p6.east) -- ++(13mm,0) |- (gpu.west);
+  \node[sub, text width=27mm, below=1mm of gpu, align=center]
+       {chunked anti-dependence,\\ sequentialization,\\ layout and blocking};
 
-  % Where the SMT oracle is consulted.
-  \node[font=\scriptsize, anchor=north] (smt) at ($(p3.north)+(0,16mm)$)
-       {SMT dependence oracle (z3)};
-  \draw[ar, dotted] (smt) -- (p2.north);
-  \draw[ar, dotted] (smt) -- (p4.north);
+  % The oracle is consulted by the phases that need a dependence decision.
+  \node[font=\scriptsize, anchor=south] (smt) at ($(p3.north east)+(0,9mm)$)
+       {dependence oracle};
+  \draw[ar, dotted] (smt) to[out=180, in=90] (p2.north);
+  \draw[ar, dotted] (smt) to[out=-90, in=90] (p3.north);
+  \draw[ar, dotted] (smt) to[out=0,   in=90] (p4.north);
 \end{tikzpicture}

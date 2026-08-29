@@ -1,0 +1,38 @@
+\section{Introduction}
+
+Parallelizing compilers employ sophisticated Intermediate Representations (IRs) to analyze program semantics and expose concurrency. A fundamental limitation of these tools, however, lies in the source programs they process: imperative languages compel developers to impose an artificial sequential ordering on operations, which obscures an algorithm's inherent parallelism. Consequently, while existing IRs can uncover some latent parallelism, they are constrained to operate on a specific, and often over-constrained, implementation. We posit that a truly portable and high-performance compilation workflow must first derive a representation of the core algorithmic intent, stripped of all implementation artifacts, before addressing hardware-specific scheduling and data layout.
+
+Traditional representations fall short of this requirement. Dependence-centric models (e.g., Program Dependence Graph (PDG)\sloppy~\cite{pdg}) are primarily descriptive, modeling existing dependencies rather than systematically deriving an optimal target. Value-centric graphs (e.g., Sea of Nodes~\cite{click_global_1995, demange_semantic_2018}) maximize instruction-level parallelism but lose the high-level structure needed for non-local optimizations. High-level affine models (e.g., Polyhedral Model~\cite{feautrier_polyhedron_2011}) yield powerful results but are restricted to affine code. Conversely, general dataflow substrates (e.g., Stateful DataFlow multiGraphs (\sdfg)~\cite{ben-nun_stateful_2020}) offer versatile optimization but lack the notion of a canonical state that can certify that all intrinsic parallelism has been exhausted. A critical gap thus remains for a representation that is both precise enough to express all inherent parallelism and general enough to be applicable beyond overly restricted domains.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figs/ppg-types.pdf}
+    \caption{Different representations of the same program. For a representation with a restricted control structure (\ppg), \smt-based loop analysis helps us to identify a partition of the iteration space that allows decomposing it into fully parallel \texttt{Map}s and fully sequential \texttt{Loop}s.}
+    \label{fig:ppg-types}
+\end{figure}
+
+We address this gap with Maximally Parallel Representation (\mpr), a form that allows us to claim that no further parallelization is possible in a program without an algorithmic change. \mpr is not a new IR schema, but a canonical state where a program graph can attain the limit of parallelism provably extractable from the program. Our work builds upon the foundational concepts of flow-graph schema by Slutz~\cite{slutz_flow_1968} and parallel schemata by Keller~\cite{keller_parallel_1973-1,keller_parallel_1973}, extending them with modern parametric IRs and Satisfiability Modulo Theories (\smt)~\cite{monniaux_survey_2016}.
+
+We realize this framework within the Analyzable Control Domain (\acd, \Cref{ssec:analytic-domain}), supporting non-affine and data-dependent control flow where dependencies can be formally resolved via an \smt logical system (\Cref{sec:loop-analysis}). We use Parametric Program Graph (\ppg, \Cref{ssec:pppg-def}) as an analytical device to express these dependencies. This distinguishes the \mpr's role as a pure algorithmic precursor to optimization, establishing a platform-agnostic input for subsequent tuning and creating a clear pathway to performance portability (\Cref{sec:mpr-intro,sec:mpr}).
+
+
+\Cref{fig:ppg-types} contrasts the \mpr of a program with well-known representations, and illustrates how one can expose parallelism that remains obscured with the current state-of-the-art dataflow analysis.
+
+% \begin{figure}[t]
+%     \centering
+%     \includegraphics[width=\linewidth]{figs/code-example.png}
+%     \Description{A distinctive feature of Maximally Parallel Representation is the notion that the iteration space of a parametric loop with a static control flow can be decomposed into a finite, non-parametric number of partitions, such that each partition is either fully-parallel, reduction-parallel, or fully-sequential.}
+%     \caption{A distinctive feature of MPR is the notion that the iteration space of a parametric loop, under some restrictions (\Cref{ssec:analytic-domain}), can be decomposed into a finite, non-parametric number of partitions, such that each partition is either fully-parallel, reduction-parallel, or fully-sequential.}
+%     \label{fig:code-example}
+% \end{figure}
+% \Cref{fig:code-example} illustrates, with pseudocode examples, how MPR serves as a program transformation target --- the emphasis being on that the MPR property is verifiably optimal with respect to the logical system used in dependency analysis.
+
+\subsubsection*{\textbf{Contributions}}
+This paper makes the following contributions:
+\begin{itemize}
+    \item We define a canonical state of the program representation that captures the theoretical limit of extractable parallelism.
+    \item We define a class of programs with non-linear and data-dependent control flow for which the dependency structure is expressible and analyzable in First-Order Logic.
+    \item We provide an \smt-based formulation for verifying loop irreducibility within this class of programs, handling constraints beyond the affine domain.
+    \item We demonstrate the framework's scalability on real-world scientific kernels (NPBench, CLOUDSC), achieving fast analysis on nearly all kernels.
+\end{itemize}
+
