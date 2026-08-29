@@ -31,7 +31,7 @@ A Parametric Program Graph (\ppg) is a directed acyclic graph $G = (V, E, \Sigma
 
     \item \textbf{Edges.} $E \subseteq (V_D \times V_C) \cup (V_D \times V_S) \cup (V_C \times V_D) \cup (V_S \times V_D)$ is a set of directed edges representing the dataflow-induced dependencies between data nodes and other nodes. The edges do not directly represent read/write operations, but merely the constraints for when the data is available for that kind of access. An edge directed from a data node is called a read, and an edge directed into a data node is called a write. Furthermore:
     \begin{itemize}
-        \item \textbf{Write Edges.} A key soundness principle of \ppg is its handling of writes. Any write edge $e \equiv (X, d)$ implies a dependency on the node $d'$ representing the container's state prior to $X$. We model this as a ``read'' edge $e' \equiv (d', X)$, ensuring that the new write cannot occur until the previous state is resolved. This structural enforcement of WAW corresponds to the conflict relation $\rho$ defined by Keller~\cite{keller_parallel_1973}. It makes the \ppg a dependence graph (modeling all ordering constraints) rather than a pure Dataflow Graph.
+        \item \textbf{Write Edges.} A key soundness principle of \ppg is its handling of writes. Any write edge $e \equiv (X, d)$ implies a dependency on the node $d'$ representing the container's state prior to $X$. We model this as a ``read'' edge $e' \equiv (d', X)$, ensuring that the new write cannot occur until the previous state is resolved. This structural enforcement of WAW corresponds to the conflict relation $\rho$ of Keller's parallel program schemata~\cite{keller_parallel_1973-1, keller_parallel_1973}. It makes the \ppg a dependence graph (modeling all ordering constraints) rather than a pure Dataflow Graph.
 
         \item \textbf{Access Subsets.} Each edge carries a symbolic subset annotation defining the precise data elements accessed by the operation. These expressions are formulated using First-Order Logic over symbolic parameters ($\Sigma$) and iteration variables, allowing for both affine (e.g., \texttt{A[2*i+1]}) and non-linear (e.g., \texttt{A[i*i]}) constraints. These annotations constitute the formal ``access region'' required to verify data independence.
     \end{itemize}
@@ -157,19 +157,19 @@ Formally, a \ppg $g$ is an \mpr if and only if it satisfies the following proper
 \subsubsection*{\textbf{Convergence to the MPR}}
 \label{sssec:convergence}
 
-The iterative process (\Cref{ssec:par-framework}) constitutes a graph rewriting system. We define a well-founded lexicographically ordered cost tuple $C(g)$ consisting of the counts of
+Each phase of the schedule (\Cref{ssec:par-framework}) iterates its passes to a local fixed point, and this is where termination has to be argued. We define a well-founded lexicographically ordered cost tuple $C(g)$ consisting of the counts of
 \begin{enumerate*}
     \item dependencies,
     \item reducible loops,
     \item dead nodes.
 \end{enumerate*}
-Each transformation $t \in \mathcal{T}$ produces a new graph $g' = t(g)$ such that $C(g') <_{lex} C(g)$, ensuring termination at a fixed point $g_{FP}$.
+Each transformation $t \in \mathcal{T}$ produces a new graph $g' = t(g)$ such that $C(g') <_{lex} C(g)$, so each phase terminates; the schedule is a finite sequence of phases, so the process as a whole terminates in a canonicalized representation $g_c$.
 
-We claim that $g_{FP}$ represents a global maximum of parallelism. While we do not provide a full formal proof, this follows from Keller's theorems for parallel schemata~\cite{keller_parallel_1973-1}. For any \emph{determinate} and \emph{repetition-free} schema, the property of \emph{local completeness} is equivalent to \emph{global maximal parallelism}~\cite[Corollary 3.3]{keller_parallel_1973-1}. We observe that our fixed point $g_{FP}$ satisfies the necessary preconditions:
+Termination is not maximality. The claim that $g_c$ is a global maximum of parallelism holds only under a further condition, which follows from Keller's theorems for parallel schemata~\cite{keller_parallel_1973-1}: for any \emph{determinate} and \emph{repetition-free} schema, \emph{local completeness} is equivalent to \emph{global maximal parallelism}~\cite[Corollary 3.3]{keller_parallel_1973-1}. A \ppg satisfies the first two preconditions by construction; the third is what the oracle checks, and where it cannot, $g_c$ is a lower bound on the parallelism of the \mpr rather than the \mpr itself:
 \begin{enumerate}
     \item \textbf{Determinate.} \ppg is \emph{conflict-free} by construction and \emph{commutative} (preserving sequential semantics), which together imply determinacy~\cite[Corollary 2.2]{keller_parallel_1973-1}.
     \item \textbf{Repetition-Free.} Enforced by the parametric SSA form and the unique iteration variables of \ppg.
-    \item \textbf{Locally Complete.} No further local transformations can expose additional parallelism in $g_{FP}$.
+    \item \textbf{Locally Complete.} No further local transformation can expose additional parallelism in $g_c$. This is the condition the oracle certifies, and the only one of the three that can fail.
 \end{enumerate}
 
 \subsubsection*{\textbf{Canonicity and Uniqueness}}

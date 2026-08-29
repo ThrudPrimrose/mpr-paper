@@ -4,13 +4,13 @@ SOURCES	= \
 .PHONY: default all rebuild clean
 
 default:
-	pdflatex main
+	pdflatex -shell-escape main
 
 all:
-	pdflatex main
+	pdflatex -shell-escape main
 	bibtex main
-	pdflatex main
-	pdflatex main
+	pdflatex -shell-escape main
+	pdflatex -shell-escape main
 #	dvips -Ppdf -G0 -t letter -e 0 -o main.ps main.dvi
 #	ps2pdf -dPDFSETTINGS=/prepress  main.ps
 

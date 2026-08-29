@@ -29,7 +29,7 @@ We have introduced the Maximally Parallel Representation (\mpr), a canonical sta
 
 %     \item \textbf{Parallel Program Graph (PPG)~\cite{sarkar_parallel_1994}:} The PPG generalizes the PDG to represent programs that are already parallel by introducing explicit parallel control flow and synchronization edges to model constructs like fork-join.
 
-%     \item \textbf{Parallel Semantics PDG (PS-PDG)~\cite{homerding_parallel_2024}:} This recent extension correctly models explicitly parallel programs (e.g., using OpenMP) by capturing programmer-specified semantics (like reducibility or privatisability) using constructs like \emph{Parallel Semantic Variables (PSVs)}, which cannot be inferred from simple read/write analysis. This allows compilers to preserve the developer's intended parallel schedules.
+%     \item \textbf{Parallel Semantics PDG (PS-PDG)~\cite{su_parallel-semantics_2026}:} This recent extension correctly models explicitly parallel programs (e.g., using OpenMP) by capturing programmer-specified semantics (like reducibility or privatisability) using constructs like \emph{Parallel Semantic Variables (PSVs)}, which cannot be inferred from simple read/write analysis. This allows compilers to preserve the developer's intended parallel schedules.
 
 %     \item \textbf{Hierarchical Task Graphs (HTG)~\cite{girkar_hierarchical_1994}:} Used in compilers like Parafrase-2~\cite{polychronopoulos_parafrase-2_1989}, HTGs build upon the PDG by organizing a program into a hierarchy of nodes (loops, basic blocks) to identify tasks at a granularity suitable for the target architecture.
 % \end{itemize}

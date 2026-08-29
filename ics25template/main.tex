@@ -122,6 +122,21 @@
 \usepackage{xcolor}
 \usepackage{alltt}
 \usepackage{listings}
+\usepackage{minted}
+\definecolor{lightgraybg}{rgb}{0.98,0.98,0.98}
+% Listing style: light background, line numbers on, sized to fit a column.
+\setminted{
+    bgcolor=lightgraybg,
+    frame=none,
+    framesep=2mm,
+    style=colorful,
+    baselinestretch=1.0,
+    fontsize=\scriptsize,
+    linenos=true,
+    numbersep=4pt,
+    xleftmargin=12pt,
+    breaklines=true,
+}
 \usepackage{booktabs}
 \usepackage{ragged2e}
 \usepackage{textcomp}

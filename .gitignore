@@ -26,3 +26,7 @@ aux/ICS26_Vector/
 # Internal authorship bookkeeping (proposed author order, who reviewed what). Not paper
 # source, and not something the paper needs.
 ics25template/contribution-log.txt
+
+# minted cache
+_minted-*/
+*.pyg

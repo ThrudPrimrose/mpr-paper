@@ -1,7 +1,7 @@
 \section{Discussion}
 \label{sec:discussion}
 
-Our framework prioritizes verifying the target state over proving transformations' completeness. By designing a fixed-point system around an \smt-based oracle, we allow broad exploration of the search space, certifying that the final representation captures the program's maximally parallel dependency structure. Unlike affine analysis, which offers constructive proofs under strict linearity~\cite{feautrier_polyhedron_2011}, our First-Order Logic formulation trades schedule generation for the ability to verify a wider class of programs (\acd), including those with non-linear control. The viability of this approach rests on the speed and robustness of modern solvers like Z3~\cite{de_moura_z3_2008}.
+Our framework prioritizes verifying the target state over proving transformations' completeness. Ordering the schedule around an \smt-based oracle lets the oracle certify, rather than the transformation set promise, that the canonicalized representation captures the program's maximally parallel dependency structure. Unlike affine analysis, which offers constructive proofs under strict linearity~\cite{feautrier_polyhedron_2011}, our First-Order Logic formulation trades schedule generation for the ability to verify a wider class of programs (\acd), including those with non-linear control. The viability of this approach rests on the speed and robustness of modern solvers like Z3~\cite{de_moura_z3_2008}.
 
 \subsection{Limitations \& Future Work}
 \label{sec:limits}
@@ -19,7 +19,7 @@ where $\Phi_{\text{FS/B}}^{M}$ asserts that for every iteration $\vec{u}$, its i
 Directly solving this query is intractable due to NIA constraints on symbolic bases. However, by restricting $\mathbb{M}$ to unimodular transformations (excluding tiling, strip-mining, etc.), we can leverage the fact that uniform distance vectors guarantee a fully permutable canonical form~\cite{wolf_loop_1991}. This allows us to substitute the universal quantifier over $M$ with a tractable check for dependence uniformity.
 
 \subsubsection*{\textbf{From Analysis to Performance}}
-Deriving the \mpr is only the algorithmic first step; it exposes the logical limit of parallelism but ignores hardware-specific mapping, such as data placement and scheduling. Consequently, tight integration with an optimization framework like DaCe~\cite{ben-nun_stateful_2020} is essential. The \mpr serves as the canonical, constraint-free input state, delegating architectural tuning to the downstream optimizer.
+Deriving the \mpr is only the algorithmic first step; it exposes the logical limit of parallelism but ignores hardware-specific mapping, such as data placement and scheduling. Consequently, tight integration with the optimization framework it is embedded in (\Cref{sec:implementation}) is essential. The \mpr serves as the canonical, constraint-free input state, delegating architectural tuning to the downstream optimizer.
 
 % \subsubsection*{\textbf{Representation and Analysis Trade-offs}}
 % A tension exists between theoretical expressivity and practical formulation. While the \ppg model ideally assumes succinct symbolic summaries, complex subgraphs often preclude closed-form expressions. Our implementation circumvents this via structural constraint aggregation, which avoids complex symbolic simplification engines or over-approximations at the cost of larger formula sizes. Future work must seek to balance this trade-off without exploding solver time.
