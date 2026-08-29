@@ -1,0 +1,1860 @@
+ %%
+%% This is file `sample-sigconf.tex',
+%% generated with the docstrip utility.
+%%
+%% The original source files were:
+%%
+%% samples.dtx  (with options: `all,proceedings,bibtex,sigconf')
+%% 
+%% IMPORTANT NOTICE:
+%% 
+%% For the copyright see the source file.
+%% 
+%% Any modified versions of this file must be renamed
+%% with new filenames distinct from sample-sigconf.tex.
+%% 
+%% For distribution of the original source see the terms
+%% for copying and modification in the file samples.dtx.
+%% 
+%% This generated file may be distributed as long as the
+%% original source files, as listed above, are part of the
+%% same distribution. (The sources need not necessarily be
+%% in the same archive or directory.)
+%%
+%%
+%% Commands for TeXCount
+%TC:macro \cite [option:text,text]
+%TC:macro \citep [option:text,text]
+%TC:macro \citet [option:text,text]
+%TC:envir table 0 1
+%TC:envir table* 0 1
+%TC:envir tabular [ignore] word
+%TC:envir displaymath 0 word
+%TC:envir math 0 word
+%TC:envir comment 0 0
+%%
+%%
+%% The first command in your LaTeX source must be the \documentclass
+%% command.
+%%
+%% For submission and review of your manuscript please change the
+%% command to \documentclass[manuscript, screen, review]{acmart}.
+%%
+%% When submitting camera ready or to TAPS, please change the command
+%% to \documentclass[sigconf]{acmart} or whichever template is required
+%% for your publication.
+%%
+%%
+\documentclass[sigconf, screen, review, anonymous]{acmart}
+
+%%
+%% \BibTeX command to typeset BibTeX logo in the docs
+\AtBeginDocument{%
+  \providecommand\BibTeX{{%
+    Bib\TeX}}}
+
+%% Rights management information.  This information is sent to you
+%% when you complete the rights form.  These commands have SAMPLE
+%% values in them; it is your responsibility as an author to replace
+%% the commands and values with those provided to you when you
+%% complete the rights form.
+\setcopyright{none} 
+%\setcopyright{acmlicensed}
+\copyrightyear{2026}
+\acmYear{2026}
+\acmDOI{XXXXXXX.XXXXXXX}
+
+%% These commands are for a PROCEEDINGS abstract or paper.
+\acmConference[ICS'2026]{The 40th ACM International Conference on
+  Supercomputing}{July 6--9, 2026}{Belfast, Northern Ireland, United Kingdom}
+%%
+%%  Uncomment \acmBooktitle if the title of the proceedings is different
+%%  from ``Proceedings of ...''!
+%%
+\acmISBN{000-0-0000-0000-0/00/00}
+
+
+%%
+%% Submission ID.
+%% Use this when submitting an article to a sponsored event. You'll
+%% receive a unique submission ID from the organizers
+%% of the event, and this ID should be used as the parameter to this command.
+%%\acmSubmissionID{123-A56-BU3}
+
+%%
+%% For managing citations, it is recommended to use bibliography
+%% files in BibTeX format.
+%%
+%% You can then either use BibTeX with the ACM-Reference-Format style,
+%% or BibLaTeX with the acmnumeric or acmauthoryear sytles, that include
+%% support for advanced citation of software artefact from the
+%% biblatex-software package, also separately available on CTAN.
+%%
+%% Look at the sample-*-biblatex.tex files for templates showcasing
+%% the biblatex styles.
+%%
+
+%%
+%% The majority of ACM publications use numbered citations and
+%% references.  The command \citestyle{authoryear} switches to the
+%% "author year" style.
+%%
+%% If you are preparing content for an event
+%% sponsored by ACM SIGGRAPH, you must use the "author year" style of
+%% citations and references.
+%% Uncommenting
+%% the next command will enable that style.
+%%\citestyle{acmauthoryear}
+\settopmatter{printfolios=true}
+\settopmatter{printacmref=false}
+%\pagestyle{plain}
+
+\usepackage[inline]{enumitem}
+\setlist[itemize]{leftmargin=*, labelsep=0.5em}
+\setlist[enumerate]{leftmargin=*, labelsep=0.5em}
+\usepackage{tikz}
+\usetikzlibrary{positioning}
+\usetikzlibrary{positioning, fit, shapes, arrows.meta, calc}
+\usepackage{svg}
+\usepackage[off]{svg-extract}
+\svgsetup{clean=true}
+\usepackage[noabbrev]{cleveref}
+\usepackage{xcolor}
+\usepackage{alltt}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{ragged2e}
+\usepackage{textcomp}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{xtab}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{cuted}
+\usepackage{MnSymbol,graphicx}
+\usepackage[normalem]{ulem}
+\usepackage{comment}
+\usepackage{placeins}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{algorithmicx}
+\usepackage{xspace}
+\usepackage{glossaries-extra}
+\usepackage{makecell}
+\usepackage{multirow}
+
+\newsavebox{\mybox}
+
+% \documentclass{article}
+% \usepackage[utf8]{inputenc}
+% \usepackage{amsmath} 
+% \usepackage{caption} 
+% \usepackage{array} 
+% \usepackage{textcomp} 
+% \usepackage[margin=0.5in]{geometry} 
+% \usepackage{booktabs} 
+% \usepackage{listings} 
+% \usepackage{xcolor}   
+% \usepackage{ragged2e} 
+
+% ------------------ LISTINGS CONFIGURATION ------------------
+\lstset{
+    language=,
+    basicstyle=\ttfamily\scriptsize, 
+    numbers=none,
+    commentstyle=\color{gray!70!black},
+    keywordstyle=\color{blue}\bfseries,
+    identifierstyle=\color{black},
+    stringstyle=\color{red},
+    frame=none,
+    breaklines=true,
+    columns=fullflexible, 
+    captionpos=b,
+    tabsize=2,
+    showstringspaces=false,
+    % Crucial: minimise vertical spacing for table cells
+    aboveskip=0pt,
+    belowskip=0pt,
+    abovecaptionskip=0pt,
+    belowcaptionskip=0pt,
+    gobble=0,
+    mathescape=true
+}
+
+
+\newcommand{\mpr}{\textsc{MPR}\xspace}
+\newcommand{\ppg}{\textsc{PPG}\xspace}
+\newcommand{\acd}{\textsc{ACD}\xspace}
+\newcommand{\smt}{\textsc{SMT}\xspace}
+% Tools and frameworks
+\newcommand{\dace}{DaCe\xspace}
+\newcommand{\sdfg}{\textsc{SDFG}\xspace}
+% Analysis results
+\newcommand{\sat}{\texttt{SAT}\xspace}
+\newcommand{\unsat}{\texttt{UNSAT}\xspace}
+\newcommand{\undecided}{\texttt{UNDECIDED}\xspace}
+% Dependencies
+\newcommand{\raw}{\texttt{RAW}\xspace}
+\newcommand{\war}{\texttt{WAR}\xspace}
+\newcommand{\waw}{\texttt{WAW}\xspace}
+% Other key terms
+\newcommand{\polymod}{\textsc{Polyhedron Model}\xspace}
+\newcommand{\son}{\textsc{Sea of Nodes}\xspace}
+\newcommand{\pdg}{\textsc{PDG}\xspace}
+
+\newabbreviation{ir}{\textsc{IR}}{Intermediate Representation}
+\newabbreviation{mpr}{\textsc{MPR}}{Maximally Parallel Representation}
+\newabbreviation{scop}{\textsc{SCoP}}{Static Control Parts}
+\newabbreviation{acd}{\textsc{ACD}}{Analyzable Control Domain}
+\newabbreviation{p3g}{\textsc{PPG}}{Parametric Program Graph}
+\newabbreviation{pdg}{\textsc{PDG}}{Program Dependence Graph}
+\newabbreviation{cfg}{\textsc{CFG}}{Control Flow Graph}
+\newabbreviation{raw}{\texttt{RAW}}{Read-After-Write}
+\newabbreviation{war}{\texttt{WAR}}{Write-After-Read}
+\newabbreviation{waw}{\texttt{WAW}}{Write-After-Write}
+\newabbreviation{smt}{\textsc{SMT}}{Satisfiability Modulo Theories}
+\newabbreviation{toa}{\textsc{ToA}}{Theory of Arrays}
+% Usage: \gls{key} for first use, \gls{key} subsequently
+
+% Define custom styles based on the book's notation
+\tikzset{
+  task/.style={rectangle, draw, thick, fill=blue!60, text=white, minimum size=7mm, font=\small},
+  data/.style={rectangle, draw, thick, rounded corners, fill=green!60, text=black, minimum size=7mm, font=\small},
+  fork/.style={circle, draw, thick, fill=black, inner sep=1.5pt},
+  join_node/.style={circle, draw, thick, fill=yellow!80, inner sep=1.5pt},
+  map_scope/.style={rectangle, draw, thick, rounded corners=5mm, fill=blue!10}
+}
+\tikzset{
+    sdfg_arrow/.style={-{Stealth[length=2mm]}, line width=0.5pt, draw=gray!70},
+    access_node/.style={
+        ellipse, draw=green!50!black, thick,
+        fill=green!10, minimum height=7mm, font=\footnotesize, inner sep=1pt
+    },
+    tasklet/.style={
+        rectangle, draw=orange!80!black, thick,
+        fill=orange!10, rounded corners=1pt,
+        minimum height=7mm, align=center, font=\footnotesize
+    },
+    map_scope/.style={
+        rectangle, draw=blue!60!black, thick, rounded corners=3pt,
+        fill=blue!5, minimum height=1cm, minimum width=2cm
+    },
+    stream/.style={
+        rectangle, draw=gray!70, dashed, fill=gray!5,
+        align=center, font=\footnotesize, text width=1.2cm
+    },
+    state/.style={
+        rectangle, draw=gray!70, fill=gray!10,
+        rounded corners=2pt, minimum width=1.5cm, minimum height=7mm,
+        align=center, font=\footnotesize
+    },
+    comment/.style={align=center, text=gray!70, font=\scriptsize}
+}
+% Define custom column types: C (Code) and L (Long Commentary)
+% We use 'p' for fixed width columns to contain the listings environment.
+% We manually adjust widths and column separation to fit the content.
+\newcolumntype{C}[1]{p{#1}} 
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+
+
+\newcommand{\warn}[1]{\textcolor{red}{#1}}
+
+
+\newcommand{\strikeblock}[1]{\par\sout{\parbox{\linewidth}{#1}}\par}
+\newenvironment{draftfade}{\par\color{gray!50}}{\par}
+
+\lstdefinelanguage{pseudocode}{
+  basicstyle=\ttfamily\small,
+  keywords={},
+  sensitive=true,
+  comment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]"
+}
+
+\lstnewenvironment{pseudocode}[1][]
+{
+ \leavevmode\vspace{0.5em} % safe vertical space
+ \lstset{
+   language=pseudocode,
+   backgroundcolor=\color{gray!10},
+   frame=single,
+   basicstyle=\ttfamily\small,
+   numbers=left,
+   numberstyle=\tiny,
+   stepnumber=1,
+   numbersep=5pt,
+   #1
+ }
+}
+{
+ \vspace{0.5em} % optional space after
+}
+
+%%
+%% end of the preamble, start of the body of the document source.
+\begin{document}
+
+%%
+%% The "title" command has an optional parameter,
+%% allowing the author to define a "short title" to be used in page headers.
+\title{Maximal Parallelism in DataFlow Graphs}
+% \subtitle{\normalsize{ICS 2026 Submission
+%     \textbf{\#NaN} -- Confidential Draft -- Do NOT Distribute!!}}
+%%
+%% The "author" command and its associated commands are used to define
+%% the authors and their affiliations.
+%% Of note is the shared affiliation of the first two authors, and the
+%% "authornote" and "authornotemark" commands
+%% used to denote shared contribution to the research.
+%\author{\normalsize{ICS 2025 Submission
+ %   \textbf{\#NaN} -- Confidential Draft -- Do NOT Distribute!!}}
+\author{Pratyai Mazumder}
+\email{pratyai.mazumder@inf.ethz.ch}
+\orcid{0009-0001-0896-3026}
+\affiliation{
+  \institution{ETH Zurich}
+  \city{Zurich}
+  \country{Switzerland}
+}
+
+\author{Alexandru Calotoiu}
+\email{alexandru.calotoiu@inf.ethz.ch}
+\orcid{0000-0000-0000-0000}
+\affiliation{
+  \institution{ETH Zurich}
+  \city{Zurich}
+  \country{Switzerland}
+}
+
+\author{Timo Schneider}
+\email{timo.schneider@inf.ethz.ch}
+\orcid{0000-0000-0000-0000}
+\affiliation{
+  \institution{ETH Zurich}
+  \city{Zurich}
+  \country{Switzerland}
+}
+
+\author{Philipp Schaad}
+\email{philipp.schaad@inf.ethz.ch}
+\orcid{0000-0000-0000-0000}
+\affiliation{
+  \institution{ETH Zurich}
+  \city{Zurich}
+  \country{Switzerland}
+}
+
+\author{Alexandros Nikolaos Ziogas}
+\email{alexandros.ziogas@iis.ee.ethz.ch}
+\orcid{0000-0000-0000-0000}
+\affiliation{
+  \institution{ETH Zurich}
+  \city{Zurich}
+  \country{Switzerland}
+}
+
+\author{Marcin Copik}
+\email{marcin.copik@inf.ethz.ch}
+\orcid{0000-0000-0000-0000}
+\affiliation{
+  \institution{ETH Zurich}
+  \city{Zurich}
+  \country{Switzerland}
+}
+
+\author{Yakup Koray Budanaz}
+\email{yakupkoray.budanaz@inf.ethz.ch}
+\orcid{0000-0000-0000-0000}
+\affiliation{
+  \institution{ETH Zurich}
+  \city{Zurich}
+  \country{Switzerland}
+}
+
+\author{Berke Ates}
+\email{berke.ates@inf.ethz.ch}
+\orcid{0000-0000-0000-0000}
+\affiliation{
+  \institution{ETH Zurich}
+  \city{Zurich}
+  \country{Switzerland}
+}
+
+\author{Torsten Hoefler}
+\email{torsten.hoefler@inf.ethz.ch}
+\orcid{0000-0000-0000-0000}
+\affiliation{
+  \institution{ETH Zurich}
+  \city{Zurich}
+  \country{Switzerland}
+}
+
+
+% \renewcommand{\shortauthors}{P. Mazumder, A. Calotoiu, T. Schneider, P. Schaad, A. N. Ziogas, M. Copik, Y. K. Budanaz, B. Ates, T. Hoefler}
+\renewcommand{\shortauthors}{P. Mazumder et al.}
+
+
+%%
+%% By default, the full list of authors will be used in the page
+%% headers. Often, this list is too long, and will overlap
+%% other information printed in the page headers. This command allows
+%% the author to define a more concise list
+%% of authors' names for this purpose.
+
+%%
+%% The abstract is a short summary of the work to be presented in the
+%% article.
+
+\begin{abstract}
+
+Parallelizing compilers are often hindered by the artificial sequential ordering imposed by imperative source code. We introduce the Maximally Parallel Representation (\mpr), a canonical state of a program graph that captures the theoretical limit of parallelism provably extractable from a program. Our framework supports a wide class of programs, specifically those whose dependency structure can be expressed in a First-Order Logic system. This formulation enables the formal verification of irreducible loop sequentiality, even for kernels involving non-linear arithmetic and data-dependent control flow. We present a fixed-point algorithm that automatically derives the \mpr by iteratively applying semantics-preserving transformations to strip away non-essential dependencies. We demonstrate that:
+\begin{enumerate*}
+    \item \mpr serves as an ideal, platform-agnostic substrate for compilation, cleanly separating algorithmic intent from hardware-specific scheduling, and
+    \item applying this analysis to real-world scientific kernels demonstrates scalability and the ability to reason about complex control flows that defy traditional affine analysis.
+\end{enumerate*}
+
+\end{abstract}
+
+%%
+%% The code below is generated by the tool at http://dl.acm.org/ccs.cfm.
+%% Please copy and paste the code instead of the example below.
+%%
+%\begin{CCSXML}
+%<ccs2012>
+% <concept>
+%  <concept_id>00000000.0000000.0000000</concept_id>
+%  <concept_desc>Do Not Use This Code, Generate the Correct Terms for Your Paper</concept_desc>
+%  <concept_significance>500</concept_significance>
+% </concept>
+% <concept>
+%  %<concept_id>00000000.00000000.00000000</concept_id>
+%  <concept_desc>Do Not Use This Code, Generate the Correct Terms for Your Paper</concept_desc>
+%  <concept_significance>300</concept_significance>
+% </concept>
+% <concept>
+%  %<concept_id>00000000.00000000.00000000</concept_id>
+%  <concept_desc>Do Not Use This Code, Generate the Correct Terms for Your Paper</concept_desc>
+%  <concept_significance>100</concept_significance>
+% </concept>
+% <concept>
+ % <concept_id>00000000.00000000.00000000</concept_id>
+%  <concept_desc>Do Not Use This Code, Generate the Correct Terms for Your Paper</concept_desc>
+%  <concept_significance>100</concept_significance>
+% </concept>
+%</ccs2012>
+%\end{CCSXML}
+
+%\ccsdesc[500]{Do Not Use This Code~Generate the Correct Terms for Your Paper}
+%\ccsdesc[300]{Do Not Use This Code~Generate the Correct Terms for Your Paper}
+%\ccsdesc{Do Not Use This Code~Generate the Correct Terms for Your Paper}
+%\ccsdesc[100]{Do Not Use This Code~Generate the Correct Terms for Your Paper}
+
+%%
+%% Keywords. The author(s) should pick words that accurately describe
+%% the work being presented. Separate the keywords with commas.
+%\keywords{Do, Not, Use, This, Code, Put, the, Correct, Terms, for,
+%  Your, Paper}
+%% A "teaser" image appears between the author and affiliation
+%% information and the body of the document, and typically spans the
+%% page.
+% \begin{teaserfigure}
+%   \includegraphics[width=\textwidth]{sampleteaser}
+%   \caption{Seattle Mariners at Spring Training, 2010.}
+%   \Description{Enjoying the baseball game from the third-base
+%   seats. Ichiro Suzuki preparing to bat.}
+%   \label{fig:teaser}
+% \end{teaserfigure}
+
+%\received{20 February 2007}
+%\received[revised]{12 March 2009}
+%\received[accepted]{5 June 2009}
+
+%%
+%% This command processes the author and affiliation and title
+%% information and builds the first part of the formatted document.
+\maketitle
+
+\section{Introduction}
+
+Parallelizing compilers employ sophisticated Intermediate Representations (IRs) to analyze program semantics and expose concurrency. A fundamental limitation of these tools, however, lies in the source programs they process: imperative languages compel developers to impose an artificial sequential ordering on operations, which obscures an algorithm's inherent parallelism. Consequently, while existing IRs can uncover some latent parallelism, they are constrained to operate on a specific, and often over-constrained, implementation. We posit that a truly portable and high-performance compilation workflow must first derive a representation of the core algorithmic intent, stripped of all implementation artifacts, before addressing hardware-specific scheduling and data layout.
+
+Traditional representations fall short of this requirement. Dependence-centric models (e.g., Program Dependence Graph (PDG)\sloppy~\cite{pdg}) are primarily descriptive, modeling existing dependencies rather than systematically deriving an optimal target. Value-centric graphs (e.g., Sea of Nodes~\cite{click_global_1995, demange_semantic_2018}) maximize instruction-level parallelism but lose the high-level structure needed for non-local optimizations. High-level affine models (e.g., Polyhedral Model~\cite{feautrier_polyhedron_2011}) yield powerful results but are restricted to affine code. Conversely, general dataflow substrates (e.g., Stateful DataFlow multiGraphs (\sdfg)~\cite{ben-nun_stateful_2020}) offer versatile optimization but lack the notion of a canonical state that can certify that all intrinsic parallelism has been exhausted. A critical gap thus remains for a representation that is both precise enough to express all inherent parallelism and general enough to be applicable beyond overly restricted domains.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figs/ppg-types.pdf}
+    \caption{Different representations of the same program. For a representation with a restricted control structure (\ppg), \smt-based loop analysis helps us to identify a partition of the iteration space that allows decomposing it into fully parallel \texttt{Map}s and fully sequential \texttt{Loop}s.}
+    \label{fig:ppg-types}
+\end{figure}
+
+We address this gap with Maximally Parallel Representation (\mpr), a form that allows us to claim that no further parallelization is possible in a program without an algorithmic change. \mpr is not a new IR schema, but a canonical state where a program graph can attain the limit of parallelism provably extractable from the program. Our work builds upon the foundational concepts of flow-graph schema by Slutz~\cite{slutz_flow_1968} and parallel schemata by Keller~\cite{keller_parallel_1973-1,keller_parallel_1973}, extending them with modern parametric IRs and Satisfiability Modulo Theories (\smt)~\cite{monniaux_survey_2016}.
+
+We realize this framework within the Analyzable Control Domain (\acd, \Cref{ssec:analytic-domain}), supporting non-affine and data-dependent control flow where dependencies can be formally resolved via an \smt logical system (\Cref{sec:loop-analysis}). We use Parametric Program Graph (\ppg, \Cref{ssec:pppg-def}) as an analytical device to express these dependencies. This distinguishes the \mpr's role as a pure algorithmic precursor to optimization, establishing a platform-agnostic input for subsequent tuning and creating a clear pathway to performance portability (\Cref{sec:mpr-intro,sec:mpr}).
+
+
+\Cref{fig:ppg-types} contrasts the \mpr of a program with well-known representations, and illustrates how one can expose parallelism that remains obscured with the current state-of-the-art dataflow analysis.
+
+% \begin{figure}[t]
+%     \centering
+%     \includegraphics[width=\linewidth]{figs/code-example.png}
+%     \Description{A distinctive feature of Maximally Parallel Representation is the notion that the iteration space of a parametric loop with a static control flow can be decomposed into a finite, non-parametric number of partitions, such that each partition is either fully-parallel, reduction-parallel, or fully-sequential.}
+%     \caption{A distinctive feature of MPR is the notion that the iteration space of a parametric loop, under some restrictions (\Cref{ssec:analytic-domain}), can be decomposed into a finite, non-parametric number of partitions, such that each partition is either fully-parallel, reduction-parallel, or fully-sequential.}
+%     \label{fig:code-example}
+% \end{figure}
+% \Cref{fig:code-example} illustrates, with pseudocode examples, how MPR serves as a program transformation target --- the emphasis being on that the MPR property is verifiably optimal with respect to the logical system used in dependency analysis.
+
+\subsubsection*{\textbf{Contributions}}
+This paper makes the following contributions:
+\begin{itemize}
+    \item We define a canonical state of the program representation that captures the theoretical limit of extractable parallelism.
+    \item We define a class of programs with non-linear and data-dependent control flow for which the dependency structure is expressible and analyzable in First-Order Logic.
+    \item We provide an \smt-based formulation for verifying loop irreducibility within this class of programs, handling constraints beyond the affine domain.
+    \item We demonstrate the framework's scalability on real-world scientific kernels (NPBench, CLOUDSC), achieving fast analysis on nearly all kernels.
+\end{itemize}
+
+\section{An Auto-Parallelization Framework based on Maximally Parallel Representation (MPR)}
+\label{sec:mpr-intro}
+
+\mpr serves as a platform-agnostic target for parallelizing compilers. It exposes all provably available parallelism by representing it free of all dependencies that are non-essential under an \smt-based dependency theory. Reaching this idealized state requires a systematic process that applies semantics-preserving transformations.
+
+An \mpr is distinguished by the following key characteristics resulting from its formal properties:
+\begin{itemize}
+    \item \textbf{Maximal Data Parallelism.} All iterative computations are expressed as either fully parallel Map or Reduce operations, or fully sequential Loop operations. These Loop operations must be provably fully sequential, meaning each iteration is dependent on its immediate predecessor.
+
+    \item \textbf{Maximal Functional Parallelism.} The representation is free of all Write-After-Read (WAR) and Write-After-Write (WAW) dependencies; only true (Read-After-Write (RAW)) dependencies constrain the execution order.
+\end{itemize}
+These properties define the target state for an iterative optimization framework. This section introduces a practical framework designed to systematically apply a set of transformations to an initial \ppg to reach this state.
+
+\subsubsection*{\textbf{Work Preservation \& Pruning.}}
+
+In this work, we explicitly exclude program transformations that modify (the function; renaming their operational memory is allowed), or increase (e.g., speculative precomputation or recomputation) computations. The only exception is the pruning of ``dead code.'' This aligns with Keller's formal definition of parallel equivalence and losslessness~\cite{keller_parallel_1973}. Furthermore, we consider the implementation details of control-flow structures (e.g., loop increments, bounds) fully subject to any transformation that preserves the observable program output.
+
+% \begin{figure}[t]
+%     \centering
+%     \includegraphics[width=\linewidth]{figs/ppg-types.pdf}
+%     \Description{}
+%     \caption{Different representations of the same program. The restricted control structure of \ppg allows better loop analysis. Partitioning the iteration space allows decomposition into fully parallel \texttt{Map}s and fully sequential \texttt{Loop}s. }
+%     \label{fig:ppg-types}
+% \end{figure}
+
+\subsection{A Fixed-Point Framework For Deriving the \mpr through Transformations}
+\label{ssec:par-framework}
+
+Deriving the \mpr involves applying semantics-preserving transformations to eliminate non-essential dependencies. We propose a framework that combines automated transformation application with a pathway for systematically improving the transformation set itself.
+
+\subsubsection*{\textbf{Automated Transformation Application}}
+
+Given a set of available transformations $\mathcal{T}$ designed to remove non-essential dependencies, the derivation proceeds as a fixed-point algorithm:
+\begin{enumerate}
+    \item \textbf{\texttt{WHILE}} there exists an applicable transformation $t \in \mathcal{T}$:
+    \item \quad Apply $t$ to $g$, resulting in $g'$. Set $g \leftarrow g'$.
+\end{enumerate}
+This iterative process continues until the graph reaches a fixed-point, where no further transformations from $\mathcal{T}$ apply. Ideally, $\mathcal{T}$ should be sufficient to reach the \mpr from any valid initial representation. However, constructing a set $\mathcal{T}$ that is provably complete for general programs is intractable. Therefore, this work focuses on a pragmatic goal: rather than proving the sufficiency of $\mathcal{T}$ apriori, we rely on a formal ``oracle'' to verify the \mpr properties of the fixed-point \ppg that $\mathcal{T}$ yields.
+
+\subsubsection*{\textbf{Verification Oracle and Transformation Augmentation}}
+\label{sssec:oracle}
+
+For a computationally tractable verification of a graph being an \mpr, we restrict the oracle's scope to the Analyzable Control Domain (\acd, \Cref{ssec:analytic-domain}). In short, \acd comprises subgraphs where control-flow decisions depend only on immutable data or loop indices. This restriction is key: it defines the subset of programs for which dependency analysis is formally expressible in a first-order logical system such as \smt.
+
+Verifying the \mpr property of arbitrary programs is undecidable. We prioritize soundness via a conservative strategy: the oracle assumes sequentiality unless independence is definitively certified. This guarantees transformation correctness while accommodating solver timeouts or logical limits. While no static analysis can guarantee a solution for every query, our logical formulation significantly expands the verifiability boundary beyond traditional models. By capturing the precise dependency structure of non-linear and data-dependent control, we can leverage the sophisticated heuristics of modern \smt solvers like Z3~\cite{de_moura_z3_2008} to successfully reason about constraints that remain fundamentally opaque to existing decision procedures.
+
+When the automated process stabilizes at a fixed point $g_{FP}$ but the oracle yields ``Not \mpr'' (with a counter-example), this serves as a guide for the compiler engineer to implement specific missing transformations in $\mathcal{T}$.
+
+
+\subsection{Transformations Towards the \mpr}
+\label{ssec:mpr-transformations}
+
+To demonstrate the framework, we utilize a standard set of semantics-preserving transformation categories designed to enforce the \mpr properties.
+
+\subsubsection*{\textbf{Eliminating Non-essential Data Dependencies}}
+\begin{itemize}
+    \item \textbf{Privatization (SSA).} Resolves false dependencies (WAR, WAW) arising from storage reuse. Principles of Static Single Assignment (SSA)~\cite{fastssa, knobe_array_1998} are applied to create logically distinct storage locations.
+\end{itemize}
+
+\subsubsection*{\textbf{Eliminating Reducible Control-Flow}}
+\begin{itemize}
+    \item \textbf{Loop Parallelization~\cite{darte_parallelism_2011}.} Converts a sequential \emph{Loop} into a parallel \emph{Map} or \emph{Reduce} by leveraging the formal dependency analysis detailed in \Cref{sec:loop-analysis} to certify the absence of irreducible loop-carried RAW dependencies.
+    \item \textbf{Loop Partition.} Decomposes a \emph{Loop}'s iteration space into a finite set of sub-loops, isolating parallelizable regions from fully sequential ones.
+\end{itemize}
+
+\subsubsection*{\textbf{Eliminating Non-essential Computation}}
+\begin{itemize}
+    \item \textbf{Dead Code Elimination~\cite{aho_compilers_2006}.} Removes computations that do not contribute to observable outputs.
+\end{itemize}
+\Cref{fig:xforms} illustrates these operations. Ideal implementation of these transformations attains the \mpr by removing all non-essential dependencies. While verifying and realizing these transformations for general programs is intractable, these abstract goals nonetheless guide their development.
+
+
+\begin{figure}[t]
+    \centering
+    % \includegraphics[width=0.7\linewidth]{figs/privatisation.png}
+    % \includegraphics[width=0.7\linewidth]{figs/loop-parallelisation.png}
+    % \includegraphics[width=\linewidth]{figs/loop-partition.png}
+    % \includegraphics[width=0.7\linewidth]{figs/deadcode.png}
+    \begin{subfigure}[b]{\linewidth}
+        \centering
+        \includegraphics[width=\linewidth,page=1]{figs/mpr_process.pdf}
+        \caption{Privatizing the scalar $X$, in effect expanding it into an array, removes the loop-carried dependence, making the loop fully parallel.}
+    \end{subfigure}\hfill
+    \begin{subfigure}[b]{\linewidth}
+        \centering
+        \includegraphics[width=\linewidth,page=2]{figs/mpr_process.pdf}
+        \caption{A fully parallel loop, without any loop-carried dependency, can easily be transformed into a map.}
+    \end{subfigure}\hfill
+    \begin{subfigure}[b]{\linewidth}
+        \centering
+        \includegraphics[width=\linewidth,page=3]{figs/mpr_process.pdf}
+        \caption{A well-chosen partition can decompose the loop into fully parallel and fully sequential loops.}
+    \end{subfigure}\hfill
+    \begin{subfigure}[b]{\linewidth}
+        \centering
+        \includegraphics[width=\linewidth,page=4]{figs/mpr_process.pdf}
+        \caption{$A$ and $B$ data nodes (marked green) are observable outputs, while $C$ (marked red) is not. So, $C$ and any computation leading to it can be removed.}
+    \end{subfigure}\hfill
+    % \includegraphics[width=\linewidth,page=1]{figs/mpr_process.pdf}
+    % \includegraphics[width=\linewidth,page=2]{figs/mpr_process.pdf}
+    % \includegraphics[width=\linewidth,page=3]{figs/mpr_process.pdf}
+    % \includegraphics[width=\linewidth,page=4]{figs/mpr_process.pdf}
+    % \Description{Some text.}
+    \caption{Four types of semantics-preserving transformations for eliminating non-essential data and control dependencies.}
+    \label{fig:xforms}
+\end{figure}
+
+
+\section{Formalizing \mpr through Parametric Program Graphs (\ppg)}
+\label{sec:mpr}
+
+To define \mpr and its properties rigorously, we first introduce its underlying abstract computational model: Parametric Program Graph (\ppg). Within this model, we then define the concepts of semantic equivalence and essential dependencies, culminating in a formal definition of \mpr as the optimal state reachable via semantics-preserving transformations.
+
+\subsection{Parametric Program Graph (\ppg)}
+\label{ssec:pppg-def}
+
+\ppg is an abstract computational model that formalizes the essential data and control structures of a parallel program. Crucially, \ppg is designed to express the program at all stages of the parallelization pipeline: from the initial, over-constrained sequential implementation, through intermediate transformed states, to finally the \mpr. It provides a parametric representation of these structures and serves as the theoretical foundation for \mpr.
+
+\subsubsection*{\textbf{Formal Definition}}
+A Parametric Program Graph (\ppg) is a directed acyclic graph $G = (V, E, \Sigma, \Omega)$ that represents the essential computations and dependencies of an algorithm.
+\begin{itemize}
+    \item \textbf{Nodes.} $V = V_D \cup V_C \cup V_S$ is a set of nodes:
+    \begin{itemize}
+        \item \textbf{Data Reference Nodes ($V_D$).} Represents a reference to a data container. Multiple nodes can refer to the same data container.
+
+        \item \textbf{Computation Nodes ($V_C$).} Represents a sequential computation. For our analysis, it is sufficient for us to know exactly what memory is accessed by such a node --- the actual computation contained within is inconsequential.
+
+        \item \textbf{Structure Nodes ($V_S$).} Hierarchical nodes that encapsulate a nested PPG $g'$ to represent structured control-flow and parallel patterns. These nodes are of the following kinds: \begin{enumerate*}
+            \item Loop (sequential),
+            \item Branch,
+            \item Map (parallel),
+            \item Reduce (parallel).
+        \end{enumerate*} These nodes may also have additional expressions tied to them (e.g., predicates for Branches, iteration spaces for the others).
+    \end{itemize}
+
+    \item \textbf{Symbols.} $\Sigma$ is a set of symbolic parameters. These are immutable inputs to the graph that define the sizes and access patterns of data containers, as well as the iteration spaces of structure nodes.
+
+    \item \textbf{Outputs.} $\Omega \subseteq V_D$ is a set of observable outputs whose final state defines the program’s semantics. Transformations must preserve the final values of these to maintain semantic equivalence.
+
+    \item \textbf{Edges.} $E \subseteq (V_D \times V_C) \cup (V_D \times V_S) \cup (V_C \times V_D) \cup (V_S \times V_D)$ is a set of directed edges representing the dataflow-induced dependencies between data nodes and other nodes. The edges do not directly represent read/write operations, but merely the constraints for when the data is available for that kind of access. An edge directed from a data node is called a read, and an edge directed into a data node is called a write. Furthermore:
+    \begin{itemize}
+        \item \textbf{Write Edges.} A key soundness principle of \ppg is its handling of writes. Any write edge $e \equiv (X, d)$ implies a dependency on the node $d'$ representing the container's state prior to $X$. We model this as a ``read'' edge $e' \equiv (d', X)$, ensuring that the new write cannot occur until the previous state is resolved. This structural enforcement of WAW corresponds to the conflict relation $\rho$ defined by Keller~\cite{keller_parallel_1973}. It makes the \ppg a dependence graph (modeling all ordering constraints) rather than a pure Dataflow Graph.
+
+        \item \textbf{Access Subsets.} Each edge carries a symbolic subset annotation defining the precise data elements accessed by the operation. These expressions are formulated using First-Order Logic over symbolic parameters ($\Sigma$) and iteration variables, allowing for both affine (e.g., \texttt{A[2*i+1]}) and non-linear (e.g., \texttt{A[i*i]}) constraints. These annotations constitute the formal ``access region'' required to verify data independence.
+    \end{itemize}
+\end{itemize}
+The \ppg model defines the valid execution order strictly through data availability constraints (edges), ensuring that a node becomes eligible for execution once its input dependencies are satisfied. Consequently, any two nodes not connected by a directed dependency path are semantically concurrent; they may be scheduled in any relative order --- including simultaneously --- without altering the program's output.
+
+\subsubsection*{\textbf{Model Assumptions}}
+Our analysis relies on several structural assumptions about the input \ppg to ensure soundness.
+\begin{itemize}
+    \item \textbf{No Aliasing.} We assume that all distinct data container nodes in $V_D$ represent disjoint memory regions. Pointer aliasing must be resolved prior to \ppg construction; any ambiguity must be conservatively modeled as a single container to preserve correctness.
+
+    \item \textbf{Static Container Structure.} While data values are mutable, the structure (size and dimensionality) of data containers is preallocated, immutable, and defined by symbolic parameters $\Sigma$. Dynamic reallocation or reshaping is not supported within a single \ppg scope.
+
+    \item \textbf{Explicit Control Flow.} All control flow must be represented explicitly via $V_S$ structure nodes. Unstructured jumps (e.g., \texttt{GOTO}) are assumed to be regularized into structured forms or encapsulated within computation nodes ($V_C$) where they are opaque to the analysis.
+\end{itemize}
+
+\Cref{fig:formal-ppg-example} illustrates how the \ppg captures the dependency structure of a program.
+
+\subsubsection*{\textbf{Visual Notation}}
+
+The illustrations use a consistent visual convention:
+\begin{itemize}
+    \item \textbf{Data Nodes ($V_D$).} Ovals or circles denoting data-references.
+    \item \textbf{Computation Nodes ($V_C$).} Rectangles for sequential operations.
+    \item \textbf{Structure Nodes ($V_S$).} Blocks encapsulating nested {\ppg}s. Iterative nodes (\texttt{LOOP}, \texttt{MAP}) display iteration spaces; \texttt{BRANCH} nodes display conditions.
+    \item \textbf{Edges ($E$).} Directed arrows labeled with the data subset being accessed.
+\end{itemize}
+While the formal model explicitly tracks data references in every scope, our visualizations typically use a simplified form (omitting inferrable nodes and edges) to reduce clutter and emphasize topology.
+
+\begin{figure}[t]
+    \centering
+    \begin{tabular}{@{}c@{}}
+        \begin{subfigure}[b]{.45\linewidth}
+            \centering
+            \includegraphics[width=\linewidth,page=1]{figs/ppg-viz.pdf}
+            \caption{The explicit formal graph, detailing distinct data nodes and subset annotations at all four nesting levels.}
+            \label{fig:normal-ppg-example-full}
+        \end{subfigure}
+    \end{tabular}
+    \begin{tabular}{@{}c@{}}
+        \begin{subfigure}[b]{.49\linewidth}
+            \centering
+            \vspace{.5cm}
+            \includegraphics[width=.7\linewidth,page=3]{figs/ppg-viz.pdf}
+            % \vspace{2cm}
+            \caption{Pseudocode of the kernel featuring data-dependent control-flow.}
+            \label{fig:normal-ppg-example-pseudocode}
+        \end{subfigure}\\
+        \\[0.1cm]
+        \begin{subfigure}[b]{.49\linewidth}
+            \centering
+            \includegraphics[width=.7\linewidth,page=2]{figs/ppg-viz.pdf}
+            % \vspace{2cm}
+            \caption{The simplified visualization convention used throughout this document, which abstracts away implicit elements to highlight the structural hierarchy.}
+            \label{fig:normal-ppg-example-simplified}
+        \end{subfigure}
+    \end{tabular}
+    % \includegraphics[width=0.4\linewidth,page=2]{figs/ppg-viz.pdf}
+    % \caption{Hierarchical \ppg for the data-dependent loop in the example code. \textbf{(Left)} The explicit formal graph, detailing distinct data nodes and subset annotations at all four nesting levels. \textbf{(Right)} The simplified visualization convention used throughout this document, which abstracts away implicit elements to highlight the structural hierarchy.}
+    \caption{Hierarchical \ppg for the data-dependent loop in an example kernel.}
+    \label{fig:formal-ppg-example}
+\end{figure}
+
+% \subsubsection*{\textbf{Example}}
+% \label{sssec:ppg-example}
+
+% Consider the following kernel featuring data-dependent control flow:
+% \begin{pseudocode}
+% parallel for i = 0...N:
+%     if (B[i] > 0):
+%         for j = 0...M:
+%             A[i, j] = C[i, j] * 2.0
+% \end{pseudocode}
+% \Cref{fig:formal-ppg-example} illustrates how the \ppg captures this logic. The Left panel demonstrates the rigorous model, where each nested subgraph formally isolates the dataflow and narrows the access subsets for the inner scopes. The Right panel applies our visual simplification, retaining the critical hierarchical structure while removing redundant elements for readability.
+
+\subsection{Semantic Equivalence}
+\label{ssec:semantic-equivalence}
+
+Two program representations, $g$ and $g'$, are semantically equivalent ($g \equiv g'$) if, for every valid initial program state and set of inputs ($\Sigma$), their execution yields identical observable outputs ($\Omega$).
+
+This is a behavioral, not a structural, definition derived from Bernstein's conditions~\cite{bernstein_analysis_1966}. It permits any transformation that preserves the program's input-output mapping, regardless of internal structural changes. We denote the set of all semantically equivalent \ppg representations of a program $P$ as $\mathcal{G}(P)$. In practical terms, if we were look at the execution trace of two equivalent determinate representations for identical inputs, the history of operations on each value must be identical~\cite{keller_parallel_1973-1}.
+
+\subsection{Essential Dependencies}
+\label{ssec:essential-deps}
+
+Dependencies are ordering constraints required to maintain semantic equivalence on access to shared data~\cite{aho_compilers_2006}. In the \ppg model, we consider the following two types of dependencies essential:
+
+\subsubsection*{\textbf{True Data Dependencies}}
+Let $c_1, c_2 \in V_C$ be two computation nodes, and let $\mathcal{R}(c)$ and $\mathcal{W}(c)$ denote their respective read and write sets. Since \ppg is a directed acyclic graph, a path from $c_1$ to $c_2$ establishes an order, denoted $c_1 < c_2$. We classify the dependencies as follows:
+\begin{itemize}
+    \item \textbf{Read-After-Write (RAW).} \(\exists i : d[i] \in \mathcal{W}(c_1) \cap \mathcal{R}(c_2)\)
+    \item \textbf{Write-After-Read (WAR).} \(\exists i : d[i] \in \mathcal{R}(c_1) \cap \mathcal{W}(c_2)\)
+    \item \textbf{Write-After-Write (WAW).} \(\exists i : d[i] \in \mathcal{W}(c_1) \cap \mathcal{W}(c_2)\)
+\end{itemize}
+Only RAW dependencies are ``true'' dependencies. WAR and WAW dependencies are called ``false'' dependencies because they arise from storage reuse. Name-based false dependencies can be eliminated by renaming variables (e.g., \texttt{X = A[i]; X = B[i]} to \texttt{Y = A[i]; X = B[i]}). Data-dependent false dependencies cannot be safely removed entirely (e.g., \texttt{A[IDX[0]] = X; A[IDX[1]] = Y} where \texttt{IDX[0]} and \texttt{IDX[1]} may contain the same values).
+
+\subsubsection*{\textbf{Irreducible Control-Flow Dependencies}}
+These are inherent to the semantics of \ppg's structured control-flow nodes ($V_S$):
+\begin{itemize}
+    \item \textbf{Branch:} The condition governing a branch must be evaluated before the \ppg of the corresponding arm can be executed.
+    \item \textbf{Irreducible Loop:} A Loop node is irreducible only if its iterations have a unique topological order, strictly enforced by loop-carried RAW dependencies between every consecutive pair of iterations.
+\end{itemize}
+We distinguish between acyclic dependencies and cyclic (loop-carried) dependencies. Acyclic dependencies are captured by the directed edges of the \ppg and are trivially resolvable via standard topological sorting. Consequently, we reserve the computationally expensive \smt-based analysis strictly for cyclic dependencies, where structural analysis alone is insufficient to prove irreducibility.
+
+
+\subsection{Maximally Parallel Representation (\mpr)}
+\label{ssec:mpr-def}
+
+The \mpr of a program $P$ is a \ppg $g^* \in \mathcal{G}(P)$ defined as the state where all dependencies provably non-essential under First-Order Logic have been eliminated. In this state, every remaining ordering constraint is strictly required to preserve the program's semantics, representing the theoretical limit of extractable parallelism.
+
+Formally, a \ppg $g$ is an \mpr if and only if it satisfies the following properties:
+\begin{enumerate}
+    \item \textbf{Only Essential Data Dependencies.} $g$ enforces only those ordering constraints necessary to preserve semantics under the given dependency theory.
+    \begin{itemize}
+        \item \textbf{True Dependencies (RAW).} All RAW dependencies proven by the dependency theory are retained.
+        \item \textbf{False Dependencies (WAR/WAW).} All false dependencies arising purely from name-based storage reuse are eliminated via renaming. Any remaining WAR or WAW constraints are certified unsafe to renaming (e.g., data-dependence access of arrays), rendering them structurally essential.
+    \end{itemize}
+    \item \textbf{Only Irreducible Control-Flow.} Any sequential Loop node in $g$ must be irreducible (\Cref{ssec:essential-deps}), classified (proven or undecided) by the dependency theory's analysis (\Cref{ssec:loop-class}). All other iterative constructs must be expressed using parallel Map or Reduce nodes.
+    \item \textbf{No Dead Code.} Every computation node ($V_C$) in $g$ must lie on a directed path to an observable output ($\Omega$).
+\end{enumerate}
+
+
+\subsubsection*{\textbf{Convergence to the MPR}}
+\label{sssec:convergence}
+
+The iterative process (\Cref{ssec:par-framework}) constitutes a graph rewriting system. We define a well-founded lexicographically ordered cost tuple $C(g)$ consisting of the counts of
+\begin{enumerate*}
+    \item dependencies,
+    \item reducible loops,
+    \item dead nodes.
+\end{enumerate*}
+Each transformation $t \in \mathcal{T}$ produces a new graph $g' = t(g)$ such that $C(g') <_{lex} C(g)$, ensuring termination at a fixed point $g_{FP}$.
+
+We claim that $g_{FP}$ represents a global maximum of parallelism. While we do not provide a full formal proof, this follows from Keller's theorems for parallel schemata~\cite{keller_parallel_1973-1}. For any \emph{determinate} and \emph{repetition-free} schema, the property of \emph{local completeness} is equivalent to \emph{global maximal parallelism}~\cite[Corollary 3.3]{keller_parallel_1973-1}. We observe that our fixed point $g_{FP}$ satisfies the necessary preconditions:
+\begin{enumerate}
+    \item \textbf{Determinate.} \ppg is \emph{conflict-free} by construction and \emph{commutative} (preserving sequential semantics), which together imply determinacy~\cite[Corollary 2.2]{keller_parallel_1973-1}.
+    \item \textbf{Repetition-Free.} Enforced by the parametric SSA form and the unique iteration variables of \ppg.
+    \item \textbf{Locally Complete.} No further local transformations can expose additional parallelism in $g_{FP}$.
+\end{enumerate}
+
+\subsubsection*{\textbf{Canonicity and Uniqueness}}
+
+The \mpr $g^*$ represents the limit of extractable parallelism. Its uniqueness is grounded in Keller's theorems on the closure of parallel schemata~\cite{keller_parallel_1973-1}. As established above, the \ppg constitutes a determinate, repetition-free schema; consequently, it is guaranteed to possess a unique \emph{closure}~\cite[Theorem 3.6]{keller_parallel_1973-1} --- a canonical realization that is maximally parallel and subsumes the computations of all equivalent schemata. The \mpr corresponds to this unique closure. Thus, the dependency structure of the \mpr is invariant; any two {\mpr}s derived from the same program are effectively identical, differing only in superficial graph isomorphisms.
+
+
+\section{A Loop Analysis Framework for \mpr}
+\label{sec:loop-analysis}
+
+To certify a \ppg $g^*$ as an \mpr, we must be able to prove that it satisfies the three formal properties defined in \Cref{ssec:mpr-def}. Properties (1) and (3) are relatively straightforward to verify via standard data-flow analysis. The central challenge, and the focus of this section, is Property (2) --- certifying that a given Loop node is (or is not) irreducible. This requires a static analysis framework capable of reasoning about all possible data interactions between all pairs of iterations in a parametric loop.
+
+\subsection{A Unified Logical System for Dependence}
+\label{ssec:logical-system}
+
+To certify dependencies, we express all control and data constraints within a unified First-Order Logic system, implemented via a Satisfiability Modulo Theories (\smt) solver. This framework prioritizes soundness --- never incorrectly claiming parallelism --- while leveraging \smt's multi-theory support to model constructs beyond the affine domain. We rely on a combination of three background theories~\cite{bjorner_programming_2019}:
+\begin{itemize}
+    \item \textbf{Linear Integer Arithmetic (LIA).} Models affine constraints (e.g., $i < N$, $A[2i+1]$). Restricting the framework to this would reduce all the checks to linear Diophantine equations~\cite{pugh_omega_1991}.
+    \item \textbf{Non-Linear Integer Arithmetic (NIA).} Extends support to polynomial expressions in scientific kernels (e.g., \texttt{i*i}). While generally undecidable, modern solvers employ effective heuristics for such constraints.
+    \item \textbf{Theory of Arrays (TOA).} Essential for the \acd, TOA models data-dependent control (e.g., \texttt{if (B[i] > 0)}) and indirect access (\texttt{A[B[i]]}) by treating arrays as uninterpreted functions.
+\end{itemize}
+
+This combination strictly subsumes affine-only models in expressivity, trading constructive scheduling proofs for the ability to verify a wider class of programs. While granular conflicts are quantifier-free, the complete formula requires quantifying dependencies over the full iteration space. This construction naturally yields formulas in Prenex Normal Form (i.e., a prefix of quantifiers followed by a quantifier-free body), which is critical for tractability as it enables efficient solver instantiation and quantifier elimination heuristics.
+
+\subsubsection*{\textbf{Incorporating Domain Knowledge}}
+Expressing the dependency structure in this logical system unlocks capabilities often missed by standard analysis. Practical programming languages rarely offer mechanisms to encode semantic invariants known to the developer, such as the uniqueness of indices in an \texttt{IDX} array. Consequently, developers are often forced to bypass the compiler and parallelize code manually. Our \smt formulation naturally accommodates these invariants by accepting them as additional logical assertions. This allows users to inject domain knowledge to resolve dependencies that are otherwise theoretically undecidable based on source code alone.
+
+\subsection{Analyzable Control Domain (\acd)}
+\label{ssec:analytic-domain}
+
+The primary obstacle to this formal analysis is when control-flow decisions or data-access patterns depend on data that is mutated within the program subgraph being analyzed. We therefore define the Analyzable Control Domain (\acd) as a local property of a specific \ppg subgraph (e.g., a \texttt{Loop} node and its nested body), and the logical system introduced in \Cref{ssec:logical-system} can only be fully applied within this domain. A subgraph is in the \acd if all its control-flow expressions (e.g., \texttt{Branch} conditions, \texttt{Loop} bounds) and data access functions (e.g., array indices) are expressed solely as functions of:
+\begin{enumerate}
+    \item Symbolic parameters ($\Sigma$).
+    \item The iteration variables of enclosing loops.
+    \item Data containers that are not mutated within the subgraph (i.e., are locally read-only).
+\end{enumerate}
+
+The local read-only property of data used for control is the key precondition for formal verification. It ensures that all constraints can be successfully translated into the \smt-based logic described in \Cref{ssec:logical-system}, enabling formal analysis of data-dependent branches (like \texttt{if (B[i] > 0)}) as long as \texttt{B} is locally read-only. For any subgraph that falls outside this domain (i.e., exhibits dynamic control), the framework must default to a sound, conservative heuristic, such as ``assume an irreducible dependency exists''.
+
+\subsubsection*{\textbf{Expressiveness and Over-Approximation}}
+The precision of our framework is bounded by the inherent limitations of the chosen logical system. If a program's access patterns or predicates are too complex to be expressed, or if the resulting expressive formula falls outside a decidable or practically tractable fragment, the analysis must soundly over-approximate them. This practical reliance on the expressive power of the underlying logical system dictates the limits of our framework, not the transformations themselves.
+
+\subsection{Formal Mapping of \ppg to \smt}
+\label{ssec:p3g-to-smt-mapping}
+
+To prove the irreducibility of a loop with iteration variable $i$ over a parametric iteration domain $\mathcal{B}$ and a data domain $\mathcal{D}$, we formulate its dependency analysis as an SMT satisfiability query. We define this iteration domain $\mathcal{B}$ as the set of all valid iterations $i$ via a conjunction of logical predicates. For example, a loop \texttt{for i = 0...N} has a domain $\mathcal{B} \equiv \{i \in \mathbb{N} : 0 \le i \leq N\}$. We define the data domain $\mathcal{D}$ as the space of valid data that influences control-flow or dependency structure (e.g., an array access in a branch condition, or an indirect access index list).
+
+\paragraph{\textbf{Step 1: Flatten Control Flow.}} The loop body (a nested \ppg) may contain \texttt{Branch} nodes. We enumerate all $M$ disjoint, acyclic, predicated control-flow paths ($p_1, \dots, p_M$) through this body. Each path $p_m$ is associated with a path predicate $\pi_m(i)$ that must be true for $p_m$ to be taken, consisting of a logical formula over $i$, $\Sigma$, and data containers that are locally read-only.
+
+\paragraph{\textbf{Step 2: Define Access Sets per Path.}} For each path $p_m$, we symbolically derive its static Read Set $\mathcal{R}_m(i)$ and Write Set $\mathcal{W}_m(i)$, parametrized on the iteration variable $i$. These sets contain tuples of a container $A$ and an access expression $f$, where $f$ is a function of $i$ (e.g., $f(i) = 2i+1$).
+
+\paragraph{\textbf{Step 3: Formulate the Dependency Query.}} We partition loop-carried dependencies into disjoint sets among RAW, WAR, and WAW types. The query checks for conflicts between all pairs of paths. The general form is:
+\[
+\exists j, k, p_a, p_b:
+\;
+j, k\in\mathcal{B}
+\;\wedge\;
+j<_{\mathrm{lex}}k
+\;\wedge\;
+\pi_a(j) \wedge \pi_b(k)
+\;\wedge\;
+\Phi_{\text{?}}
+\]
+where $\Phi_{\text{?}}$ is the conflict condition according to the following table:
+\[
+\setlength{\arraycolsep}{8pt}
+\begin{array}{c|c}
+\text{Type} & \text{Conflict Condition}~(\Phi_{?}) \\ \hline
+\text{RAW} & \mathcal{W}_a(j) \cap \mathcal{R}_b(k) \neq \emptyset \\[4pt]
+\text{WAR} & \mathcal{R}_a(j) \cap \mathcal{W}_b(k) \neq \emptyset \\[4pt]
+\text{WAW} & \mathcal{W}_a(j) \cap \mathcal{W}_b(k) \neq \emptyset
+\end{array}
+\]
+Finally, for reduction dependencies (a subset of RAW), the query adds the constraint:
+\[
+\forall (A, f) \in \mathcal{W}_A(j), (A, g) \in \mathcal{R}_b(k): IsReduction(p_a, p_b, A, f, g)
+\]
+where $IsReduction$ is true if the accesses on the given paths syntactically match a known reduction pattern (e.g., a monoid operator). We denote the non-reduction RAW dependency predicate as $\Phi_{\text{RAW}/\oplus}$.
+
+\subsubsection*{\textbf{Complexity and Tractability}}
+The formulation above introduces three potential sources of computational complexity:
+\begin{enumerate}
+    \item \textbf{Path Explosion.} In the theoretical worst case, $x$ conditional branches can result in $2^x$ disjoint paths. While $x$ is typically small in scientific kernels, this exponential blowup can be intractable, even after pruning paths that are statically determined to be false.
+    \item \textbf{Constraint Quadraticity.} The dependency query must consider interactions between every pair of paths, generating $O(M^2)$ constraints; although, here too we can prune path pairs that are statically determined to be false or conflict-free.
+    \item \textbf{Solver Complexity.} The satisfiability check itself is NP-hard (for LIA) or undecidable (for NIA). Modern \smt solvers handle the sparse constraints of typical programs efficiently, but the solver is explicitly bounded by a timeout to ensure termination.
+\end{enumerate}
+
+
+\subsection{Loop Classification via SMT}
+\label{ssec:loop-class}
+
+Using the SMT formulation from \Cref{ssec:p3g-to-smt-mapping}, we can now address the primary classification task: certifying whether a remaining Loop, when conformant to \Cref{ssec:analytic-domain}, is truly sequential. First, however, we identify loops that are eligible for transformation into \texttt{Map} or \texttt{Reduce} nodes.
+
+\subsubsection*{\textbf{Eliding Full and Reduction-Parallelizability}}
+
+We first define a helper formula $\Phi$ as any of the three types of dependencies:
+\[
+\Phi \equiv \Phi_{\text{RAW}} ~\lor~ \Phi_{\text{WAR}} ~\lor~ \Phi_{\text{WAW}}
+\]
+$\Phi(i, j)$ will denote the formula restricted to specific iterations $i$ and $j$. The following two formulae identify loops that we can immediately transform (as discussed in \Cref{ssec:mpr-transformations}).
+\begin{itemize}
+    \item \textbf{Full Parallelizability:} A loop is fully parallelizable if no loop-carried dependencies of any kind exist.
+    \[
+    \Phi_{\text{PAR}} \equiv \forall j, k \in \mathcal{B} : j < k \implies \neg\Phi(j, k)
+    \]
+    \item \textbf{Reduction-Parallelizability:} A loop is reduction-parallelizable if its only loop-carried dependencies match a known reduction pattern ($IsReduction$ is true).
+    \[
+    \Phi_{\text{RED}} \equiv \forall j, k \in \mathcal{B} : j < k \implies \neg \Phi^{\oplus}(j, k)
+    \]
+    where
+    \[
+    \Phi^{\oplus} \equiv \Phi_{\text{RAW}/\oplus} ~\lor~ \Phi_{\text{WAR}} ~\lor~ \Phi_{\text{WAW}}
+    \]
+\end{itemize}
+We assume for the remainder of this section that we have already applied these transformations. We are primarily interested in certifying full sequentiality for the verification oracle (\Cref{ssec:par-framework}).
+
+\subsubsection*{\textbf{Verifying Full Sequentiality}}
+
+Intuitively, a Loop is fully sequential only if a loop-carried dependency exists between every adjacent iteration. The base proposition for this sequential chain is:
+\[
+\Phi_{\text{FS}}^{\mathcal{D}, \mathcal{B}} \equiv \forall k \in \mathcal{B} : (k+1) \in \mathcal{B} \implies \Phi(k, k+1)
+\]
+where $\Phi_{\text{FS}}^{\mathcal{D}, \mathcal{B}}$ denotes the sequential chain proposition for a given data $\mathcal{D}$ and a given loop bound $\mathcal{B}$.
+
+This general definition works for any conformant loop. However, we have assumed that transformations will have eliminated WAR and WAW dependencies already; at that point, the formula for $\Phi$ simplifies to $\Phi \equiv \Phi_{\text{RAW}}$. This base proposition alone is incomplete without a quantification over $\mathcal{D}$ and $\mathcal{B}$. We propose the definitive query as: ``Does there exist some $\mathcal{D}$, for which the loop becomes fully sequential for all valid $\mathcal{B}$?'' The existence of Loop Partitioning transformations (\Cref{ssec:mpr-transformations}) validates this stronger formulation, as it can partition even a parametrically bounded $\mathcal{B}$ to test smaller, disjoint regions.
+\[
+\Phi_{\text{FS/B}} \equiv \exists \mathcal{D} \text{ such that } \forall \mathcal{B}, \Phi_{\text{FS}}^{\mathcal{D}, \mathcal{B}}
+\]
+To verify if a loop satisfies the \mpr Property (2), we check the satisfiability of $\Phi_{\text{FS/B}}$:
+\begin{itemize}
+    \item \textbf{\sat:} Some input data exists where the loop is irreducible.
+    \item \textbf{\unsat:} The loop contains latent parallelism --- for every input data, we can find one iteration that does not depend on its immediate predecessor. We leave it to the transformations (\Cref{ssec:mpr-transformations}) to partition the loop iteration space.
+    \item \textbf{\undecided:} Solver could not decide. We fall back to sequential case.
+\end{itemize}
+Thus, \smt solving replaces conservative syntactic tests with a unified, sound decision procedure for the entire \acd. 
+% \Cref{alg:build_conflict,alg:build,alg:certify} gives a sketch of how to construct the formulae we have discussed in this section.
+
+\subsection{Formula Construction}
+\label{ssec:formula-construction}
+
+The dependency query construction proceeds in three stages:
+\begin{enumerate}
+    \item \textbf{Control Flow Flattening.} We recursively enumerate all acyclic paths $p$ in the loop body, associating each with a path predicate $\pi_p$ and symbolic access sets ($\mathcal{R}_p, \mathcal{W}_p$).
+    \item \textbf{Conflict Generation.} For every possible pair of paths $(p_a, p_b)$ between two consecutive iterations $k$ and $k+1$, we generate conflict clauses asserting a dependency if the appropriate access sets intersect (e.g., $\mathcal{W}_a(k) \cap \mathcal{R}_b(k+1) \neq \emptyset$).
+    \item \textbf{Global Formulation} The final satisfiability formula $\Phi_{FS/B}$ is constructed by conjoining these pairwise conflicts with loop domain constraints, quantified over all valid iteration spaces $\mathcal{B}$ and data inputs $\mathcal{D}$.
+\end{enumerate}
+
+\subsection{Mitigating Undecidability}
+\label{ssec:bag-of-tricks}
+
+To address potential undecidability, we incorporate pragmatic constraints, such as secondary queries for witness extraction and auxiliary clauses for encoding the aliasing constraint. Furthermore, because Z3's default strategy is not universally effective for all undecidable queries, we employ a prioritized portfolio of (possibly composite) preprocessing tactics. We attempt each tactic alone before the standard solver; the process terminates upon a successful decision or exhaustion of tactics. Our implementation utilizes three composite tactics:
+\begin{enumerate}
+    \item \textsc{qe} (quantifier elimination);
+    \item \textsc{simplify} $\to$ \textsc{propagate-values};
+    \item \textsc{simplify} $\to$ \textsc{propagate-values} $\to$ \textsc{ctx-solver-simplify} $\to$ \textsc{qe-light}.
+\end{enumerate}
+While we do not claim theoretical optimality, this specific selection successfully resolved every formula encountered in our evaluation.
+
+% \begin{algorithm}[t]
+% \caption{BuildConflict($\mathcal{C}$, $v_a$, $v_b$, $NonReduction$)}
+% \label{alg:build_conflict}
+% \small
+% \begin{algorithmic}
+%     \Statex \textbf{Input:} Path/Access info $\mathcal{C}$, Iteration variables $v_a, v_b$
+%     \Statex \textbf{Input:} $NonReduction \in \{\text{TRUE}, \text{FALSE}\}$
+%     \Statex \textbf{Output:} The SMT conflict formula $\Phi_{\text{conflict}}$
+    
+%     \State $\Phi_{\text{conflict}} \gets \texttt{false}$
+%     \For{$(p_a, \pi_a, \mathcal{R}_a, \mathcal{W}_a) \times (p_b, \pi_b, \mathcal{R}_b, \mathcal{W}_b) \in \mathcal{C} \times \mathcal{C}$}
+%         \State \Comment{Define all conflicts \Cref{ssec:p3g-to-smt-mapping}}
+%         \State $\Phi_{\text{RAW}} \gets \mathcal{W}_a(v_a) \cap \mathcal{R}_b(v_b) \neq \emptyset$
+%         \State $\Phi_{\text{WAR}} \gets \mathcal{R}_a(v_a) \cap \mathcal{W}_b(v_b) \neq \emptyset$
+%         \State $\Phi_{\text{WAW}} \gets \mathcal{W}_a(v_a) \cap \mathcal{W}_b(v_b) \neq \emptyset$
+%         \State $\Phi_{\text{RAW}/\oplus} \gets \Phi_{\text{RAW}} \land \neg \texttt{IsReduction}(p_a, p_b, ...)$
+
+%         \State $\Phi_{\text{dep}} \gets \Phi_{\text{WAR}} \lor \Phi_{\text{WAW}} \lor \begin{cases}
+%             \Phi_{\text{RAW}/\oplus}, \quad \text{If } NonReduction \\
+%             \Phi_{\text{RAW}}, \quad \text{Otherwise}
+%         \end{cases}$
+        
+%         \State $\Phi_{\text{conflict}} \gets \Phi_{\text{conflict}} \lor (\pi_a(v_a) \land \pi_b(v_b) \land \Phi_{\text{dep}})$
+%     \EndFor
+    
+%     \State \Return $\Phi_{\text{conflict}}$
+% \end{algorithmic}
+% \end{algorithm}
+
+% \begin{algorithm}[t]
+% \caption{BuildFormula($L$, $QueryType$)}
+% \label{alg:build}
+% \small
+% \begin{algorithmic}
+%     \Statex \textbf{Input:} A `Loop` node $L$, $QueryType \in \{\text{PAR, RED, FS/B}\}$
+%     \Statex \textbf{Output:} The SMT formula $\Phi$
+    
+%     \State $\mathcal{P} \gets \texttt{EnumeratePaths}(L.\text{body})$ \Comment{Per \Cref{ssec:p3g-to-smt-mapping}}
+    
+%     \State $\mathcal{C} \gets \emptyset$ \Comment{Set of (path, predicate, reads, writes)}
+%     \For{$p \in \mathcal{P}$}
+%         \State $\pi_p, \mathcal{C} \gets \texttt{GetPathPredicate}(p), \mathcal{C} \cup \{(p, \pi_p, \mathcal{R}_p, \mathcal{W}_p)\}$
+%         \State $\mathcal{R}_p, \mathcal{W}_p \gets \texttt{GetReadSet}(p), \texttt{GetWriteSet}(p)$
+%     \EndFor
+%     \State \Comment{Formulate query (per \Cref{ssec:loop-class})}
+%     \State $\Phi_{\text{X}}(j, k) \gets \begin{cases}
+%         \texttt{BuildConflict}(\mathcal{C}, j, k, \text{FALSE}), \quad \text{If PAR or FS/B} \\
+%         \texttt{BuildConflict}(\mathcal{C}, j, k, \text{TRUE}), \quad \text{If RED} \\
+%     \end{cases}$
+%     \State $\Phi \gets \begin{cases}
+%         \forall j, k \in \mathcal{B} : j < k \implies \neg \Phi_{\text{X}}(j, k), \quad \text{If PAR or RED} \\
+%         \forall k \in \mathcal{B} : k+1 \in \mathcal{B} \implies \Phi_{\text{conflict}}(k, k+1),~\text{If PAR or RED}
+%     \end{cases}$    
+%     \State \Return $\Phi$
+% \end{algorithmic}
+% \end{algorithm}
+
+% \begin{algorithm}[t]
+% \caption{CertifyLoop($L$)}
+% \label{alg:certify}
+% \small
+% \begin{algorithmic}
+%     \Statex \textbf{Input:} A `Loop` node $L$.
+%     \Statex \textbf{Output:} Classification PAR, RED, SEQ, NOT\_MPR.
+    
+%     \State \Comment{Run classification queries}
+%     \State \Return $\begin{cases}
+%     \text{SEQ}, \quad \text{If $L$ is not in ACD (\Cref{ssec:analytic-domain})} \\
+%     \text{PAR}, \quad \text{Else If \texttt{BuildFormula}(L, \text{PAR}) is \sat} \\
+%     \text{RED}, \quad \text{Else If \texttt{BuildFormula}(L, \text{RED}) is \sat} \\
+%     \text{SEQ}, \quad \text{Else If \texttt{BuildFormula}(L, \text{SEQ}) is \sat} \\
+%     \text{NOT\_MPR}, \quad \text{Otherwise.}
+%     \end{cases}$
+% \end{algorithmic}
+% \end{algorithm}
+
+
+\section{Microbenchmarks: Verifying Irreducibility Beyond the Affine Domain}
+\label{sec:examples}
+
+We begin our evaluation with a series of synthetic microbenchmarks designed to characterize the expressivity of the framework within the \acd. These examples are intentionally artificial, isolating specific non-linear and data-dependent patterns that have historically forced compilers into conservative fallbacks.
+
+To contextualize these capabilities, we analyzed C equivalents of these kernels using state-of-the-art polyhedral (Pluto~\cite{bondhugula_practical_2008}) and fuzzy array dataflow analysis (FADA~\cite{collard_fuzzy_1995,belaoucha_fadalib_2010}) tools. As expected, these baselines consistently reported loop-carried dependencies in all non-affine cases (\Cref{ssec:case1,ssec:case2,ssec:case3}). This conservatism arises simply because the dependency structures fall outside the affine domain; standard tools must soundly assume the worst case (dependence), whereas our \smt formulation can mechanically verify the specific conditions under which independence exists.
+
+Crucially, our analysis differs from standard dependence testing in its objective. We do not merely seek the existence of \emph{some} loop-carried dependency (which is sufficient to prevent simple parallelization). Instead, we evaluate the query $\Phi_{FS/B}$ for full sequentiality: ``Does a dependency chain exist between \emph{every} adjacent iteration pair $(i, i+1)$ for all valid iteration spaces?''
+
+In the following cases, a \sat result provides a witness for this sequential chain, proving irreducibility. Conversely, an \unsat result is analyzed by solving a ``negated'' query to extract a counter-witness --- a specific iteration gap where the chain breaks, exposing parallelism. Additionally, we demonstrate how logical assertions allow the solver to leverage domain knowledge (e.g., uniqueness constraints) to resolve dependencies that are otherwise undecidable.
+
+\subsection{Case 1: Non-Linear Data-Dependent Control}
+\label{ssec:case1}
+\begin{pseudocode}
+for i = 1...N:
+    // Control flow depends on non-linear arithmetic of data
+    if (B[i]*B[i] > B[5]*B[13]):
+        A[i] = A[i-1] + 1 // Sequential Path
+\end{pseudocode}
+\subsubsection*{\textbf{Analysis}}
+This loop tests the solver's ability to handle the \acd when predicates involve non-linear arithmetic on mutable data ($B[i]$) and symbolic constant indices ($B[5], B[13]$).
+\begin{itemize}
+    \item \textbf{Formulation.} We want to find a data $\mathcal{D}$ (values for array $B$) such that the sequential branch is taken for all iterations.
+    \[ \exists B : \forall i, (B[i]^2 > B[5] \times B[13]) \land (B[i+1]^2 > B[5] \times B[13]) \]
+    \item \textbf{Witness.} Z3 (NIA + TOA) finds a witness for the \sat result.
+    \[ B[5]=0, B[13]=0, \text{ and } \forall k, B[k]=1 \implies (1^2 > 0 \times 0) \equiv \text{True} \]
+    This data forces the execution of $A[i] = A[i-1]$ for all $i$.
+    \item \textbf{Result.} $\Phi_{FS/B}$ is \sat. The loop is classified as irreducible.
+\end{itemize}
+
+% \subsection{Case 2: Conditional Polynomial Lag}
+% \label{ssec:case2}
+% \begin{pseudocode}
+% for i = 0...N:
+%     if (i*i > 10):
+%         A[i*i] = A[i*i - 10] + B[i] // Lagging Chain
+%     else:
+%         A[i*i] = A[0] + B[i]        // Static Read
+% \end{pseudocode}
+% \subsubsection*{\textbf{Analysis}}
+% This loop combines polynomial indexing with explicit control flow constraints to illustrate that the solver can detect when a dependency chain is broken, even with complex access patterns.
+% \begin{itemize}
+%     \item \textbf{Formulation.} The query verifies if the polynomial indexing permits a continuous dependency chain. The static read condition ($i^2 \le 10$) is ignored as it cannot enforce sequentiality for arbitrary $N$, reducing the check to:
+%     \[ \forall k, k^2 = (k+1)^2 - 10 \]
+%     \item \textbf{Witness.} Z3 (NIA) identifies a broken dependency chain at $i=31$, where the write address $31^2=961$ differs from the subsequent read $32^2 - 10 = 1014$.
+%     \item \textbf{Result.} $\Phi_{FS/B}$ is \unsat. The loop is classified as reducible. A Loop Partitioning transformation should split the iteration space (e.g., $\{0\}$, $\{1,2,3\}$ and $\{4,\dots\}$; the last one can be partitioned even further) at $i=4$ into a parallel prefix and a sequential suffix.
+% \end{itemize}
+
+\subsection{Case 2: Guarded Polynomial Indirection}
+\label{ssec:case2}
+\begin{pseudocode}
+for i = 1...N:
+    if (IDX[i] * IDX[i-1] > i):
+        A[i] = A[IDX[i] * IDX[i-1]] + 1
+    else:
+        A[i] = 0
+\end{pseudocode}
+\subsubsection*{\textbf{Analysis}}
+This loop combines the Theory of Arrays (for indirect access), Non-Linear Arithmetic, and control flow. Standard analysis would conservatively assume the complex address could create a dependency.
+\begin{itemize}
+    \item \textbf{Formulation.} The query seeks data (values for \texttt{IDX}) that enforces a dependency between all adjacent iterations $k, k+1$.
+    \[ \forall k, k = \text{IDX}[k+1] \cdot \text{IDX}[k] \]
+    \item \textbf{Witness.} Z3 (NIA + TOA) identifies a broken dependency at $i=4$. A true dependency would require the read address $P = \text{IDX}[5] \cdot \text{IDX}[4]$ to equal the previous write address $4$. However, the path guard requires $P > 5$. Substituting the dependency requirement ($P=4$) into the guard yields $4 > 5$, a contradiction.
+    \item \textbf{Result.} $\Phi_{FS/B}$ is \unsat. The loop is classified as reducible.
+\end{itemize}
+
+\subsection{Case 3: Asserted Unique Scatter}
+\label{ssec:case3}
+\begin{pseudocode}
+! precondition: forall i, j : i < j => IDX[i] != IDX[j]
+for k = 1...N:
+    A[IDX[k]] = A[IDX[k]] + B[k]
+\end{pseudocode}
+\subsubsection*{\textbf{Analysis}}
+This example demonstrates a loop with indirect writes where domain knowledge (uniqueness of indices) is provided via explicit SMT assertions.
+\begin{itemize}
+    \item \textbf{Formulation.} The query verifies if the index array enforces a continuous dependency chain between adjacent iterations $k, k+1$.
+    \[ \forall k, \text{IDX}[k] = \text{IDX}[k+1] \]
+    \item \textbf{Witness.} Z3 (LIA + TOA) identifies a broken dependency at $k=1$. The uniqueness assertion explicitly forbids $\text{IDX}[k] = \text{IDX}[k+1]$. The model provides valid unique indices $\text{IDX}[1]=3$ and $\text{IDX}[2]=4$, ensuring no collision occurs.
+    \item \textbf{Result.} $\Phi_{FS/B}$ is \unsat. The loop is classified as reducible.
+\end{itemize}
+
+% \subsection{Case 5: Flattened Row-Major Access in Nested Loop}
+% \label{ssec:case5}
+% \begin{pseudocode}
+% for i = 0...(N-1):
+%     for j = 1...(M-1):
+%         // Linearized access A[i*M + j]
+%         A[i*M+j] = A[i*M+(j-1)] + B[j*N+i]
+% \end{pseudocode}
+% \subsubsection*{\textbf{Analysis}}
+% This case addresses linearized multi-dimensional indices, confirming the outer loop's independence despite the inner loop's sequential stencil pattern.
+% \begin{itemize}
+%     \item \textbf{Formulation.} The query verifies if the memory footprint of the outer loop's iteration $i$ overlaps with iteration $i+1$. It checks for the existence of any inner indices $j_0, j_1$ that cause a collision:
+%     \[ \exists j_0, j_1 \in [1, M-1], \quad i \cdot M + j_0 = (i+1) \cdot M + j_1 \]
+%     \item \textbf{Witness.} Z3 (NIA) finds a configuration (e.g., $M=7, i=12$) where the address ranges are strictly disjoint.
+%     The maximum address of iteration $i$ is $12 \cdot 7 + 6 = 90$.
+%     The minimum address of iteration $i+1$ is $13 \cdot 7 + 1 = 92$.
+%     Since $90 < 92$, there is no overlap between the rows.
+%     \item \textbf{Result.} $\Phi_{FS/B}$ is \unsat. The outer loop is classified as reducible.
+% \end{itemize}
+
+\subsection{Case 4: Column-Major Strided Access in Nested Loop}
+\label{ssec:case4}
+\begin{pseudocode}
+! assert N > 10
+for j = 1...(M-1):
+    for i = 0...(N-1):
+        // Swapped loops: Column-by-column traversal
+        A[i*M+j] = A[i*M+(j-1)] + B[j*N+i]
+\end{pseudocode}
+\subsubsection*{\textbf{Analysis}}
+This case addresses linearized multi-dimensional indices, featuring a column-major traversal of the row-major layout. This induces a strided memory access pattern (stride $M$) in the inner loop, testing if the framework correctly identifies that the dependency is now carried by the outer loop $j$.
+\begin{itemize}
+    \item \textbf{Formulation.} The query verifies if the outer loop $j$ carries a dependency to $j+1$. It checks if any inner index $i$ aligns such that a collision occurs:
+    \[ \forall M, j, \exists i \in [0, N-1], \quad i \cdot M + j = i \cdot M + (j+1) - 1 \]
+    \item \textbf{Witness.} Z3 (NIA) finds a valid parameter $N=11$. The collision logic holds trivially for any row $i$:
+    \[ i \cdot M + j = i \cdot M + j \]
+    Because the traversal matches the dependency direction (column-wise), the outer loop is fully sequential.
+    \item \textbf{Result.} $\Phi_{FS/B}$ is \sat. The outer loop is classified as irreducible.
+\end{itemize}
+
+\subsection{Walkthrough: Deriving \mpr for a Hybrid Sparse Kernel}
+\label{ssec:walkthrough}
+
+This walkthrough demonstrates the framework's iterative convergence to the \mpr fixed point. We analyze a synthetic kernel combining non-affine indirect access (SpMV) with a conditional recurrence. It validates: (1) storage disambiguation (Array SSA), (2) independence verification (\smt), and (3) algorithmic bottleneck isolation (Partitioning).
+
+\subsubsection*{\textbf{Step 1: Array SSA}}
+The initial kernel ($g_0$) computes a sparse dot product using a scalar accumulator, followed by a conditional recurrence for $i \ge K$.
+
+\begin{pseudocode}
+// g0: Initial Program
+for i = 0 to (N-1):
+    sum = 0
+    for k = row_ptr[i] to (row_ptr[i+1]-1):
+        sum += val[k] * x[col[k]]      // [1] Indirection
+    if i < K: y[i] = sum               // [2] Independent
+    else:     y[i] = sum + y[i-1]      // [3] Recurrence
+\end{pseudocode}
+
+\noindent \textbf{Oracle Verdict ($g_0$): Not \mpr.} Standard analysis identifies a trivial storage conflict: the scalar \texttt{sum} introduces a WAW dependency across all iterations. The framework prioritizes standard passes, applying Array SSA to disambiguate memory.
+
+\subsubsection*{\textbf{Step 2: Partitioning}}
+Consequently, the code is transformed ($g_1$) to use the expanded array, where every \texttt{sum} in $g_0$ is replaced by \texttt{sum[i]}.
+
+\begin{pseudocode}
+// g1: After Array SSA
+for i = 0 to (N-1):
+    sum[i] = 0  // Explicitly addressed by iteration
+    for k = row_ptr[i] to (row_ptr[i+1]-1):
+        sum[i] += val[k] * x[col[k]]      // [1] Indirection
+    if i < K: y[i] = sum[i]               // [2] Independent
+    else:     y[i] = sum[i] + y[i-1]      // [3] Recurrence
+\end{pseudocode}
+
+\noindent \textbf{Oracle Verdict ($g_1$): Not \mpr.} The scalar conflict is resolved. The Oracle now checks for full sequentiality ($\Phi_{FS/B}$). The outer loop is classified as reducible because the dependency $y[i] \leftarrow y[i-1]$ only holds for the \texttt{else} branch, breaking the sequential chain for $i < K$. The transformation engine partitions the loop at the point $K$.
+
+\subsubsection*{\textbf{Step 3: Parallelization \& Reduction-Parallelization}}
+The loop is split into two partitions ($g_2$).
+
+\begin{pseudocode}
+// g2: After Partitioning
+// Partition 1: Independent Sparse Update
+for i = 0 to (K-1):
+    sum[i] = 0
+    for k = row_ptr[i] to (row_ptr[i+1]-1):
+        sum[i] += val[k] * x[col[k]]      // [1] Indirection
+    y[i] = sum[i]                         // [2] Independent
+// Partition 2: Recurrence Update
+for i = K to (N-1):
+    sum[i] = 0
+    for k = row_ptr[i] to (row_ptr[i+1]-1):
+        sum[i] += val[k] * x[col[k]]      // [1] Indirection
+    y[i] = sum[i] + y[i-1]                // [3] Recurrence
+\end{pseudocode}
+
+\noindent \textbf{Oracle Verdict ($g_{\mpr}$): \mpr (Fixed Point).} Partition 1 is classified as reducible; the solver certifies the absence of the sequential chain, and Loop Parallelization transforms it into a fully parallel Map. The recurrence in Partition 2 is verified as structurally essential, so it remains a sequential Loop. Additionally, for both partitions, the framework identifies the inner loops as reduction-parallel and transforms them accordingly.
+
+\subsubsection*{\textbf{Result}}
+The framework successfully disentangled structural artifacts from algorithmic dependencies, parallelizing the prefix $[0, K)$ despite opaque indirection. The analysis isolates the sequential bottleneck strictly to the outer loop of the second partition, maximizing parallelism elsewhere.
+
+
+\section{Quantitative Evaluation: Scalability on Real-World Workloads}
+\label{sec:evaluation}
+
+Having established theoretical expressivity on synthetic microbenchmarks, we evaluate the computational tractability of our analysis on realistic scientific workloads:
+\begin{enumerate*}
+    \item NPBench~\cite{ziogas_npbench_2021}, representative of standard HPC kernels, and
+    \item CLOUDSC~\cite{noauthor_ecmwf-ifsdwarf-p-cloudsc_2025}, a production-grade microphysics scheme from the ECMWF IFS weather model.
+\end{enumerate*}
+
+While most NPBench kernels exhibit affine control flow --- a domain well-served by polyhedral compilers --- verifying them establishes a necessary baseline for overhead. Furthermore, specific kernels involving indirect memory access (e.g., SpMV) necessitate our broader logical reach. In these experiments, the challenge shifts from logical complexity to search space magnitude, involving SMT formulae with hundreds of quantifiers. Our objectives are:
+\begin{enumerate*}
+    \item Robustness: Reaching definitive \sat or \unsat verdicts without defaulting to conservative fallbacks due to timeouts, and
+    \item Tractability: Ensuring solving time remains practical.
+\end{enumerate*}
+The {\ppg}s capturing the dependency structure for these computations were manually constructed, and then analyzed through an automated process.
+
+\subsection{Analysis of NPBench Problems}
+\label{ssec:npbench}
+We analyzed the computational kernels of several programs from NPBench~\cite{ziogas_npbench_2021}. To focus the analysis on relevant control flow, only the main outer loops, which fully incorporate strictly nested inner loops, were converted into the \smt formula as per \Cref{sec:loop-analysis} and solved using Z3~\cite{de_moura_z3_2008}.
+
+\begin{table}[t]
+    \centering
+    \small
+    \setlength{\tabcolsep}{2pt}
+    \begin{tabular}{@{} lccc c lccc @{}}
+        \toprule
+        \multicolumn{4}{c}{\textbf{Irreducible}} & \hspace{2mm} & \multicolumn{4}{c}{\textbf{Reducible}} \\
+        \cmidrule(r){1-4} \cmidrule(l){6-9}
+        \textbf{Bench} & \textbf{V} & \textbf{Q} & \textbf{Time(s)} && \textbf{Bench} & \textbf{V} & \textbf{Q} & \textbf{Time(s)} \\
+        \midrule
+        adi & 7 & 46 & 0.20 && arc distance & 2 & 1 & 0.10 \\
+        azmint & 0 & 1 & 0.10 && correlation & 3 & 1 & 0.11 \\
+        cavity flow & 11 & 114 & 0.16 && covariance & 4 & 3 & 0.10 \\
+        channel flow & 11 & 184 & 0.20 && k3mm & 8 & 5 & 0.11 \\
+        cholesky & 4 & 13 & 0.10 && mlp & 8 & 5 & 0.11 \\
+        contour integral & 10 & 7 & 0.10 && scattering & 23 & 2 & 0.11 \\
+        conv2d & 19 & 6 & 0.11 && spmv & 4 & 4 & 0.10 \\
+        crc16 & 0 & 1 & 0.10 && syr2k & 7 & 5 & 0.10 \\
+        deriche & 5 & 2 & 0.10 && weather hdiff & 8 & 2 & 0.11 \\
+        durbin & 0 & 1 & 0.10 && & & & \\
+        fdtd 2d & 8 & 13 & 0.12 && & & & \\
+        gram schmidt & 7 & 18 & 0.11 && & & & \\
+        heat3d & 9 & 3 & 0.13 && & & & \\
+        lu & 4 & 10 & 0.11 && & & & \\
+        ludcmp & 4 & 10 & 0.11 && & & & \\
+        nussinov & 6 & 26 & 0.11 && & & & \\
+        seidel 2d & 7 & 5 & 0.10 && & & & \\
+        trisolve & 2 & 1 & 0.10 && & & & \\
+        trmm & 5 & 2 & 0.11 && & & & \\
+        weather vadv & 11 & 5 & 0.11 && & & & \\
+        \bottomrule
+    \end{tabular}
+    \caption{\smt-based Irreducibility Analysis of NPBench Kernels. \textbf{V} and \textbf{Q} indicate the number of variables and quantifiers in the generated SMT formula. Times represent the execution time of the main query.
+    % \textbf{Irreducible} indicates that the solver proved the outer loop is fully sequential ($\Phi_{FS/B}$ is \sat). \textbf{Reducible} indicates the solver found an iteration of the outer loop that is independent of the previous one ($\Phi_{FS/B}$ is \unsat).
+    }
+    \label{tab:npbench_results}
+\end{table}
+
+The results, summarized in \Cref{tab:npbench_results}, demonstrate the solver's robustness for typical kernels. Even for problems generating formulae with over 100 quantifiers (e.g., \emph{channel flow}), the analysis concludes in under a second. Crucially, the framework correctly distinguishes between irreducible loops and loops with parallelization opportunities, such as \emph{correlation}, \emph{syr2k}, and \emph{spmv} where it successfully identifies the absence of a blocking dependency chain. Notably, we observed no instances of the solver returning \undecided, confirming that for standard affine and strided kernels, the false negative rate due to solver limitations is effectively zero.
+
+
+\subsection{Evaluation Against \dace for Real-World Scientific Workloads}
+\label{ssec:dace-integration}
+
+Complementing the micro-benchmarks in \Cref{tab:npbench_results}, we evaluate the computational tractability and practical utility of our framework on realistic scientific workloads. A primary challenge in static analysis is scaling to large-scale codes --- such as the ICON weather and climate model~\cite{icon1,icon2} --- where the volume of constraints can overwhelm traditional solvers. Dataflow optimization frameworks such as \dace~\cite{ben-nun_stateful_2020} recently have shown success in parallelizing large scientific applications~\cite{klocke_computing_2025}.
+
+We have applied our analysis to {\sdfg}s generated by the \dace. Specifically, we examine the dependency structure before and after the parallelizing stage in its optimization pipeline. We have employed a dual evaluation strategy: (1) four representative kernels from NPBench~\cite{ziogas_npbench_2021} (\texttt{heat3d}, \texttt{adi}, \texttt{spmv}, \texttt{gram\_schmidt}) covering typical kernel patterns; and (2) a stress test on CLOUDSC~\cite{noauthor_ecmwf-ifsdwarf-p-cloudsc_2025,muller_escape_2019}, a production-grade microphysics scheme from the ECMWF IFS weather model. This validates the framework's consistency with standard optimization pipelines and its robustness against deeply nested control flow.
+
+\subsubsection*{\textbf{Eliminating False Dependencies via Array SSA}}
+Initial {\ppg}s capture the artificial sequential ordering of the imperative source (e.g., scalar accumulation or temporary reuse). These artifacts create continuous WAW chains that mask the true algorithmic dataflow. To recover intrinsic parallelism, we apply an Array SSA transformation before re-evaluating the dependency query $\Phi_{FS/B}$. \Cref{tab:combined_results} summarizes the impact. The framework successfully disambiguated storage artifacts from algorithmic dependencies:
+\begin{itemize}
+    \item \textbf{NPBench:} Post-SSA, the solver correctly identified reduction parallelism in \texttt{spmv} and \texttt{gram\_schmidt} --- previously hidden by scalar accumulators --- marking them as reducible. Conversely, it maintained the intrinsic recurrences in \texttt{heat3d} (time step) and \texttt{adi} (sweep) as irreducible. The analysis also exposed fine-grained parallelism in inner spatial loops while respecting inner summation dependencies.
+    \item \textbf{CLOUDSC:} In this complex kernel ($\approx$3.6k LOC, 182 loops in the extracted \sdfg), SSA disambiguation increased the number of provably reducible loops from 118 to 125.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{l c c c c}
+\toprule
+ & \textbf{Total} & \multicolumn{2}{c}{\textbf{Reducible Loops}} & \textbf{Max} \\
+\cmidrule(lr){3-4}
+\textbf{Problem} & \textbf{Loops} & \textbf{(Init)} & \textbf{(Post-SSA)} & \textbf{Time (s)} \\
+\midrule
+\texttt{adi} & 13 & 8 & 8 & 0.21 \\
+\texttt{gram\_schmidt} & 6 & 2 & 3 ($\uparrow$) & 0.41 \\
+\texttt{heat3d} & 7 & 6 & 6 & 0.21 \\
+\texttt{spmv} & 2 & 0 & 1 ($\uparrow$) & 0.21 \\
+\midrule
+\texttt{CLOUDSC} & 182 & 118 & 125 ($\uparrow$) & 7.90 \\
+\bottomrule
+\end{tabular}
+\caption{Structural analysis of NPBench kernels and CLOUDSC. ``Reducible Loops'' tracks the number of loops identified as parallelizable before and after SSA. Max Time reports the longest solver execution time for any \smt instance.}
+\label{tab:combined_results}
+\end{table}
+
+\subsubsection*{\textbf{Validation against \dace Heuristics}}
+
+For NPBench, our \smt-based classification aligns perfectly with \dace's transformation heuristics. However, CLOUDSC reveals a divergence between our formal analysis and \dace's heuristics-based analysis, detailed in \Cref{tab:dace_comparison}.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{} c c X @{}}
+\toprule
+\textbf{Agree?} & \textbf{\#} & \textbf{Interpretation} \\
+\midrule
+Yes & 159 & Analyses agree. \\
+\midrule
+\multirow{6}{*}{No} & 6 & \textbf{Reducible:} Missed optimization. \dace's heuristic analysis failed to detect parallelism due to structural irregularities (\Cref{fig:dace-fail}) that fall outside its recognized patterns. \\
+\cmidrule(l){2-3} 
+ & 17 & \textbf{Irreducible:} False WAW dependencies. Our custom Array SSA implementation incompletely resolved \dace's implicit symbol updates, forcing a sequential classification. \\
+\bottomrule
+\end{tabularx}
+\caption{Classification comparison between the \smt-based analysis and \dace's internal heuristics on CLOUDSC.}
+\label{tab:dace_comparison}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth,page=1]{figs/dace_fail.pdf}
+    %\includegraphics[width=0.49\linewidth]{figs/manualpar.png}
+    \caption{The nested loop structure has full parallelism at all levels. The outer two loops define a triangular iteration space where every iteration $(i, j)$ reads from $(i, i)$ and $(j, i)$ to update $(j, i)$. Crucially, the constraint $i < j$ ensures that writes strictly occur in the lower triangle, leaving the diagonal elements $(i, i)$ --- which are shared read dependencies --- invariant and read-only throughout the entire parallel execution.}
+    \label{fig:dace-fail}
+\end{figure}
+
+\subsubsection*{\textbf{Scalability and Solver Robustness}}
+CLOUDSC serves as a critical stress test, featuring loop nests up to depth 4 and dense, data-dependent conditional branching. Despite this complexity, the analysis remained efficient. Solving time peaked at 7.9 seconds (median 0.32 seconds), with the resulting \smt formulae remaining tractable (up to 2823 quantifiers and 278 variables).
+
+The tactic composition strategy outlined in \Cref{ssec:bag-of-tricks} proved essential for this robustness. Where default strategies and other tactics timed out, our prioritized portfolio consistently yielded a decision efficiently. Crucially, the identification of 6 reducible loops missed by \dace demonstrates that this analysis provides actionable insights for automatic parallelization even in large-scale scientific codes.
+ 
+
+% \section{Work-Depth Analysis and Optimality}
+% \label{sec:depth-analysis}
+
+% To quantify the efficiency of the \mpr, we ground our analysis in the standard work-depth model of parallel computation~\cite{blumofe_space-efficient_1998, mccool_structured_2012}. This model characterizes a computation graph by two key metrics:
+% \begin{itemize}
+%     \item \textbf{Work ($W$)}: The total number of operations.
+%     \item \textbf{Depth ($D$)}: The length of the critical path (longest chain of dependent operations).
+% \end{itemize}
+% While determining exact depth for general programs with input-dependent control flow is undecidable~\cite{conway_unpredictable_1972}, the \ppg's structural restrictions allow us to derive tight, parametric bounds. By expressing $W$ and $D$ as functions of symbolic parameters ($\Sigma$) and control-flow governing data ($\subseteq V_D$), we can compute closed-form bounds for countable loops and establish worst-case depth estimates for data-dependent branches.
+
+% \subsection{A Parametric Work-Depth Model for \ppg}
+% \label{ssec:work-depth-model}
+
+% We define the work $W(g)$ and depth $D(g)$ of a \ppg $g$ recursively. The total work is the sum of node operations, while the depth is the maximum path length through the hierarchy. \Cref{tab:work-depth} summarizes these metrics.
+
+% \begin{itemize}
+%     \item \textbf{Data ($V_D$) and Computation ($V_C$) Nodes.} Data nodes contribute zero work. Computation nodes represent one unit of work.
+%     \item \textbf{Structure ($V_S$) Nodes.} Metrics are defined recursively over nested subgraphs ($g'$). We include constant overhead ($+1$) to model control logic, such as branch evaluation or loop increments.
+% \end{itemize}
+% This recursive definition allows us to compute a symbolic expression for the work and depth of any valid \ppg.
+
+% \begin{table}[ht]
+% \centering
+% \caption{Recursive Work and Depth metrics for \ppg Nodes.}
+% \label{tab:work-depth}
+% \begin{tabular}{|l|c|c|}
+% \hline
+% \textbf{Node Type} & \textbf{Work ($\boldsymbol{W(v)}$)} & \textbf{Depth ($\boldsymbol{D(v)}$)} \\
+% \hline
+% \hline
+% Data & $0$ & $0$ \\
+% \hline
+% Computation & $1$ & $1$ \\
+% \hline
+% \hline
+% Branch & $\max\limits_{i} W(g'_i)$ & $\max\limits_{i} D(g'_i)$ \\
+% \hline
+% Map & $N \times W(g')$ & $D(g')$ \\
+% \hline
+% Loop & $N \times W(g')$ & $N \times D(g')$ \\
+% \hline
+% Reduce & $N \times W(g')$ & $\lceil \log_2 N \rceil \times D(g')$ \\
+% \hline
+% \end{tabular}
+% \end{table}
+
+% \subsection{Optimality of the \mpr}
+% \label{ssec:mpr-optimality}
+
+% The optimality of the \mpr follows directly from its formal properties (\Cref{ssec:mpr-def}). Let $g^* \in \mathcal{G}(P)$ be the \mpr of a program $P$, and let $g$ be any other semantically equivalent \ppg.
+
+% \subsubsection*{\textbf{Work Optimality: $W(g^*) \leq W(g)$}}
+% \mpr Property (3) mandates the removal of dead code. By definition, every computation in $g^*$ contributes to an observable output. Any equivalent graph $g$ containing non-essential computations satisfies $W(g) \geq W(g^*)$. Thus, the \mpr represents the minimal set of computations required by the algorithm.
+
+% \subsubsection*{\textbf{Depth Optimality: $D(g^*) \leq D(g)$}}
+% The critical path of $g^*$ is constrained \emph{only} by true data dependencies and irreducible control flow (\Cref{ssec:essential-deps}). Any equivalent $g$ must also respect these constraints. If $g$ is not an \mpr, it must contain at least one additional, non-essential ordering constraint (e.g., a WAR dependency or a reducible loop). Since adding dependencies can never decrease the critical path, the depth of $g$ must be greater than or equal to $g^*$.
+
+% Consequently, the \mpr is provably optimal with respect to both work and depth across the space of work-preserving semantically-equivalent program representations analyzable under the theory $\mathcal{A}$ (\Cref{ssec:logical-system}):
+% \[
+% W(g^*) \leq W(g) \quad \text{and} \quad D(g^*) \leq D(g) \quad \forall g \in \mathcal{G}_{\mathcal{A}}(P)
+% \]
+
+% \subsection{Average Parallelism and Scalability}
+% \label{ssec:avg_parallelism}
+
+% Using these recursive definitions, we can derive the average parallelism of an \mpr, denoted $\pi_{avg}$:
+% \[
+% \pi_{avg}(g) = \frac{W(g)}{D(g)}
+% \]
+% This metric represents the maximum theoretical speedup on an ideal machine (Brent's Theorem~\cite{mccool_structured_2012}). Since the \mpr minimizes depth ($D(g^*) \le D(g)$) among all work-optimal representations, it inherently maximizes the average parallelism exposed to the runtime system.
+
+% Furthermore, the parametric nature of $\pi_{avg}$ allows us to classify algorithmic scalability with respect to input size $N$:
+% \begin{itemize}
+%     \item \textbf{Scalable Parallelism.} If $\pi_{avg}$ grows with $N$ (e.g., $\pi_{avg} \propto N$ for a Map), the algorithm supports weak scaling.
+%     \item \textbf{Bounded Parallelism.} If $\pi_{avg}$ is constant (e.g., $\pi_{avg} \approx 1$ for a sequential Loop), the algorithm is inherently serial.
+% \end{itemize}
+
+% \subsection{Work-Depth Analysis of the Hybrid Sparse Kernel Example (\Cref{ssec:walkthrough})}
+% We now revisit the example from \Cref{ssec:walkthrough} to quantify the benefit of achieving \mpr using the parametric work and depth metrics defined in \Cref{tab:work-depth}. Let $M$ be the average number of non-zero elements per row. The total work is invariant, ignoring the control overheads: $W(g_0) \approx W(g_{\mpr}) \approx N \times (2 + M)$. However, the critical path (Depth, $D$) differs significantly when we rigorously sum the computation nodes ($D=1$):
+
+% \begin{itemize}
+%     \item \textbf{Input ($g_0$).} The outer loop is serialized. Inside, we have initialization ($1$), the sequential inner loop ($M$ iterations $\times$ ($1$ op) $\approx M$), and the branch/assignment ($2$). Including outer loop overhead ($1$):
+%     \[ D(g_0) \approx N \times (2 + M) \]
+%     Consequently, the depth scales as $\mathcal{O}(N \times M)$, yielding effectively serial execution ($\pi_{avg} \approx \mathcal{O}(1)$).
+
+%     \item \textbf{\mpr ($g_{\mpr}$).} The critical path is split. Partition 1 ($i < K$) is a Map with depth determined by its body (Init + Reduce + Assign). Partition 2 ($i \ge K$) is a Loop where each iteration adds the body depth plus loop overhead:
+%     \[ D(g_{\mpr}) \approx \underbrace{(1 + \log M)}_{\text{Partition 1}} + \underbrace{(N-K)(2 + \log M)}_{\text{Partition 2}} \]
+% \end{itemize}
+
+% \noindent The resulting average parallelism demonstrates the recovery of scalability:
+% \[
+% \pi_{avg}(g_{\mpr}) = \frac{W}{D} \approx \frac{N \times (2 + M)}{(1 + \log M) + (N-K)(2 + \log M)}
+% \]
+% In the limit where the recurrence is sparse ($K \to N$), the denominator collapses to logarithmic terms, allowing the algorithm to approach linear scalability ($\pi_{avg} \propto N$). Even in the worst case ($K=0$), the \mpr improves upon the baseline by exposing the inner parallelism ($\pi_{avg} \approx \mathcal{O}(M / \log M)$ vs $\mathcal{O}(1)$).
+
+\section{Discussion}
+\label{sec:discussion}
+
+Our framework prioritizes verifying the target state over proving transformations' completeness. By designing a fixed-point system around an \smt-based oracle, we allow broad exploration of the search space, certifying that the final representation captures the program's maximally parallel dependency structure. Unlike affine analysis, which offers constructive proofs under strict linearity~\cite{feautrier_polyhedron_2011}, our First-Order Logic formulation trades schedule generation for the ability to verify a wider class of programs (\acd), including those with non-linear control. The viability of this approach rests on the speed and robustness of modern solvers like Z3~\cite{de_moura_z3_2008}.
+
+\subsection{Limitations \& Future Work}
+\label{sec:limits}
+
+\subsubsection*{\textbf{Basis-Independent Irreducibility}}
+
+The verification defined in \Cref{ssec:loop-class} certifies irreducibility within the current coordinate system. However, a loop may appear sequential in its current basis yet possess latent parallelism exposed by an affine change of basis. We use an iteration vector $\vec{u}$ to represent the indices of a $d$-deep loop nest and determine whether the loop is strictly irreducible across all valid affine transformations. The loop-nest is irreducible in all bases of the set of valid integer transformation matrices $\mathbb{M}$ if:
+\[
+\Phi_{\text{FS/B/Basis}} \equiv \forall M \in \mathbb{M} : \Phi_{\text{FS/B}}^{M}
+\]
+where $\Phi_{\text{FS/B}}^{M}$ asserts that for every iteration $\vec{u}$, its immediate successor $\vec{v}$ in the new basis $M$ depends on $\vec{u}$:
+\[
+\Phi_{\text{FS/B}}^{M} \equiv \forall \vec{u} \in \mathcal{B} : \text{Succ}_M(\vec{u}) \in \mathcal{B} \implies \Phi(\vec{u}, \text{Succ}_M(\vec{u}))
+\]
+Directly solving this query is intractable due to NIA constraints on symbolic bases. However, by restricting $\mathbb{M}$ to unimodular transformations (excluding tiling, strip-mining, etc.), we can leverage the fact that uniform distance vectors guarantee a fully permutable canonical form~\cite{wolf_loop_1991}. This allows us to substitute the universal quantifier over $M$ with a tractable check for dependence uniformity.
+
+\subsubsection*{\textbf{From Analysis to Performance}}
+Deriving the \mpr is only the algorithmic first step; it exposes the logical limit of parallelism but ignores hardware-specific mapping, such as data placement and scheduling. Consequently, tight integration with an optimization framework like DaCe~\cite{ben-nun_stateful_2020} is essential. The \mpr serves as the canonical, constraint-free input state, delegating architectural tuning to the downstream optimizer.
+
+% \subsubsection*{\textbf{Representation and Analysis Trade-offs}}
+% A tension exists between theoretical expressivity and practical formulation. While the \ppg model ideally assumes succinct symbolic summaries, complex subgraphs often preclude closed-form expressions. Our implementation circumvents this via structural constraint aggregation, which avoids complex symbolic simplification engines or over-approximations at the cost of larger formula sizes. Future work must seek to balance this trade-off without exploding solver time.
+
+\subsubsection*{\textbf{Boundary of Aliasing Analysis}}
+Our framework resolves symbolic aliasing (e.g., \texttt{A[i]} vs \texttt{A[j]}) within the \acd, but relies on the frontend to handle pointer aliasing (e.g., \texttt{A} vs \texttt{B}) prior to \ppg construction. Ambiguous pointers must be conservatively merged into shared Data nodes to ensure soundness. In the general case where pointer aliasing is input-dependent, purely static resolution is impossible without the aid of runtime disambiguation checks.
+
+\subsubsection*{\textbf{The SMT Landscape and Heuristics}}
+Since our logic extends into the undecidable fragment of non-linear arithmetic (NIA), practical success relies on solver heuristics rather than guaranteed decision procedures. Different solvers offer distinct strengths --- e.g., Z3 for standard constraint satisfaction vs. Spacer~\cite{tsukada_inductive_2024,komuravelli_compositional_2015} for inductive reasoning. Adapting query strategies to specific solver capabilities remains an open engineering challenge.
+
+\subsubsection*{\textbf{Beyond Maximal Parallelism}}
+The underlying logic system is not limited to certifying \mpr. It can function as a general ``Query Engine,'' allowing optimization passes to ask nuanced questions (e.g., ``Is the dependence distance constant?''). This enables a shift from monolithic parallelization to an interactive dialogue between the compiler and the dependency logic.
+
+\subsubsection*{\textbf{Beyond First-Order Logic}}
+Despite expanding the scope of verification, the \acd is bounded by First-Order Logic, excluding constructs like deep recursion that require structural induction. Future work looks toward Higher-Order Logic and interactive theorem provers (e.g., Lean 4~\cite{moura_lean_2021}). Though less automated, they offer a rigorous environment to bridge the gap between static analysis and formal verification for a universal class of programs.
+
+\section{Related Work}
+\label{sec:related}
+
+\subsubsection*{\textbf{Graph Representations and Intermediate Languages}}
+The Program Dependence Graph (\pdg)~\cite{pdg} laid the foundation for data-flow analysis by abstracting control paths, yet it remains descriptive rather than prescriptive --- capturing dependencies as they exist in the imperative source. Extensions such as the Parallel Program Graph (PPG)~\cite{sarkar_parallel_1994} and Parallel Semantics PDG (PS-PDG)~\cite{homerding_parallel_2024}, along with IRs like Tapir~\cite{schardl_tapir_2017} and SPIRE~\cite{khaldi_spire_2013}, successfully model parallelism but typically capture what is already exposed by the programmer. In contrast, our approach derives parallelism from sequential code. Value-centric representations like Sea of Nodes~\cite{click_global_1995} and RVSDG~\cite{reissmann_rvsdg_2020} maximize instruction-level parallelism but often obscure loop topology. Finally, while Stateful DataFlow multiGraphs (SDFG)~\cite{ben-nun_stateful_2020} offer a versatile framework for data movement, they support a wide transformation space rather than enforcing the single canonical form for maximal parallelism that \mpr provides.
+
+\subsubsection*{\textbf{Loop Parallelization and Non-Affine Analysis}}
+The Polyhedral model~\cite{feautrier_polyhedron_2011} is the gold standard for affine loop nests, driving optimizations in GCC's Graphite~\cite{pop_graphite_2006}, LLVM's Polly~\cite{grosser_polly_2012}, PIPS~\cite{irigoin_supernode_1988}, and Pluto~\cite{bondhugula_practical_2008} via integer polytopes~\cite{verdoolaege_isl_2010}. However, its affine restrictions limit applicability in non-linear or indirect addressing scenarios. Attempts to bridge this gap include fuzzy logic analyses like Fuzzy Array Dataflow Analysis (FADA)~\cite{collard_fuzzy_1995} and runtime-heavy Thread-Level Speculation (TLS)~\cite{jimborean_dynamic_2014, liu_posh_2006}. Unlike FADA's conservative indefiniteness or TLS's runtime overhead, our \smt-based framework provides formal, static witnesses for irreducibility in these complex dependency structures.
+
+\subsubsection*{\textbf{\smt in Compilation}}
+Satisfiability Modulo Theories (\smt) solvers are widely used for translation validation~\cite{lopes_alive2_2021} and a posteriori optimization checks~\cite{monniaux_survey_2016}. While standard analysis relies on decidable Linear Integer Arithmetic (LIA)~\cite{pugh_omega_1991}, we extend this scope with the Theory of Arrays (TOA)~\cite{mccarthy_towards_1993} for memory state and Non-Linear Integer Arithmetic (NIA) for complex access patterns. Although NIA is generally undecidable~\cite{matijasevic_enumerable_2003}, we demonstrate that modern solvers can effectively certify loop irreducibility, distinguishing essential algorithmic dependencies from implementation artifacts.
+
+\subsubsection*{\textbf{\smt Solving Techniques}}
+Modern SMT solvers such as Z3~\cite{de_moura_z3_2008} and CVC5~\cite{barbosa_cvc5_2022} rely on the CDCL(T) architecture~\cite{nieuwenhuis_solving_2006}, combining SAT solving with specialized theory solvers like Simplex for LIA~\cite{dutertre_fast_2006}. To handle the quantified constraints inherent to our loop analysis, solvers employ advanced instantiation heuristics. Techniques such as E-matching~\cite{detlefs_simplify_2005} and Model-Based Quantifier Instantiation (MBQI)~\cite{ge_complete_2009} allow the solver to selectively instantiate relevant axioms, constructing proofs for properties that would otherwise require manual inductive reasoning~\cite{reynolds_finding_2014}.
+
+\section{Conclusion}
+
+We have introduced the Maximally Parallel Representation (\mpr), a canonical state that captures the limit of parallelism provably extractable from a program within a First-Order Logic system. To derive this state, we propose a fixed-point framework that iteratively applies semantics-preserving transformations. By encoding the program's dependency structure in a unified logical system, we enable the formal verification of loop irreducibility even for kernels with non-linear arithmetic and data-dependent control flow --- domains traditionally inaccessible to affine models. Our evaluation on the CLOUDSC kernel and the NPBench suite demonstrates that this formulation is tractable for modern \smt solvers, efficiently resolving complex, often theoretically undecidable, dependency queries. Ultimately, this work establishes that strictly separating algorithmic intent from implementation artifacts provides a robust, verifiable pathway for maximizing parallelism in scientific codes.
+
+%%
+%% The acknowledgments section is defined using the "acks" environment
+%% (and NOT an unnumbered section). This ensures the proper
+%% identification of the section in the article metadata, and the
+%% consistent spelling of the heading.
+% \begin{acks}
+% \warn{TODO}
+% \end{acks}
+
+
+% \warn{FURTHER SECTIONS HAVE OBSOLETE CONTENT THAT NEED REWRITING}
+% \newpage
+% \warn{FURTHER SECTIONS HAVE OBSOLETE CONTENT THAT NEED REWRITING}
+% \newpage
+
+
+% \section{Related Work}
+
+% Having introduced the MPR as a canonical, general representation, we now provide a detailed comparison with prior work. We survey the landscape of parallel IRs to elaborate on the trade-offs in abstraction, analysis, and domain-specificity that motivated our approach.
+
+% \subsection{Dependence-Centric Graphs}
+% While the \textbf{Control-Flow Graph (CFG)}~\cite{allen_control_1970, aho_compilers_2006} is foundational, its artificial sequential ordering limits parallelism exposure. Dependence-centric graphs were the first step in moving beyond this by making sequencing constraints explicit.
+% \begin{itemize}
+%     \item \textbf{Program Dependence Graph (PDG)~\cite{pdg}:} The PDG exposes potential parallelism by removing the CFG's artificial ordering, leaving only true data and control dependencies. However, it remains descriptive, modeling the dependencies present in the \emph{original} program text, including implementation-induced false dependencies.
+
+%     \item \textbf{Parallel Program Graph (PPG)~\cite{sarkar_parallel_1994}:} The PPG generalizes the PDG to represent programs that are already parallel by introducing explicit parallel control flow and synchronization edges to model constructs like fork-join.
+
+%     \item \textbf{Parallel Semantics PDG (PS-PDG)~\cite{homerding_parallel_2024}:} This recent extension correctly models explicitly parallel programs (e.g., using OpenMP) by capturing programmer-specified semantics (like reducibility or privatisability) using constructs like \emph{Parallel Semantic Variables (PSVs)}, which cannot be inferred from simple read/write analysis. This allows compilers to preserve the developer's intended parallel schedules.
+
+%     \item \textbf{Hierarchical Task Graphs (HTG)~\cite{girkar_hierarchical_1994}:} Used in compilers like Parafrase-2~\cite{polychronopoulos_parafrase-2_1989}, HTGs build upon the PDG by organizing a program into a hierarchy of nodes (loops, basic blocks) to identify tasks at a granularity suitable for the target architecture.
+% \end{itemize}
+% These dependence-centric graphs are powerful analysis tools. However, their primary function is to model and analyze parallelism within a \emph{given} implementation rather than systematically deriving a canonical form like the MPR as an optimization target.
+
+% \subsection{Value-Centric Graphs}
+% A more aggressive approach abandons control-flow as the primary organizing principle, focusing instead on the flow of values between operations. This inherently exposes more fine-grained, instruction-level parallelism.
+% \begin{itemize}
+%     \item \textbf{Sea of Nodes (SoN)~\cite{click_global_1995, demange_semantic_2018}:} Common in high-performance JIT compilers, the SoN is a low-level IR using Static Single Assignment (SSA)~\cite{fastssa, rastello_ssa-based_2022} that allows instructions to \emph{float}, constrained only by their true data dependencies.
+%     \item \textbf{Value Dependence Graph (VDG)~\cite{weise_value_1994}:} VDG and its modern extension, the Regionalized Value State Dependence Graph (RVSDG)~\cite{reissmann_rvsdg_2020}, represent control flow as another form of data flow, seeking a partial order based solely on data dependence. The RVSDG explicitly models memory side-effects to expose more concurrency.
+% \end{itemize}
+% While these representations achieve maximal parallelism at a low level, they often lose the high-level program structure needed for coarse-grained optimizations and primarily target machine-level execution rather than serving as a portable algorithmic abstraction.
+
+% \subsection{High-Level and Data-Centric Abstractions}
+% This category of IRs operates at a higher level, separating the algorithm from its implementation schedule, a philosophy our work shares.
+% \begin{itemize}
+%     \item \textbf{The Polyhedral Model~\cite{feautrier_polyhedron_2011}:} Rooted in the theory of Uniform Recurrence Equations~\cite{karp_organization_1967}, this powerful algebraic framework optimizes loop nests by representing \textbf{loop iterations as integer points within a polyhedron} and using \textbf{affine transformations to find optimal schedules} that maximize parallelism and data locality. While highly effective for its specific domain of applicability (SCoPs), its reliance on affine bounds and memory accesses limits its generality. Alleviating these limitations~\cite{benabderrahmane_polyhedral_2010} has seen limited practical success.
+
+%     \item \textbf{Stateful DataFlow multiGraphs (SDFG)~\cite{ben-nun_stateful_2020}:} An SDFG is structured as a \textbf{hierarchical state machine of acyclic dataflow multigraphs}, explicitly designed for performance portability by decoupling control flow from data dependencies. Its constructs for data movement (\textbf{memlets}), parametric parallelism (\textbf{Map scopes}), and streaming (\textbf{Consume scopes}) make it a versatile substrate for data-centric optimization. As demonstrated in this paper, the SDFG serves as a suitable practical substrate for realizing and optimizing from the MPR state, confirming the MPR's role as a precursor representation.
+% \end{itemize}
+
+% \subsection{Modern Parallel and Dataflow Representations}
+% Recent work explores other alternatives for parallel program representation and optimization.
+% \begin{itemize}
+%     \item \textbf{Tapir}~\cite{schardl_tapir_2017} integrates fork-join parallelism into low-level IRs like LLVM, enabling traditional compiler passes to optimise code that is \emph{already} explicitly parallel. This contrasts with our goal of \emph{deriving} maximal parallelism from sequential specifications.
+%     \item \textbf{High-Level Synthesis (HLS)} tools~\cite{matteis_streaming_2023} convert imperative code (e.g., C++) into dataflow graphs, but their primary aim is generating hardware-specific circuits (e.g., for FPGAs), rather than creating a general, portable algorithmic representation.
+%     \item \textbf{Functional-dataflow languages} achieve maximal parallelism by construction due to their inherent lack of side-effects. However, this typically requires adopting a new programming model and often intertwines algorithmic expression with execution-model specifics, unlike the MPR's focus on separating these concerns by defining a canonical, platform-agnostic state.
+% \end{itemize}
+
+
+
+%%
+%% The next two lines define the bibliography style to be used, and
+%% the bibliography file.
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+
+%%
+%% If your work has an appendix, this is the place to put it.
+% \appendix
+
+
+% \section{Discussion on Logical Systems}
+% \label{sec:logical-systems-appendix}
+
+% Our choice of SMT as a logical system, as introduced in \Cref{ssec:logical-system}, is a pragmatic balance between expressive power and analytical guarantees.
+
+% While full decidability --- a formal guarantee that any query can be answered in finite time --- is a desirable property, it is often too restrictive. Theories that are strictly decidable (e.g., Presburger arithmetic) cannot model common, non-linear, or data-dependent constructs found in real-world programs. We therefore prioritize expressive power, selecting a combination of theories for which modern SMT solvers are highly effective in practice, even if they are not decidable in the general case.
+
+% The power of SMT is that it allows us to combine these theories to build a model that is sufficient for the Analyzable Control Domain (ACD, \Cref{ssec:analytic-domain}):
+% \begin{itemize}
+%     \item \textbf{Quantifier-Free Linear Integer Arithmetic (QF\_LIA).} This decidable theory (Presburger arithmetic) is the foundation for modeling all affine control flow and memory accesses. It handles expressions such as loop bounds (\texttt{i < N}), iteration steps (\texttt{i+1}), and affine array indices (\texttt{A[2*i + 1]}). This theory alone ensures our framework subsumes the expressive power of the classical polyhedral model.
+
+%     \item \textbf{Quantifier-Free Non-Linear Integer Arithmetic (QF\_NIA).} This theory adds support for non-linear, polynomial expressions (e.g., \texttt{A[i*i]}), which are common in scientific codes but outside the polyhedral domain. While QF\_NIA is generally undecidable, SMT solvers incorporate powerful heuristics that are highly effective for the specific, constrained formulas arising from program analysis.
+
+%     \item \textbf{The Theory of Arrays (TOA).} This theory is essential for modeling the core property of our SCD: control flow that depends on immutable data. It allows us to formally reason about expressions like \texttt{if (B[i] > 0)} or indirect accesses like \texttt{A[B[i]]}, treating \texttt{B} as an uninterpreted function (or "array").
+% \end{itemize}
+% By combining these theories, we create a logical system that is strictly more general than affine-only models and can formally analyze a much larger and more practical class of programs. The potential (worst-case exponential) computational cost of SMT solving is the necessary and practical trade-off for achieving this generality.
+
+
+
+% \section{Inductive Framework for Loop Dependence Analysis}
+% \label{sec:ind-loop}
+
+% We aim to determine, for a general loop of the form
+% \[
+% \texttt{for } i = 1, \ldots, N \texttt{ do } S(i),
+% \]
+% whether each iteration $i$ depends on any earlier iteration $j < i$.
+% We do not impose affine or syntactic restrictions, and assume:
+% \begin{itemize}[noitemsep]
+%     \item no aliasing between memory locations,
+%     \item control flow does not depend on data mutated within the loop, and
+%     \item array index expressions may depend on the loop variable, but does not depend on data mutated within the loop otherwise.
+% \end{itemize}
+
+% \subsection{Semantic Model}
+
+% Let $\Sigma$ denote the set of all program states over the variables appearing in the loop.
+% Each iteration body $S(i)$ defines a deterministic state transformation as the partial function
+% \[
+% T_i : \Sigma \to \Sigma,
+% \]
+% which maps the incoming state $\sigma_{i-1}$ to the outgoing state $\sigma_i$:
+% \[
+% \sigma_0 \text{ given}, \qquad
+% \sigma_i = T_i(\sigma_{i-1}) \text{ for } i = 1, \ldots, N.
+% \]
+% For one iteration to affect another, information must flow between them. In this model, the sole mechanism for information flow is the reading and writing of shared memory locations. All subsequent syntactic abstractions ($\mathcal{R}$, $\mathcal{W}$, $D_N$ etc.) are required to be sound with respect to this state-transformer semantics, though we reason purely at the syntactic level.
+
+% \subsubsection{\textbf{Reduction-Parallelisable (Sum Reduction)}}
+% \begin{pseudocode}
+% for i = 1...N: sum = sum + A[i]
+% \end{pseudocode}
+% \begin{itemize}
+%     \item This loop has a RAW dependency on the scalar \texttt{sum}.
+%     \item $\Phi_{\text{RAW}}$ is SAT.
+%     \item $\Phi_{\text{par}}$ is SAT.
+%     \item This dependency matches the $x := x \oplus e$ pattern, so $\Phi_{\oplus}$ is SAT.
+%     \item $\Phi_{\text{false}}$ is UNSAT.
+%     \item The query for non-reductive dependencies, $(\Phi_{\text{RAW}} \land \neg \Phi_{\oplus})$, is UNSAT.
+%     \item Therefore, $\Phi_{\text{red}}$ is UNSAT.
+%     \item Since $\Phi_{\text{par}}$ is SAT and $\Phi_{\text{red}}$ is UNSAT, the loop is correctly classified as reduction-parallelisable.
+% \end{itemize}
+% \begin{lstlisting}[language=Python]
+% from z3 import *
+% j,k,N=Ints('j k N'); s_par,s_red=Solver(),Solver()
+% # Phi_par check: RAW on 'sum'
+% phi_par=And(1<=j, j<k, k<=N) # scalar reuse is SAT
+% s_par.add(phi_par)
+% print("Phi_par:",s_par.check())    # sat
+
+% # Phi_red check: (RAW AND NOT Red) OR False
+% # RAW on 'sum' is a reduction, so (SAT AND NOT SAT) = UNSAT
+% phi_red=And(phi_par, Not(True)) 
+% s_red.add(phi_red)
+% print("Phi_red:",s_red.check())    # unsat -> reduction
+% \end{lstlisting}
+
+% \subsection{Syntactic Abstraction: Read and Write Sets}
+
+% To analyse memory accesses, we derive \emph{read} ($\mathcal{R}$) and \emph{write} ($\mathcal{W}$) sets for statements and expressions by structural induction. For array accesses, the access sets $\mathcal{R}$ and $\mathcal{W}$ contain the symbolic index expressions (functions of the iteration variable $i$), not just the base array names.
+
+% \subsubsection*{\textbf{Atomic Assignment}}
+% For $S \equiv (A[f(i)] := e)$, where $A$ is an array and $f(i)$ is an index expression:
+% \[
+% \mathcal{R}(S) = \text{vars}(e), \quad \mathcal{W}(S) = \{f(i)\}
+% \]
+% For scalar assignments $(x := e)$,
+% \[
+% \mathcal{R}(S) = \text{vars}(e), \quad \mathcal{W}(S) = \{x\}
+% \]
+
+% \subsubsection*{\textbf{Conditional Statement}}
+% For $S \equiv (\texttt{if } P \texttt{ then } S')$, the statement as a whole has two disjoint execution paths, each with its own access sets:
+% \begin{itemize}
+%     \item \textbf{``Then'' path:} $\mathcal{R}_{\top} = \mathcal{R}(P) \cup \mathcal{R}(S')$, $\mathcal{W}_{\top} = \mathcal{W}(S')$.
+%     \item \textbf{``Else'' path:} $\mathcal{R}_{\bot} = \mathcal{R}(P)$, $\mathcal{W}_{\bot} = \emptyset$.
+% \end{itemize}
+% Multi-armed and nested conditionals can be decomposed into several simpler conditional statements above, albeit with combinatorially complex predicates. So, without loss of generality, we will assume this simple conditional statement structure.
+
+% \subsubsection*{\textbf{Sequential Composition}}
+% Let us first consider the conditional statement $S_1 \equiv (\texttt{if } P_1 \texttt{ then } S_1')$ and $S_2 \equiv (\texttt{if } P_2 \texttt{ then } S_2')$. Then, the composition $S \equiv (S_1; S_2)$ is equivalent to the following three disjoint execution paths:
+% \begin{enumerate}
+%     \item $\texttt{if } P_1 \land P_2 \texttt{ then } (S_1';S_2')$
+%     \item $\texttt{if } P_1 \land \neg P_2 \texttt{ then } S_1'$
+%     \item $\texttt{if } \neg P_1 \land P_2 \texttt{ then } S_2'$
+% \end{enumerate}
+% each with the same rules for simple conditional statements. For unconditional statements, simply consider the predicate to be $\top$, which will simplify some of the branches.
+
+% \subsubsection*{\textbf{Nested Conditional Statements}}
+% First consider the statement
+% $$
+% S \equiv (\texttt{if } P_1 \texttt{ then } ( \texttt{if } P_2 \texttt{ then } S') )
+% $$
+% This is equivalent to $(\texttt{if } P_1 \land P_2 \texttt{ then } S')$. Now consider the statement
+% $$
+% S \equiv (\texttt{if } P_1 \texttt{ then } ((\texttt{if } P_2 \texttt{ then } S_2');(\texttt{if } P_3 \texttt{ then } S_3')) )
+% $$
+% This is equivalent to $(\texttt{if } P_1 \land P_2 \texttt{ then } S_2');(\texttt{if } P_1 \land P_3 \texttt{ then } S_3')$. Further simplification and other cases can be extrapolated from the rules of sequential compositions.
+
+% Note that while the number of predicates grow quickly, they are still finite. For loop body with total $n$ simple conditional statements (or total $n$ arms across all conditional statements), the body can be flattened into at most $2^n$ disjoint predicated execution paths.
+
+% \subsection{Conditional / Unconditional Dependences}
+
+% We define a conditional data dependence relation, $D_N$. It is a set of tuples $(j, k, \pi, \tau)$, where $(j,k)$ is a dependent pair, $\pi$ is the logical predicate under which the dependence exists, and $\tau$ specifies the type of conflict (RAW, WAR, WAW, RED).
+
+% \subsubsection*{\textbf{Base Case}}
+% $D_1 = \emptyset$.
+
+% \subsubsection*{\textbf{Inductive Step}}
+% The dependence set $D_k$ extends $D_{k-1}$ by analysing iteration $k$ in the context of all prior dependences,
+% $$
+% D_k = D_{k-1} \cup \{(j,k,\pi,\tau)\mid (j,k)\text{ is a newfound conflict}\}
+% $$
+% making $D_k$ a inductively defined relation over the loop prefix $1..k$.
+
+% A dependence arises from a conflict between an execution path in iteration $j$ and an execution path in iteration $k$. For a simple case where each loop body contains one conditional statement with predicates $P_j$ and $P_k$, a new dependence $(j,k,\pi,\tau)$ following the rules of compositions as discussed earlier.
+
+% A conflict exists if the union of the conditions below is non-empty. For each non-empty intersection, a dependence of the corresponding type is added to $D_k$:
+% \begin{enumerate}[noitemsep]
+%     \item \textbf{True Dependence (RAW):} If $(\mathcal{W}_{\text{path}_j} \cap \mathcal{R}_{\text{path}_k}) \ne \emptyset$, add $(j, k, \pi, \mathrm{RAW})$.
+%     \item \textbf{Anti-Dependence (WAR):} If $(\mathcal{R}_{\text{path}_j} \cap \mathcal{W}_{\text{path}_k}) \ne \emptyset$, add $(j, k, \pi, \mathrm{WAR})$.
+%     \item \textbf{Output Dependence (WAW):} If $(\mathcal{W}_{\text{path}_j} \cap \mathcal{W}_{\text{path}_k}) \ne \emptyset$, add $(j, k, \pi, \mathrm{WAW})$.
+% \end{enumerate}
+% \textbf{Caveat:} If any of the RAW dependences happen to be also \textbf{reduction dependences}, $\tau$ is set to RED instead.
+
+
+% \subsection{Other Dependences}
+
+% \subsubsection*{\textbf{Control dependence}}
+% Under our initial assumption, $D_{\mathrm{ctrl}} = \emptyset$. This also means that $\mathcal{R}(P)$ for the conditional statements will not contribute to a conflict under this restriction.
+
+% \subsubsection*{\textbf{Reduction dependence}}
+% A dependence is classified as a reduction (e.g., included the set $D_{\mathrm{red}} \subseteq D_N$, and denoted with $\tau = \mathrm{RED}$ \textbf{instead of RAW}) if it is in principle a loop-carried dependency arising from a statement of the form $x := x \oplus e$, where $x$ is a scalar, $\oplus$ is an associative and commutative operator, and the expression $e$ does not depend on $x$.
+
+% \subsection{Iteration Independence and Parallelisability}
+
+% \subsubsection*{\textbf{Full parallelisability}}
+% A loop is \emph{fully parallelisable} if its dependence set is empty, meaning no dependency exist for any pair $(j,k)$:
+% \[
+% D_N = \emptyset.
+% \]
+% \subsubsection*{\textbf{Reduction-parallelisability}}
+% A loop is \emph{reduction-parallelisable} if its only dependencies are those classified as reductions:
+% \[
+% D_N \setminus D_{\mathrm{red}} = \emptyset.
+% \]
+% \subsubsection*{\textbf{Full sequentiality}}
+% A loop is \emph{fully sequential} if for every iteration, there is a structurally unavoidable, non-reductive dependence from its immediate predecessor, and the predicate for this dependence is \textbf{logically proven to be satisfiable}. Formally:
+% \[
+% \forall i \in \{2, \ldots, N\}, ~\exists \pi \neq \bot, \exists \tau \neq \mathrm{RED} ~\text{ s.t. }~ (i-1, i, \pi, \tau) \in D_N \setminus D_{\mathrm{red}}.
+% \]
+% Conclusive resolution of the satisfiability of the predicate $\pi$ requires a \textbf{decidable system}, which is guaranteed within systems such as decidable fragments in Satisfiability Modulo Theories (SMT). If we are working with an undecidable system, then we must make the \textbf{conservative decision} of considering ``cannot disprove'' as ``$\neq \bot$''.
+
+
+% \subsection{Decision Procedure: SMT}
+
+% To determine whether a candidate dependence is feasible, we encode its properties into a decidable SMT fragment. Each potential dependence between an execution path $\mathbf{p}_j$ in iteration $j$ and a path $\mathbf{p}_k$ in iteration $k$ for a type $\tau$ corresponds to a formula $\Phi(j,k,\mathbf{p}_j,\mathbf{p}_k,\tau)$:
+% \[
+% \Phi(j,k,\mathbf{p}_j,\mathbf{p}_k,\tau) \equiv 
+% \mathbf{I} \land \mathbf{D} \land \mathbf{A}_{\tau} \land \mathbf{P} \land \mathbf{S},
+% \]
+% where:
+% \begin{itemize}[noitemsep]
+%     \item $\mathbf{I}$ (\textbf{Iteration Order}): $j < k$.
+%     \item $\mathbf{D}$ (\textbf{Index Domain}): $1 \le j \le N \land 1 \le k \le N$.
+%     \item $\mathbf{A}_{\tau}$ (\textbf{Access Conflict}): The access conflict condition, defined as the disjunction of all pairwise equalities of the index functions derived from the access sets.
+%     \[
+%     \mathbf{A}_{\tau} \equiv \bigvee_{f \in \mathcal{I}_{\mathbf{p}_j}} \bigvee_{g \in \mathcal{I}_{\mathbf{p}_k}} (f(\mathbf{j}) = g(\mathbf{k}))
+%     \]
+%     where $\mathcal{I}_{\mathbf{p}_j}$ and $\mathcal{I}_{\mathbf{p}_k}$ are the sets of index functions derived from the relevant access sets for dependence type $\tau$.
+%     \item $\mathbf{P}$ (\textbf{Path Predicate}): The quantifier-free formula for the path conditions, $\pi_{\mathbf{p}_j}(j) \land \pi_{\mathbf{p}_k}(k)$, restricted to a decidable theory like \textbf{QF-LIA}~$\cup$~\textbf{ToA}.
+%     \item $\mathbf{S}$ (\textbf{Subset Algebra}): Boolean relations among predicate symbols representing inclusion, disjointness, or overlap between path conditions (e.g., $\pi_1 \subseteq \pi_2$, $\pi_1 \cap \pi_2 = \emptyset$).
+% \end{itemize}
+% Each dependence type is realized by instantiating $\mathbf{A}_{\tau}$ with the corresponding memory-access relation. Both $\mathbf{P}$ and $\mathbf{S}$ are encoded using finite Boolean structure: subset and intersection operators translate to conjunctions and implications (e.g., $\pi_1 \subseteq \pi_2 \Leftrightarrow \pi_1 \Rightarrow \pi_2$), keeping the combined system within a decidable SMT theory.
+
+% A dependence is feasible if its corresponding formula is \sat. To classify the loop's overall parallelism, we construct three aggregate formulas:
+% \begin{itemize}[noitemsep]
+%     \item \textbf{Full Parallelisability ($\Phi_{\text{par}}$):} This formula tests for the existence of \emph{any} loop-carried dependence. The loop is fully parallelisable if and only if $\Phi_{\text{par}}$ is \textbf{\unsat}.
+%     \[
+%     \Phi_{\text{par}} \equiv \bigvee_{1 \le j < k \le N} \bigvee_{\substack{\text{all paths } (\mathbf{p}_j, \mathbf{p}_k) \\ \tau}} \Phi(j, k, \mathbf{p}_j, \mathbf{p}_k, \tau)
+%     \]
+
+%     \item \textbf{Reduction-Parallelisability ($\Phi_{\text{red}}$):} This formula tests for the existence of any dependence whose type is not $\mathrm{RED}$. The loop is reduction-parallelisable if and only if $\Phi_{\text{par}}$ is \textbf{\sat} and $\Phi_{\text{red}}$, is \textbf{\unsat}.
+%     \[
+%     \Phi_{\text{red}} \equiv \bigvee_{1 \le j < k \le N} \bigvee_{\substack{\text{all paths } (\mathbf{p}_j, \mathbf{p}_k) \\ \tau \notin \{\mathrm{RED}\}}} \Phi(j, k, \mathbf{p}_j, \mathbf{p}_k, \tau)
+%     \]
+
+%     \item \textbf{Full Sequentiality ($\Phi_{\text{seq}}$):} This formula asserts that a non-$\mathrm{RED}$ dependence exists for every adjacent iteration pair, proving structural unavoidability. The loop is fully sequential if and only if $\neg \Phi_{\text{seq}}$ is \textbf{\unsat}.
+%     \[
+%     \Phi_{\text{seq}} \equiv \bigwedge_{i=2}^{N} \left( \bigvee_{\substack{\text{all paths } (\mathbf{p}_{i-1}, \mathbf{p}_i) \\ \tau \notin \{\mathrm{RED}\}}} \Phi(i-1, i, \mathbf{p}_{i-1}, \mathbf{p}_i, \tau) \right)
+%     \]
+% \end{itemize}
+% Thus, SMT solving replaces conservative syntactic tests with a unified, provably sound decision procedure.
+
+
+
+% \subsection{Illustrative Examples}
+
+% We apply the framework to classify several loop patterns.
+
+% \subsubsection*{\textbf{1. Fully Parallelisable (Vector Addition)}}
+% \[ \texttt{for } i=1 \ldots N: \quad A[i] = B[i] + C[i] \]
+% This loop has no conditionals ($\pi = \top$). To prove it is fully parallelisable, we must show that $\Phi_{\text{par}}$ is \unsat. This requires checking for RAW, WAR, and WAW conflicts.
+% \begin{itemize}[noitemsep]
+%     \item \textbf{RAW/WAR:} The write set for iteration $j$ is $\mathcal{W}_j = \{A[j]\}$ and the read set is $\mathcal{R}_j = \{B[j], C[j]\}$. Since the arrays $A, B, C$ are distinct, the intersections $\mathcal{W}_j \cap \mathcal{R}_k$ and $\mathcal{R}_j \cap \mathcal{W}_k$ are always empty.
+%     \item \textbf{WAW:} A conflict requires $\mathcal{W}_j \cap \mathcal{W}_k \neq \emptyset$, which implies $A[j]$ and $A[k]$ are the same location. This gives the access conflict constraint $\mathbf{A}_{\text{WAW}} \equiv (j=k)$.
+% \end{itemize}
+% The SMT formula for a WAW dependence includes the iteration order constraint $\mathbf{I} \equiv (j < k)$. The combined constraint $(j=k) \land (j < k)$ is a contradiction. Since no dependence type is feasible, $\Phi_{\text{par}}$ is \textbf{provably unsatisfiable}. The loop is fully parallelisable.
+
+% \subsubsection*{\textbf{2. Reduction-Parallelisable (Sum Reduction)}}
+% \[ \texttt{for } i=1 \ldots N: \quad \texttt{sum} = \texttt{sum} + A[i] \]
+% This loop exhibits dependencies on the scalar variable `sum`. The \textbf{RAW} dependence is classified as a \textbf{reduction ($\tau=\text{RED}$)}.
+% \begin{itemize}[noitemsep]
+%     \item \textbf{WAR:} The read of `sum` in iteration $j$ is overwritten by iteration $k$.
+%     \item \textbf{WAW:} The write to `sum` in iteration $j$ is overwritten by iteration $k$.
+% \end{itemize}
+% While WAR and WAW technically exist on the shared storage location `sum`, they are non-constraining storage conflicts when a reduction is present, and are therefore \textbf{excluded} from the non-reductive dependence analysis.
+% To check for reduction-parallelisability, we test $\Phi_{\text{red}}$, which looks for non-reductive dependencies ($\tau \notin \{\mathrm{RED}\}$). Since all dependencies are handled by the reduction mechanism, no non-reductive dependence is feasible. Thus, $\Phi_{\text{red}}$ is \textbf{provably unsatisfiable}. The loop is correctly classified as \textbf{reduction-parallelisable}.
+
+
+% \subsubsection*{\textbf{3. Fully Sequential (Recurrence Relation)}}
+% \[ \texttt{for } i=2 \ldots N: \quad A[i] = A[i-1] + B[i] \]
+% This loop has a non-reductive RAW dependence between every adjacent iteration pair. To prove it is fully sequential, we must show that $\Phi_{\text{seq}}$ is \sat. This requires showing that for every $i \in \{2, \ldots, N\}$, a non-reductive dependence from $i-1$ to $i$ exists.
+
+% The access conflict $\mathbf{A}_{\text{RAW}}$ between iteration $i-1$ and $i$ corresponds to the write $\mathcal{W}_{i-1} = \{A[i-1]\}$ and the read $\mathcal{R}_i = \{A[i-1], B[i]\}$. The constraint simplifies to the tautology $(A[i-1] = A[i-1])$. The SMT formula for this dependence for any given $i$ is trivially satisfiable. Since a non-reductive dependence is proven for every link in the chain, the overall formula $\Phi_{\text{seq}} \equiv \bigwedge_{i=2}^{N} (\dots)$ is **provably satisfiable**. The loop is fully sequential.
+
+% \subsubsection*{\textbf{4. Sequentially Constrained (General Case)}}
+% \[ \texttt{for } i=0 \ldots N-1: \quad \texttt{swap}(A[i], A[N-1-i]) \]
+% Assuming `swap` is atomic, the read and write set for iteration $i$ is $\mathcal{R}_i = \mathcal{W}_i = \{A[i], A[N-1-i]\}$. A non-reductive dependence (RAW, WAR, or WAW) exists between iterations $j$ and $k$ if their access sets overlap. This occurs if $j=k$ (disallowed), $j=N-1-k$, or $N-1-j=k$. Both conditions simplify to the access conflict constraint $\mathbf{A} \equiv (j+k = N-1)$.
+
+% We test the loop's classification:
+% \begin{itemize}[noitemsep]
+%     \item It is not fully parallel, as $\Phi_{\text{par}}$ is \textbf{satisfiable} (e.g., for $j=0, k=N-1$).
+%     \item It is not reduction-parallelisable, as these are not reduction dependencies, so $\Phi_{\text{red}}$ is also \textbf{satisfiable}.
+%     \item It is not fully sequential, because the condition $(i-1)+i=N-1$ is not true for every $i$. Therefore, $\Phi_{\text{seq}}$ is \textbf{unsatisfiable}.
+% \end{itemize}
+% The loop is correctly classified as sequential, but not fully sequential.
+
+% \subsubsection*{\textbf{5. Conditional Dependence (Path-Dependent Recurrence)}}
+% \[ \texttt{for } i=1 \ldots N: \quad \texttt{if } A[i]>0 \texttt{ then } B[i] = B[i-1] \]
+% A potential non-reductive RAW dependence on `B` exists between adjacent iterations $i-1$ and $i$. The write $\mathcal{W}_{i-1} = \{B[i-1]\}$ occurs under path predicate $P(i-1) \equiv (A[i-1]>0)$, and the read $\mathcal{R}_i = \{B[i-1]\}$ occurs under path predicate $P(i) \equiv (A[i]>0)$.
+
+% The SMT formula for this specific dependence includes the access conflict $\mathbf{A}_{\text{RAW}} \equiv (B[i-1]=B[i-1])$ and the path predicate $\mathbf{P} \equiv (A[i-1]>0 \land A[i]>0)$. The formula is provably satisfiable, proving a conditional dependence exists.
+
+% We test the loop's classification:
+% \begin{itemize}[noitemsep]
+%     \item It is not fully parallel or reduction-parallel, as a non-reductive dependence can exist.
+%     \item It is not fully sequential, because the dependence predicate $\mathbf{P}$ is not a tautology; it is possible for $A[i-1]>0 \land A[i]>0$ to be false. Therefore, $\Phi_{\text{seq}}$ is \textbf{unsatisfiable}.
+% \end{itemize}
+% The loop is correctly classified as sequential, but not fully sequential.
+
+
+% \subsection{Relation to Classical Dependence Analysis}
+
+% Classical dependence analysis for loops with affine array accesses
+% (such as $A[a i + b]$) can be seen as a special case of this framework.
+
+% \begin{itemize}[noitemsep]
+%     \item The dependence test (checking the Access Conflict $\mathbf{A}_{\tau}$) in the inductive step reduces to solving a linear Diophantine equation, which is decidable.
+%     \item True, anti-, and output dependences correspond exactly to the three conditions in our inductive rule.
+%     \item Advanced techniques like the Omega test can handle predicates to provide a similar level of precision for conditionals.
+% \end{itemize}
+% This general framework is thus strictly more expressive, while reducing to classical analysis in the affine case.
+
+% This inductive framework establishes a direct and constructive foundation for reasoning about iteration dependencies without restricting to affine index expressions or specific program forms.
+
+
+
+
+\end{document}
+\endinput
+%%
+%% End of file `sample-sigconf.tex'.

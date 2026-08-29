@@ -1,0 +1,107 @@
+\section{Introduction}
+
+\subsection{Motivation}
+Single-core performance on modern HPC hardware is dominated by how well a
+loop maps onto the SIMD units. The gap between scalar and fully vectorized code is close to an order of magnitude, and essentially all of that gap is left to the compiler's auto-vectorizer to figure out. Auto-vectorization, as will be seen later within the paper, is rather brittle,
+it depends not on what a loop computes but on the exact shape in which the loop is presented to the compiler. Two programs with identical semantics can be interpreted by the compiler in varying degrees of accepted patterns.
+Purely because of how intermediates are named, where a value is stored, or whether a stride is a compile-time constant.
+
+Thus the purpose of this Semester Project, that DaCe-emitted C++ is, as a starting point, roughly as vectorizable as the hand-written C++ or Fortran it replaces. If it is not, if the code generator systematically emits shapes that defeat the vectorizer, then an analysis of the code and uncovering the reasons as to why DaCe is emitting code that defeats compilers vectorization generation is necessary for DaCe's future in the HPC landscape. 
+
+\subsection{Related Work}
+\label{sec:related}
+TSVC was developed by Callahan et al.~\cite{callahan1988tsvc}, consisting of 100 Fortran loops that have scalar semantics, and it has been used ever since as the benchmarking tool for measuring the vectorizer performance. Maleki et al.~\cite{maleki2011eval} converted it to C, expanded it, and discovered that production-level compilers were capable of vectorizing just a few loops; TSVC-2~\cite{tsvc2} is a more refined C conversion of the benchmarking tool, and the suite keeps evolving
+% TSVC was introduced by Callahan et al.~\cite{callahan1988tsvc} as 100 Fortran
+% loops with scalar semantics and has been the reference instrument for assessing vectorizer capability since. Maleki et al.~\cite{maleki2011eval} ported it to C, extended it, and found production compilers vectorized only a minority of eligible loops; TSVC-2~\cite{tsvc2} is a further-cleaned C port, and the suite continues to be re-targeted as new vector ISAs appear~\cite{carpentieri2025rvv}.
+
+To that effect, Maleki et al.\ found GCC able to vectorize 59 of the 151 loops
+(39\%) using its default cost model settings, compared to 90 by ICC and 68 by
+XLC~\cite{maleki2011eval}. In our experiments with the modern compilers,
+those numbers reflect the expected performance gain after ten years of
+research: with the default cost model settings, GCC~14 and LLVM~21 both
+vectorize 84/151 (55.6\%) and 83/151 (55.0\%) of the DaCe-emitted TSVC-2
+kernels respectively, while relaxing that constraint causes GCC to achieve
+99/151 (65.6\%) of vectorization on aarch64 architecture, a ten percentage
+point increase due to profitability decisions alone at the expense of
+vectorizing previously unprofitable loops. To prove this: Pohl et al.\ find that those profitability estimates correlated with
+the performance gain only mildly ($\rho=0.58$ for LLVM and $0.33$
+for GCC AVX2)~\cite{pohl2019portable}.
+
+% Adding to that, Maleki et al.\ measured GCC vectorizing 59 of the 151 loops
+% (39\%) under its default configuration, against 90 for ICC and 68 for
+% XLC~\cite{maleki2011eval}. Our measurements on current compilers are
+% consistent with the improvement one would expect after a decade of
+% vectorizer development: under the default cost model, GCC~14 and LLVM~21
+% vectorize 84/151 (55.6\%) and 83/151 (55.0\%) of the DaCe-emitted TSVC-2
+% kernels respectively, and lifting the cost-model restriction raises GCC
+% to 99/151 (65.6\%) on aarch64, a ten-percentage-point gain from
+% profitability decisions alone, at the price of vectorizing loops the
+% model had judged unprofitable. That price is real: Pohl et al.\ show the
+% predicted speedups behind those decisions correlate only weakly with
+% measurement ($\rho = 0.58$ for LLVM and $0.33$ for GCC on
+% AVX2)~\cite{pohl2019portable}, which is why we sweep cost models rather
+% than trusting any single setting.
+
+However, Siso et al.~\cite{siso2019withdrawal} argue that TSVC gives compilers almost perfect data (e.g., \code{restrict}, alignment constraints, and static bounds), which is why it represents an ideal case and is progressively withdrawn. On the other hand, Pohl et al.~\cite{pohl2019portable,pohl2020costmodel} prove that the cost models behind GCC and LLVM vectorizers underestimate speedup and poorly correlate with the gain achieved.
+
+% Siso et al.~\cite{siso2019withdrawal} note
+% that TSVC supplies compilers with near-ideal information (\code{restrict},
+% alignment assertions, static bounds) and so measures a best case, and
+% progressively withdraw it. Separately, Pohl et
+% al.~\cite{pohl2019portable,pohl2020costmodel} show that the cost models
+% driving GCC's and LLVM's vectorizers over-estimate speedup and correlate only
+% weakly with measured gain, motivating our sweep over cost models.
+
+\subsection{Contributions}
+This Semester Thesis will attempt to contribute and report the following:
+
+\begin{itemize}
+  \item We compile all 151 TSVC-2 kernels as hand-written C++ and as
+        DaCe-emitted C++, under GCC and Clang/LLVM, and record which loops
+        each combination vectorizes. DaCe-emitted code vectorizes fewer
+        loops than the C++ ports under both compilers.
+  \item For a set of kernels that vectorize from C++ but not from DaCe
+        (s313, vdotr, s453, s314), we read the emitted C++ and the resulting
+        assembly to identify \emph{why} the vectorizer refuses, and we
+        confirm each diagnosis by editing the generated code minimally until
+        it vectorizes.
+  \item We measure execution time for the original, DaCe, and hand-edited
+        DaCe variants, and show that vectorizing and being fast are not the
+        same property: several kernels vectorize and get slower.
+  \item We repeat the analysis on CloudSC, a production weather-model
+        benchmark, as a way of having a real-life use case, across its five extracted loop nests, two compilers, and
+        two cost models, and we identify a Fortran-to-Python porting defect
+        that had been depressing the Python-frontend results.
+  \item We boil down the findings into concrete, actionable changes to DaCe.
+  \item The Semester Project is making establishing that we work on the C++ that DaCe emits, \emph{without} running the DaCe
+auto-vectorization pipeline. The question here is what the code generator hands to the compiler by default, not what DaCe can achieve when its own optimization passes are enabled.
+\end{itemize}
+
+% Finally, measurements are taken over repeated executions of the same kernel, and several variants require dozens of repetitions before their runtime stabilizes. Where that matters, we show the per-repetition trace alongside the aggregate rather than quoting a single summary statistic.
+
+\subsection{What is TSVC-2}
+TSVC kernels are a collection of different simple loops of code that represent a suite of different HPC environments. The suite contains loops with scalar semantics organized in four main categories: dependence analysis, vectorization, idiom recognition, and language completeness.
+
+\subsection{What is CloudSC}
+CloudSC is a standalone mini-app extracted from the cloud microphysics parameterization scheme of the European Centre for Medium-Range Weather Forecasts Integrated Forecasting System \cite{CHEN2026105273}.
+
+It is widely used to test and optimize weather-prediction code across CPUs and GPUs, and it serves here as the real-world counterpart to TSVC-2's synthetic loops.
+CloudSC spans over 2\,000 lines of Fortran, which is too large to analyse as a single unit. It was therefore broken into five representative loop nests that between them exercise the computational patterns appearing throughout the full application, these are: Autoconversion snow, Ice supersaturation adjustment, LU solver, Rain evaporation (Abel-Boutle), and Saturation calculation.
+
+The first loops, "Saturation Calculation" diagnoses the saturation of humidity, the results are then funneled into "Ice Supersaturation adjustment" which checks for excess vapor which would be turned into rain or ice and "Autoconversion snow" to see if the ice in the clouds will turn into snow. Eventually falling as rain/snow, which then leads into "Rain evaporation abel boutle" to see how the liquid which fell would evaporate. 
+
+
+\newline
+\newline
+Each loop has its loop characteristics, "Autoconversion Snow" is a flat 1D loop, two nested scalar IFs, no cross-column dependence, which happens to be incredibly parallel.
+"Ice Supersaturation Adjustment" is also a flat 1D loop, but has several branches, no cross-column coupling. 
+"Lu Solver" is the most complex of the bunch, with a loop-carry dependency.
+"Rain Evaporation Abel Boutle" is a mix of the first two, with a flat 1D loop, single gating branch, which again is incredibly parallel.
+The last "Saturation Calculation", the only kernel with a genuine 2D loop nest with no dependencies.
+These too are iterated over the different combinations as in tsvc. 
+
+
+% \subsection{What is CloudSC}
+% CloudSC is a standalone benchmark mini-app extracted from the cloud microphysics parameterization scheme of the European Centre for Medium-Range Weather Forecasts Integrated Forecasting System \cite{CHEN2026105273}. It is widely used in high-performance computing to test and optimize weather prediction code across CPUs and GPUs.
+% CloudSC will be the real life benchmark for DaCe's performance analysis.
+% CloudSC would be too hard to analysis as the one app altogether, thus the reason it was split up into 6 representative loops that practice all the computational patterns observed in CloudSC. These loops are different aspects of weather prediction. They are called: Autoconversion snow, ice supersaturation adjustment, lu solver, rain evaporation abel boutle, saturation calculation. 

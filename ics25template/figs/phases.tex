@@ -1,0 +1,48 @@
+% Canonicalization phases + the device-specialization band.
+% STUB: layout is provisional; the phase names and the stage labels beneath them
+% are the real ones, grouped from CANONICALIZE_STAGES in
+% dace/transformation/passes/canonicalize/pipeline.py (51 stage runs, 46 labels).
+% Requires: tikz with positioning, fit, arrows.meta.
+\begin{tikzpicture}[
+    font=\small,
+    ph/.style={draw, rounded corners=2pt, align=center, minimum height=8mm,
+               text width=20mm, inner sep=2pt},
+    sub/.style={font=\scriptsize\ttfamily, align=center, text width=22mm},
+    dev/.style={draw, dashed, rounded corners=2pt, align=center,
+                minimum height=8mm, text width=26mm, inner sep=2pt},
+    ar/.style={-{Stealth[length=2mm]}},
+  ]
+  \node[ph] (p1) {Recognize};
+  \node[ph, right=3mm of p1] (p2) {Decompose};
+  \node[ph, right=3mm of p2] (p3) {Rename};
+  \node[ph, right=3mm of p3] (p4) {Parallelize};
+  \node[ph, right=3mm of p4] (p5) {Recompose};
+  \node[ph, right=3mm of p5] (p6) {Finalize};
+
+  \foreach \a/\b in {p1/p2, p2/p3, p3/p4, p4/p5, p5/p6} \draw[ar] (\a) -- (\b);
+
+  \node[sub, below=1mm of p1] {loop\_to\_symm\\ loop\_to\_syrk\\ lift\_inv, reroll};
+  \node[sub, below=1mm of p2] {distribute, peel\\ rotate, fission\\ break\_antidep};
+  \node[sub, below=1mm of p3] {ssa\\ privatize\_*};
+  \node[sub, below=1mm of p4] {loop\_to\_x\\ loop\_to\_scan\\ parallelize\\ scatter};
+  \node[sub, below=1mm of p5] {loop\_fuse, fuse\\ collapse\\ interchange};
+  \node[sub, below=1mm of p6] {licm\\ hoist\_guards\\ normalize\_wcr};
+
+  % The canonical form: everything left of here is device-neutral.
+  \draw[thick] ($(p6.north east)+(2mm,3mm)$) -- ($(p6.south east)+(2mm,-14mm)$);
+  \node[font=\scriptsize, anchor=south, rotate=90] at ($(p6.east)+(4mm,-6mm)$)
+       {maximally parallel form};
+
+  \node[dev, right=8mm of p6, yshift=5mm] (cpu) {CPU specialization};
+  \node[dev, right=8mm of p6, yshift=-7mm] (gpu) {GPU specialization};
+  \draw[ar] (p6.east) -- ++(6mm,0) |- (cpu.west);
+  \draw[ar] (p6.east) -- ++(6mm,0) |- (gpu.west);
+  \node[sub, text width=28mm, below=1mm of gpu]
+       {chunk\_anti\_dependence\\ sequentialize\_unprofitable};
+
+  % Where the SMT oracle is consulted.
+  \node[font=\scriptsize, anchor=north] (smt) at ($(p3.north)+(0,16mm)$)
+       {SMT dependence oracle (z3)};
+  \draw[ar, dotted] (smt) -- (p2.north);
+  \draw[ar, dotted] (smt) -- (p4.north);
+\end{tikzpicture}

@@ -1,0 +1,47 @@
+\section{Conclusion}
+
+\subsection{Summary of findings}
+DaCe-emitted C++ is measurably less amenable to auto-vectorization than the hand-written C++ it replaces. Across the 151 TSVC-2 kernels, the C++ ports vectorize \textbf{106 loops} under Clang and \textbf{108} under GCC, against \textbf{100 and 96} for the DaCe-emitted versions. 
+
+Looking into the specific kernels where there was room for improvement in vectorization. In the s313(Dot Product) and vdotr(Dot Product, with Loads/Stores Hoisted), DaCe writes the accumulator to memory on every loop, \textbf{simply moving the hot access variable enables vectorization}. In s453 and s314, the extra copies DaCe emits around induction variables and single-element accesses prevent GCC from even attempting the transformation, and a single flag (\code{-funsafe-math-optimizations}, via \code{-fassociative-math}) restores it.
+
+s313 saw no run time execution improvement from vectorizing, across GCC and Clang. 
+vdotr had equally no influence from vectorizing its GCC loops, but the same improvements did have an influence on the already vectorizing clang loops bringing it to the same performance as C++. 
+
+s314 saw great improvements from allowing the -funsafe flag, while keeping result accuracy and keeping a semantic equality to the pre-improved DaCe in FP operations. 
+s453 in this specific case degraded in performance, without a clear reason why. 
+
+CloudSC had a large row/column-major Fortran->Python bug that was solved, and then further look into the results showed that forcing vectorization lead to little improvement, and in some cases lead to reduced performance. DaCe must keep an eye on what it generates as the bloat it adds makes compilers less likely to vectorize, due to them not recognizing patterns. 
+
+
+\subsection{Vectorising is not the same as being fast}
+The Clang+DaCe s313 variant is \textbf{$2.15\times$} faster than the C++ baseline while the hand-edited "improved" variant changes nothing measurable, but at the same time did not negatively impact performance. 
+Under Clang, the same edit that makes s453 vectorize makes it roughly $2\times$ \emph{slower}. And in the clearest case, GCC+C++ (which
+vectorizes) and GCC+DaCe (which does not) run s314 at essentially the same speed, with no semantic difference visible in the emitted assembly.
+
+Any tool that uses "did it vectorise?" as its objective, including a
+variant search built on DaCe, will therefore be optimizing a proxy that disagrees with wall-clock time often enough to matter. Thus, a need for a more indepth look under the hood of the code, checking assembly and memory access patterns. 
+
+\subsection{Recommendations for DaCe}
+The improvement rules stated in the body reduce to three code-generator
+changes:
+
+\begin{enumerate}
+  \item \textbf{Stage reductions through scalar temporaries.} Accumulators
+        should live in a local variable for the duration of the loop and be written back once the loop ends. The present pattern of repeated writes to a global array inside the loop is the single most frequent cause of the failures.
+  \item \textbf{GCC and DaCe require more FP flags.}
+        DaCe's Data-flow decomposition is strangling GCC's ability to recognize patterns, allowing certain FP flags, like \code{-funsafe-math-optimizions} placates GCC to vectorize. 
+        The second solution is to redesign DaCe to emit less connectors. 
+\end{enumerate}
+
+\subsection{Possibilities for future work}
+
+Warm-up is not fully accounted for. Several variants drift monotonically
+downward across the measured repetitions, and for the Clang s314 and s453
+DaCe-improved variants that drift is large enough that the reported speedup depends on which repetitions are included. The s453 case had not reached a steady state by the end of the run at all. There is potential for more accurate data and longer run times with larger arrays in general that could possibly help with uncovering further details in vectorization within DaCe's emitted code 
+
+Timer resolution bounds what can be claimed about the shortest CloudSC loops. Ice supersaturation adjustment runs in roughly 16 to 19\,$\mu$s, so the differences between its variants are only a few timer ticks wide and should not be read as ordering the variants. There is a need for an update in DaCe's timer such that finer granularity on smaller loop tests can be undertook. 
+
+More kernels can be looked at, especially kernels in the TSVC-2 package that only C++ could vectorize and DaCe failed on either compiler, these could be compared against situations where C++ fails vs DaCe's success to see where the benefit of DaCe's emitted code is and improvement. 
+
+Separately, DaCe should investigate why GCC's behavior changes so sharply in response to \code{-fassociative-math} on DaCe-emitted code when the resulting assembly shows no floating-point changes that would be associated with such a flag. The flag appears to be buying GCC's willingness to attempt the transformation rather than permitting a riskier one, and if that is right, the same effect may be reachable without relaxing FP semantics at all.

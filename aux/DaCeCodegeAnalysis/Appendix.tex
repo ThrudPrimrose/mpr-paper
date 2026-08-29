@@ -1,0 +1,91 @@
+\section{Appendix}
+% \begin{figure}[H]
+% \centering
+% \includegraphics[width=0.5\textwidth]{figures/Cloudsc_final_times/box_autoconversion_snow_raw_all_cost-default_cpu-daint.png}
+% \caption{Boxplot of Autoconversion\_snow with default cost-model}
+% \label{unlimited_autoconversion_snow}
+% \end{figure}
+
+% \begin{figure}[H]
+% \centering
+% \includegraphics[width=0.5\textwidth]{figures/Cloudsc_final_times/box_autoconversion_snow_raw_all_cost-unlimited_cpu-daint.png}
+% \caption{Boxplot of Autoconversion\_snow with unlimited cost-model}
+% \label{unlimited_autoconversion_snow}
+% \end{figure}
+
+% \begin{figure}[H]
+% \centering
+% \includegraphics[width=0.5\textwidth]{figures/Cloudsc_final_times/box_ice_supersaturation_adjustment_raw_all_cost-default_cpu-daint.png}
+% \caption{Boxplot of ice\_supersaturation\_adjustment with default cost-model}
+% \label{default_ice_supersaturation_adjustment}
+% \end{figure}
+
+% \begin{figure}[H]
+% \centering
+% \includegraphics[width=0.5\textwidth]{figures/Cloudsc_final_times/box_ice_supersaturation_adjustment_raw_all_cost-unlimited_cpu-daint.png}
+% \caption{Boxplot of ice\_supersaturation\_adjustment with unlimited cost-model}
+% \label{unlimited_ice_supersaturation_adjustment}
+% \end{figure}
+
+% \begin{figure}[H]
+% \centering
+% \includegraphics[width=0.5\textwidth]{figures/Cloudsc_final_times/box_lu_solver_raw_all_cost-default_cpu-daint.png}
+% \caption{Boxplot of Lu\_solver with default cost-model}
+% \label{default_lu_solver}
+% \end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\textwidth]{figures/Cloudsc_final_times/box_lu_solver_raw_all_cost-unlimited_cpu-daint.png}
+\caption{Boxplot of Lu\_solver with unlimited cost-model, showing the drastic increase in execution time for an unlimited clang vectorized run}
+\label{unlimited_lu_solver}
+\end{figure}
+
+% \begin{figure}[H]
+% \centering
+% \includegraphics[width=0.5\textwidth]{figures/Cloudsc_final_times/box_rain_evaporation_abel_boutle_raw_all_cost-default_cpu-daint.png}
+% \caption{Boxplot of rain\_evaporation\_abel\_boutle with default cost-model}
+% \label{default_box_rain_evaporation}
+% \end{figure}
+
+% \begin{figure}[H]
+% \centering
+% \includegraphics[width=0.5\textwidth]{figures/Cloudsc_final_times/box_rain_evaporation_abel_boutle_raw_all_cost-unlimited_cpu-daint.png}
+% \caption{Boxplot of rain\_evaporation\_abel\_boutle with unlimited cost-model}
+% \label{unlimited_box_rain_evaporation}
+% \end{figure}
+
+% \begin{figure}[H]
+% \centering
+% \includegraphics[width=0.5\textwidth]{figures/Cloudsc_final_times/box_saturation_calculation_raw_all_cost-default_cpu-daint.png}
+% \caption{Boxplot of saturation\_calculation with default cost-model}
+% \label{unlimited_autoconversion_snow}
+% \end{figure}
+
+% \begin{figure}[H]
+% \centering
+% \includegraphics[width=0.5\textwidth]{figures/Cloudsc_final_times/box_saturation_calculation_raw_all_cost-unlimited_cpu-daint.png}
+% \caption{Boxplot of saturation\_calculation with unlimited cost-model}
+% \label{unlimited_autoconversion_snow}
+% \end{figure}
+
+% \begin{figure}[H]
+% \centering
+% \includegraphics[width=0.5\textwidth]{figures/clang_boxplot.pdf}
+% \caption{Boxplot of CloudSC Clang}
+% \label{boxplot_clang_cloud}
+% \end{figure}
+
+% \begin{figure}[H]
+% \centering
+% \includegraphics[width=0.5\textwidth]{figures/gcc_boxplot.pdf}
+% \caption{Boxplot of CloudSC GCC}
+% \label{boxplot_gcc_cloud}
+% \end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\textwidth]{figures/cluster_ratio_heatmap.pdf}
+\caption{Heatmap showing how Eiger/x86/amd\_epyc is significantly worse than Daint/aarch64/arm\_grace. The only exception being Lu\_solver. The older CPU is not as prevalent anymore and thus the focus of the study should stay with arm\_grace}
+\label{cloudsc_heatmpa}
+\end{figure}

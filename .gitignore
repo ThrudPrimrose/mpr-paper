@@ -1,0 +1,28 @@
+# LaTeX build artifacts. Note there is no blanket *.pdf here on purpose: every figure under
+# figs/ and figures/ is a SOURCE, and the only PDF pdflatex produces is main.pdf.
+*.aux
+*.bbl
+*.blg
+*.brf
+*.dvi
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.out
+*.ps
+*.synctex.gz
+*.toc
+*.cut
+*~
+main.pdf
+
+# A DIFFERENT paper -- the Vectra / vectorization submission -- that happens to sit in this
+# tree and is useful here only as a writing-style reference. It is not MPR's source, nothing
+# in main.tex cites it, and this repository is public.
+aux/ICS26_Vector/
+
+# Internal authorship bookkeeping (proposed author order, who reviewed what). Not paper
+# source, and not something to publish on a public remote.
+ics25template/contribution-log.txt

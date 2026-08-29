@@ -1,0 +1,81 @@
+\section{Methodology}
+
+\subsection{Compilers, Cost-models and Architectures}
+The main goal of the thesis is to get a good understanding of where compilers on equivalent human written C++ or Fortran was vectorized by compilers, while DaCe-ingested Fortran or DaCe-ingested Python failed. From there it is then understood what DaCe is still lacking in and room for improvement. Thus, the need of a large sweep of different environments and situations. 
+% \subsubsection{GCC vs Clang}
+% To start with one of the fundamnetal difference, two different compilers of GCC and Clang/LLVM. GCC well known for its historical significance and Linux dominance vs. Clang/LLVM for its more recent developments and high use in MacOS/IOS. Both are commonly used for C/C++ code compiling and the reason for the choice. Since the TSVC and CloudSC benchmarks, as well as DaCe all being C/C++ based programs, the choice was rather simple. Getting a good comparison on why DaCe performce better or worse on either platform would be crucial to deployment. 
+
+\subsubsection{Architectures}
+Again, a similar argument to GCC vs Clang, is the Aarch64 vs x86 architectures. Both once again being large dominating choices for HPC.
+
+\subsubsection{Cost-Models}
+An interesting point of view for DaCe was to see what difference force vectorization would do to performance and trying to find a sweetspot of which cost-models would be most profitable. DaCe's goal is to improve computation towards a more data-centric paradigm shifts and thus larger code can be computed in a more efficient manner. Cost-models and their influence on the vectorization of the compiled code and DaCe's added influence needs to be studied and understood where the most effective cost-model is. 
+That being said, the 4 cost models that will be in this paper are named as such:
+\begin{itemize}
+\label{cost-models}
+  \item Disabled: The compiler will not allow for any vectorization.
+  \item Default: The most conservative cost-model, only allowing vectorization if there is a clear and positive benefit.
+  \item Cheap: Compiler allows the vectorization even if it believes it will have the same performance as non-vectorized code.
+  \item Unlimited: Compiler forces vectorization, even if it harms performance. 
+\end{itemize}
+
+All the different cost-models have a similar set of Flags: 
+\code{-O3, -std=c++17, -fPIC, -fno-math-errno, -ffinite-math-only, -fno-signaling-nans, -fstrict-aliasing, -faligned-new}
+
+There are many more cost-models supplied by the compilers, but these will be the ones tested. 
+For Clang/LLVM the -O3 flag will  already the baked in default cost-model, no need to change anything there. 
+The disabled model required that the \code{-O3} flag be replace with the \code{-O0} flag, since LLVM will preference \code{-O3} over a \code{-fno-vectorize}. 
+Default had no extra added flags and stayed to what the \code{-O3} flags allowed.
+Unlimited added an extra "\code{-fvect-cost-model=none}" such that LLVM was forced to vectorized.
+The cheap model had a "\code{-mprefer-vector-width=}", which was depending on architecure would have different valued; aarch64(arm\_grace)=128 and x86(amd\_epyc)=256. Although, cheap was difficult to work with and would later be dropped as preliminary results showed little difference. 
+GCC was much simpler, as it already had a baked in "\code{-fvect-cost-model}" for cheap=cheap, default=dynamic, unlimited=unlimited. Unlike LLVM, "\code{-fno-tree-vectorize}", "\code{-fno-tree-slp-vectorize}" works when \code{-O3} is established. 
+
+\subsection{Cluster}
+We test on two vClusters of the CSCS Alps system~\cite{cscs_hardware}.
+Daint~\cite{cscs_daint} provides the aarch64 target: each node holds four
+NVIDIA GH200 modules, whose Grace CPUs contribute 72 Arm Neoverse~V2 cores
+each (288 per node) with four 128-bit SIMD units per core~\cite{nvidia_gh200}.
+Eiger~\cite{cscs_eiger} provides the x86-64 target: dual-socket AMD EPYC~7742
+(Zen~2), 64 cores per socket, whose widest vector extension is AVX2 at
+256~bits.
+
+\subsection{Work Flow}
+To get the data for the vectorization reports for TSVC-2 a script was designed that iterated over all the TSVC-2 kernels over all the combinations of cost-model, architecture and compilers. At each run, flags for full compiler reports were saved to be used as raw data for the results, as well on the side the assembly files were dumped for deeper understanding. 
+
+Similarly for CloudSC, there are 3 different versions, the original fortran, DaCe based on python and python base. In all these cases python is also Numpy.  
+Original fortran will play as the baseline for the CloudSC analysis. 
+% Fortran and Python have different semantics and the frontends that lift python and fortran have different implementations. 
+Fortran side: \code{MATMUL, DOT_PRODUCT, SUM, TRANSPOSE} are language intrinsics, the compiler frontend recognizes the call site itself (not the loop nest it would otherwise expand to) and can lower it directly to an optimized routine. gfortran's \code{-fexternal-blas} (with \code{-fblas-matmul-limit=N}) literally replaces \code{MATMUL} calls above a size threshold with a call to \code{dgemm/dgemv} from a linked BLAS, the vectorizer never even sees a loop to analyze, because there isn't one in the generated IR.
+\newline
+
+% CloudSC is a large data model spanning over >2k of Fortran code, in order to have a more in-depth analysis, CloudSC was broken down into its distinct loops of the repeating patterns appearing in multiple loop nests. 
+% \newline
+% % These are: Autoconversion snow, ice supersaturation adjustment, lu solver, rain evaporation abel boutle, saturation calculation. 
+% % The CloudSC loopnests is a handpicked subset of loops from the CloudSC pipeline, broken down into its individual parts, chosen for their varied loop-nest shapes. The first loops, "Saturation Calculation" diagnoses the saturation of humidity, the results are then funneled into "Ice Supersaturation adjustment" and "Autoconversion snow" to see if the humidity turns into snow and ice. Eventually falling as rain, which then leads into "Rain evaporation abel boutle" to see how the liquid which fell turns back into clouds. 
+
+% "Saturation calculation" diagnoses saturation vapour pressure/mixing ratio as a function of temperature and pressure, which then feed "ice supersaturation adjustment" and "rain evaporation (Abel-Boutle)" respectively. 
+
+% "Ice supersaturation adjustment" checks whether vapour exceeds ice saturation and, if so, condenses the excess onto liquid or ice cloud water depending on temperature. 
+
+% "Autoconversion snow" is independent of the saturation diagnostics: it converts pre-existing cloud ice into snow through aggregation. 
+
+% "Rain evaporation (Abel-Boutle)" evaporates falling rain back into vapour as it passes through sub-saturated clear air beneath cloud base. 
+
+% "Lu\_solver" is not a physical process but the implicit linear solve CLOUDSC needs each timestep to couple the resulting species tendencies together.
+% \newline
+
+% Each loop has its loop characteristics, "Autoconversion Snow" is a flat 1D loop, two nested scalar IFs, no cross-column dependence — embarrassingly parallel.
+% "Ice Supersaturation Adjustment" is also a flat 1D loop, but has several branches, no cross-column coupling. Consumes variables which are produced by "Saturation Calculation".
+% "Lu Solver" is the most complex of the bunch, with a loop-carry dependency.
+% "Rain Evaporation Abel Boutle" is a mix of the first two, with a flat 1D loop, single gating branch, which again is embarrassingly parallel, also consuming variables produced by "Saturation Calculation".
+% The last "Saturation Calculation", the only kernel with a genuine 2D loop nest with no dependencies.
+% These too similarly were iterated over the different combinations as in tsvc. 
+% \newline
+
+Once the builds were completed and the vector reports were saved, a second run would be performed, this time for a run-time measurement. To see if the vectorization won and sped-up the loop. 
+If knowledge of the assembly was needed for the CloudSC loops, the .so files could be objdumped. 
+
+To do these runs, Daint and Eiger Clusters were used, setting up a uenv and venv with the necessary GCC and Clang/LLVM compilers (The version of LLVM is 21.1.4 and GCC 14.3.0), as well as adding the fortran compilers (Flang and Gfortran) through Spack. Connecting the DaCe repository and necessary dependencies to said venv were the final steps in order to ensure the environment was correctly established. 
+
+From there many different source files were generated for each of the combinations. These would be called using \code{source} to change the compile flags for the specific run. 
+During the first calls of the scripts all the necessary SDFGs were generated on the cluster to ensure that they would be correctly established for that architecture. 
