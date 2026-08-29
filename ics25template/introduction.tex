@@ -41,5 +41,6 @@ This paper makes the following contributions:
     \item We define a class of programs with non-linear and data-dependent control flow for which the dependency structure is expressible and analyzable in First-Order Logic.
     \item We provide an \smt-based formulation for verifying loop irreducibility within this class of programs, handling constraints beyond the affine domain.
     \item We demonstrate the framework's scalability on real-world scientific kernels (NPBench, CLOUDSC), achieving fast analysis on nearly all kernels.
+    \item We package the pipeline as a single call with a fail-safe oracle contract, so that a code-optimizing agent supplies the device decision while the oracle supplies the legality argument (\Cref{ssec:agentic}).
 \end{itemize}
 
