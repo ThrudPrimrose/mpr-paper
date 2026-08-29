@@ -408,7 +408,7 @@
 
 \begin{abstract}
 
-Parallelizing compilers are often hindered by the artificial sequential ordering imposed by imperative source code. We introduce the Maximally Parallel Representation (\mpr), a canonical state of a program graph that captures the theoretical limit of parallelism provably extractable from a program. Our framework supports a wide class of programs, specifically those whose dependency structure can be expressed in a First-Order Logic system. This formulation enables the formal verification of irreducible loop sequentiality, even for kernels involving non-linear arithmetic and data-dependent control flow. We present a fixed-point algorithm that automatically derives the \mpr by iteratively applying semantics-preserving transformations to strip away non-essential dependencies. We demonstrate that:
+Parallelizing compilers are often hindered by the artificial sequential ordering imposed by imperative source code. We introduce the Maximally Parallel Representation (\mpr), a canonical state of a program graph that captures the theoretical limit of parallelism provably extractable from a program. Our framework supports a wide class of programs, specifically those whose dependency structure can be expressed in a First-Order Logic system. This formulation enables the formal verification of irreducible loop sequentiality, even for kernels involving non-linear arithmetic and data-dependent control flow. We present canonicalization: an ordered schedule of semantics-preserving transformations that strips away non-essential dependencies, together with an oracle that certifies where its result, the canonicalized representation, coincides with the \mpr. We demonstrate that:
 \begin{enumerate*}
     \item \mpr serves as an ideal, platform-agnostic substrate for compilation, cleanly separating algorithmic intent from hardware-specific scheduling, and
     \item applying this analysis to real-world scientific kernels demonstrates scalability and the ability to reason about complex control flows that defy traditional affine analysis.
@@ -481,6 +481,7 @@ Parallelizing compilers are often hindered by the artificial sequential ordering
 \input{analysis}
 \input{microbenchmarks}
 \input{specialization}
+\input{implementation}
 \input{evaluation}
 \input{discussion}
 \input{related_work}
