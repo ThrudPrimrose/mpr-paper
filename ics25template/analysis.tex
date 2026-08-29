@@ -1,7 +1,7 @@
 \section{A Loop Analysis Framework for \mpr}
 \label{sec:loop-analysis}
 
-To certify a \ppg $g^*$ as an \mpr, we must be able to prove that it satisfies the three formal properties defined in \Cref{ssec:mpr-def}. Properties (1) and (3) are relatively straightforward to verify via standard data-flow analysis. The central challenge, and the focus of this section, is Property (2) --- certifying that a given Loop node is (or is not) irreducible. This requires a static analysis framework capable of reasoning about all possible data interactions between all pairs of iterations in a parametric loop.
+To establish that a \ppg $g^*$ is an \mpr, we must be able to prove that it satisfies the three formal properties defined in \Cref{ssec:mpr-def}. Properties (1) and (3) are relatively straightforward to verify via standard data-flow analysis. The central challenge, and the focus of this section, is Property (2) --- certifying that a given Loop node is (or is not) irreducible. This requires a static analysis framework capable of reasoning about all possible data interactions between all pairs of iterations in a parametric loop.
 
 \subsection{A Unified Logical System for Dependence}
 \label{ssec:logical-system}
