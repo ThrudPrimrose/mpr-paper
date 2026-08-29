@@ -1,179 +1,44 @@
 \section{Formalizing \mpr through Parametric Program Graphs (\ppg)}
 \label{sec:mpr}
 
-To define \mpr and its properties rigorously, we first introduce its underlying abstract computational model: Parametric Program Graph (\ppg). Within this model, we then define the concepts of semantic equivalence and essential dependencies, culminating in a formal definition of \mpr as the optimal state reachable via semantics-preserving transformations.
+\mpr is a property of a program representation, so stating it requires a model to state it over. We use the Parametric Program Graph (\ppg), an analysis device rather than a new IR: it is the smallest model in which the properties of \Cref{ssec:mpr-def} can be written down, and it expresses a program at every stage of the pipeline, from the over-constrained sequential input to the canonicalized representation. \Cref{sec:ppg-appendix} gives the full definition; this section states what the rest of the paper uses.
 
-\subsection{Parametric Program Graph (\ppg)}
+\subsection{The Model}
 \label{ssec:pppg-def}
 
-\ppg is an abstract computational model that formalizes the essential data and control structures of a parallel program. Crucially, \ppg is designed to express the program at all stages of the parallelization pipeline: from the initial, over-constrained sequential implementation, through intermediate transformed states, to finally the \mpr. It provides a parametric representation of these structures and serves as the theoretical foundation for \mpr.
+A \ppg is a directed acyclic graph $G = (V, E, \Sigma, \Omega)$. Nodes are data references, sequential computations, or structure nodes that encapsulate a nested graph --- Loop, Branch, Map, or Reduce --- carrying an iteration space or a predicate. $\Sigma$ is the set of symbolic parameters: immutable inputs fixing container sizes, access patterns, and iteration spaces. $\Omega$ is the set of observable outputs, whose final values define the program's semantics. Edges are dataflow constraints annotated with the symbolic subset of data they access, expressed in first-order logic over $\Sigma$ and the enclosing iteration variables, so that affine (\texttt{A[2*i+1]}) and non-linear (\texttt{A[i*i]}) accesses are equally expressible. Execution order follows from data availability alone: two nodes with no directed path between them are concurrent.
 
-\subsubsection*{\textbf{Formal Definition}}
-A Parametric Program Graph (\ppg) is a directed acyclic graph $G = (V, E, \Sigma, \Omega)$ that represents the essential computations and dependencies of an algorithm.
-\begin{itemize}
-    \item \textbf{Nodes.} $V = V_D \cup V_C \cup V_S$ is a set of nodes:
-    \begin{itemize}
-        \item \textbf{Data Reference Nodes ($V_D$).} Represents a reference to a data container. Multiple nodes can refer to the same data container.
-
-        \item \textbf{Computation Nodes ($V_C$).} Represents a sequential computation. For our analysis, it is sufficient for us to know exactly what memory is accessed by such a node --- the actual computation contained within is inconsequential.
-
-        \item \textbf{Structure Nodes ($V_S$).} Hierarchical nodes that encapsulate a nested PPG $g'$ to represent structured control-flow and parallel patterns. These nodes are of the following kinds: \begin{enumerate*}
-            \item Loop (sequential),
-            \item Branch,
-            \item Map (parallel),
-            \item Reduce (parallel).
-        \end{enumerate*} These nodes may also have additional expressions tied to them (e.g., predicates for Branches, iteration spaces for the others).
-    \end{itemize}
-
-    \item \textbf{Symbols.} $\Sigma$ is a set of symbolic parameters. These are immutable inputs to the graph that define the sizes and access patterns of data containers, as well as the iteration spaces of structure nodes.
-
-    \item \textbf{Outputs.} $\Omega \subseteq V_D$ is a set of observable outputs whose final state defines the program’s semantics. Transformations must preserve the final values of these to maintain semantic equivalence.
-
-    \item \textbf{Edges.} $E \subseteq (V_D \times V_C) \cup (V_D \times V_S) \cup (V_C \times V_D) \cup (V_S \times V_D)$ is a set of directed edges representing the dataflow-induced dependencies between data nodes and other nodes. The edges do not directly represent read/write operations, but merely the constraints for when the data is available for that kind of access. An edge directed from a data node is called a read, and an edge directed into a data node is called a write. Furthermore:
-    \begin{itemize}
-        \item \textbf{Write Edges.} A key soundness principle of \ppg is its handling of writes. Any write edge $e \equiv (X, d)$ implies a dependency on the node $d'$ representing the container's state prior to $X$. We model this as a ``read'' edge $e' \equiv (d', X)$, ensuring that the new write cannot occur until the previous state is resolved. This structural enforcement of WAW corresponds to the conflict relation $\rho$ of Keller's parallel program schemata~\cite{keller_parallel_1973-1, keller_parallel_1973}. It makes the \ppg a dependence graph (modeling all ordering constraints) rather than a pure Dataflow Graph.
-
-        \item \textbf{Access Subsets.} Each edge carries a symbolic subset annotation defining the precise data elements accessed by the operation. These expressions are formulated using First-Order Logic over symbolic parameters ($\Sigma$) and iteration variables, allowing for both affine (e.g., \texttt{A[2*i+1]}) and non-linear (e.g., \texttt{A[i*i]}) constraints. These annotations constitute the formal ``access region'' required to verify data independence.
-    \end{itemize}
-\end{itemize}
-The \ppg model defines the valid execution order strictly through data availability constraints (edges), ensuring that a node becomes eligible for execution once its input dependencies are satisfied. Consequently, any two nodes not connected by a directed dependency path are semantically concurrent; they may be scheduled in any relative order --- including simultaneously --- without altering the program's output.
-
-\subsubsection*{\textbf{Model Assumptions}}
-Our analysis relies on several structural assumptions about the input \ppg to ensure soundness.
-\begin{itemize}
-    \item \textbf{No Aliasing.} We assume that all distinct data container nodes in $V_D$ represent disjoint memory regions. Pointer aliasing must be resolved prior to \ppg construction; any ambiguity must be conservatively modeled as a single container to preserve correctness.
-
-    \item \textbf{Static Container Structure.} While data values are mutable, the structure (size and dimensionality) of data containers is preallocated, immutable, and defined by symbolic parameters $\Sigma$. Dynamic reallocation or reshaping is not supported within a single \ppg scope.
-
-    \item \textbf{Explicit Control Flow.} All control flow must be represented explicitly via $V_S$ structure nodes. Unstructured jumps (e.g., \texttt{GOTO}) are assumed to be regularized into structured forms or encapsulated within computation nodes ($V_C$) where they are opaque to the analysis.
-\end{itemize}
-
-\Cref{fig:formal-ppg-example} illustrates how the \ppg captures the dependency structure of a program.
-
-\subsubsection*{\textbf{Visual Notation}}
-
-The illustrations use a consistent visual convention:
-\begin{itemize}
-    \item \textbf{Data Nodes ($V_D$).} Ovals or circles denoting data-references.
-    \item \textbf{Computation Nodes ($V_C$).} Rectangles for sequential operations.
-    \item \textbf{Structure Nodes ($V_S$).} Blocks encapsulating nested {\ppg}s. Iterative nodes (\texttt{LOOP}, \texttt{MAP}) display iteration spaces; \texttt{BRANCH} nodes display conditions.
-    \item \textbf{Edges ($E$).} Directed arrows labeled with the data subset being accessed.
-\end{itemize}
-While the formal model explicitly tracks data references in every scope, our visualizations typically use a simplified form (omitting inferrable nodes and edges) to reduce clutter and emphasize topology.
+One modeling decision does the work throughout. A write edge into a data node implies a read of that container's prior state, which makes write-after-write an edge in the graph rather than a fact recovered by analysis, and corresponds to the conflict relation of Keller's parallel program schemata~\cite{keller_parallel_1973-1, keller_parallel_1973}. A \ppg is therefore a dependence graph, not a dataflow graph. Soundness rests on three assumptions --- no aliasing between distinct containers, static container structure, and explicit control flow --- stated in full in \Cref{sec:ppg-appendix}. \Cref{fig:formal-ppg-example} shows a data-dependent kernel and its graph.
 
 \begin{figure}[t]
     \centering
-    \begin{tabular}{@{}c@{}}
-        \begin{subfigure}[b]{.45\linewidth}
-            \centering
-            \includegraphics[width=\linewidth,page=1]{figs/ppg-viz.pdf}
-            \caption{The explicit formal graph, detailing distinct data nodes and subset annotations at all four nesting levels.}
-            \label{fig:normal-ppg-example-full}
-        \end{subfigure}
-    \end{tabular}
-    \begin{tabular}{@{}c@{}}
-        \begin{subfigure}[b]{.49\linewidth}
-            \centering
-            \vspace{.5cm}
-            \includegraphics[width=.7\linewidth,page=3]{figs/ppg-viz.pdf}
-            % \vspace{2cm}
-            \caption{Pseudocode of the kernel featuring data-dependent control-flow.}
-            \label{fig:normal-ppg-example-pseudocode}
-        \end{subfigure}\\
-        \\[0.1cm]
-        \begin{subfigure}[b]{.49\linewidth}
-            \centering
-            \includegraphics[width=.7\linewidth,page=2]{figs/ppg-viz.pdf}
-            % \vspace{2cm}
-            \caption{The simplified visualization convention used throughout this document, which abstracts away implicit elements to highlight the structural hierarchy.}
-            \label{fig:normal-ppg-example-simplified}
-        \end{subfigure}
-    \end{tabular}
-    % \includegraphics[width=0.4\linewidth,page=2]{figs/ppg-viz.pdf}
-    % \caption{Hierarchical \ppg for the data-dependent loop in the example code. \textbf{(Left)} The explicit formal graph, detailing distinct data nodes and subset annotations at all four nesting levels. \textbf{(Right)} The simplified visualization convention used throughout this document, which abstracts away implicit elements to highlight the structural hierarchy.}
-    \caption{Hierarchical \ppg for the data-dependent loop in an example kernel.}
+    \begin{subfigure}[b]{\linewidth}
+        \centering
+        \includegraphics[width=.7\linewidth,page=3]{figs/ppg-viz.pdf}
+        \caption{Pseudocode of the kernel, featuring data-dependent control flow.}
+        \label{fig:normal-ppg-example-pseudocode}
+    \end{subfigure}\\[0.2cm]
+    \begin{subfigure}[b]{\linewidth}
+        \centering
+        \includegraphics[width=.7\linewidth,page=2]{figs/ppg-viz.pdf}
+        \caption{Its \ppg, in the simplified convention used throughout: implicit data nodes and inferrable subsets are omitted to show the structural hierarchy. \Cref{fig:ppg-explicit} gives the explicit graph.}
+        \label{fig:normal-ppg-example-simplified}
+    \end{subfigure}
+    \caption{Hierarchical \ppg for a data-dependent loop nest.}
     \label{fig:formal-ppg-example}
 \end{figure}
 
-% \subsubsection*{\textbf{Example}}
-% \label{sssec:ppg-example}
-
-% Consider the following kernel featuring data-dependent control flow:
-% \begin{pseudocode}
-% parallel for i = 0...N:
-%     if (B[i] > 0):
-%         for j = 0...M:
-%             A[i, j] = C[i, j] * 2.0
-% \end{pseudocode}
-% \Cref{fig:formal-ppg-example} illustrates how the \ppg captures this logic. The Left panel demonstrates the rigorous model, where each nested subgraph formally isolates the dataflow and narrows the access subsets for the inner scopes. The Right panel applies our visual simplification, retaining the critical hierarchical structure while removing redundant elements for readability.
-
-\subsection{Semantic Equivalence}
+\subsection{Equivalence and Essential Dependencies}
 \label{ssec:semantic-equivalence}
-
-Two program representations, $g$ and $g'$, are semantically equivalent ($g \equiv g'$) if, for every valid initial program state and set of inputs ($\Sigma$), their execution yields identical observable outputs ($\Omega$).
-
-This is a behavioral, not a structural, definition derived from Bernstein's conditions~\cite{bernstein_analysis_1966}. It permits any transformation that preserves the program's input-output mapping, regardless of internal structural changes. We denote the set of all semantically equivalent \ppg representations of a program $P$ as $\mathcal{G}(P)$. In practical terms, if we were look at the execution trace of two equivalent determinate representations for identical inputs, the history of operations on each value must be identical~\cite{keller_parallel_1973-1}.
-
-\subsection{Essential Dependencies}
 \label{ssec:essential-deps}
 
-Dependencies are ordering constraints required to maintain semantic equivalence on access to shared data~\cite{aho_compilers_2006}. In the \ppg model, we consider the following two types of dependencies essential:
+Two representations $g$ and $g'$ are semantically equivalent ($g \equiv g'$) if every valid input produces identical observable outputs. This is behavioral rather than structural, in the sense of Bernstein's conditions~\cite{bernstein_analysis_1966}: any transformation preserving the input-output mapping is admitted regardless of what it does internally. We write $\mathcal{G}(P)$ for the set of all \ppg{}s equivalent to a program $P$.
 
-\subsubsection*{\textbf{True Data Dependencies}}
-Let $c_1, c_2 \in V_C$ be two computation nodes, and let $\mathcal{R}(c)$ and $\mathcal{W}(c)$ denote their respective read and write sets. Since \ppg is a directed acyclic graph, a path from $c_1$ to $c_2$ establishes an order, denoted $c_1 < c_2$. We classify the dependencies as follows:
-\begin{itemize}
-    \item \textbf{Read-After-Write (RAW).} \(\exists i : d[i] \in \mathcal{W}(c_1) \cap \mathcal{R}(c_2)\)
-    \item \textbf{Write-After-Read (WAR).} \(\exists i : d[i] \in \mathcal{R}(c_1) \cap \mathcal{W}(c_2)\)
-    \item \textbf{Write-After-Write (WAW).} \(\exists i : d[i] \in \mathcal{W}(c_1) \cap \mathcal{W}(c_2)\)
-\end{itemize}
-Only RAW dependencies are ``true'' dependencies. WAR and WAW dependencies are called ``false'' dependencies because they arise from storage reuse. Name-based false dependencies can be eliminated by renaming variables (e.g., \texttt{X = A[i]; X = B[i]} to \texttt{Y = A[i]; X = B[i]}). Data-dependent false dependencies cannot be safely removed entirely (e.g., \texttt{A[IDX[0]] = X; A[IDX[1]] = Y} where \texttt{IDX[0]} and \texttt{IDX[1]} may contain the same values).
-
-\subsubsection*{\textbf{Irreducible Control-Flow Dependencies}}
-These are inherent to the semantics of \ppg's structured control-flow nodes ($V_S$):
-\begin{itemize}
-    \item \textbf{Branch:} The condition governing a branch must be evaluated before the \ppg of the corresponding arm can be executed.
-    \item \textbf{Irreducible Loop:} A Loop node is irreducible only if its iterations have a unique topological order, strictly enforced by loop-carried RAW dependencies between every consecutive pair of iterations.
-\end{itemize}
-We distinguish between acyclic dependencies and cyclic (loop-carried) dependencies. Acyclic dependencies are captured by the directed edges of the \ppg and are trivially resolvable via standard topological sorting. Consequently, we reserve the computationally expensive \smt-based analysis strictly for cyclic dependencies, where structural analysis alone is insufficient to prove irreducibility.
-
+Dependencies are the ordering constraints that equivalence forces on accesses to shared data~\cite{aho_compilers_2006}. Of the three classical kinds, only read-after-write is true; write-after-read and write-after-write arise from storage reuse and are eliminated by renaming --- except where the reuse is data-dependent, as in \texttt{A[IDX[0]] = X; A[IDX[1]] = Y}, where nothing static rules out \texttt{IDX[0] == IDX[1]} and the constraint is essential after all. Control flow contributes two essential constraints: a branch predicate must be evaluated before either arm, and a Loop node is irreducible only if loop-carried read-after-write dependences enforce a unique order between every consecutive pair of iterations. Acyclic dependences are already the graph's edges and need no analysis; the expensive \smt reasoning of \Cref{sec:loop-analysis} is reserved for the cyclic case.
 
 \subsection{Maximally Parallel Representation (\mpr)}
 \label{ssec:mpr-def}
 
-The \mpr of a program $P$ is a \ppg $g^* \in \mathcal{G}(P)$ defined as the state where all dependencies provably non-essential under First-Order Logic have been eliminated. In this state, every remaining ordering constraint is strictly required to preserve the program's semantics, representing the theoretical limit of extractable parallelism.
+A \ppg $g \in \mathcal{G}(P)$ is an \mpr when every dependence provably non-essential under the dependence theory has been removed, which is to say when it satisfies three properties. First, it enforces only essential data dependences: all proven read-after-write constraints are retained, and every remaining write-after-read or write-after-write constraint has been certified unsafe to rename. Second, it contains only irreducible control flow: every sequential Loop is irreducible under \Cref{ssec:loop-class}, and every other iterative construct is a Map or a Reduce. Third, it contains no dead code: every computation lies on a path to an observable output.
 
-Formally, a \ppg $g$ is an \mpr if and only if it satisfies the following properties:
-\begin{enumerate}
-    \item \textbf{Only Essential Data Dependencies.} $g$ enforces only those ordering constraints necessary to preserve semantics under the given dependency theory.
-    \begin{itemize}
-        \item \textbf{True Dependencies (RAW).} All RAW dependencies proven by the dependency theory are retained.
-        \item \textbf{False Dependencies (WAR/WAW).} All false dependencies arising purely from name-based storage reuse are eliminated via renaming. Any remaining WAR or WAW constraints are certified unsafe to renaming (e.g., data-dependence access of arrays), rendering them structurally essential.
-    \end{itemize}
-    \item \textbf{Only Irreducible Control-Flow.} Any sequential Loop node in $g$ must be irreducible (\Cref{ssec:essential-deps}), classified (proven or undecided) by the dependency theory's analysis (\Cref{ssec:loop-class}). All other iterative constructs must be expressed using parallel Map or Reduce nodes.
-    \item \textbf{No Dead Code.} Every computation node ($V_C$) in $g$ must lie on a directed path to an observable output ($\Omega$).
-\end{enumerate}
-
-
-\subsubsection*{\textbf{Convergence to the MPR}}
-\label{sssec:convergence}
-
-Each phase of the schedule (\Cref{ssec:par-framework}) iterates its passes to a local fixed point, and this is where termination has to be argued. We define a well-founded lexicographically ordered cost tuple $C(g)$ consisting of the counts of
-\begin{enumerate*}
-    \item dependencies,
-    \item reducible loops,
-    \item dead nodes.
-\end{enumerate*}
-Each transformation $t \in \mathcal{T}$ produces a new graph $g' = t(g)$ such that $C(g') <_{lex} C(g)$, so each phase terminates; the schedule is a finite sequence of phases, so the process as a whole terminates in a canonicalized representation $g_c$.
-
-Termination is not maximality. The claim that $g_c$ is a global maximum of parallelism holds only under a further condition, which follows from Keller's theorems for parallel schemata~\cite{keller_parallel_1973-1}: for any \emph{determinate} and \emph{repetition-free} schema, \emph{local completeness} is equivalent to \emph{global maximal parallelism}~\cite[Corollary 3.3]{keller_parallel_1973-1}. A \ppg satisfies the first two preconditions by construction; the third is what the oracle checks, and where it cannot, $g_c$ is a lower bound on the parallelism of the \mpr rather than the \mpr itself:
-\begin{enumerate}
-    \item \textbf{Determinate.} \ppg is \emph{conflict-free} by construction and \emph{commutative} (preserving sequential semantics), which together imply determinacy~\cite[Corollary 2.2]{keller_parallel_1973-1}.
-    \item \textbf{Repetition-Free.} Enforced by the parametric SSA form and the unique iteration variables of \ppg.
-    \item \textbf{Locally Complete.} No further local transformation can expose additional parallelism in $g_c$. This is the condition the oracle certifies, and the only one of the three that can fail.
-\end{enumerate}
-
-\subsubsection*{\textbf{Canonicity and Uniqueness}}
-
-The \mpr $g^*$ represents the limit of extractable parallelism. Its uniqueness is grounded in Keller's theorems on the closure of parallel schemata~\cite{keller_parallel_1973-1}. As established above, the \ppg constitutes a determinate, repetition-free schema; consequently, it is guaranteed to possess a unique \emph{closure}~\cite[Theorem 3.6]{keller_parallel_1973-1} --- a canonical realization that is maximally parallel and subsumes the computations of all equivalent schemata. The \mpr corresponds to this unique closure. Thus, the dependency structure of the \mpr is invariant; any two {\mpr}s derived from the same program are effectively identical, differing only in superficial graph isomorphisms.
-
-
+Two consequences matter for what follows. The canonicalization schedule terminates, because each transformation strictly decreases a well-founded cost tuple and the phase sequence is finite. Termination is not maximality: the canonicalized representation $g_c$ is the \mpr only when it is additionally \emph{locally complete}, which for a determinate, repetition-free schema is equivalent to global maximal parallelism~\cite[Corollary 3.3]{keller_parallel_1973-1}. Local completeness is exactly what the oracle certifies, and where it cannot, $g_c$ is a lower bound on the parallelism of the \mpr. The \mpr itself is unique: a determinate repetition-free schema has a unique closure~\cite[Theorem 3.6]{keller_parallel_1973-1}, so two {\mpr}s of the same program differ only by graph isomorphism. \Cref{sec:ppg-appendix} carries both arguments in full.
