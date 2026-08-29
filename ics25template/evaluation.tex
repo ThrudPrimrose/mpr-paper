@@ -1,5 +1,65 @@
-\section{Quantitative Evaluation: Scalability on Real-World Workloads}
+\section{Evaluation}
 \label{sec:evaluation}
+
+\subsection{Methodology}
+\label{ssec:methodology}
+
+\subsubsection*{\textbf{Questions}}
+The evaluation answers five, kept apart because they are not the same measurement and are never pooled into one number.
+\begin{description}
+    \item[E1 --- rate.] How much of a loop nest does each toolchain \emph{prove} parallel? A static count over the canonicalized representation, independent of any device preset.
+    \item[E2 --- time.] Is canonicalization faster than the alternatives, on the same machine and the same corpus?
+    \item[E3 --- refusal.] What does canonicalization refuse, and what does the emitted code cost when it does?
+    \item[E4 --- substrate.] Do code-optimizing models do better with the canonicalized representation available than with source alone (\Cref{sec:discussion})?
+    \item[E5 --- oracle cost.] What does the dependence oracle buy over the syntactic path, and what does it cost in-pipeline?
+\end{description}
+E1 is a count and E2 is a timing; with both compiler families present on every target they at least come from the same machine.
+
+\subsubsection*{\textbf{Corpora}}
+\warn{TODO: state the four corpora and their kernel counts (PolyBench, NPBench, TSVC, TSVC\_2) and the loop-level reasoning track used for E1, with the selection rule and the exclusions.}
+
+\subsubsection*{\textbf{Arms}}
+\Cref{tab:arms} lists the configurations. Each vendor appears twice, as a plain optimizer and as an auto-parallelizer, so the parallelization a vendor performs is separated from the scalar optimization it performs anyway. Every auto-parallelizing arm must \emph{prove} its parallelizing pass ran: a build without the pass accepts the flags silently and would otherwise be graded as an auto-parallelizer while measuring plain \texttt{-O3}. Floating-point contraction is pinned explicitly per vendor rather than left at each vendor's default, and \texttt{-ffast-math} is rejected outright, since associative math lets each compiler reassociate a reduction differently and the arms stop being comparable.
+
+The polyhedral schedulers are a second stage. The first comparison is against what a user gets from a production toolchain, which is the auto-parallelizer their compiler already ships; Pluto and PPCG are source-to-source tools that answer a different and narrower question, and adding them changes the corpus (they require a marked, affine, static-control region) rather than only the arm.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{} c l X @{}}
+\toprule
+\textbf{\#} & \textbf{Arm} & \textbf{What it measures} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Stage 1}} \\
+1 & gcc \texttt{-O3} & sequential baseline \\
+2 & gcc + Graphite & the auto-parallelizer gcc ships \\
+3 & LLVM \texttt{-O3} & sequential baseline \\
+4 & LLVM + Polly & the auto-parallelizer LLVM ships \\
+5 & \dace auto\_optimize & the framework's own pipeline \\
+6 & canonicalize, no oracle & parallelism from recognition alone \\
+7 & canonicalize & the full pipeline \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Stage 2}} \\
+8 & Pluto~\cite{bondhugula_practical_2008} & affine scheduling, source-to-source \\
+9 & PPCG~\cite{Verdoolaege2013PPCG} & affine scheduling with a device mapping \\
+\bottomrule
+\end{tabularx}
+\caption{Evaluation arms. Arms 6 and 7 differ only in whether the dependence oracle is available, which is what isolates E5. \warn{TODO: pin the exact flag string and version for each arm from the artifact.}}
+\label{tab:arms}
+\end{table}
+
+\subsubsection*{\textbf{Platforms}}
+\warn{TODO: name the two machines (aarch64 and x86 host, with the accelerator each carries), the container images, and the pinned compiler majors. Both vendor families exist on both architectures, so no arm is missing on either.}
+
+\subsubsection*{\textbf{Reporting}}
+\warn{TODO: state the repetition count, the statistic reported (best-of-N after warm-up), and the null-control margin below which a difference is not reported as one. State that a killed sweep plots what exists and counts what is absent, and that a missing arm is never replaced by a neutral value.}
+All numbers are read from committed result files rather than retyped, and the artifact pins the framework commit and the images the measurements ran in.
+
+\subsection{Parallelization Rate (E1)}
+\warn{TODO: the rate write-up. Report the per-loop taxonomy rather than one number, spell out the numerator and the denominator above every percentage, and report the kernels that did not measure alongside those that did.}
+
+\subsection{Analysis Cost}
+\warn{TODO: this subsection and the next report solver cost, not performance. They belong in the appendix as analysis cost once E2 lands.}
 
 Having established theoretical expressivity on synthetic microbenchmarks, we evaluate the computational tractability of our analysis on realistic scientific workloads:
 \begin{enumerate*}

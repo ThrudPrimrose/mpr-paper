@@ -138,16 +138,13 @@ The dependency query construction proceeds in three stages:
     \item \textbf{Global Formulation} The final satisfiability formula $\Phi_{FS/B}$ is constructed by conjoining these pairwise conflicts with loop domain constraints, quantified over all valid iteration spaces $\mathcal{B}$ and data inputs $\mathcal{D}$.
 \end{enumerate}
 
-\subsection{Mitigating Undecidability}
+\subsection{Deciding the Queries}
 \label{ssec:bag-of-tricks}
+\label{ssec:decision-procedure}
 
-To address potential undecidability, we incorporate pragmatic constraints, such as secondary queries for witness extraction and auxiliary clauses for encoding the aliasing constraint. Furthermore, because Z3's default strategy is not universally effective for all undecidable queries, we employ a prioritized portfolio of (possibly composite) preprocessing tactics. We attempt each tactic alone before the standard solver; the process terminates upon a successful decision or exhaustion of tactics. Our implementation utilizes three composite tactics:
-\begin{enumerate}
-    \item \textsc{qe} (quantifier elimination);
-    \item \textsc{simplify} $\to$ \textsc{propagate-values};
-    \item \textsc{simplify} $\to$ \textsc{propagate-values} $\to$ \textsc{ctx-solver-simplify} $\to$ \textsc{qe-light}.
-\end{enumerate}
-While we do not claim theoretical optimality, this specific selection successfully resolved every formula encountered in our evaluation.
+Undecidability of NIA is a bound on what the analysis finds, never on whether the emitted program is correct, and the way to keep the bound cheap is to reach the solver only for the questions that need it. The decision procedure is therefore layered, cheapest first. Per-dimension disjointness and an affine certificate settle the common case with no solver call at all. What they cannot settle splits by domain. A \emph{quasi-affine} question --- affine plus integer \texttt{floor}, \texttt{ceil} and \texttt{mod}, over a possibly triangular or parametric iteration domain --- is decided \emph{exactly} as an integer emptiness query on the iteration polyhedron. This is the layer the wavefront legality test of \Cref{ssec:mpr-transformations} uses: a skew $\tau$ is legal iff $\tau \cdot \delta < 0$ for every dependence distance $\delta$ over the whole domain~\cite{lamport_parallel_1974, feautrier_dataflow_1991}, which is emptiness of $\{\mathcal{B} \wedge \tau \cdot \delta \geq 0\}$. The same layer supplies the transformed loop bounds by projecting the skewed domain, where an exact integer projection matters twice over: Fourier--Motzkin over the reals loses integer tightness and leaves redundant constraints, whereas the coalesced integer form is directly the $\max(\dots) \le p \le \min(\dots)$ a loop bound wants. Everything outside the quasi-affine fragment --- polynomial subscripts, indirection through a locally read-only index array, data-dependent guards --- goes to the \smt encoding of \Cref{ssec:p3g-to-smt-mapping}.
+
+Each query is a validity check, discharged by asking the solver to refute its negation under a fixed per-query time budget, because the analysis runs inside a compilation rather than a verification bench. A term the encoding cannot sort is rejected before the solver sees it. The three outcomes that matter to a caller are \emph{proved}, \emph{refuted with a witness}, and \emph{unknown}, and unknown is a single verdict covering a timeout, a term outside the theories, and a region outside the \acd alike. Every caller reads unknown as ``the dependence is present'', so the two analysis layers and the syntactic tests are all safe to compose in any order: a layer that abstains costs parallelism and nothing else.
 
 % \begin{algorithm}[t]
 % \caption{BuildConflict($\mathcal{C}$, $v_a$, $v_b$, $NonReduction$)}
