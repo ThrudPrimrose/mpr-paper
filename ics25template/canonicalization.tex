@@ -46,32 +46,20 @@ The fifth phase reverses the fragmentation the second introduced. Adjacent maps 
 \subsubsection*{\textbf{Finalization}}
 The last phase normalizes. Invariants that parallelization exposed are hoisted, loop-invariant guards are moved out of bodies, reduction annotations are normalized to one spelling, accumulations no longer needing atomic semantics revert to plain assignments, and expressions are rewritten into the forms the code generators recognize. Nothing here changes what the program computes or how much parallelism it exposes; the purpose is that specialization match one shape rather than several equivalent ones, since a specialization that fails to match fails silently.
 
-\subsection{Relation to the Transformation Categories}
-
-The transformations the phases run fall into three categories, illustrated in \Cref{fig:xforms}. Those eliminating non-essential \emph{data} dependences resolve the false ordering storage reuse creates, giving logically distinct values distinct storage in the manner of static single assignment~\cite{fastssa, knobe_array_1998}; privatization and anti-dependence breaking are both instances. Those eliminating reducible \emph{control flow} convert a sequential loop into a map or reduction, either by certifying the absence of a carried dependence (\Cref{sec:loop-analysis}) or by partitioning an iteration space into finitely many subspaces, each uniformly parallel or uniformly sequential; the partition is what makes a parametric bound tractable, letting the oracle reason about disjoint regions instead of one loop whose behavior differs across its range. Those eliminating non-essential \emph{computation} prune values no observable output depends on~\cite{aho_compilers_2006}. The categories are exhaustive with respect to the \mpr properties of \Cref{ssec:mpr-def} --- a representation on which none applies, and on which the oracle finds nothing left to remove, meets them --- but not with respect to any particular program, which is why the oracle exists.
+The transformations these phases run fall into three categories --- eliminating non-essential data dependences, eliminating reducible control flow, and pruning non-essential computation --- which are exhaustive with respect to the \mpr properties of \Cref{ssec:mpr-def} but not with respect to any particular program, which is why the oracle exists. \Cref{fig:xforms} shows two of the shapes they take, and \Cref{ssec:xform-categories} works through each.
 
 \begin{figure}[t]
     \centering
     \begin{subfigure}[b]{\linewidth}
         \centering
         \includegraphics[width=\linewidth,page=1]{figs/mpr_process.pdf}
-        \caption{Privatizing the scalar $X$, in effect expanding it into an array, removes the loop-carried dependence, making the loop fully parallel.}
-    \end{subfigure}\hfill
-    \begin{subfigure}[b]{\linewidth}
-        \centering
-        \includegraphics[width=\linewidth,page=2]{figs/mpr_process.pdf}
-        \caption{A fully parallel loop, without any loop-carried dependency, can easily be transformed into a map.}
+        \caption{Privatizing the scalar $X$, in effect expanding it into an array, removes the loop-carried dependence and makes the loop fully parallel.}
     \end{subfigure}\hfill
     \begin{subfigure}[b]{\linewidth}
         \centering
         \includegraphics[width=\linewidth,page=3]{figs/mpr_process.pdf}
-        \caption{A well-chosen partition can decompose the loop into fully parallel and fully sequential loops.}
+        \caption{A well-chosen partition decomposes a loop into fully parallel and fully sequential parts.}
     \end{subfigure}\hfill
-    \begin{subfigure}[b]{\linewidth}
-        \centering
-        \includegraphics[width=\linewidth,page=4]{figs/mpr_process.pdf}
-        \caption{$A$ and $B$ data nodes (marked green) are observable outputs, while $C$ (marked red) is not. So, $C$ and any computation leading to it can be removed.}
-    \end{subfigure}\hfill
-    \caption{Four types of semantics-preserving transformations for eliminating non-essential data and control dependencies.}
+    \caption{Two of the four transformation shapes: renaming storage to remove a false ordering, and partitioning an iteration space so each part is uniformly parallel or uniformly sequential. \Cref{ssec:xform-categories} gives the remaining two and the exhaustiveness argument.}
     \label{fig:xforms}
 \end{figure}

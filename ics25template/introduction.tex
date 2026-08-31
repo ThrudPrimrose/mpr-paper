@@ -1,15 +1,8 @@
 \section{Introduction}
 
-\begin{figure*}[t]
-    \centering
-    \includegraphics[width=\textwidth]{figs/poster-child.png}
-    \caption{\warn{Placeholder.} Canonicalization runs once and produces one device-neutral artifact; the only branch in the pipeline is the choice of device specialization. Converting a parallel construct back to a sequential one is a peephole, so a specialization only has to decide what to keep parallel.}
-    \label{fig:pipeline}
-\end{figure*}
+Parallelizing compilers analyze programs written in imperative languages, where a developer has already imposed a sequential order the algorithm never required. Existing IRs uncover some latent parallelism, but they reason about one over-constrained implementation rather than about the algorithm behind it. A portable, high-performance workflow must first recover that algorithmic intent, stripped of implementation artifacts, and only then address hardware-specific scheduling and data layout.
 
-Parallelizing compilers employ sophisticated Intermediate Representations (IRs) to analyze program semantics and expose concurrency. A fundamental limitation of these tools, however, lies in the source programs they process: imperative languages compel developers to impose an artificial sequential ordering on operations, which obscures an algorithm's inherent parallelism. Consequently, while existing IRs can uncover some latent parallelism, they are constrained to operate on a specific, and often over-constrained, implementation. We posit that a truly portable and high-performance compilation workflow must first derive a representation of the core algorithmic intent, stripped of all implementation artifacts, before addressing hardware-specific scheduling and data layout.
-
-Traditional representations fall short of this requirement. Dependence-centric models (e.g., Program Dependence Graph (PDG)\sloppy~\cite{pdg}) are primarily descriptive, modeling existing dependencies rather than systematically deriving an optimal target. Value-centric graphs (e.g., Sea of Nodes~\cite{click_simple_1995, click_global_1995, demange_semantic_2018}) maximize instruction-level parallelism but lose the high-level structure needed for non-local optimizations. High-level affine models (e.g., Polyhedral Model~\cite{feautrier_polyhedron_2011}) yield powerful results but are restricted to affine code. Conversely, general dataflow substrates (e.g., Stateful DataFlow multiGraphs (\sdfg)~\cite{ben-nun_stateful_2020}) offer versatile optimization but lack the notion of a canonical state that says when the extractable parallelism has been exhausted. A critical gap thus remains for a representation that is both precise enough to express all inherent parallelism and general enough to be applicable beyond overly restricted domains.
+No existing representation offers that. Dependence-centric models (Program Dependence Graph (PDG)\sloppy~\cite{pdg}) describe the dependencies a program has rather than deriving the ones it needs. Value-centric graphs (Sea of Nodes~\cite{click_simple_1995, click_global_1995, demange_semantic_2018}) maximize instruction-level parallelism but discard the structure non-local optimization needs. Affine models (the Polyhedral Model~\cite{feautrier_polyhedron_2011}) are powerful but restricted to affine code. General dataflow substrates (Stateful DataFlow multiGraphs (\sdfg)~\cite{ben-nun_stateful_2020}) optimize versatilely but define no canonical state at which the extractable parallelism is exhausted.
 
 \begin{figure}[t]
     \centering
@@ -18,12 +11,9 @@ Traditional representations fall short of this requirement. Dependence-centric m
     \label{fig:ppg-types}
 \end{figure}
 
-We address this gap with Maximally Parallel Representation (\mpr), a form that allows us to claim that no further parallelization is possible in a program without an algorithmic change. \mpr is not a new IR schema, but a canonical state where a program graph can attain the limit of parallelism provably extractable from the program. Our work builds upon the foundational concepts of flow-graph schema by Slutz~\cite{slutz_flow_1968} and parallel schemata by Keller~\cite{keller_parallel_1973-1,keller_parallel_1973}, extending them with modern parametric IRs and Satisfiability Modulo Theories (\smt)~\cite{monniaux_survey_2016}.
+We close that gap with the Maximally Parallel Representation (\mpr): not a new IR schema, but a canonical state in which a program graph attains the limit of parallelism provably extractable from it, so that no further parallelization is possible without an algorithmic change. We build on the flow-graph schemata of Slutz~\cite{slutz_flow_1968} and the parallel schemata of Keller~\cite{keller_parallel_1973-1,keller_parallel_1973}, extending them with parametric IRs and Satisfiability Modulo Theories (\smt)~\cite{monniaux_survey_2016}.
 
-We realize this framework within the Analyzable Control Domain (\acd, \Cref{ssec:analytic-domain}), supporting non-affine and data-dependent control flow where dependencies can be formally resolved via an \smt logical system (\Cref{sec:loop-analysis}). We use Parametric Program Graph (\ppg, \Cref{ssec:pppg-def}) as an analytical device to express these dependencies. This distinguishes the \mpr's role as a pure algorithmic precursor to optimization, establishing a platform-agnostic input for subsequent tuning and creating a clear pathway to performance portability (\Cref{sec:mpr-intro,sec:mpr}).
-
-
-\Cref{fig:ppg-types} contrasts the \mpr of a program with well-known representations, and illustrates how one can expose parallelism that remains obscured with the current state-of-the-art dataflow analysis.
+The framework operates within the Analyzable Control Domain (\acd, \Cref{ssec:analytic-domain}) --- non-affine and data-dependent control flow whose dependencies an \smt logical system can resolve (\Cref{sec:loop-analysis}) --- and expresses them over the Parametric Program Graph (\ppg, \Cref{ssec:pppg-def}). This makes the \mpr a purely algorithmic precursor to optimization: a platform-agnostic input for later tuning, and a path to performance portability (\Cref{sec:mpr-intro,sec:mpr}). \Cref{fig:ppg-types} contrasts it with well-known representations, and shows parallelism that state-of-the-art dataflow analysis leaves obscured.
 
 % \begin{figure}[t]
 %     \centering
@@ -36,11 +26,9 @@ We realize this framework within the Analyzable Control Domain (\acd, \Cref{ssec
 
 \subsubsection*{\textbf{Contributions}}
 This paper makes the following contributions:
-\begin{itemize}
-    \item We define a canonical state of the program representation that captures the theoretical limit of extractable parallelism.
-    \item We define a class of programs with non-linear and data-dependent control flow for which the dependency structure is expressible and analyzable in First-Order Logic.
-    \item We provide an \smt-based formulation for verifying loop irreducibility within this class of programs, handling constraints beyond the affine domain.
-    \item We demonstrate the framework's scalability on real-world scientific kernels (NPBench, CLOUDSC), achieving fast analysis on nearly all kernels.
-    \item We package the pipeline as a single call with a fail-safe oracle contract, so that a code-optimizing agent supplies the device decision while the oracle supplies the legality argument (\Cref{ssec:agentic}).
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+    \item A canonical state of a program representation that captures the theoretical limit of extractable parallelism, and an ordered canonicalization schedule that approaches it.
+    \item A class of programs with non-linear and data-dependent control flow whose dependence structure is expressible in First-Order Logic, with an \smt formulation for verifying loop irreducibility within it.
+    \item A demonstration that the analysis scales on real scientific kernels, and a packaging of the pipeline as a single fail-safe call, so that an optimizing agent supplies the device decision while the oracle supplies the legality argument (\Cref{sec:agentic}).
 \end{itemize}
 

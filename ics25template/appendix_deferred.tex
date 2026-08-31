@@ -1,0 +1,372 @@
+\section{Deferred Material}
+\label{sec:deferred}
+
+\subsection{Relation to the Transformation Categories}
+\label{ssec:xform-categories}
+
+The transformations the phases run fall into three categories, illustrated in \Cref{fig:xforms-full}. Those eliminating non-essential \emph{data} dependences resolve the false ordering storage reuse creates, giving logically distinct values distinct storage in the manner of static single assignment~\cite{fastssa, knobe_array_1998}; privatization and anti-dependence breaking are both instances. Those eliminating reducible \emph{control flow} convert a sequential loop into a map or reduction, either by certifying the absence of a carried dependence (\Cref{sec:loop-analysis}) or by partitioning an iteration space into finitely many subspaces, each uniformly parallel or uniformly sequential; the partition is what makes a parametric bound tractable, letting the oracle reason about disjoint regions instead of one loop whose behavior differs across its range. Those eliminating non-essential \emph{computation} prune values no observable output depends on~\cite{aho_compilers_2006}. The categories are exhaustive with respect to the \mpr properties of \Cref{ssec:mpr-def} --- a representation on which none applies, and on which the oracle finds nothing left to remove, meets them --- but not with respect to any particular program, which is why the oracle exists.
+
+\begin{figure}[t]
+    \centering
+    \begin{subfigure}[b]{\linewidth}
+        \centering
+        \includegraphics[width=\linewidth,page=1]{figs/mpr_process.pdf}
+        \caption{Privatizing the scalar $X$, in effect expanding it into an array, removes the loop-carried dependence, making the loop fully parallel.}
+    \end{subfigure}\hfill
+    \begin{subfigure}[b]{\linewidth}
+        \centering
+        \includegraphics[width=\linewidth,page=2]{figs/mpr_process.pdf}
+        \caption{A fully parallel loop, without any loop-carried dependency, can easily be transformed into a map.}
+    \end{subfigure}\hfill
+    \begin{subfigure}[b]{\linewidth}
+        \centering
+        \includegraphics[width=\linewidth,page=3]{figs/mpr_process.pdf}
+        \caption{A well-chosen partition can decompose the loop into fully parallel and fully sequential loops.}
+    \end{subfigure}\hfill
+    \begin{subfigure}[b]{\linewidth}
+        \centering
+        \includegraphics[width=\linewidth,page=4]{figs/mpr_process.pdf}
+        \caption{$A$ and $B$ data nodes (marked green) are observable outputs, while $C$ (marked red) is not. So, $C$ and any computation leading to it can be removed.}
+    \end{subfigure}\hfill
+    \caption{All four semantics-preserving transformation shapes for eliminating non-essential data and control dependences; \Cref{fig:xforms} shows the first and third in the body.}
+    \label{fig:xforms-full}
+\end{figure}
+
+\subsection{Dependences in the Value Domain}
+\label{ssec:value-domain}
+
+Everything above reasons about the \emph{index} domain: which elements an iteration touches. Not every loop-carried dependence lives there. A loop chaining through one scalar,
+\[
+s_{k+1} = f(s_k, d_k)
+\]
+is sequential by construction and invisible to any subset test: the dependence is on the \emph{value}, and the access is one scalar the analysis correctly reports as aliasing itself. \Cref{tab:npbench_results} reports \emph{crc16} irreducible for exactly this reason --- a correct verdict about the index domain and the wrong answer about the program.
+
+Such a loop is still parallel when $f$ is a monoid action --- composing transitions is associative, so a chain of them is a scan --- but only when composing two transitions is cheaper than running the iterations they stand for, which does not hold in general. One case makes it hold, and a static test decides it: $f$ affine over $\mathrm{GF}(2)$, $s_{k+1} = A s_k \oplus c(d_k)$, with the linear part $A$ \emph{loop-invariant}. Invariance makes the lift free, since $A^{\ell}$ is then a compile-time constant and a block of $\ell$ iterations needs only its own $c$, obtained by running from the zero state at the sequential per-element cost --- total work $N + P \cdot \mathit{compose}$ for a $P$-way split. When $A$ instead reads the loop's data, each block's matrix costs a full matrix per element and the lift loses before it starts. CRC and LFSR feedback networks are fixed with only the injected word varying, which is the shape that wins.
+
+Deciding this needs a second encoder, over the body rather than the indices: the straight-line body runs symbolically on bitvectors with branches merged rather than explored, yielding a concrete value under constant substitution and a formula under symbolic substitution. Extraction is not a search --- $c = f(0, d)$, and column $j$ of $A$ is $f(e_j, d) \oplus c$, so $w+1$ evaluations recover a candidate with no solver call --- but evaluation alone fits a linear map through finitely many points and says nothing about the rest. The same encoder is then used a second time, and that use is what makes the answer a proof: the solver discharges, quantified over every state and every datum, that the candidate is exact. Two obligations stay with the caller --- the claim is narrowed to states below the width the body's own masking keeps them in, and the seed comes from outside the loop.
+
+\warn{TODO: this analysis is implemented and tested but is not yet consulted by any transformation, so no loop in the evaluation is parallelized on its verdict. Report it as a worked example on \emph{crc16} --- the index-domain verdict, the extracted $A$ and $c$, the discharged obligation, and the measured scan --- or state plainly that the lift is not wired and that \emph{crc16} is reported irreducible for want of a consumer, not for want of a proof.}
+
+\subsection{Limitations and Future Work in Full}
+\label{ssec:limits-full}
+
+\subsubsection*{\textbf{Basis-Independent Irreducibility}}
+
+The verification defined in \Cref{ssec:loop-class} certifies irreducibility within the current coordinate system. However, a loop may appear sequential in its current basis yet possess latent parallelism exposed by an affine change of basis. We use an iteration vector $\vec{u}$ to represent the indices of a $d$-deep loop nest and determine whether the loop is strictly irreducible across all valid affine transformations. The loop-nest is irreducible in all bases of the set of valid integer transformation matrices $\mathbb{M}$ if:
+\[
+\Phi_{\text{FS/B/Basis}} \equiv \forall M \in \mathbb{M} : \Phi_{\text{FS/B}}^{M}
+\]
+where $\Phi_{\text{FS/B}}^{M}$ asserts that for every iteration $\vec{u}$, its immediate successor $\vec{v}$ in the new basis $M$ depends on $\vec{u}$:
+\[
+\Phi_{\text{FS/B}}^{M} \equiv \forall \vec{u} \in \mathcal{B} : \text{Succ}_M(\vec{u}) \in \mathcal{B} \implies \Phi(\vec{u}, \text{Succ}_M(\vec{u}))
+\]
+Directly solving this query is intractable due to NIA constraints on symbolic bases. However, by restricting $\mathbb{M}$ to unimodular transformations (excluding tiling, strip-mining, etc.), we can leverage the fact that uniform distance vectors guarantee a fully permutable canonical form~\cite{wolf_loop_1991}. This allows us to substitute the universal quantifier over $M$ with a tractable check for dependence uniformity.
+
+\subsubsection*{\textbf{From Analysis to Performance}}
+Deriving the \mpr is only the algorithmic first step; it exposes the logical limit of parallelism but ignores hardware-specific mapping, such as data placement and scheduling. Consequently, tight integration with the optimization framework it is embedded in (\Cref{sec:implementation}) is essential. The \mpr serves as the canonical, constraint-free input state, delegating architectural tuning to the downstream optimizer.
+
+% \subsubsection*{\textbf{Representation and Analysis Trade-offs}}
+% A tension exists between theoretical expressivity and practical formulation. While the \ppg model ideally assumes succinct symbolic summaries, complex subgraphs often preclude closed-form expressions. Our implementation circumvents this via structural constraint aggregation, which avoids complex symbolic simplification engines or over-approximations at the cost of larger formula sizes. Future work must seek to balance this trade-off without exploding solver time.
+
+\subsubsection*{\textbf{Boundary of Aliasing Analysis}}
+Our framework resolves symbolic aliasing (e.g., \texttt{A[i]} vs \texttt{A[j]}) within the \acd, but relies on the frontend to handle pointer aliasing (e.g., \texttt{A} vs \texttt{B}) prior to \ppg construction. Ambiguous pointers must be conservatively merged into shared Data nodes to ensure soundness. In the general case where pointer aliasing is input-dependent, purely static resolution is impossible without the aid of runtime disambiguation checks.
+
+\subsubsection*{\textbf{The SMT Landscape and Heuristics}}
+Since our logic extends into the undecidable fragment of non-linear arithmetic (NIA), practical success relies on solver heuristics rather than guaranteed decision procedures. Different solvers offer distinct strengths --- e.g., Z3 for standard constraint satisfaction vs. Spacer~\cite{tsukada_inductive_2024,komuravelli_compositional_2015} for inductive reasoning. Adapting query strategies to specific solver capabilities remains an open engineering challenge.
+
+\subsubsection*{\textbf{Beyond Maximal Parallelism}}
+The underlying logic system is not limited to \mpr questions. It can function as a general ``Query Engine,'' allowing optimization passes to ask nuanced questions (e.g., ``Is the dependence distance constant?''). This enables a shift from monolithic parallelization to an interactive dialogue between the compiler and the dependency logic.
+
+\subsubsection*{\textbf{Beyond First-Order Logic}}
+Despite expanding the scope of verification, the \acd is bounded by First-Order Logic, excluding constructs like deep recursion that require structural induction. Future work looks toward Higher-Order Logic and interactive theorem provers (e.g., Lean 4~\cite{moura_lean_2021}). Though less automated, they offer a rigorous environment to bridge the gap between static analysis and formal verification for a universal class of programs.
+
+\subsection{Analysis Cost in Full}
+\label{ssec:analysis-cost}
+\warn{TODO: this subsection and the next report solver cost, not performance. They belong in the appendix as analysis cost once E2 lands.}
+
+Having established theoretical expressivity on synthetic microbenchmarks, we evaluate the computational tractability of our analysis on realistic scientific workloads:
+\begin{enumerate*}
+    \item NPBench~\cite{ziogas_npbench_2021}, representative of standard HPC kernels, and
+    \item CLOUDSC~\cite{noauthor_ecmwf-ifsdwarf-p-cloudsc_2025}, a production-grade microphysics scheme from the ECMWF IFS weather model.
+\end{enumerate*}
+
+While most NPBench kernels exhibit affine control flow --- a domain well-served by polyhedral compilers --- verifying them establishes a necessary baseline for overhead. Furthermore, specific kernels involving indirect memory access (e.g., SpMV) necessitate our broader logical reach. In these experiments, the challenge shifts from logical complexity to search space magnitude, involving SMT formulae with hundreds of quantifiers. Our objectives are:
+\begin{enumerate*}
+    \item Robustness: Reaching definitive \sat or \unsat verdicts without defaulting to conservative fallbacks due to timeouts, and
+    \item Tractability: Ensuring solving time remains practical.
+\end{enumerate*}
+The {\ppg}s capturing the dependency structure for these computations were manually constructed, and then analyzed through an automated process.
+
+\subsection{Analysis of NPBench Problems}
+\label{ssec:npbench}
+We analyzed the computational kernels of several programs from NPBench~\cite{ziogas_npbench_2021}. To focus the analysis on relevant control flow, only the main outer loops, which fully incorporate strictly nested inner loops, were converted into the \smt formula as per \Cref{sec:loop-analysis} and solved using Z3~\cite{de_moura_z3_2008}.
+
+\begin{table}[t]
+    \centering
+    \small
+    \setlength{\tabcolsep}{2pt}
+    \begin{tabular}{@{} lccc c lccc @{}}
+        \toprule
+        \multicolumn{4}{c}{\textbf{Irreducible}} & \hspace{2mm} & \multicolumn{4}{c}{\textbf{Reducible}} \\
+        \cmidrule(r){1-4} \cmidrule(l){6-9}
+        \textbf{Bench} & \textbf{V} & \textbf{Q} & \textbf{Time(s)} && \textbf{Bench} & \textbf{V} & \textbf{Q} & \textbf{Time(s)} \\
+        \midrule
+        adi & 7 & 46 & 0.20 && arc distance & 2 & 1 & 0.10 \\
+        azmint & 0 & 1 & 0.10 && correlation & 3 & 1 & 0.11 \\
+        cavity flow & 11 & 114 & 0.16 && covariance & 4 & 3 & 0.10 \\
+        channel flow & 11 & 184 & 0.20 && k3mm & 8 & 5 & 0.11 \\
+        cholesky & 4 & 13 & 0.10 && mlp & 8 & 5 & 0.11 \\
+        contour integral & 10 & 7 & 0.10 && scattering & 23 & 2 & 0.11 \\
+        conv2d & 19 & 6 & 0.11 && spmv & 4 & 4 & 0.10 \\
+        crc16 & 0 & 1 & 0.10 && syr2k & 7 & 5 & 0.10 \\
+        deriche & 5 & 2 & 0.10 && weather hdiff & 8 & 2 & 0.11 \\
+        durbin & 0 & 1 & 0.10 && & & & \\
+        fdtd 2d & 8 & 13 & 0.12 && & & & \\
+        gram schmidt & 7 & 18 & 0.11 && & & & \\
+        heat3d & 9 & 3 & 0.13 && & & & \\
+        lu & 4 & 10 & 0.11 && & & & \\
+        ludcmp & 4 & 10 & 0.11 && & & & \\
+        nussinov & 6 & 26 & 0.11 && & & & \\
+        seidel 2d & 7 & 5 & 0.10 && & & & \\
+        trisolve & 2 & 1 & 0.10 && & & & \\
+        trmm & 5 & 2 & 0.11 && & & & \\
+        weather vadv & 11 & 5 & 0.11 && & & & \\
+        \bottomrule
+    \end{tabular}
+    \caption{\smt-based Irreducibility Analysis of NPBench Kernels. \textbf{V} and \textbf{Q} indicate the number of variables and quantifiers in the generated SMT formula. Times represent the execution time of the main query.
+    % \textbf{Irreducible} indicates that the solver proved the outer loop is fully sequential ($\Phi_{FS/B}$ is \sat). \textbf{Reducible} indicates the solver found an iteration of the outer loop that is independent of the previous one ($\Phi_{FS/B}$ is \unsat).
+    }
+    \label{tab:npbench_results}
+\end{table}
+
+The results, summarized in \Cref{tab:npbench_results}, demonstrate the solver's robustness for typical kernels. Even for problems generating formulae with over 100 quantifiers (e.g., \emph{channel flow}), the analysis concludes in under a second. Crucially, the framework correctly distinguishes between irreducible loops and loops with parallelization opportunities, such as \emph{correlation}, \emph{syr2k}, and \emph{spmv} where it successfully identifies the absence of a blocking dependency chain. Notably, we observed no instances of the solver returning \undecided, confirming that for standard affine and strided kernels, the false negative rate due to solver limitations is effectively zero.
+
+
+\subsection{Evaluation Against \dace for Real-World Scientific Workloads}
+\label{ssec:dace-integration}
+
+Complementing the micro-benchmarks in \Cref{tab:npbench_results}, we evaluate the computational tractability and practical utility of our framework on realistic scientific workloads. A primary challenge in static analysis is scaling to large-scale codes --- such as the ICON weather and climate model~\cite{icon1,icon2} --- where the volume of constraints can overwhelm traditional solvers. Dataflow optimization frameworks such as \dace~\cite{ben-nun_stateful_2020} recently have shown success in parallelizing large scientific applications~\cite{klocke_computing_2025}.
+
+We have applied our analysis to {\sdfg}s generated by the \dace. Specifically, we examine the dependency structure before and after the parallelizing stage in its optimization pipeline. We have employed a dual evaluation strategy: (1) four representative kernels from NPBench~\cite{ziogas_npbench_2021} (\texttt{heat3d}, \texttt{adi}, \texttt{spmv}, \texttt{gram\_schmidt}) covering typical kernel patterns; and (2) a stress test on CLOUDSC~\cite{noauthor_ecmwf-ifsdwarf-p-cloudsc_2025,muller_escape_2019}, a production-grade microphysics scheme from the ECMWF IFS weather model. This validates the framework's consistency with standard optimization pipelines and its robustness against deeply nested control flow.
+
+\subsubsection*{\textbf{Eliminating False Dependencies via Array SSA}}
+Initial {\ppg}s capture the artificial sequential ordering of the imperative source (e.g., scalar accumulation or temporary reuse). These artifacts create continuous WAW chains that mask the true algorithmic dataflow. To recover intrinsic parallelism, we apply an Array SSA transformation before re-evaluating the dependency query $\Phi_{FS/B}$. \Cref{tab:combined_results} summarizes the impact. The framework successfully disambiguated storage artifacts from algorithmic dependencies:
+\begin{itemize}
+    \item \textbf{NPBench:} Post-SSA, the solver correctly identified reduction parallelism in \texttt{spmv} and \texttt{gram\_schmidt} --- previously hidden by scalar accumulators --- marking them as reducible. Conversely, it maintained the intrinsic recurrences in \texttt{heat3d} (time step) and \texttt{adi} (sweep) as irreducible. The analysis also exposed fine-grained parallelism in inner spatial loops while respecting inner summation dependencies.
+    \item \textbf{CLOUDSC:} In this complex kernel ($\approx$3.6k LOC, 182 loops in the extracted \sdfg), SSA disambiguation increased the number of provably reducible loops from 118 to 125.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{l c c c c}
+\toprule
+ & \textbf{Total} & \multicolumn{2}{c}{\textbf{Reducible Loops}} & \textbf{Max} \\
+\cmidrule(lr){3-4}
+\textbf{Problem} & \textbf{Loops} & \textbf{(Init)} & \textbf{(Post-SSA)} & \textbf{Time (s)} \\
+\midrule
+\texttt{adi} & 13 & 8 & 8 & 0.21 \\
+\texttt{gram\_schmidt} & 6 & 2 & 3 ($\uparrow$) & 0.41 \\
+\texttt{heat3d} & 7 & 6 & 6 & 0.21 \\
+\texttt{spmv} & 2 & 0 & 1 ($\uparrow$) & 0.21 \\
+\midrule
+\texttt{CLOUDSC} & 182 & 118 & 125 ($\uparrow$) & 7.90 \\
+\bottomrule
+\end{tabular}
+\caption{Structural analysis of NPBench kernels and CLOUDSC. ``Reducible Loops'' tracks the number of loops identified as parallelizable before and after SSA. Max Time reports the longest solver execution time for any \smt instance.}
+\label{tab:combined_results}
+\end{table}
+
+\subsubsection*{\textbf{Validation against \dace Heuristics}}
+
+For NPBench, our \smt-based classification aligns perfectly with \dace's transformation heuristics. However, CLOUDSC reveals a divergence between our formal analysis and \dace's heuristics-based analysis, detailed in \Cref{tab:dace_comparison}.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{} c c X @{}}
+\toprule
+\textbf{Agree?} & \textbf{\#} & \textbf{Interpretation} \\
+\midrule
+Yes & 159 & Analyses agree. \\
+\midrule
+\multirow{6}{*}{No} & 6 & \textbf{Reducible:} Missed optimization. \dace's heuristic analysis failed to detect parallelism due to structural irregularities (\Cref{fig:dace-fail}) that fall outside its recognized patterns. \\
+\cmidrule(l){2-3} 
+ & 17 & \textbf{Irreducible:} False WAW dependencies. Our custom Array SSA implementation incompletely resolved \dace's implicit symbol updates, forcing a sequential classification. \\
+\bottomrule
+\end{tabularx}
+\caption{Classification comparison between the \smt-based analysis and \dace's internal heuristics on CLOUDSC.}
+\label{tab:dace_comparison}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth,page=1]{figs/dace_fail.pdf}
+    %\includegraphics[width=0.49\linewidth]{figs/manualpar.png}
+    \caption{The nested loop structure has full parallelism at all levels. The outer two loops define a triangular iteration space where every iteration $(i, j)$ reads from $(i, i)$ and $(j, i)$ to update $(j, i)$. Crucially, the constraint $i < j$ ensures that writes strictly occur in the lower triangle, leaving the diagonal elements $(i, i)$ --- which are shared read dependencies --- invariant and read-only throughout the entire parallel execution.}
+    \label{fig:dace-fail}
+\end{figure}
+
+\subsubsection*{\textbf{Scalability and Solver Robustness}}
+CLOUDSC serves as a critical stress test, featuring loop nests up to depth 4 and dense, data-dependent conditional branching. Despite this complexity, the analysis remained efficient. Solving time peaked at 7.9 seconds (median 0.32 seconds), with the resulting \smt formulae remaining tractable (up to 2823 quantifiers and 278 variables).
+
+The tactic composition strategy outlined in \Cref{ssec:bag-of-tricks} proved essential for this robustness. Where default strategies and other tactics timed out, our prioritized portfolio consistently yielded a decision efficiently. Crucially, the identification of 6 reducible loops missed by \dace demonstrates that this analysis provides actionable insights for automatic parallelization even in large-scale scientific codes.
+ 
+
+% \section{Work-Depth Analysis and Optimality}
+% \label{sec:depth-analysis}
+
+% To quantify the efficiency of the \mpr, we ground our analysis in the standard work-depth model of parallel computation~\cite{blumofe_space-efficient_1998, mccool_structured_2012}. This model characterizes a computation graph by two key metrics:
+% \begin{itemize}
+%     \item \textbf{Work ($W$)}: The total number of operations.
+%     \item \textbf{Depth ($D$)}: The length of the critical path (longest chain of dependent operations).
+% \end{itemize}
+% While determining exact depth for general programs with input-dependent control flow is undecidable~\cite{conway_unpredictable_1972}, the \ppg's structural restrictions allow us to derive tight, parametric bounds. By expressing $W$ and $D$ as functions of symbolic parameters ($\Sigma$) and control-flow governing data ($\subseteq V_D$), we can compute closed-form bounds for countable loops and establish worst-case depth estimates for data-dependent branches.
+
+% \subsection{A Parametric Work-Depth Model for \ppg}
+% \label{ssec:work-depth-model}
+
+% We define the work $W(g)$ and depth $D(g)$ of a \ppg $g$ recursively. The total work is the sum of node operations, while the depth is the maximum path length through the hierarchy. \Cref{tab:work-depth} summarizes these metrics.
+
+% \begin{itemize}
+%     \item \textbf{Data ($V_D$) and Computation ($V_C$) Nodes.} Data nodes contribute zero work. Computation nodes represent one unit of work.
+%     \item \textbf{Structure ($V_S$) Nodes.} Metrics are defined recursively over nested subgraphs ($g'$). We include constant overhead ($+1$) to model control logic, such as branch evaluation or loop increments.
+% \end{itemize}
+% This recursive definition allows us to compute a symbolic expression for the work and depth of any valid \ppg.
+
+% \begin{table}[ht]
+% \centering
+% \caption{Recursive Work and Depth metrics for \ppg Nodes.}
+% \label{tab:work-depth}
+% \begin{tabular}{|l|c|c|}
+% \hline
+% \textbf{Node Type} & \textbf{Work ($\boldsymbol{W(v)}$)} & \textbf{Depth ($\boldsymbol{D(v)}$)} \\
+% \hline
+% \hline
+% Data & $0$ & $0$ \\
+% \hline
+% Computation & $1$ & $1$ \\
+% \hline
+% \hline
+% Branch & $\max\limits_{i} W(g'_i)$ & $\max\limits_{i} D(g'_i)$ \\
+% \hline
+% Map & $N \times W(g')$ & $D(g')$ \\
+% \hline
+% Loop & $N \times W(g')$ & $N \times D(g')$ \\
+% \hline
+% Reduce & $N \times W(g')$ & $\lceil \log_2 N \rceil \times D(g')$ \\
+% \hline
+% \end{tabular}
+% \end{table}
+
+% \subsection{Optimality of the \mpr}
+% \label{ssec:mpr-optimality}
+
+% The optimality of the \mpr follows directly from its formal properties (\Cref{ssec:mpr-def}). Let $g^* \in \mathcal{G}(P)$ be the \mpr of a program $P$, and let $g$ be any other semantically equivalent \ppg.
+
+% \subsubsection*{\textbf{Work Optimality: $W(g^*) \leq W(g)$}}
+% \mpr Property (3) mandates the removal of dead code. By definition, every computation in $g^*$ contributes to an observable output. Any equivalent graph $g$ containing non-essential computations satisfies $W(g) \geq W(g^*)$. Thus, the \mpr represents the minimal set of computations required by the algorithm.
+
+% \subsubsection*{\textbf{Depth Optimality: $D(g^*) \leq D(g)$}}
+% The critical path of $g^*$ is constrained \emph{only} by true data dependencies and irreducible control flow (\Cref{ssec:essential-deps}). Any equivalent $g$ must also respect these constraints. If $g$ is not an \mpr, it must contain at least one additional, non-essential ordering constraint (e.g., a WAR dependency or a reducible loop). Since adding dependencies can never decrease the critical path, the depth of $g$ must be greater than or equal to $g^*$.
+
+% Consequently, the \mpr is provably optimal with respect to both work and depth across the space of work-preserving semantically-equivalent program representations analyzable under the theory $\mathcal{A}$ (\Cref{ssec:logical-system}):
+% \[
+% W(g^*) \leq W(g) \quad \text{and} \quad D(g^*) \leq D(g) \quad \forall g \in \mathcal{G}_{\mathcal{A}}(P)
+% \]
+
+% \subsection{Average Parallelism and Scalability}
+% \label{ssec:avg_parallelism}
+
+% Using these recursive definitions, we can derive the average parallelism of an \mpr, denoted $\pi_{avg}$:
+% \[
+% \pi_{avg}(g) = \frac{W(g)}{D(g)}
+% \]
+% This metric represents the maximum theoretical speedup on an ideal machine (Brent's Theorem~\cite{mccool_structured_2012}). Since the \mpr minimizes depth ($D(g^*) \le D(g)$) among all work-optimal representations, it inherently maximizes the average parallelism exposed to the runtime system.
+
+% Furthermore, the parametric nature of $\pi_{avg}$ allows us to classify algorithmic scalability with respect to input size $N$:
+% \begin{itemize}
+%     \item \textbf{Scalable Parallelism.} If $\pi_{avg}$ grows with $N$ (e.g., $\pi_{avg} \propto N$ for a Map), the algorithm supports weak scaling.
+%     \item \textbf{Bounded Parallelism.} If $\pi_{avg}$ is constant (e.g., $\pi_{avg} \approx 1$ for a sequential Loop), the algorithm is inherently serial.
+% \end{itemize}
+
+% \subsection{Work-Depth Analysis of the Hybrid Sparse Kernel Example (\Cref{ssec:walkthrough})}
+% We now revisit the example from \Cref{ssec:walkthrough} to quantify the benefit of achieving \mpr using the parametric work and depth metrics defined in \Cref{tab:work-depth}. Let $M$ be the average number of non-zero elements per row. The total work is invariant, ignoring the control overheads: $W(g_0) \approx W(g_{\mpr}) \approx N \times (2 + M)$. However, the critical path (Depth, $D$) differs significantly when we rigorously sum the computation nodes ($D=1$):
+
+% \begin{itemize}
+%     \item \textbf{Input ($g_0$).} The outer loop is serialized. Inside, we have initialization ($1$), the sequential inner loop ($M$ iterations $\times$ ($1$ op) $\approx M$), and the branch/assignment ($2$). Including outer loop overhead ($1$):
+%     \[ D(g_0) \approx N \times (2 + M) \]
+%     Consequently, the depth scales as $\mathcal{O}(N \times M)$, yielding effectively serial execution ($\pi_{avg} \approx \mathcal{O}(1)$).
+
+%     \item \textbf{\mpr ($g_{\mpr}$).} The critical path is split. Partition 1 ($i < K$) is a Map with depth determined by its body (Init + Reduce + Assign). Partition 2 ($i \ge K$) is a Loop where each iteration adds the body depth plus loop overhead:
+%     \[ D(g_{\mpr}) \approx \underbrace{(1 + \log M)}_{\text{Partition 1}} + \underbrace{(N-K)(2 + \log M)}_{\text{Partition 2}} \]
+% \end{itemize}
+
+% \noindent The resulting average parallelism demonstrates the recovery of scalability:
+% \[
+% \pi_{avg}(g_{\mpr}) = \frac{W}{D} \approx \frac{N \times (2 + M)}{(1 + \log M) + (N-K)(2 + \log M)}
+% \]
+% In the limit where the recurrence is sparse ($K \to N$), the denominator collapses to logarithmic terms, allowing the algorithm to approach linear scalability ($\pi_{avg} \propto N$). Even in the worst case ($K=0$), the \mpr improves upon the baseline by exposing the inner parallelism ($\pi_{avg} \approx \mathcal{O}(M / \log M)$ vs $\mathcal{O}(1)$).
+
+\subsection{Equivalence and Essential Dependencies in Full}
+\label{ssec:equivalence-full}
+
+Two representations $g$ and $g'$ are semantically equivalent ($g \equiv g'$) if every valid input produces identical observable outputs. This is behavioral rather than structural, in the sense of Bernstein's conditions~\cite{bernstein_analysis_1966}: any transformation preserving the input-output mapping is admitted regardless of what it does internally. We write $\mathcal{G}(P)$ for the set of all \ppg{}s equivalent to a program $P$.
+
+Dependencies are the ordering constraints that equivalence forces on accesses to shared data~\cite{aho_compilers_2006}. Of the three classical kinds, only read-after-write is true; write-after-read and write-after-write arise from storage reuse and are eliminated by renaming --- except where the reuse is data-dependent, as in \texttt{A[IDX[0]] = X; A[IDX[1]] = Y}, where nothing static rules out \texttt{IDX[0] == IDX[1]} and the constraint is essential after all. Control flow contributes two essential constraints: a branch predicate must be evaluated before either arm, and a Loop node is irreducible only if loop-carried read-after-write dependences enforce a unique order between every consecutive pair of iterations. Acyclic dependences are already the graph's edges and need no analysis; the expensive \smt reasoning of \Cref{sec:loop-analysis} is reserved for the cyclic case.
+
+\subsection{Complexity and Tractability}
+\label{ssec:complexity}
+
+Three sources of complexity:
+\begin{enumerate}
+    \item \textbf{Path explosion.} $x$ branches admit $2^x$ paths. $x$ is small in scientific kernels, but pruning statically-false paths does not remove the worst case.
+    \item \textbf{Quadratic constraints.} Every path pair interacts, giving $O(M^2)$ constraints, less the pairs statically shown false or conflict-free.
+    \item \textbf{Solver cost.} Satisfiability is NP-hard under LIA and undecidable under NIA. Solvers handle the sparse constraints of real programs well, and a timeout bounds the rest.
+\end{enumerate}
+
+\subsection{Termination, Maximality and Uniqueness}
+\label{ssec:termination-uniqueness}
+
+Two consequences matter for what follows. The canonicalization schedule terminates, because each transformation strictly decreases a well-founded cost tuple and the phase sequence is finite. Termination is not maximality: the canonicalized representation $g_c$ is the \mpr only when it is additionally \emph{locally complete}, which for a determinate, repetition-free schema is equivalent to global maximal parallelism~\cite[Corollary 3.3]{keller_parallel_1973-1}. Local completeness is exactly what the oracle is asked about, and where it declines to answer, $g_c$ is a lower bound on the parallelism of the \mpr. The \mpr itself is unique: a determinate repetition-free schema has a unique closure~\cite[Theorem 3.6]{keller_parallel_1973-1}, so two {\mpr}s of the same program differ only by graph isomorphism. \Cref{sec:ppg-appendix} carries both arguments in full.
+
+\subsection{Other Recorded Alternatives}
+\label{ssec:other-alternatives}
+
+A recognized scan (\Cref{ssec:mpr-transformations}) has the same structure. Canonicalization emits the work-efficient parallel scan, because that is the form with parallelism in it, while a sequential loop over parallel maps stays correct and can be faster on a CPU whose cores the map already saturates --- the scan does asymptotically more work, and spending it buys nothing when no thread is idle. On a GPU the scan almost always wins. Same mechanism, same record.
+
+\warn{TODO: report the scan pair alongside the anti-dependence pair if the CPU loop-of-maps measures faster on either platform; if it does not, the scan belongs in \Cref{sec:evaluation} as an ordinary result, not here.}
+
+\subsection{Canonical Forms and Rewrite Search}
+\label{ssec:rewrite-search}
+
+Equality saturation inverts the idea of a canonical form: rather than driving a program to one, it keeps the whole equivalence class in an e-graph and extracts a member by cost~\cite{tate_equality_2009, willsey_egg_2021}. That defeats phase ordering, and within its rewrite set it is complete in a sense ours is not, but extraction answers a different question --- the cheapest member under a cost model, which says nothing about what parallelism the program admits. Saturation is a plausible way to implement individual stages, as is verified rewriting~\cite{liu_verified_2022}, which proves each scheduling step correct; our claim concerns the destination rather than the steps taken to reach it.
+
+\subsection{Solver Engineering}
+\label{ssec:solver-engineering}
+
+The queries are discharged by CDCL(T)~\cite{nieuwenhuis_solving_2006} with a simplex core for linear arithmetic~\cite{dutertre_fast_2006}, as implemented in Z3~\cite{de_moura_z3_2008} and cvc5~\cite{barbosa_cvc5_2022}. Quantified queries are handled by E-matching~\cite{detlefs_simplify_2005}, model-based instantiation~\cite{ge_complete_2009}, and conflict-driven instantiation~\cite{reynolds_finding_2014}.
+
+\subsection{The Chunked Anti-Dependence Specialization}
+
+\begin{figure}[!h]
+\centering
+\begin{minted}[
+  linenos,
+  tabsize=2,
+  breaklines,
+  xleftmargin=1.25em,
+  numbersep=6pt
+]{python}
+# Specialized: save only the K elements the next chunk overwrites
+for c in prange(C):
+    lo, hi = c * B, min(c * B + B, N - K)
+    seam = A[hi:hi + K].copy()
+    for i in range(lo, hi - K):
+        A[i] = f(A[i], A[i + K])
+    for i in range(max(lo, hi - K), hi):
+        A[i] = f(A[i], seam[i + K - hi])
+\end{minted}
+\caption{The chunked specialization: extra traffic is $C \cdot K$ rather than $N$, at the cost of an ordered tail pass per chunk.}
+\label{fig:antidep-seam}
+\end{figure}

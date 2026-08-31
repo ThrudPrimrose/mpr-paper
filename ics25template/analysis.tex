@@ -1,48 +1,48 @@
 \section{A Loop Analysis Framework for \mpr}
 \label{sec:loop-analysis}
 
-To establish that a \ppg $g^*$ is an \mpr, we must be able to prove that it satisfies the three formal properties defined in \Cref{ssec:mpr-def}. Properties (1) and (3) are relatively straightforward to verify via standard data-flow analysis. The central challenge, and the focus of this section, is Property (2) --- certifying that a given Loop node is (or is not) irreducible. This requires a static analysis framework capable of reasoning about all possible data interactions between all pairs of iterations in a parametric loop.
+Of the three \mpr properties of \Cref{ssec:mpr-def}, standard data-flow analysis verifies the first and third. The third, certifying a Loop node irreducible, is the subject of this section: it requires reasoning about every data interaction between every pair of iterations of a parametric loop.
 
 \subsection{A Unified Logical System for Dependence}
 \label{ssec:logical-system}
 
-To certify dependencies, we express all control and data constraints within a unified First-Order Logic system, implemented via a Satisfiability Modulo Theories (\smt) solver. This framework prioritizes soundness --- never incorrectly claiming parallelism --- while leveraging \smt's multi-theory support to model constructs beyond the affine domain. We rely on a combination of three background theories~\cite{bjorner_programming_2019}:
+We express all control and data constraints in one First-Order Logic system discharged by an \smt solver. Soundness comes first --- the system never claims parallelism it has not proven --- and \smt's multi-theory support is what carries it past the affine domain. Three background theories~\cite{bjorner_programming_2019} are combined:
 \begin{itemize}
-    \item \textbf{Linear Integer Arithmetic (LIA).} Models affine constraints (e.g., $i < N$, $A[2i+1]$). Restricting the framework to this would reduce all the checks to linear Diophantine equations~\cite{pugh_omega_1991}.
-    \item \textbf{Non-Linear Integer Arithmetic (NIA).} Extends support to polynomial expressions in scientific kernels (e.g., \texttt{i*i}). While generally undecidable, modern solvers employ effective heuristics for such constraints.
-    \item \textbf{Theory of Arrays (TOA).} Essential for the \acd, TOA models data-dependent control (e.g., \texttt{if (B[i] > 0)}) and indirect access (\texttt{A[B[i]]}) by treating arrays as uninterpreted functions.
+    \item \textbf{Linear Integer Arithmetic (LIA)} models affine constraints ($i < N$, $A[2i+1]$). Alone it would reduce every check to a linear Diophantine equation~\cite{pugh_omega_1991}.
+    \item \textbf{Non-Linear Integer Arithmetic (NIA)} adds the polynomial expressions scientific kernels contain (\texttt{i*i}). It is undecidable in general, but modern solvers carry effective heuristics for it.
+    \item \textbf{Theory of Arrays (TOA)} models data-dependent control (\texttt{if (B[i] > 0)}) and indirect access (\texttt{A[B[i]]}) as uninterpreted functions. It is what makes the \acd analyzable.
 \end{itemize}
 
-This combination strictly subsumes affine-only models in expressivity, trading constructive scheduling proofs for the ability to verify a wider class of programs. While granular conflicts are quantifier-free, the complete formula requires quantifying dependencies over the full iteration space. This construction naturally yields formulas in Prenex Normal Form (i.e., a prefix of quantifiers followed by a quantifier-free body), which is critical for tractability as it enables efficient solver instantiation and quantifier elimination heuristics.
+The combination strictly subsumes affine-only models, trading constructive scheduling proofs for a wider verifiable class. Granular conflicts are quantifier-free; the complete formula quantifies them over the iteration space, which yields Prenex Normal Form --- a quantifier prefix over a quantifier-free body --- and that is what makes solver instantiation and quantifier elimination tractable.
 
 \subsubsection*{\textbf{Incorporating Domain Knowledge}}
-Expressing the dependency structure in this logical system unlocks capabilities often missed by standard analysis. Practical programming languages rarely offer mechanisms to encode semantic invariants known to the developer, such as the uniqueness of indices in an \texttt{IDX} array. Consequently, developers are often forced to bypass the compiler and parallelize code manually. Our \smt formulation naturally accommodates these invariants by accepting them as additional logical assertions. This allows users to inject domain knowledge to resolve dependencies that are otherwise theoretically undecidable based on source code alone.
+Programming languages rarely let a developer state an invariant they know --- that the indices in an \texttt{IDX} array are unique, say --- which is why such loops are parallelized by hand. The \smt formulation accepts invariants as further assertions, resolving dependencies that source code alone leaves undecidable.
 
 \subsection{Analyzable Control Domain (\acd)}
 \label{ssec:analytic-domain}
 
-The primary obstacle to this formal analysis is when control-flow decisions or data-access patterns depend on data that is mutated within the program subgraph being analyzed. We therefore define the Analyzable Control Domain (\acd) as a local property of a specific \ppg subgraph (e.g., a \texttt{Loop} node and its nested body), and the logical system introduced in \Cref{ssec:logical-system} can only be fully applied within this domain. A subgraph is in the \acd if all its control-flow expressions (e.g., \texttt{Branch} conditions, \texttt{Loop} bounds) and data access functions (e.g., array indices) are expressed solely as functions of:
+The obstacle is control flow or data access that depends on data the analyzed subgraph itself mutates. The Analyzable Control Domain (\acd) is therefore a local property of a \ppg subgraph --- a \texttt{Loop} node and its body --- and bounds where \Cref{ssec:logical-system} applies. A subgraph is in the \acd when its control-flow expressions (\texttt{Branch} conditions, \texttt{Loop} bounds) and access functions are expressed solely over:
 \begin{enumerate}
     \item Symbolic parameters ($\Sigma$).
     \item The iteration variables of enclosing loops.
     \item Data containers that are not mutated within the subgraph (i.e., are locally read-only).
 \end{enumerate}
 
-The local read-only property of data used for control is the key precondition for formal verification. It ensures that all constraints can be successfully translated into the \smt-based logic described in \Cref{ssec:logical-system}, enabling formal analysis of data-dependent branches (like \texttt{if (B[i] > 0)}) as long as \texttt{B} is locally read-only. For any subgraph that falls outside this domain (i.e., exhibits dynamic control), the framework must default to a sound, conservative heuristic, such as ``assume an irreducible dependency exists''.
+Local read-only-ness of the data driving control is the precondition: it is what lets every constraint translate, so \texttt{if (B[i] > 0)} is analyzable exactly as long as \texttt{B} is not written in the subgraph. Outside the domain the framework defaults to assuming an irreducible dependency exists.
 
 \subsubsection*{\textbf{Expressiveness and Over-Approximation}}
-The precision of our framework is bounded by the inherent limitations of the chosen logical system. If a program's access patterns or predicates are too complex to be expressed, or if the resulting expressive formula falls outside a decidable or practically tractable fragment, the analysis must soundly over-approximate them. This practical reliance on the expressive power of the underlying logical system dictates the limits of our framework, not the transformations themselves.
+Precision is bounded by the logical system, not by the transformations: an access pattern or predicate that cannot be expressed, or that lands outside a tractable fragment, is soundly over-approximated.
 
 \subsection{Formal Mapping of \ppg to \smt}
 \label{ssec:p3g-to-smt-mapping}
 
-To prove the irreducibility of a loop with iteration variable $i$ over a parametric iteration domain $\mathcal{B}$ and a data domain $\mathcal{D}$, we formulate its dependency analysis as an SMT satisfiability query. We define this iteration domain $\mathcal{B}$ as the set of all valid iterations $i$ via a conjunction of logical predicates. For example, a loop \texttt{for i = 0...N} has a domain $\mathcal{B} \equiv \{i \in \mathbb{N} : 0 \le i \leq N\}$. We define the data domain $\mathcal{D}$ as the space of valid data that influences control-flow or dependency structure (e.g., an array access in a branch condition, or an indirect access index list).
+Irreducibility of a loop with iteration variable $i$ becomes an \smt satisfiability query over a parametric iteration domain $\mathcal{B}$ and a data domain $\mathcal{D}$. $\mathcal{B}$ is the valid iterations as a conjunction of predicates: \texttt{for i = 0...N} gives $\mathcal{B} \equiv \{i \in \mathbb{N} : 0 \le i \leq N\}$. $\mathcal{D}$ is the data influencing control flow or dependence structure --- an array read in a branch condition, an indirect index list.
 
-\paragraph{\textbf{Step 1: Flatten Control Flow.}} The loop body (a nested \ppg) may contain \texttt{Branch} nodes. We enumerate all $M$ disjoint, acyclic, predicated control-flow paths ($p_1, \dots, p_M$) through this body. Each path $p_m$ is associated with a path predicate $\pi_m(i)$ that must be true for $p_m$ to be taken, consisting of a logical formula over $i$, $\Sigma$, and data containers that are locally read-only.
+\paragraph{\textbf{Step 1: Flatten Control Flow.}} Enumerate the $M$ disjoint, acyclic, predicated paths ($p_1, \dots, p_M$) through the body. Each carries a path predicate $\pi_m(i)$ over $i$, $\Sigma$, and locally read-only containers.
 
-\paragraph{\textbf{Step 2: Define Access Sets per Path.}} For each path $p_m$, we symbolically derive its static Read Set $\mathcal{R}_m(i)$ and Write Set $\mathcal{W}_m(i)$, parametrized on the iteration variable $i$. These sets contain tuples of a container $A$ and an access expression $f$, where $f$ is a function of $i$ (e.g., $f(i) = 2i+1$).
+\paragraph{\textbf{Step 2: Access Sets per Path.}} Derive each path's Read Set $\mathcal{R}_m(i)$ and Write Set $\mathcal{W}_m(i)$ symbolically: tuples of a container $A$ and an access expression $f(i)$, e.g.\ $f(i) = 2i+1$.
 
-\paragraph{\textbf{Step 3: Formulate the Dependency Query.}} We partition loop-carried dependencies into disjoint sets among RAW, WAR, and WAW types. The query checks for conflicts between all pairs of paths. The general form is:
+\paragraph{\textbf{Step 3: The Dependency Query.}} Loop-carried dependencies partition disjointly into RAW, WAR, and WAW, and the query checks every pair of paths:
 \[
 \exists j, k, p_a, p_b:
 \;
@@ -70,14 +70,7 @@ Finally, for reduction dependencies (a subset of RAW), the query adds the constr
 \]
 where $IsReduction$ is true if the accesses on the given paths syntactically match a known reduction pattern (e.g., a monoid operator). We denote the non-reduction RAW dependency predicate as $\Phi_{\text{RAW}/\oplus}$.
 
-\subsubsection*{\textbf{Complexity and Tractability}}
-The formulation above introduces three potential sources of computational complexity:
-\begin{enumerate}
-    \item \textbf{Path Explosion.} In the theoretical worst case, $x$ conditional branches can result in $2^x$ disjoint paths. While $x$ is typically small in scientific kernels, this exponential blowup can be intractable, even after pruning paths that are statically determined to be false.
-    \item \textbf{Constraint Quadraticity.} The dependency query must consider interactions between every pair of paths, generating $O(M^2)$ constraints; although, here too we can prune path pairs that are statically determined to be false or conflict-free.
-    \item \textbf{Solver Complexity.} The satisfiability check itself is NP-hard (for LIA) or undecidable (for NIA). Modern \smt solvers handle the sparse constraints of typical programs efficiently, but the solver is explicitly bounded by a timeout to ensure termination.
-\end{enumerate}
-
+Three sources of complexity bound the construction --- path explosion, quadratically many path pairs, and the cost of the satisfiability check itself --- and \Cref{ssec:complexity} treats each.
 
 \subsection{Loop Classification via SMT}
 \label{ssec:loop-class}
@@ -128,117 +121,14 @@ To verify if a loop satisfies the \mpr Property (2), we check the satisfiability
 Thus, \smt solving replaces conservative syntactic tests with a unified, sound decision procedure for the entire \acd. 
 % \Cref{alg:build_conflict,alg:build,alg:certify} gives a sketch of how to construct the formulae we have discussed in this section.
 
-\subsection{Formula Construction}
-\label{ssec:formula-construction}
-
-The dependency query construction proceeds in three stages:
-\begin{enumerate}
-    \item \textbf{Control Flow Flattening.} We recursively enumerate all acyclic paths $p$ in the loop body, associating each with a path predicate $\pi_p$ and symbolic access sets ($\mathcal{R}_p, \mathcal{W}_p$).
-    \item \textbf{Conflict Generation.} For every possible pair of paths $(p_a, p_b)$ between two consecutive iterations $k$ and $k+1$, we generate conflict clauses asserting a dependency if the appropriate access sets intersect (e.g., $\mathcal{W}_a(k) \cap \mathcal{R}_b(k+1) \neq \emptyset$).
-    \item \textbf{Global Formulation} The final satisfiability formula $\Phi_{FS/B}$ is constructed by conjoining these pairwise conflicts with loop domain constraints, quantified over all valid iteration spaces $\mathcal{B}$ and data inputs $\mathcal{D}$.
-\end{enumerate}
-
-\subsection{Dependences in the Value Domain}
-\label{ssec:value-domain}
-
-Everything above reasons about the \emph{index} domain: which elements an iteration touches, and whether an ordering separates two of them. Not every loop-carried dependence lives there. A loop whose iterations chain through one scalar,
-\[
-s_{k+1} = f(s_k, d_k)
-\]
-is sequential by construction, and no subset test can see it --- the dependence is on the \emph{value}, and the accesses are a single scalar the analysis correctly reports as aliasing itself. A CRC is the canonical case, and \Cref{tab:npbench_results} reports \emph{crc16} as irreducible for exactly this reason. It is a correct verdict about the index domain and the wrong answer about the program.
-
-Such a loop is still parallel when $f$ is a monoid action, since composing transitions is associative and a chain of them is a scan --- but only when composing two transitions is cheaper than running the iterations they stand for, which is not true in general. One case makes it true and a static test decides it: $f$ affine over $\mathrm{GF}(2)$, $s_{k+1} = A s_k \oplus c(d_k)$, with the linear part $A$ \emph{loop-invariant}. Invariance is what makes the lift free, because $A^{\ell}$ is then a compile-time constant, so a block of $\ell$ iterations needs only its own $c$, which the block obtains by running from the zero state at exactly the sequential per-element cost --- total work $N + P \cdot \mathit{compose}$ for a $P$-way split. When $A$ reads the loop's data instead, building each block's matrix costs a full matrix per element and the lift loses before it starts. CRC and LFSR feedback networks are fixed and only the injected word varies, which is precisely the shape that wins.
-
-Deciding this needs a second encoder, over the body rather than over the indices: the straight-line body is executed symbolically on bitvectors, with branches merged rather than explored, so one body yields either a concrete value under constant substitution or a formula under symbolic substitution. The same encoder is then used twice, and the second use is what makes the answer a proof. Extraction is not a search --- $c = f(0, d)$ and column $j$ of $A$ is $f(e_j, d) \oplus c$, so $w+1$ evaluations recover a candidate with no solver call at all --- but evaluation alone is inadmissible, since it fits a linear map through finitely many points and says nothing about the rest. The solver then discharges, under a quantifier over every state and every datum, that the candidate is exact. Two obligations stay with the caller: the claim is narrowed to states below the width the body's own masking keeps them in, and the recurrence's initial value comes from outside the loop, so a caller that lifts on this verdict must also know the seed fits.
-
-\warn{TODO: this analysis is implemented and tested but is not yet consulted by any transformation, so no loop in the evaluation is parallelized on its verdict. Report it as a worked example on \emph{crc16} --- the index-domain verdict, the extracted $A$ and $c$, the discharged obligation, and the measured scan --- or state plainly that the lift is not wired and that \emph{crc16} is reported irreducible for want of a consumer, not for want of a proof.}
-
 \subsection{Deciding the Queries}
 \label{ssec:bag-of-tricks}
 \label{ssec:decision-procedure}
 
-Undecidability of NIA is a bound on what the analysis finds, never on whether the emitted program is correct, and the way to keep the bound cheap is to reach the solver only for the questions that need it. The decision procedure is therefore layered, cheapest first. Per-dimension disjointness and an affine certificate settle the common case with no solver call at all. What they cannot settle splits by domain.
+Undecidability of NIA bounds what the analysis finds, never whether the emitted program is correct, and the bound stays cheap by reaching the solver only for questions that need it. The procedure is layered, cheapest first: per-dimension disjointness and an affine certificate settle the common case with no solver call. What they cannot settle splits by domain.
 
-A \emph{quasi-affine} question --- affine plus integer \texttt{floor}, \texttt{ceil} and \texttt{mod} over a possibly triangular or parametric iteration domain --- is answered by the polyhedral machinery, as an exact integer emptiness or projection query. We use it and claim nothing about it. It decides the classical skew legality test, $\tau \cdot \delta < 0$ for every dependence distance $\delta$ over the domain~\cite{lamport_parallel_1974, feautrier_dataflow_1991}, and it supplies the transformed loop bounds by projecting the skewed domain; both are textbook, both are what an integer set library~\cite{verdoolaege_isl_2010} is for, and reimplementing either would be a worse answer than calling one. The only design decision worth stating is that this layer answers first: within its fragment it is exact and fast, so sending an affine question to a general solver would trade a decision for a heuristic and pay for the privilege.
+A \emph{quasi-affine} question --- affine plus integer \texttt{floor}, \texttt{ceil} and \texttt{mod} over a possibly triangular or parametric domain --- goes to the polyhedral machinery as an exact integer emptiness or projection query. We use it and claim nothing about it: it decides the classical skew legality test, $\tau \cdot \delta < 0$ for every dependence distance $\delta$~\cite{lamport_parallel_1974, feautrier_dataflow_1991}, and supplies the transformed bounds by projecting the skewed domain. Both are textbook, and both are what an integer set library~\cite{verdoolaege_isl_2010} is for. The one design decision is that this layer answers first: within its fragment it is exact and fast, so sending an affine question to a general solver would trade a decision for a heuristic.
 
 Everything outside that fragment is where the analysis has something to say --- polynomial subscripts, indirection through a locally read-only index array, data-dependent guards --- and goes to the \smt encoding of \Cref{ssec:p3g-to-smt-mapping}.
 
-Each query is a validity check, discharged by asking the solver to refute its negation under a fixed per-query time budget, because the analysis runs inside a compilation rather than a verification bench. A term the encoding cannot sort is rejected before the solver sees it. The three outcomes that matter to a caller are \emph{proved}, \emph{refuted with a witness}, and \emph{unknown}, and unknown is a single verdict covering a timeout, a term outside the theories, and a region outside the \acd alike. Every caller reads unknown as ``the dependence is present'', so the two analysis layers and the syntactic tests are all safe to compose in any order: a layer that abstains costs parallelism and nothing else.
-
-% \begin{algorithm}[t]
-% \caption{BuildConflict($\mathcal{C}$, $v_a$, $v_b$, $NonReduction$)}
-% \label{alg:build_conflict}
-% \small
-% \begin{algorithmic}
-%     \Statex \textbf{Input:} Path/Access info $\mathcal{C}$, Iteration variables $v_a, v_b$
-%     \Statex \textbf{Input:} $NonReduction \in \{\text{TRUE}, \text{FALSE}\}$
-%     \Statex \textbf{Output:} The SMT conflict formula $\Phi_{\text{conflict}}$
-    
-%     \State $\Phi_{\text{conflict}} \gets \texttt{false}$
-%     \For{$(p_a, \pi_a, \mathcal{R}_a, \mathcal{W}_a) \times (p_b, \pi_b, \mathcal{R}_b, \mathcal{W}_b) \in \mathcal{C} \times \mathcal{C}$}
-%         \State \Comment{Define all conflicts \Cref{ssec:p3g-to-smt-mapping}}
-%         \State $\Phi_{\text{RAW}} \gets \mathcal{W}_a(v_a) \cap \mathcal{R}_b(v_b) \neq \emptyset$
-%         \State $\Phi_{\text{WAR}} \gets \mathcal{R}_a(v_a) \cap \mathcal{W}_b(v_b) \neq \emptyset$
-%         \State $\Phi_{\text{WAW}} \gets \mathcal{W}_a(v_a) \cap \mathcal{W}_b(v_b) \neq \emptyset$
-%         \State $\Phi_{\text{RAW}/\oplus} \gets \Phi_{\text{RAW}} \land \neg \texttt{IsReduction}(p_a, p_b, ...)$
-
-%         \State $\Phi_{\text{dep}} \gets \Phi_{\text{WAR}} \lor \Phi_{\text{WAW}} \lor \begin{cases}
-%             \Phi_{\text{RAW}/\oplus}, \quad \text{If } NonReduction \\
-%             \Phi_{\text{RAW}}, \quad \text{Otherwise}
-%         \end{cases}$
-        
-%         \State $\Phi_{\text{conflict}} \gets \Phi_{\text{conflict}} \lor (\pi_a(v_a) \land \pi_b(v_b) \land \Phi_{\text{dep}})$
-%     \EndFor
-    
-%     \State \Return $\Phi_{\text{conflict}}$
-% \end{algorithmic}
-% \end{algorithm}
-
-% \begin{algorithm}[t]
-% \caption{BuildFormula($L$, $QueryType$)}
-% \label{alg:build}
-% \small
-% \begin{algorithmic}
-%     \Statex \textbf{Input:} A `Loop` node $L$, $QueryType \in \{\text{PAR, RED, FS/B}\}$
-%     \Statex \textbf{Output:} The SMT formula $\Phi$
-    
-%     \State $\mathcal{P} \gets \texttt{EnumeratePaths}(L.\text{body})$ \Comment{Per \Cref{ssec:p3g-to-smt-mapping}}
-    
-%     \State $\mathcal{C} \gets \emptyset$ \Comment{Set of (path, predicate, reads, writes)}
-%     \For{$p \in \mathcal{P}$}
-%         \State $\pi_p, \mathcal{C} \gets \texttt{GetPathPredicate}(p), \mathcal{C} \cup \{(p, \pi_p, \mathcal{R}_p, \mathcal{W}_p)\}$
-%         \State $\mathcal{R}_p, \mathcal{W}_p \gets \texttt{GetReadSet}(p), \texttt{GetWriteSet}(p)$
-%     \EndFor
-%     \State \Comment{Formulate query (per \Cref{ssec:loop-class})}
-%     \State $\Phi_{\text{X}}(j, k) \gets \begin{cases}
-%         \texttt{BuildConflict}(\mathcal{C}, j, k, \text{FALSE}), \quad \text{If PAR or FS/B} \\
-%         \texttt{BuildConflict}(\mathcal{C}, j, k, \text{TRUE}), \quad \text{If RED} \\
-%     \end{cases}$
-%     \State $\Phi \gets \begin{cases}
-%         \forall j, k \in \mathcal{B} : j < k \implies \neg \Phi_{\text{X}}(j, k), \quad \text{If PAR or RED} \\
-%         \forall k \in \mathcal{B} : k+1 \in \mathcal{B} \implies \Phi_{\text{conflict}}(k, k+1),~\text{If PAR or RED}
-%     \end{cases}$    
-%     \State \Return $\Phi$
-% \end{algorithmic}
-% \end{algorithm}
-
-% \begin{algorithm}[t]
-% \caption{CertifyLoop($L$)}
-% \label{alg:certify}
-% \small
-% \begin{algorithmic}
-%     \Statex \textbf{Input:} A `Loop` node $L$.
-%     \Statex \textbf{Output:} Classification PAR, RED, SEQ, NOT\_MPR.
-    
-%     \State \Comment{Run classification queries}
-%     \State \Return $\begin{cases}
-%     \text{SEQ}, \quad \text{If $L$ is not in ACD (\Cref{ssec:analytic-domain})} \\
-%     \text{PAR}, \quad \text{Else If \texttt{BuildFormula}(L, \text{PAR}) is \sat} \\
-%     \text{RED}, \quad \text{Else If \texttt{BuildFormula}(L, \text{RED}) is \sat} \\
-%     \text{SEQ}, \quad \text{Else If \texttt{BuildFormula}(L, \text{SEQ}) is \sat} \\
-%     \text{NOT\_MPR}, \quad \text{Otherwise.}
-%     \end{cases}$
-% \end{algorithmic}
-% \end{algorithm}
-
-
+Each query is a validity check, discharged by refuting its negation under a fixed per-query budget, because the analysis runs inside a compilation and not on a verification bench. A term the encoding cannot sort is rejected before the solver sees it. Callers see three outcomes --- \emph{proved}, \emph{refuted with a witness}, \emph{unknown} --- where unknown covers a timeout, a term outside the theories, and a region outside the \acd alike, and every caller reads it as ``the dependence is present''. The layers and the syntactic tests therefore compose in any order: a layer that abstains costs parallelism and nothing else.

@@ -1,78 +1,66 @@
 \section{From the Canonicalized Representation to a Device}
 \label{sec:specialization}
 
-Canonicalization ends without a target. The representation it produces names no thread count, no memory space, and no execution model; it states which loops carry a dependence and which do not, and stops. Specialization is the band that reads it and commits, once per device, to everything canonicalization left open.
-
-Two kinds of decision live in that band. The first is lowering, in the ordinary sense: mapping parallel constructs onto threads or blocks, choosing tile sizes, placing data in a memory hierarchy. Nothing in that is specific to our setting, and we say no more about it. The second is the one canonicalization creates, and it is the subject of this section. To reach the \mpr, canonicalization must sometimes pick between two forms that are both correct and differently parallel, and the rule that makes the process well defined --- always take the more parallel form --- is the rule that makes some of its choices wrong for some devices.
+Canonicalization ends without a target: it states which loops carry a dependence and which do not, and names no thread count, memory space, or execution model. Specialization commits, once per device, to what it left open. Most of that band is ordinary lowering --- mapping parallel constructs onto threads, choosing tile sizes, placing data in a hierarchy --- and we say no more about it. The rest is a problem canonicalization creates: to reach the \mpr it must sometimes choose between two correct forms of different parallelism, and the rule that makes the process well defined, always take the more parallel form, is what makes some of its choices wrong for some devices.
 
 \subsection{Recording the Road Not Taken}
 \label{ssec:hints}
 
-A pass that resolves such a choice knows two things the specializer cannot easily recover: that a choice existed at all, and what the alternative was. Once the rewrite is applied, the evidence is gone. An anti-dependence resolved by snapshotting leaves a copy loop and a temporary array that look like any other copy loop and any other temporary; nothing in the result says a seam buffer was the other option, or that the seam buffer is what a cache-limited machine would have wanted.
+The pass that resolves such a choice knows two things the specializer cannot recover: that a choice existed, and what the alternative was. Once the rewrite is applied the evidence is gone --- an anti-dependence resolved by snapshotting leaves a copy loop and a temporary that look like any other, and nothing in the result says a seam buffer was the other option.
 
-We therefore have every such pass record the alternative where it applies --- on the loop, or on the map, that the choice produced. The record is inert. No pass reads it, no code generator dispatches on it, and the code emitted for any concrete target is unchanged whether the record is present or absent. It exists to be read: by a specializing pass that wants to reconsider, and, as \Cref{ssec:agentic} argues, by an automatic optimizer that has a machine to measure on and no way to guess which questions are open. Rendering the \mpr as standalone source (\Cref{sec:implementation}) emits these records as comments ahead of the construct they describe, which is what makes the canonicalized form self-describing rather than merely readable.
-
-What a record contains is a preference, not a verdict: which device the trade tends to favour, and why. Both forms are correct, and the section below is an argument about which one is usually faster where, not a claim that either is always faster anywhere.
+Every such pass therefore records the alternative on the loop or map its choice produced. The record is inert: no pass reads it, no code generator dispatches on it, and the code emitted for a concrete target is unchanged whether it is present or absent. It exists to be read --- by a specializing pass that wants to reconsider, and, as \Cref{ssec:agentic} argues, by an automatic optimizer that has a machine to measure on and no way to guess which questions are open. Rendering the \mpr as standalone source (\Cref{sec:implementation}) emits the records as comments on the construct they describe. What a record holds is a preference, not a verdict: which device the trade tends to favour, and why.
 
 \subsection{A Worked Example: Breaking an Anti-Dependence}
 \label{ssec:antidep-example}
 
-\Cref{lst:antidep-src} is the shape the choice arises in: a loop that overwrites an element it will read at a later iteration. The write to \texttt{A[i]} at iteration $i$ destroys a value iteration $i+k$ needs, so the loop is sequential as written --- not because the computation is ordered, but because one array is serving as both the input and the output of the same sweep.
-
-\begin{listing}[t]
-\begin{minted}{c}
-for (int i = 0; i < N - K; ++i)
-    A[i] = f(A[i], A[i + K]);
+\begin{figure}[!h]
+\centering
+\begin{subfigure}{\linewidth}
+\begin{minted}[
+  linenos,
+  tabsize=2,
+  breaklines,
+  xleftmargin=1.25em,
+  numbersep=6pt
+]{python}
+# Original: A is both the input and the output of one sweep
+for i in range(N - K):
+    A[i] = f(A[i], A[i + K])
 \end{minted}
 \caption{An anti-dependence: the write at $i$ kills the value read at $i - K$.}
-\label{lst:antidep-src}
-\end{listing}
-
-\begin{listing}[t]
-\begin{minted}{c}
-// anti-dependence on A broken by snapshotting the read window.
-// Alternative: buffer only the seam between chunks.
-// CPU: the seam buffer is worth trying -- the full copy is
-//      the expensive half here.
-// GPU: the snapshot is usually the cheaper of the two;
-//      a seam costs synchronization.
-double *snap = alloc(N);
-copy(snap, A, N);
-parallel for (int i = 0; i < N - K; ++i)
-    A[i] = f(snap[i], snap[i + K]);
+\label{sfig:antidep-src}
+\end{subfigure}
+\begin{subfigure}{\linewidth}
+\begin{minted}[
+  linenos,
+  tabsize=2,
+  breaklines,
+  xleftmargin=1.25em,
+  numbersep=6pt
+]{python}
+# anti-dependence on A broken by snapshotting the read window
+# alternative: buffer only the seam between chunks
+# CPU: try the seam -- the full copy is the expensive half
+# GPU: keep the snapshot -- a seam costs synchronization
+snap = A.copy()
+for i in prange(N - K):
+    A[i] = f(snap[i], snap[i + K])
 \end{minted}
-\caption{The canonical resolution. One full copy buys an unconditionally parallel loop and needs no synchronization inside it. The comment block is what \Cref{ssec:hints} records, as the \mpr rendering emits it.}
-\label{lst:antidep-snap}
-\end{listing}
+\caption{The canonical resolution: one full copy buys a loop with no ordering inside it. The comment block is the record of \Cref{ssec:hints}, as the \mpr rendering emits it.}
+\label{sfig:antidep-snap}
+\end{subfigure}
+\caption{An anti-dependence and the resolution canonicalization takes. \Cref{fig:antidep-seam} gives the chunked specialization it declined.}
+\label{fig:antidep}
+\end{figure}
 
-\begin{listing}[t]
-\begin{minted}{c}
-parallel for (int c = 0; c < C; ++c) {
-    int lo = c * B, hi = min(lo + B, N - K);
-    double seam[K];
-    copy(seam, A + hi, K);          // only the overlap
-    for (int i = lo; i < hi - K; ++i)
-        A[i] = f(A[i], A[i + K]);
-    for (int i = max(lo, hi - K); i < hi; ++i)
-        A[i] = f(A[i], seam[i + K - hi]);
-}
-\end{minted}
-\caption{The chunked specialization. Each chunk saves only the $K$ elements the next chunk will overwrite, so the extra traffic is $C \cdot K$ rather than $N$ --- at the cost of a second, ordered pass over each chunk's tail.}
-\label{lst:antidep-seam}
-\end{listing}
+\Cref{sfig:antidep-src} is the shape the choice arises in. The write to \texttt{A[i]} destroys a value iteration $i + K$ needs, so the loop is sequential as written --- not because the computation is ordered, but because one array serves as both the input and the output of the same sweep.
 
-Canonicalization takes \Cref{lst:antidep-snap}. It has to: the snapshot is the resolution that holds for every $K$, every $N$, and every chunking, and it leaves a loop with no carried dependence at all. \Cref{lst:antidep-seam} is parallel only across chunks, and only because the overlap of width $K$ has been saved before the chunk that owns it runs.
+Canonicalization takes the snapshot (\Cref{sfig:antidep-snap}). It has to: the snapshot holds for every $K$, every $N$, and every chunking, and it leaves a loop with no carried dependence at all. The seam form (\Cref{fig:antidep-seam}) is parallel only across chunks, and only because the overlap of width $K$ was saved before the chunk that owns it runs.
 
-The two differ in what they spend. The snapshot copies $N$ elements once and then runs a loop with no ordering constraint inside it. The seam buffer copies $C \cdot K$ elements, where $C$ is the chunk count, and pays for that saving with a tail loop per chunk whose iterations are ordered against the body loop that precedes it.
+Which is cheaper reverses with the machine. On a multicore CPU the chunk count is the core count, so $C \cdot K \ll N$ and the snapshot's full streaming pass over an array the loop was already bandwidth-bound reading is the dominant term; the per-chunk ordering costs nothing, being ordering within one thread's own work. On a GPU both terms move: the chunk count is the thread count, $C \cdot K$ stops being small relative to $N$, and the ordering that was free becomes a synchronization per chunk --- while the snapshot is a perfectly coalesced copy on a machine built to do exactly that. No property of the program decides it.
 
-Which is cheaper depends on the machine in a way that reverses. On a multicore CPU the chunk count is the core count, so $C \cdot K \ll N$ for any realistic $K$, and the traffic the snapshot spends is the dominant term: a full extra streaming pass over an array the loop was already bandwidth-bound reading. The per-chunk ordering costs nothing, because it is ordering within one thread's own work. On a GPU both terms move. The chunk count is the thread count, which is large enough that $C \cdot K$ stops being small relative to $N$; and the ordering that was free on a CPU becomes a synchronization between the body and the tail of every chunk. The snapshot, meanwhile, is a perfectly coalesced copy on a machine built to do exactly that. The form that wins on one device is the form that loses on the other, and no property of the program decides it.
+This is the case the band exists for. A compiler that resolved the anti-dependence once, at parse time, would commit before it knew which machine it was compiling for. Canonicalization commits to the more parallel form because it must commit to something, and records the other because the choice was never the analysis's to make.
 
-This is the case the band exists for. A compiler that resolved the anti-dependence once, at parse time, would have committed to one of these before it knew which machine it was compiling for. Canonicalization commits to the more parallel one because it must commit to something, and records the other because the choice was never really the analysis's to make.
+\warn{TODO (E6): measure both forms on the two CPU platforms and on the GPU, sweeping $K$ and $N$ across the point where the chunk-count term overtakes the copy term. Report the crossover, not a single ratio --- the claim is that the ordering reverses, and one number per platform does not show that.}
 
-\warn{TODO (E6): measure both forms of \Cref{lst:antidep-src} on the two CPU platforms and on the GPU, sweeping $K$ and $N$ across the point where the chunk-count term overtakes the copy term. Report the crossover, not a single ratio --- the claim above is that the ordering reverses, and a table with one number per platform does not show that.}
-
-\subsection{Other Recorded Alternatives}
-
-The anti-dependence is not the only choice of this kind, though it is the clearest. A recognized scan (\Cref{ssec:mpr-transformations}) presents the same structure: canonicalization emits the work-efficient parallel scan, because that is the form with parallelism in it, while a sequential loop over parallel maps remains correct and can be faster on a CPU whose cores are already saturated by the map --- the scan does asymptotically more work, and spending it buys nothing when there are no idle threads to spend it on. On a GPU the scan is almost always the better of the two. That alternative is recorded in the same way and by the same mechanism.
-
-\warn{TODO: report the scan pair alongside the anti-dependence pair if the CPU loop-of-maps measures faster on either platform; if it does not, the scan belongs in \Cref{sec:evaluation} as an ordinary result and not here.}
+The anti-dependence is the clearest case but not the only one; a recognized scan presents the same structure, and \Cref{ssec:other-alternatives} works it through.
