@@ -29,4 +29,5 @@ ics25template/contribution-log.txt
 
 # minted cache
 _minted-*/
+_minted/
 *.pyg

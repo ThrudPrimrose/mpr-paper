@@ -1,6 +1,6 @@
 # mpr-paper
 
-Sources for **Maximal Parallel Representation (MPR)**: canonicalization produces one maximally
+Sources for **Maximally Parallel Representation (MPR)**: canonicalization produces one maximally
 parallel form per program, and every remaining decision is device specialization.
 
 The ICS'25 draft argued this theoretically -- an SMT oracle certifying that no further parallelism
