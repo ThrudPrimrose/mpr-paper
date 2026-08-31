@@ -1,6 +1,6 @@
 \section{Conclusion}
 
-We have introduced the Maximally Parallel Representation (\mpr), a canonical state capturing the limit of parallelism provably extractable from a program under a First-Order Logic dependence theory, and canonicalization, the ordered schedule that approaches it. The design verifies the target state rather than proving the transformation set complete: we ask an \smt-based oracle what ordering constraints the result still carries, and it answers per dependence, which buys the non-linear and data-dependent control flow that affine analysis excludes. The artifact is device-neutral by construction, so specialization decides only what to keep parallel --- and an automatic optimizer can call the pipeline instead of being embedded in it.
+We have introduced the Maximally Parallel Representation (\mpr), a canonical state capturing the limit of parallelism provably extractable from a program under a First-Order Logic dependence theory, and canonicalization, the ordered schedule that approaches it. The design verifies the target state rather than proving the transformation set complete: an \smt-based oracle is asked what ordering constraints the result still carries and answers per dependence, which buys the non-linear and data-dependent control flow affine analysis excludes. The artifact is device-neutral, so specialization decides only what to keep parallel, and an automatic optimizer can call the pipeline instead of being embedded in it.
 
 %%
 %% The acknowledgments section is defined using the "acks" environment

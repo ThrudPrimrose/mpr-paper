@@ -9,7 +9,7 @@ The schedule of \Cref{ssec:par-framework} is a flat list of 195 pass instances, 
 
 The list encodes ordering invariants rather than preferences --- each is a soundness or a matchability requirement, and four labels recur because the dependence between their phases is cyclic. \Cref{ssec:schedule-invariants} states them.
 
-The schedule is device-neutral in transformation set and in order: the same 51 runs execute regardless of what the result is later specialized for. Nothing in it consults a device model, a cost model, or a memory hierarchy, which is what makes the specializations of \Cref{sec:specialization} independent of each other rather than alternative pipelines.
+The schedule is device-neutral in transformation set and in order: the same 51 runs execute on either target. Nothing in it consults a cost model or a memory hierarchy. It does read a target knob, in the three places \Cref{ssec:early-specialization} names, where the choice cannot be deferred without losing it; each of those passes has a device-neutral default, so what the knob changes is a decision inside a pass and never which passes run. That is what makes the specializations of \Cref{sec:specialization} independent of each other rather than alternative pipelines.
 
 \subsection{The Dependence Oracle}
 

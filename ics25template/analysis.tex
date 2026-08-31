@@ -38,37 +38,7 @@ Precision is bounded by the logical system, not by the transformations: an acces
 
 Irreducibility of a loop with iteration variable $i$ becomes an \smt satisfiability query over a parametric iteration domain $\mathcal{B}$ and a data domain $\mathcal{D}$. $\mathcal{B}$ is the valid iterations as a conjunction of predicates: \texttt{for i = 0...N} gives $\mathcal{B} \equiv \{i \in \mathbb{N} : 0 \le i \leq N\}$. $\mathcal{D}$ is the data influencing control flow or dependence structure --- an array read in a branch condition, an indirect index list.
 
-\paragraph{\textbf{Step 1: Flatten Control Flow.}} Enumerate the $M$ disjoint, acyclic, predicated paths ($p_1, \dots, p_M$) through the body. Each carries a path predicate $\pi_m(i)$ over $i$, $\Sigma$, and locally read-only containers.
-
-\paragraph{\textbf{Step 2: Access Sets per Path.}} Derive each path's Read Set $\mathcal{R}_m(i)$ and Write Set $\mathcal{W}_m(i)$ symbolically: tuples of a container $A$ and an access expression $f(i)$, e.g.\ $f(i) = 2i+1$.
-
-\paragraph{\textbf{Step 3: The Dependency Query.}} Loop-carried dependencies partition disjointly into RAW, WAR, and WAW, and the query checks every pair of paths:
-\[
-\exists j, k, p_a, p_b:
-\;
-j, k\in\mathcal{B}
-\;\wedge\;
-j<_{\mathrm{lex}}k
-\;\wedge\;
-\pi_a(j) \wedge \pi_b(k)
-\;\wedge\;
-\Phi_{\text{?}}
-\]
-where $\Phi_{\text{?}}$ is the conflict condition according to the following table:
-\[
-\setlength{\arraycolsep}{8pt}
-\begin{array}{c|c}
-\text{Type} & \text{Conflict Condition}~(\Phi_{?}) \\ \hline
-\text{RAW} & \mathcal{W}_a(j) \cap \mathcal{R}_b(k) \neq \emptyset \\[4pt]
-\text{WAR} & \mathcal{R}_a(j) \cap \mathcal{W}_b(k) \neq \emptyset \\[4pt]
-\text{WAW} & \mathcal{W}_a(j) \cap \mathcal{W}_b(k) \neq \emptyset
-\end{array}
-\]
-Finally, for reduction dependencies (a subset of RAW), the query adds the constraint:
-\[
-\forall (A, f) \in \mathcal{W}_A(j), (A, g) \in \mathcal{R}_b(k): IsReduction(p_a, p_b, A, f, g)
-\]
-where $IsReduction$ is true if the accesses on the given paths syntactically match a known reduction pattern (e.g., a monoid operator). We denote the non-reduction RAW dependency predicate as $\Phi_{\text{RAW}/\oplus}$.
+The construction has three steps, given in full in \Cref{ssec:smt-construction}. The body's $M$ disjoint acyclic paths are enumerated, each with a path predicate over $i$, $\Sigma$ and locally read-only containers; each path's read and write sets are derived symbolically as container-and-access-expression pairs; and the query then asks whether two iterations $j <_{\mathrm{lex}} k$ on any pair of paths can conflict, with the conflict condition being a non-empty intersection of a write set with a read set (RAW), a read set with a write set (WAR), or two write sets (WAW). Reduction dependences are the subset of RAW whose accesses match a known monoid pattern, and we write $\Phi_{\text{RAW}/\oplus}$ for the non-reduction remainder.
 
 Three sources of complexity bound the construction --- path explosion, quadratically many path pairs, and the cost of the satisfiability check itself --- and \Cref{ssec:complexity} treats each.
 

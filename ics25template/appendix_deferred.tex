@@ -377,3 +377,96 @@ for c in prange(C):
 What the list encodes is a set of ordering invariants, each of which is a soundness or a matchability requirement rather than a preference. Tasklets are split before fission, so that atomic operations can be isolated, and recomposed at the end. Tiled nests are untiled before reordering, because an interchange rejects inner ranges that depend on outer parameters. Iterators are made unique before fusion and before any loop-to-map conversion, or reused index names alias. Induction variables are substituted before invariant motion and before reduction recognition. Invariant motion itself runs after fission and before loop-to-map, and never hoists an accumulator update. Reduction recognition runs strictly after maximal fission, since it is sound only once each accumulator sits in its own unit-stride loop, and it re-runs at the two later points where a fresh reducible loop can appear: after the nest duplication that perfect nesting performs, and after iterator normalization. Conditional hoisting is terminal.
 
 Four labels appear more than once, each recurrence encoding a cyclic dependence the phase order cannot express. State-machine cleanup runs on either side of the first block of algebraic recognitions, whose rewrites leave states the later matchers must not see. Symmetric-shape recognition runs twice because the operation has two source spellings with incompatible prerequisites: one must be matched before reduction normalization rewrites its boundary accumulation out of the matcher's reach, the other only becomes matchable after state fusion collapses a body the frontend spread over several states. Each run is a no-op on the other's form. Iteration-space peeling runs on either side of anti-dependence breaking, since peeling a boundary can remove an anti-dependence outright and breaking one can expose a boundary worth peeling. Interstate-assignment cascading runs three times, after each block that can strand an assignment on an edge.
+
+\subsection{The \smt Construction, Step by Step}
+\label{ssec:smt-construction}
+
+\paragraph{\textbf{Step 1: Flatten Control Flow.}} Enumerate the $M$ disjoint, acyclic, predicated paths ($p_1, \dots, p_M$) through the body. Each carries a path predicate $\pi_m(i)$ over $i$, $\Sigma$, and locally read-only containers.
+
+\paragraph{\textbf{Step 2: Access Sets per Path.}} Derive each path's Read Set $\mathcal{R}_m(i)$ and Write Set $\mathcal{W}_m(i)$ symbolically: tuples of a container $A$ and an access expression $f(i)$, e.g.\ $f(i) = 2i+1$.
+
+\paragraph{\textbf{Step 3: The Dependency Query.}} Loop-carried dependencies partition disjointly into RAW, WAR, and WAW, and the query checks every pair of paths:
+\[
+\exists j, k, p_a, p_b:
+\;
+j, k\in\mathcal{B}
+\;\wedge\;
+j<_{\mathrm{lex}}k
+\;\wedge\;
+\pi_a(j) \wedge \pi_b(k)
+\;\wedge\;
+\Phi_{\text{?}}
+\]
+where $\Phi_{\text{?}}$ is the conflict condition according to the following table:
+\[
+\setlength{\arraycolsep}{8pt}
+\begin{array}{c|c}
+\text{Type} & \text{Conflict Condition}~(\Phi_{?}) \\ \hline
+\text{RAW} & \mathcal{W}_a(j) \cap \mathcal{R}_b(k) \neq \emptyset \\[4pt]
+\text{WAR} & \mathcal{R}_a(j) \cap \mathcal{W}_b(k) \neq \emptyset \\[4pt]
+\text{WAW} & \mathcal{W}_a(j) \cap \mathcal{W}_b(k) \neq \emptyset
+\end{array}
+\]
+Finally, for reduction dependencies (a subset of RAW), the query adds the constraint:
+\[
+\forall (A, f) \in \mathcal{W}_A(j), (A, g) \in \mathcal{R}_b(k): IsReduction(p_a, p_b, A, f, g)
+\]
+where $IsReduction$ is true if the accesses on the given paths syntactically match a known reduction pattern (e.g., a monoid operator). We denote the non-reduction RAW dependency predicate as $\Phi_{\text{RAW}/\oplus}$.
+
+\subsection{The Anti-Dependence Example in Full}
+\label{ssec:antidep-full}
+
+\begin{figure}[!h]
+\centering
+\begin{subfigure}{\linewidth}
+\begin{minted}[
+  linenos,
+  tabsize=2,
+  breaklines,
+  xleftmargin=1.25em,
+  numbersep=6pt
+]{python}
+# Original: A is both the input and the output of one sweep
+for i in range(N - K):
+    A[i] = f(A[i], A[i + K])
+\end{minted}
+\caption{An anti-dependence: the write at $i$ kills the value read at $i - K$.}
+\label{sfig:antidep-src}
+\end{subfigure}
+\begin{subfigure}{\linewidth}
+\begin{minted}[
+  linenos,
+  tabsize=2,
+  breaklines,
+  xleftmargin=1.25em,
+  numbersep=6pt
+]{python}
+# anti-dependence on A broken by snapshotting the read window
+# alternative: buffer only the seam between chunks
+# CPU: try the seam -- the full copy is the expensive half
+# GPU: keep the snapshot -- a seam costs synchronization
+snap = A.copy()
+for i in prange(N - K):
+    A[i] = f(snap[i], snap[i + K])
+\end{minted}
+\caption{The canonical resolution: one full copy buys a loop with no ordering inside it. The comment block is the record of \Cref{ssec:hints}, as the \mpr rendering emits it.}
+\label{sfig:antidep-snap}
+\end{subfigure}
+\caption{An anti-dependence and the resolution canonicalization takes. \Cref{fig:antidep-seam} gives the chunked specialization it declined.}
+\label{fig:antidep}
+\end{figure}
+
+\Cref{sfig:antidep-src} is the shape the choice arises in. The write to \texttt{A[i]} destroys a value iteration $i + K$ needs, so the loop is sequential as written --- not because the computation is ordered, but because one array serves as both the input and the output of the same sweep.
+
+Canonicalization takes the snapshot (\Cref{sfig:antidep-snap}). It has to: the snapshot holds for every $K$, every $N$, and every chunking, and it leaves a loop with no carried dependence at all. The seam form (\Cref{fig:antidep-seam}) is parallel only across chunks, and only because the overlap of width $K$ was saved before the chunk that owns it runs.
+
+Which is cheaper reverses with the machine. On a multicore CPU the chunk count is the core count, so $C \cdot K \ll N$ and the snapshot's full streaming pass over an array the loop was already bandwidth-bound reading is the dominant term; the per-chunk ordering costs nothing, being ordering within one thread's own work. On a GPU both terms move: the chunk count is the thread count, $C \cdot K$ stops being small relative to $N$, and the ordering that was free becomes a synchronization per chunk --- while the snapshot is a perfectly coalesced copy on a machine built to do exactly that. No property of the program decides it.
+
+This is the case the band exists for. A compiler that resolved the anti-dependence once, at parse time, would commit before it knew which machine it was compiling for. Canonicalization commits to the more parallel form because it must commit to something, and records the other because the choice was never the analysis's to make.
+
+\warn{TODO (E6): measure both forms on the two CPU platforms and on the GPU, sweeping $K$ and $N$ across the point where the chunk-count term overtakes the copy term. Report the crossover, not a single ratio --- the claim is that the ordering reverses, and one number per platform does not show that.}
+
+\subsection{Where the Oracle Enters the Schedule}
+\label{ssec:oracle-in-schedule}
+
+The schedule claims no completeness, which is where the oracle enters. Instead of proving a priori that $\mathcal{T}$ suffices for arbitrary input, we verify the output. The oracle works within the Analyzable Control Domain (\acd, \Cref{ssec:analytic-domain}), the subgraphs whose control decisions depend only on loop indices and locally immutable data, which is the subset whose dependence structure a first-order logical system can express. Its default is sequential: a solver timeout, a formula outside the theory, and a nest outside the \acd all leave the loop as it was. When the schedule terminates and the oracle cannot show a loop irreducible, the counterexample specifies the transformation missing from $\mathcal{T}$; every transformation below entered the set this way.

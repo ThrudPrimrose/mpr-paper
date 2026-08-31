@@ -10,56 +10,32 @@ The pass that resolves such a choice knows two things the specializer cannot rec
 
 Every such pass therefore records the alternative on the loop or map its choice produced. The record is inert: no pass reads it, no code generator dispatches on it, and the code emitted for a concrete target is unchanged whether it is present or absent. It exists to be read --- by a specializing pass that wants to reconsider, and, as \Cref{ssec:agentic} argues, by an automatic optimizer that has a machine to measure on and no way to guess which questions are open. Rendering the \mpr as standalone source (\Cref{sec:implementation}) emits the records as comments on the construct they describe. What a record holds is a preference, not a verdict: which device the trade tends to favour, and why.
 
-\subsection{A Worked Example: Breaking an Anti-Dependence}
+\subsection{Specializations Canonicalization Cannot Defer}
+\label{ssec:early-specialization}
+
+The band as described runs after canonicalization: one artifact, then one commitment per device. Some decisions do not survive that ordering. A rewrite whose value depends on the device, and which later phases consume rather than preserve, has to be made while the structure it needs is still present --- once fusion and normalization have run over it the alternative is no longer reachable by a peephole, and the argument that a specialization only ever removes parallelism no longer applies. Canonicalization therefore takes the target as a parameter for those cases, and we state that rather than claim a neutrality the implementation does not have.
+
+Three lowerings use it. Wavefront skewing chooses between a cache-blocked diagonal and an element-granularity one, and blocking is locality tuning for a cache, so only a CPU target asks for it. A recognized scan places its carry either inside the per-column map or outside it: inside is right on a CPU, where the carry rides one thread's own work, and wrong on a GPU, where it serializes a warp. A data-dependent scatter reduction is privatized into an OpenMP array-section reduction on a CPU and left alone on a GPU, where that clause has no counterpart.
+
+What keeps this from collapsing the separation is that the target enters as a knob and not as a code path. The pass set and its order are identical on both targets, every gated pass has a device-neutral default, and the result is one artifact per target rather than one pipeline per target. The decision is deferred wherever deferring it is free; where it is not free, the choice is recorded (\Cref{ssec:hints}) rather than hidden.
+
+\subsection{Load Imbalance as a Specialization Decision}
+\label{ssec:triangular}
+
+Canonicalization emits parallel maps and says nothing about how their iterations reach threads; the code generator supplies the default, which for an OpenMP loop is a static split into equal contiguous ranges. That is right exactly when the per-iteration work is uniform, and a triangular nest is the standard case where it is not. In \texttt{for i: for j in range(i, N)} the work at outer point $i$ is $N - i$, so a static split by $i$ hands the first thread close to twice the mean and the last close to nothing, and the loop finishes when the slowest thread does. The dependence structure is perfect --- every $i$ is independent --- so no analysis in \Cref{sec:loop-analysis} reports anything, and the cost is invisible to every check the pipeline performs.
+
+Detecting it needs nothing new. The iteration domain is already a parametric integer set in the exact layer of \Cref{ssec:decision-procedure}: a nest is triangular when an inner bound is an affine function of an enclosing parallel index with a nonzero coefficient, which is a syntactic test on the bound, and the work profile is the cardinality of the domain projected onto that index, which the integer set library returns as a piecewise quasi-polynomial in the symbolic parameters. The imbalance is the ratio of that profile's maximum to its mean over the domain --- a closed-form comparison, not a measurement.
+
+The response is a schedule kind, which is a per-map property in our representation and a clause in the emitted code. Above a ratio threshold and with a monotone profile, the triangular case, a guided schedule is the natural choice: it hands out geometrically shrinking chunks and needs no estimate of where the heavy iterations sit. Where the profile is non-monotone but bounded, a static schedule with a chunk small relative to the extent interleaves heavy and light iterations across threads without paying per-chunk coordination. Below the threshold nothing is set, and that restraint is the substance of the pass: both alternatives replace a free split with a shared counter touched once per chunk, so on a nest with a small body the scheduling overhead can exceed the imbalance it removes, and a pass that fires everywhere is worse than no pass.
+
+This belongs in the specialization band for the reason the band exists: a schedule kind changes no dependence and no computed value, only the mapping onto threads, so it cannot be decided before the device is known. The same imbalance argues differently on a GPU, where there is no clause to set --- there the answer is to collapse the triangular nest into one flat index space with a computed inverse mapping, so each thread receives one work item rather than one row. We describe the analysis because it is decidable with machinery the pipeline already has; we have not implemented it, and the crossover between the imbalance removed and the coordination added is the measurement that would have to come first.
+
+\subsection{Why the Trade Reverses}
 \label{ssec:antidep-example}
 
-\begin{figure}[!h]
-\centering
-\begin{subfigure}{\linewidth}
-\begin{minted}[
-  linenos,
-  tabsize=2,
-  breaklines,
-  xleftmargin=1.25em,
-  numbersep=6pt
-]{python}
-# Original: A is both the input and the output of one sweep
-for i in range(N - K):
-    A[i] = f(A[i], A[i + K])
-\end{minted}
-\caption{An anti-dependence: the write at $i$ kills the value read at $i - K$.}
-\label{sfig:antidep-src}
-\end{subfigure}
-\begin{subfigure}{\linewidth}
-\begin{minted}[
-  linenos,
-  tabsize=2,
-  breaklines,
-  xleftmargin=1.25em,
-  numbersep=6pt
-]{python}
-# anti-dependence on A broken by snapshotting the read window
-# alternative: buffer only the seam between chunks
-# CPU: try the seam -- the full copy is the expensive half
-# GPU: keep the snapshot -- a seam costs synchronization
-snap = A.copy()
-for i in prange(N - K):
-    A[i] = f(snap[i], snap[i + K])
-\end{minted}
-\caption{The canonical resolution: one full copy buys a loop with no ordering inside it. The comment block is the record of \Cref{ssec:hints}, as the \mpr rendering emits it.}
-\label{sfig:antidep-snap}
-\end{subfigure}
-\caption{An anti-dependence and the resolution canonicalization takes. \Cref{fig:antidep-seam} gives the chunked specialization it declined.}
-\label{fig:antidep}
-\end{figure}
+The clearest case is an anti-dependence: a loop that overwrites an element a later iteration reads. Canonicalization resolves it by snapshotting the read window, because that resolution holds for every stride, every extent and every chunking and leaves a loop with no carried dependence at all. The alternative buffers only the seam between chunks, which is parallel across chunks and cheaper in traffic --- $C \cdot K$ elements for $C$ chunks and an overlap of width $K$, against $N$ for the snapshot --- at the cost of an ordered tail pass per chunk.
 
-\Cref{sfig:antidep-src} is the shape the choice arises in. The write to \texttt{A[i]} destroys a value iteration $i + K$ needs, so the loop is sequential as written --- not because the computation is ordered, but because one array serves as both the input and the output of the same sweep.
-
-Canonicalization takes the snapshot (\Cref{sfig:antidep-snap}). It has to: the snapshot holds for every $K$, every $N$, and every chunking, and it leaves a loop with no carried dependence at all. The seam form (\Cref{fig:antidep-seam}) is parallel only across chunks, and only because the overlap of width $K$ was saved before the chunk that owns it runs.
-
-Which is cheaper reverses with the machine. On a multicore CPU the chunk count is the core count, so $C \cdot K \ll N$ and the snapshot's full streaming pass over an array the loop was already bandwidth-bound reading is the dominant term; the per-chunk ordering costs nothing, being ordering within one thread's own work. On a GPU both terms move: the chunk count is the thread count, $C \cdot K$ stops being small relative to $N$, and the ordering that was free becomes a synchronization per chunk --- while the snapshot is a perfectly coalesced copy on a machine built to do exactly that. No property of the program decides it.
-
-This is the case the band exists for. A compiler that resolved the anti-dependence once, at parse time, would commit before it knew which machine it was compiling for. Canonicalization commits to the more parallel form because it must commit to something, and records the other because the choice was never the analysis's to make.
+Which is cheaper reverses with the machine. On a multicore CPU the chunk count is the core count, so $C \cdot K \ll N$ and the snapshot's extra streaming pass over an already bandwidth-bound array dominates, while the per-chunk ordering is free, being ordering within one thread's own work. On a GPU the chunk count is the thread count, $C \cdot K$ stops being small, that ordering becomes a synchronization per chunk, and the snapshot is a perfectly coalesced copy on a machine built for it. No property of the program decides it, which is why canonicalization takes the more parallel form and records the other. \Cref{ssec:antidep-full} works the example through in source.
 
 \warn{TODO (E6): measure both forms on the two CPU platforms and on the GPU, sweeping $K$ and $N$ across the point where the chunk-count term overtakes the copy term. Report the crossover, not a single ratio --- the claim is that the ordering reverses, and one number per platform does not show that.}
 
