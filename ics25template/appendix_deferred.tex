@@ -500,3 +500,12 @@ $\Phi(i, j)$ will denote the formula restricted to specific iterations $i$ and $
     \Phi^{\oplus} \equiv \Phi_{\text{RAW}/\oplus} ~\lor~ \Phi_{\text{WAR}} ~\lor~ \Phi_{\text{WAW}}
     \]
 \end{itemize}
+
+\subsection{Distribution: Soundness Direction and the Fission Exception}
+\label{ssec:distribution-detail}
+
+The case the gate refuses is not empty of consequence, only of dependence. Two parallel children cannot be collapsed into one index space while they share a parent, so distributing them raises the available degree from $N$ to $N^2$ without changing any $P$. Whether that is worth the extra pass over the data is a device question --- a GPU needs the flat index space and a CPU generally does not --- so it belongs to the specialization band (\Cref{ssec:early-specialization}) on the same grounds as the unit-stride permutation.
+
+The default direction is the opposite of the one in \Cref{ssec:loop-class}, and it has to be. Sequentiality is established by refuting a query, so an inconclusive solver leaves a loop sequential; an edge is established by refuting the \emph{absence} of a conflict, so an inconclusive solver must add the edge. Both read \undecided as ``the dependence is present'', and the error stays one-sided: components merge, the loop is under-distributed, and no recurrence is ever split apart.
+
+Statement-level fission is admitted on weaker ground, because its payoff is not visible where it is applied: separating two statements is what lets recognition match a scan the fused body was hiding, and the level sets at that moment are not the ones that will hold afterwards. The schedule gates what it can evaluate on the spot and runs ungated what only pays off downstream, with composition (\Cref{ssec:mpr-transformations}) recovering the granularity in the second case.
