@@ -23,12 +23,16 @@ The third property is that a refusal is addressable rather than opaque. When a l
   xleftmargin=1.25em,
   numbersep=6pt
 ]{python}
-# first call -- refused: loop-carried WAR on t between k, k+1
+# first call -- refused. One location t serves every iteration,
+# so iteration i+1 overwrites the t iteration i still reads:
+# a loop-carried WAR, and the answer is "sequential"
 for i in range(N):
     t = A[i] * A[i]
     B[i] = t + C[i] * t
 
-# second call -- proved parallel: the named scalar is privatized
+# second call -- proved parallel. The scalar the refusal named
+# is privatized, giving each iteration its own location, and
+# nothing is carried between iterations any more
 for i in prange(N):
     t_i = A[i] * A[i]
     B[i] = t_i + C[i] * t_i

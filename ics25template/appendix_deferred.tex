@@ -358,16 +358,26 @@ The queries are discharged by CDCL(T)~\cite{nieuwenhuis_solving_2006} with a sim
   xleftmargin=1.25em,
   numbersep=6pt
 ]{python}
-# Specialized: save only the K elements the next chunk overwrites
+# Specialized: buffer only the K elements each chunk reads
+# from the next one, instead of copying all N.
+
+# phase 1 -- every chunk saves its own seam. This has to
+# finish before any chunk writes, or a chunk reads a value
+# its neighbour has already overwritten.
+for c in prange(C):
+    hi = min(c * B + B, N - K)
+    seam[c, 0:K] = A[hi:hi + K]
+
+# phase 2 -- chunks now run independently: the body reads
+# inside its own range, the tail reads the saved seam
 for c in prange(C):
     lo, hi = c * B, min(c * B + B, N - K)
-    seam = A[hi:hi + K].copy()
-    for i in range(lo, hi - K):
+    for i in range(lo, hi - K):        # reads stay in-chunk
         A[i] = f(A[i], A[i + K])
-    for i in range(max(lo, hi - K), hi):
-        A[i] = f(A[i], seam[i + K - hi])
+    for i in range(max(lo, hi - K), hi):  # ordered tail
+        A[i] = f(A[i], seam[c, i + K - hi])
 \end{minted}
-\caption{The chunked specialization: extra traffic is $C \cdot K$ rather than $N$, at the cost of an ordered tail pass per chunk.}
+\caption{The chunked specialization: extra traffic is $C \cdot K$ rather than $N$, at the cost of a barrier between the two phases and an ordered tail pass per chunk. The barrier is the reason the seam form is not simply cheaper --- it buys traffic and pays synchronization, which is what makes the trade reverse with the device.}
 \label{fig:antidep-seam}
 \end{figure}
 
@@ -441,22 +451,25 @@ for i in range(N - K):
   xleftmargin=1.25em,
   numbersep=6pt
 ]{python}
-# anti-dependence on A broken by snapshotting the read window
-# alternative: buffer only the seam between chunks
-# CPU: try the seam -- the full copy is the expensive half
-# GPU: keep the snapshot -- a seam costs synchronization
+# anti-dependence on A broken by snapshotting the read window.
+# Alternative: buffer only the seam between chunks.
+# CPU: the seam buffer is worth trying -- the full copy is the
+# expensive half here.
+# GPU: the snapshot is usually the cheaper of the two; a seam
+# costs synchronization.
+# Both are correct. Measure before choosing.
 snap = A.copy()
 for i in prange(N - K):
     A[i] = f(snap[i], snap[i + K])
 \end{minted}
-\caption{The canonical resolution: one full copy buys a loop with no ordering inside it. The comment block is the record of \Cref{ssec:hints}, as the \mpr rendering emits it.}
+\caption{The canonical resolution: one full copy buys a loop with no ordering inside it. The comment block is the record of \Cref{ssec:hints} verbatim, attached to the loop the resolution produced and emitted above it when the \mpr is rendered as standalone source.}
 \label{sfig:antidep-snap}
 \end{subfigure}
 \caption{An anti-dependence and the resolution canonicalization takes. \Cref{fig:antidep-seam} gives the chunked specialization it declined.}
 \label{fig:antidep}
 \end{figure}
 
-\Cref{sfig:antidep-src} is the shape the choice arises in. The write to \texttt{A[i]} destroys a value iteration $i + K$ needs, so the loop is sequential as written --- not because the computation is ordered, but because one array serves as both the input and the output of the same sweep.
+\Cref{sfig:antidep-src} is the shape the choice arises in. The write at iteration $i$ lands on \texttt{A[i]}, which iteration $i - K$ has already read as \texttt{A[(i-K)+K]}; only the sequential order guarantees that read happened first. So the loop is sequential as written --- not because the computation is ordered, but because one array serves as both the input and the output of the same sweep.
 
 Canonicalization takes the snapshot (\Cref{sfig:antidep-snap}). It has to: the snapshot holds for every $K$, every $N$, and every chunking, and it leaves a loop with no carried dependence at all. The seam form (\Cref{fig:antidep-seam}) is parallel only across chunks, and only because the overlap of width $K$ was saved before the chunk that owns it runs.
 
@@ -504,7 +517,7 @@ $\Phi(i, j)$ will denote the formula restricted to specific iterations $i$ and $
 \subsection{Distribution: Soundness Direction and the Fission Exception}
 \label{ssec:distribution-detail}
 
-The case the gate refuses is not empty of consequence, only of dependence. Two parallel children cannot be collapsed into one index space while they share a parent, so distributing them raises the available degree from $N$ to $N^2$ without changing any $P$. Whether that is worth the extra pass over the data is a device question --- a GPU needs the flat index space and a CPU generally does not --- so it belongs to the specialization band (\Cref{ssec:early-specialization}) on the same grounds as the unit-stride permutation.
+The case where the comparison reports no gain is not empty of consequence, only of dependence. Two parallel children cannot be collapsed into one index space while they share a parent, so distributing them raises the available degree from $N$ to $N^2$ without changing any $P$. Whether that is worth the extra pass over the data is a device question --- a GPU needs the flat index space and a CPU generally does not --- so it belongs to the specialization band (\Cref{ssec:early-specialization}) on the same grounds as the unit-stride permutation.
 
 The default direction is the opposite of the one in \Cref{ssec:loop-class}, and it has to be. Sequentiality is established by refuting a query, so an inconclusive solver leaves a loop sequential; an edge is established by refuting the \emph{absence} of a conflict, so an inconclusive solver must add the edge. Both read \undecided as ``the dependence is present'', and the error stays one-sided: components merge, the loop is under-distributed, and no recurrence is ever split apart.
 
@@ -518,3 +531,76 @@ Irreducibility as \Cref{ssec:loop-class} states it is a property of a loop as a 
 The two evasions are the same one on the two axes of the instance set, and minimality closes both. On the iteration axis the closure is the $\forall \mathcal{B}$ quantification and index-set splitting discharges it; on the statement axis it is the strongly connected components of \Cref{ssec:distribution-smt} and distribution discharges it. Neither is an optimization added to the definition --- each is what stops the definition from being vacuous, which is why the schedule spends a phase making the representation finer before it asks the oracle anything.
 
 Taking the units one level up gives the nest reading of the same condition. An outer loop over two inner nests is irreducible in the unquantified sense as soon as one child carries the outer index, whatever the other child does; requiring minimality forces the question of whether the children separate, and the parallel-level gate answers it.
+
+\subsection{Admission and the Guarded Construction}
+\label{ssec:admission-figures}
+
+\Cref{fig:admission} is the pair of obstacles stage one removes, and \Cref{fig:contract} is the guarded construction of \Cref{ssec:stage-parallel} in source.
+
+\begin{figure}[!htbp]
+\centering
+\begin{minted}[
+  linenos,
+  tabsize=2,
+  breaklines,
+  xleftmargin=1.25em,
+  numbersep=6pt
+]{python}
+# input, s122 -- k is live across iterations, so the read
+# subscript is a function of the history, not of i
+j, k = 1, 0
+for i in range(n1 - 1, N, n3):
+    k = k + j                  # k = 1 + (i - n1 + 1) // n3
+    a[i] = a[i] + b[N - k]
+
+# canonicalized -- k substituted by its closed form. Every
+# access is now a function of i alone, and the loop is parallel
+for i in prange(n1 - 1, N, n3):
+    a[i] = a[i] + b[N - 1 - (i - n1 + 1) // n3]
+
+# input, s31111 -- one reduction, hand-unrolled behind a
+# partial accumulator, so no matcher sees a reduction
+for base in range(0, 4 * NBLK, 4):
+    partial = 0.0
+    partial = partial + a[base + 0]
+    partial = partial + a[base + 1]
+    partial = partial + a[base + 2]
+    partial = partial + a[base + 3]
+    total = total + partial
+
+# canonicalized -- rerolled to the reduction the source hid
+for i in prange(4 * NBLK):
+    total = total + a[i]
+\end{minted}
+\caption{Admission, on two kernels of the loop-level reasoning corpus. Neither obstacle is a dependence. In \texttt{s122} the induction variable \texttt{k} makes the read a function of the program's history, so no query about the loop has an answer until it is closed; the closed form is quasi-affine, which is where the exact integer layer applies. In \texttt{s31111} the reduction is spread across a partial accumulator and four statements, so no matcher sees it. Both loops were always parallel --- what hid the parallelism was the encoding.}
+\label{fig:admission}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\begin{minted}[
+  linenos,
+  tabsize=2,
+  breaklines,
+  xleftmargin=1.25em,
+  numbersep=6pt
+]{python}
+# input, s171 -- parallel iff i -> i*inc is injective, which
+# holds for every inc but zero. inc is a runtime value.
+for i in range(N):
+    a[i * inc] = a[i * inc] + b[i]
+
+# canonicalized -- the same proof, with its one open
+# hypothesis discharged at loop entry instead of at compile time
+if inc != 0:
+    for i in prange(N):        # proved injective under inc != 0
+        a[i * inc] = a[i * inc] + b[i]
+else:
+    for i in range(N):         # every iteration hits a[0]
+        a[i * inc] = a[i * inc] + b[i]
+\end{minted}
+\caption{TSVC \texttt{s171}, parallelized under contract. The write is injective exactly when \texttt{inc} is nonzero, which no compile-time analysis can settle, so both forms are emitted behind the predicate. A violating value computes correctly on the sequential branch: the construction never aborts and never miscompiles.}
+\label{fig:contract}
+\end{figure}
+
+\clearpage
