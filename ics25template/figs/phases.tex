@@ -1,49 +1,42 @@
-% Canonicalization phases and the device-specialization band that follows them.
-% Phase names are conceptual; no implementation identifiers appear here on purpose.
+% The five stages: three device-neutral, one per device, and the consumer they exist for.
+% Stage names are conceptual; no implementation identifiers appear here on purpose.
 % Requires: tikz with positioning, fit, calc, arrows.meta.
 \begin{tikzpicture}[
     font=\small,
     ph/.style={draw, rounded corners=2pt, align=center, minimum height=9mm,
-               text width=19mm, inner sep=2pt, font=\scriptsize},
-    sub/.style={font=\scriptsize, align=center, text width=21mm, inner sep=1pt},
+               text width=22mm, inner sep=2pt, font=\scriptsize},
+    sub/.style={font=\scriptsize, align=center, text width=24mm, inner sep=1pt},
     dev/.style={draw, dashed, rounded corners=2pt, align=center, minimum height=9mm,
-                text width=25mm, inner sep=2pt, font=\scriptsize},
+                text width=22mm, inner sep=2pt, font=\scriptsize},
     ar/.style={-{Stealth[length=2mm]}},
   ]
-  \node[ph] (p1) {Recovering\\Algorithmic Intent};
-  \node[ph, right=2.5mm of p1] (p2) {Decomposition};
-  \node[ph, right=2.5mm of p2] (p3) {Detecting\\Semantics};
-  \node[ph, right=2.5mm of p3] (p4) {Parallelization};
-  \node[ph, right=2.5mm of p4] (p5) {Composition\\and Fusion};
-  \node[ph, right=2.5mm of p5] (p6) {Finalization};
+  \node[ph] (p1) {\textbf{1.} Canonical\\Program Form};
+  \node[ph, right=7mm of p1] (p2) {\textbf{2.} Semantic\\Lifting};
+  \node[ph, right=7mm of p2] (p3) {\textbf{3.} Parallelization\\and Fusion};
+  \node[ph, right=16mm of p3] (p4) {\textbf{4.} Device\\Specialization};
+  \node[dev, right=9mm of p4] (p5) {\textbf{5.} Optimizing\\Agent};
 
-  \foreach \a/\b in {p1/p2, p2/p3, p3/p4, p4/p5, p5/p6} \draw[ar] (\a) -- (\b);
+  \foreach \a/\b in {p1/p2, p2/p3, p3/p4} \draw[ar] (\a) -- (\b);
+  \draw[ar, dashed] (p4) -- node[font=\scriptsize, above, inner sep=1pt] {hints} (p5);
 
-  \node[sub, below=1mm of p1] {rerolling\\ statement reassembly\\ algebraic shapes};
-  \node[sub, below=1mm of p2] {fission, peeling\\ privatization\\ anti-dependence\\ snapshot};
-  \node[sub, below=1mm of p3] {reduction, scan\\ transpose\\ compaction, argmax};
-  \node[sub, below=1mm of p4] {certified maps\\ reductions\\ parallelism\\ under contract};
-  \node[sub, below=1mm of p5] {map fusion\\ collapse\\ interchange};
-  \node[sub, below=1mm of p6] {invariant motion\\ guard hoisting\\ normal form};
+  \node[sub, below=1mm of p1] {rerolling\\ induction closure\\ statement and nest split\\ stride permutation};
+  \node[sub, below=1mm of p2] {copies, contractions\\ symmetric and rank-$k$\\ reductions, scans};
+  \node[sub, below=1mm of p3] {subset matching\\ integer sets\\ \smt contracts\\ fusion, collapse};
+  \node[sub, below=1mm of p4] {offload, tiling\\ schedule and layout\\ statement sinking};
 
-  % Everything to the left of this line is device-neutral.
-  \coordinate (rtop) at ($(p6.north east)+(4mm,4mm)$);
-  \coordinate (rbot) at ($(p6.south east)+(4mm,-14mm)$);
+  % Everything left of the rule is device-neutral: stage 3 emits one artifact for every target.
+  \coordinate (rtop) at ($(p3.north east)+(8mm,3mm)$);
+  \coordinate (rbot) at ($(p3.south east)+(8mm,-15mm)$);
   \draw[thick] (rtop) -- (rbot);
-  \node[font=\scriptsize, anchor=north east] at ($(rbot)+(0,-1mm)$)
-       {canonicalized representation};
+  \node[font=\scriptsize, anchor=north east] at ($(rbot)+(-1mm,-1mm)$) {device-neutral};
 
-  \node[dev, right=17mm of p6, yshift=6mm]  (cpu) {CPU specialization};
-  \node[dev, right=17mm of p6, yshift=-7mm] (gpu) {GPU specialization};
-  \draw[ar] (p6.east) -- ++(13mm,0) |- (cpu.west);
-  \draw[ar] (p6.east) -- ++(13mm,0) |- (gpu.west);
-  \node[sub, text width=27mm, below=1mm of gpu, align=center]
-       {chunked anti-dependence,\\ sequentialization,\\ layout and blocking};
+  % The agent consumes the canonicalized representation directly, not a specialized one.
+  \draw[ar] (p3.north) to[out=55, in=125]
+       node[font=\scriptsize, above, inner sep=1pt] {canonicalized representation} (p5.north);
 
-  % The oracle is consulted by the phases that need a dependence decision.
-  \node[font=\scriptsize, anchor=south] (smt) at ($(p3.north east)+(0,9mm)$)
+  % The oracle is consulted by the stages that need a dependence decision.
+  \node[font=\scriptsize, anchor=east] (smt) at ($(p1.west)+(-4mm,10mm)$)
        {dependence oracle};
-  \draw[ar, dotted] (smt) to[out=180, in=90] (p2.north);
-  \draw[ar, dotted] (smt) to[out=-90, in=90] (p3.north);
-  \draw[ar, dotted] (smt) to[out=0,   in=90] (p4.north);
+  \draw[ar, dotted] (smt) to[out=0, in=150] (p1.north west);
+  \draw[ar, dotted] (smt) to[out=20, in=140] (p3.north west);
 \end{tikzpicture}

@@ -12,7 +12,7 @@ Two constraints bound the process. We exclude transformations that change the co
 \begin{figure*}[t]
     \centering
     \resizebox{\textwidth}{!}{\input{figs/phases}}
-    \caption{Canonicalization is an ordered schedule of six phases. Everything to the left of the vertical rule is device-neutral: the canonicalized representation is produced once, and each target is reached by specializing it. The dependence oracle is consulted by the phases that need a dependence decision; its default answer keeps a loop sequential.}
+    \caption{The pipeline in five stages. Everything left of the vertical rule is device-neutral: stage~3 emits one canonicalized representation, and each target is reached by specializing it. The dependence oracle is consulted by the two stages that need a dependence decision, and its default answer keeps a loop sequential. Stage~5 is not a compiler stage but the consumer the separation exists for: it reads the canonicalized representation directly and takes stage~4's recorded alternatives as advice.}
     \label{fig:phases}
 \end{figure*}
 
@@ -32,6 +32,43 @@ The schedule claims no completeness. Instead of proving a priori that the transf
 
 \subsubsection*{\textbf{Recovering Algorithmic Intent}}
 The first phase undoes what sequential execution imposed. Unrolled bodies are rerolled, statements a frontend split across states are reassembled, control flow encoding early termination is rewritten into the search it implements, and induction variables strength-reduced into pointer arithmetic are restored to affine index expressions. The phase also performs the algebraic recognitions that must precede decomposition, since decomposition destroys them: splitting a symmetric or rank-$k$ update into its triangular halves leaves two nests, neither recognizable as the operation the program performs. A matcher that fails here fails silently, and the cost surfaces only as a loop that was never parallelized.
+
+\begin{figure}[!h]
+\centering
+\begin{minted}[
+  linenos,
+  tabsize=2,
+  breaklines,
+  xleftmargin=1.25em,
+  numbersep=6pt
+]{python}
+# s122: the read subscript is a function of history, not of i
+j, k = 1, 0
+for i in range(n1 - 1, N, n3):
+    k = k + j
+    a[i] = a[i] + b[N - k]
+
+# closed: every access is a function of i, and the loop is parallel
+for i in prange(n1 - 1, N, n3):
+    a[i] = a[i] + b[N - 1 - (i - n1 + 1) // n3]
+
+# s31111: one reduction, hand-unrolled behind a partial accumulator
+for base in range(0, 4 * NBLK, 4):
+    partial = 0.0
+    partial = partial + a[base + 0]
+    partial = partial + a[base + 1]
+    partial = partial + a[base + 2]
+    partial = partial + a[base + 3]
+    total = total + partial
+
+# rerolled: the reduction the source was hiding
+for i in prange(4 * NBLK):
+    total = total + a[i]
+\end{minted}
+\caption{Admission, on two kernels of the loop-level reasoning corpus. Neither obstacle is a dependence. In \texttt{s122} the induction variable \texttt{k} makes the read a function of the program's history, so no query about the loop has an answer until it is closed; the closed form is quasi-affine, which is where the exact integer layer applies. In \texttt{s31111} the reduction is spread across a partial accumulator and four statements, so no matcher sees it. Both loops were always parallel --- what hid the parallelism was the encoding.}
+\label{fig:admission}
+\end{figure}
+
 
 \subsubsection*{\textbf{Decomposition}}
 The second phase breaks nests apart until each carries one concern. Statements sharing a loop header are fissioned when they can be ordered (\Cref{ssec:statements}), scalars carried across iterations are privatized into arrays so storage reuse stops implying an ordering, loop-invariant computation is hoisted, induction variables are substituted so indices are expressed in the loop variable rather than in their own history, and iteration spaces are peeled at their boundaries so a prologue with a different dependence structure stops constraining the steady state. Anti-dependences are broken by snapshotting the read values, the device-neutral resolution; buffering only the seam between chunks is a specialization, deferred to \Cref{sec:specialization}. The representation gets worse here by every conventional metric --- more loops, more temporaries, more traffic --- and phase five pays that back.
