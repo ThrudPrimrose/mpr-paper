@@ -52,7 +52,7 @@ Data nodes are ovals, computation nodes rectangles, structure nodes blocks enclo
 \subsection{Termination}
 \label{sssec:convergence}
 
-Each phase of the schedule (\Cref{ssec:par-framework}) iterates its passes to a local fixed point, and termination has to be argued there. Define a well-founded, lexicographically ordered cost tuple $C(g)$ from the counts of \begin{enumerate*}
+Each stage of the schedule (\Cref{ssec:par-framework}) iterates its passes to a local fixed point, and termination has to be argued there. Define a well-founded, lexicographically ordered cost tuple $C(g)$ from the counts of \begin{enumerate*}
     \item dependencies,
     \item reducible loops,
     \item dead nodes.

@@ -6,7 +6,7 @@ The pipeline was built to produce one artifact per program, and that property ma
 
 \subsection{The Call Surface}
 
-There is one entry point. It takes a program and returns the canonicalized representation together with a verdict per loop; there is no phase ordering to select and no pass list to search, because \Cref{ssec:par-framework} already fixed the schedule. This is the first property that makes the pipeline callable: a model handed 48 passes spends its budget choosing among them, and choosing is the part a fixed schedule has already answered.
+There is one entry point. It takes a program and returns the canonicalized representation together with a verdict per loop; there is no stage ordering to select and no pass list to search, because \Cref{ssec:par-framework} already fixed the schedule. This is the first property that makes the pipeline callable: a model handed 48 passes spends its budget choosing among them, and choosing is the part a fixed schedule has already answered.
 
 The second is the oracle's contract. Its three verdicts and their default (\Cref{ssec:decision-procedure}) mean a caller that asks speculatively and often can never be handed a wrong ``yes'': every answer the solver declines to give comes back as a dependence. A tool that fails safe is one an agent may call in a loop, which is the access pattern agents actually have.
 
