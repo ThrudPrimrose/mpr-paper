@@ -108,4 +108,6 @@ for i in prange(N - 1):
 \label{fig:fission}
 \end{figure}
 
+The split is what makes a partially recurrent loop useful. In \texttt{s222} of the same suite the middle statement is a recurrence on \texttt{e} and the two around it are elementwise on \texttt{a}; nothing in that loop is parallel until the recurrence is isolated, after which it is the only sequential loop left. \Cref{ssec:distribution-smt} states the legality condition the split decides.
+
 The order between groups is not always free, and where it is not the split is refused rather than approximated. A scalar carried across iterations must stay with the statement that reads it, since no order of reader against writer reproduces the fused loop; a group whose statements write the same element must stay in one loop for the same reason. Both cases are the ordering condition applied unchanged, and both leave the loop more parallel than the input or exactly as parallel, never less.

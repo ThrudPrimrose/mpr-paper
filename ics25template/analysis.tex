@@ -68,6 +68,21 @@ To verify if a loop satisfies the \mpr Property (2), we check the satisfiability
 Thus, \smt solving replaces conservative syntactic tests with a unified, sound decision procedure for the entire \acd. 
 % \Cref{alg:build_conflict,alg:build,alg:certify} gives a sketch of how to construct the formulae we have discussed in this section.
 
+\subsection{Distribution as a Query on the Statement Graph}
+\label{ssec:distribution-smt}
+
+Classification asks whether a loop is parallel; the split of \Cref{ssec:statements} asks a finer question with the same formula. Let $S_1,\dots,S_m$ be the body's statements in program order and let $C_{p,q}(j,k)$ be the conflict condition of \Cref{ssec:p3g-to-smt-mapping} restricted to the accesses of $S_p$ at iteration $j$ and $S_q$ at iteration $k$ --- the same disjunction of RAW, WAR and WAW set intersections, with the pair identity kept rather than collapsed over the whole body. Two existential queries give the edges of a statement dependence graph:
+\[
+E^{\circ}_{p \to q} \equiv \exists\, i \in \mathcal{B} : C_{p,q}(i,i),
+\qquad
+E^{*}_{p \to q} \equiv \exists\, j,k \in \mathcal{B},\ j < k : C_{p,q}(j,k)
+\]
+the first loop-independent and oriented by program order, the second loop-carried and oriented by iteration order.
+
+Distributing the loop over an ordered sequence of statement groups is legal exactly when the graph quotiented by that grouping is acyclic and the sequence is a topological order of the quotient, which makes the strongly connected components the finest legal distribution~\cite{wolfe_optimizing_1990, padua_advanced_1986}. A component that is one statement with $E^{*}_{p \to p}$ unsatisfiable becomes a parallel map; a component of two or more statements is a genuine recurrence and stays one sequential loop. The classical result is stated over dependence distances, and that is the part the logical system changes: here an edge is a satisfiability query, so an indirect or data-dependent access is an edge on the same terms as an affine one, and the components are computed in the \acd rather than in the affine fragment.
+
+The default direction is the opposite of the one in \Cref{ssec:loop-class}, and it has to be. Sequentiality is established by refuting a query, so an inconclusive solver leaves a loop sequential; an edge is established by refuting the \emph{absence} of a conflict, so an inconclusive solver must add the edge. Both read \undecided as ``the dependence is present'', and the error stays one-sided: components merge, the loop is under-distributed, and no recurrence is ever split apart.
+
 \subsection{Deciding the Queries}
 \label{ssec:bag-of-tricks}
 \label{ssec:decision-procedure}
