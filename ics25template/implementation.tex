@@ -5,9 +5,9 @@ We implement the pipeline in \dace, leveraging its data-flow-centric \sdfg inter
 
 \subsection{The Schedule}
 
-The schedule of \Cref{ssec:par-framework} is a flat list of 195 pass instances, grouped into 51 stage runs over 46 distinct labels. Stages are applied imperatively, once, in the order the list gives; a stage that needs iteration iterates internally, and no stage is ever skipped or re-entered by the driver. The decomposition-then-recomposition shape of the list follows the canonical-form recipe of Trümper et al.~\cite{trumper_performance_2023} --- break the program into minimal units, order the nests, normalize iterators and invariants, recompose by maximal fusion, hoist conditionals out --- which we extend with the semantic recognition and dependence proofs of \Cref{ssec:mpr-transformations}.
+The schedule of \Cref{ssec:par-framework} is a flat list of 195 pass instances, grouped into 51 stage runs over 46 distinct labels. Stages are applied imperatively, once, in the order the list gives; a stage that needs iteration iterates internally, and no stage is ever skipped or re-entered by the driver. The five stages of \Cref{sec:mpr-intro} are groups of labels in that list, not a separate control structure.
 
-The list encodes ordering invariants rather than preferences --- each is a soundness or a matchability requirement, and four labels recur because the dependence between their phases is cyclic. \Cref{ssec:schedule-invariants} states them.
+The list encodes ordering invariants rather than preferences --- each is a soundness or a matchability requirement, and four labels recur because the dependence between those stages is cyclic. \Cref{ssec:schedule-invariants} states them.
 
 The schedule is device-neutral in transformation set and in order: the same 51 runs execute on either target. Nothing in it consults a cost model or a memory hierarchy. It does read a target knob, in the three places \Cref{ssec:early-specialization} names, where the choice cannot be deferred without losing it; each of those passes has a device-neutral default, so what the knob changes is a decision inside a pass and never which passes run. That is what makes the specializations of \Cref{sec:specialization} independent of each other rather than alternative pipelines.
 

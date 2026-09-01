@@ -5,9 +5,9 @@ A parallelizing compiler that starts from imperative source inherits an ordering
 
 We keep the two apart throughout the paper. The \mpr is a target defined by a property; the canonicalized representation is an artifact produced by a schedule. They coincide where no remaining sequential loop can be shown reducible --- which is the absence of a counterexample, not a proof of maximality, since every verdict the oracle declines to give is read as a dependence. Where the oracle returns \undecided, or where no transformation in our set expresses the rewrite a certified loop needs, the artifact is a conservative under-approximation: semantically equivalent to the input, never less parallel, possibly less parallel than the \mpr. This is what makes the process usable inside a compilation, since the alternative is emitting nothing until parallelism is proven maximal.
 
-Reaching that artifact takes six phases, run in a fixed order and detailed in \Cref{ssec:mpr-transformations}: recover algorithmic intent, decompose, recognize what each nest computes, parallelize what can be proven parallel, recompose so the parallelism is coarse, and normalize so specialization has one shape to match against. \Cref{fig:phases} shows the phases and the specialization band that follows them.
+The pipeline has five stages, three of them device-neutral. Stage one puts the program in a canonical form: it closes what the source encoded --- unrolled bodies, induction variables, over-shared loop headers --- so that the dependence questions the later stages ask are answerable at all. Stage two lifts semantics, recognizing what each nest computes. Stage three parallelizes what can be proven parallel and then recomposes the result to a granularity worth executing; what it emits is the canonicalized representation, one artifact for every target. Stage four commits to a device. Stage five is not a compiler stage but the consumer the separation exists for, and \Cref{sec:agentic} is about it. \Cref{fig:phases} shows all five.
 
-Two constraints bound the process. We exclude transformations that change the computed function or increase the work performed, which puts speculative precomputation and recomputation out of scope; renaming the memory a computation operates on is allowed, and dead-code pruning is the one admitted reduction in work, following Keller's definitions of equivalence and determinacy for parallel program schemata~\cite{keller_parallel_1973-1}. Within that bound we treat increments, bounds, guard placement, and iteration order as fully rewritable, since none of them is observable.
+Two constraints bound the device-neutral stages. We exclude transformations that change the computed function or increase the work performed, which puts speculative precomputation and recomputation out of scope; renaming the memory a computation operates on is allowed, and dead-code pruning is the one admitted reduction in work, following Keller's definitions of equivalence and determinacy for parallel program schemata~\cite{keller_parallel_1973-1}. Within that bound we treat increments, bounds, guard placement, and iteration order as fully rewritable, since none of them is observable. Tiling is excluded, in the other direction: it is legal and it changes no value, but the tile size is a memory-hierarchy decision, so a tiled nest is a specialized one. Stage one therefore \emph{un}tiles what the source arrived tiled, and stage four tiles for a target.
 
 \begin{figure*}[t]
     \centering
@@ -21,17 +21,17 @@ Two constraints bound the process. We exclude transformations that change the co
 
 The natural formulation is a fixed point: given transformations $\mathcal{T}$, apply any applicable $t \in \mathcal{T}$ until none applies. We do not use it. The transformations are not confluent --- several match the same nest and consume it differently, so a loop already merged into its neighbor can no longer be recognized as a scan, and a nest strip-mined for locality no longer presents the index expression a reduction matcher needs. Which rewrite fires first therefore decides which parallel form is reachable at all, and a fixed point leaves that to matcher iteration order. The enabling relation is also largely one-directional: privatization enables parallelization and never the reverse, decomposition enables recognition and never the reverse.
 
-Canonicalization is instead a fixed schedule of phases, each running its passes to a local fixed point, ordered in advance and independent of the program. Phases recur only where the dependence between them is cyclic: recognition runs before and after decomposition, because decomposition exposes nests a fused body had hidden while early recognition keeps decomposition from shredding a reduction; invariant motion runs early to remove clutter that confuses the matchers, and again at the end to remove what parallelization introduced.
+Canonicalization is instead a fixed schedule, each stage running its passes to a local fixed point, ordered in advance and independent of the program. The same argument constrains what a stage may condition on. A rewrite gated on the parallelism visible when it is applied makes the artifact depend on how much of the schedule has already run --- a scan that recognition has not yet lifted still looks sequential --- so a gate of that kind reintroduces exactly the order-dependence the fixed schedule exists to remove. Where a stage has a choice of granularity we therefore take the extreme and let a later stage come back, rather than deciding early on evidence that is still arriving.
 
-One ordering constraint is not a matter of taste. A dependence query is meaningful only over access functions written in symbolic parameters, enclosing iteration variables, and containers the subgraph does not mutate (\Cref{ssec:analytic-domain}), and a live induction variable satisfies none of the three: its value at an iteration is a function of the program's history rather than of the iteration. Substituting its closed form is therefore not an optimization but the move that brings the subgraph into the analyzable domain, and every later pass whose legality is settled by a query has to run after it. That is what phase one is for, and why it is first: rerolling an unrolled body and restoring a strength-reduced index are the same kind of move, each making answerable a question that was not.
+One ordering constraint is not a matter of taste. A dependence query is meaningful only over access functions written in symbolic parameters, enclosing iteration variables, and containers the subgraph does not mutate (\Cref{ssec:analytic-domain}), and a live induction variable satisfies none of the three: its value at an iteration is a function of the program's history rather than of the iteration. Substituting its closed form is therefore not an optimization but the move that brings the subgraph into the analyzable domain, and every later pass whose legality is settled by a query has to run after it. That is what stage one is for, and why it is first: rerolling an unrolled body and restoring a strength-reduced index are the same kind of move, each making answerable a question that was not.
 
 The schedule claims no completeness. Instead of proving a priori that the transformation set suffices for arbitrary input, we verify the output: when the schedule terminates and the oracle cannot show a loop irreducible, the counterexample specifies the transformation missing from the set, and every transformation below entered it that way.
 
-\subsection{The Six Phases}
+\subsection{Stage One: A Canonical Program Form}
+\label{ssec:stage-canonical}
 \label{ssec:mpr-transformations}
 
-\subsubsection*{\textbf{Recovering Algorithmic Intent}}
-The first phase undoes what sequential execution imposed. Unrolled bodies are rerolled, statements a frontend split across states are reassembled, control flow encoding early termination is rewritten into the search it implements, and induction variables strength-reduced into pointer arithmetic are restored to affine index expressions. The phase also performs the algebraic recognitions that must precede decomposition, since decomposition destroys them: splitting a symmetric or rank-$k$ update into its triangular halves leaves two nests, neither recognizable as the operation the program performs. A matcher that fails here fails silently, and the cost surfaces only as a loop that was never parallelized.
+The first stage undoes what sequential execution imposed, and everything it does is in service of one property: that the program's access functions be expressed in its iteration variables and its parameters, so that a dependence question about any loop has an answer. Unrolled bodies are rerolled, statements a frontend split across states are reassembled, control flow encoding early termination is rewritten into the search it implements, induction variables are replaced by their closed forms, and tiled nests are flattened. \Cref{fig:admission} shows the two obstacles this removes; neither is a dependence.
 
 \begin{figure}[!h]
 \centering
@@ -69,50 +69,9 @@ for i in prange(4 * NBLK):
 \label{fig:admission}
 \end{figure}
 
+The stage then decomposes. Nests are broken apart until each carries one concern: statements sharing a loop header are separated (\Cref{ssec:statements}), scalars carried across iterations are privatized into arrays so storage reuse stops implying an ordering, loop-invariant computation is hoisted, and iteration spaces are peeled at their boundaries so a prologue with a different dependence structure stops constraining the steady state. Anti-dependences are broken by snapshotting the read values, the device-neutral resolution; buffering only the seam between chunks is a specialization, deferred to \Cref{sec:specialization}. Loop order is normalized by putting unit-stride axes where the representation reads them contiguously, which is a property of the arrays rather than of a machine. The stage also performs the algebraic recognitions that must precede decomposition, since decomposition destroys them: splitting a symmetric or rank-$k$ update into its triangular halves leaves two nests, neither recognizable as the operation the program performs.
 
-\subsubsection*{\textbf{Decomposition}}
-The second phase breaks nests apart until each carries one concern. Statements sharing a loop header are fissioned when they can be ordered (\Cref{ssec:statements}), scalars carried across iterations are privatized into arrays so storage reuse stops implying an ordering, loop-invariant computation is hoisted, induction variables are substituted so indices are expressed in the loop variable rather than in their own history, and iteration spaces are peeled at their boundaries so a prologue with a different dependence structure stops constraining the steady state. Anti-dependences are broken by snapshotting the read values, the device-neutral resolution; buffering only the seam between chunks is a specialization, deferred to \Cref{sec:specialization}. The representation gets worse here by every conventional metric --- more loops, more temporaries, more traffic --- and phase five pays that back.
-
-\subsubsection*{\textbf{Detecting Semantics}}
-The third phase asks what each remaining nest computes. A loop accumulating into a scalar is a reduction; one accumulating into an array it also reads at the previous index is a scan; a guarded append is a stream compaction; a loop tracking a value and its index is an argmax; a permutation of accesses is a transpose. Recognition matters because the sequential and parallel forms of these operations share no control structure: a scan is loop-carried by construction and no dependence test will certify it as parallel, yet it has a work-efficient parallel implementation available once the nest is labeled. The oracle is therefore not the only source of parallelism in the pipeline.
-
-\subsubsection*{\textbf{Parallelization}}
-The fourth phase converts proven nests into parallel constructs: loops proven free of carried dependences become parallel maps, recognized reductions become maps with a reduction on the accumulating access, and recognized scatters become guarded maps whose write is proven injective. It also handles proofs that hold only under a predicate evaluable at loop entry --- disjoint index ranges, a nonzero stride, an index array that is a permutation. We parallelize these under contract: both forms are emitted with a runtime check selecting between them. The contract is the same proof the oracle performs with one hypothesis discharged at runtime, and it moves a substantial class of indirect-access kernels from unparallelized to parallel (\Cref{sec:evaluation}).
-
-\begin{figure}[!h]
-\centering
-\begin{minted}[
-  linenos,
-  tabsize=2,
-  breaklines,
-  xleftmargin=1.25em,
-  numbersep=6pt
-]{python}
-# input: parallel iff the write is injective, and inc is a runtime value
-for i in range(N):
-    a[i * inc] = a[i * inc] + b[i]
-
-# canonicalized: the same proof, one hypothesis left to run time
-if inc != 0:
-    for i in prange(N):
-        a[i * inc] = a[i * inc] + b[i]
-else:
-    for i in range(N):
-        a[i * inc] = a[i * inc] + b[i]
-\end{minted}
-\caption{TSVC \texttt{s171}, parallelized under contract. The write is injective exactly when \texttt{inc} is nonzero, which no compile-time analysis can settle, so both forms are emitted behind the predicate. A violating value computes correctly on the sequential branch: the construction never aborts and never miscompiles.}
-\label{fig:contract}
-\end{figure}
-
-
-\subsubsection*{\textbf{Composition and Fusion}}
-The fifth phase reverses the fragmentation the second introduced. Adjacent maps over compatible ranges are fused, nested maps are collapsed into one index space, copy loops left behind are lifted into their consumers, and loop order is permuted where the permutation widens the outermost parallel level. Only that reason is admitted here: permuting to put a unit-stride axis where the machine wants it is a device question --- a CPU wants it innermost to vectorize, a GPU wants it on the fastest-varying thread index --- and since a legal interchange changes which level is outermost but never which levels are parallel, nothing is lost by leaving that choice to specialization. This phase also holds the one transformation that creates parallelism by changing the iteration basis rather than by removing a dependence: a nest whose dependence distances are all lexicographically backward has no parallel axis in its written order, yet its anti-diagonal is parallel, and a unimodular skew makes that diagonal the sequential axis and frees the other. Legality and the transformed bounds are both exact integer queries on the iteration polyhedron (\Cref{ssec:decision-procedure}); \Cref{ssec:skew-gating} states when the pass declines. A fusion is admitted when it neither reduces available parallelism nor introduces a dependence between the fused bodies. Without this phase the parallelism phases three and four expose arrives as hundreds of small regions, where the cost of entering a region dominates a body that fission reduced to one statement.
-
-\subsubsection*{\textbf{Finalization}}
-The last phase normalizes. Invariants that parallelization exposed are hoisted, loop-invariant guards are moved out of bodies, reduction annotations are normalized to one spelling, accumulations no longer needing atomic semantics revert to plain assignments, and expressions are rewritten into the forms the code generators recognize. Nothing here changes what the program computes or how much parallelism it exposes; the purpose is that specialization match one shape rather than several equivalent ones, since a specialization that fails to match fails silently.
-
-The transformations these phases run fall into three categories --- eliminating non-essential data dependences, eliminating reducible control flow, and pruning non-essential computation --- which are exhaustive with respect to the \mpr properties of \Cref{ssec:mpr-def} but not with respect to any particular program, which is why the oracle exists. \Cref{ssec:xform-categories} works through each, with \Cref{fig:xforms-full} showing the shapes they take.
-
+The representation gets worse here by every conventional metric --- more loops, more temporaries, more traffic --- and stage three pays that back. The decomposition-then-recomposition shape is the canonical-form recipe of Trümper et al.~\cite{trumper_performance_2023}, whose purpose was making similar computations comparable; we keep the shape and change the target to a parallelism property the oracle can be asked about.
 
 \subsection{Statements and the Order Between Them}
 \label{ssec:statements}
@@ -147,6 +106,55 @@ for i in prange(N - 1):
 \label{fig:fission}
 \end{figure}
 
-The split is what makes a partially recurrent loop useful. In \texttt{s222} of the same suite the middle statement is a recurrence on \texttt{e} and the two around it are elementwise on \texttt{a}; nothing in that loop is parallel until the recurrence is isolated, after which it is the only sequential loop left. The same split applied one level up distributes a loop over its inner nests, which is where it wins a level rather than a loop: in \texttt{s2233} the outer index is independent for the first inner nest and carried by the second, so it is sequential for both until they are separated. \Cref{ssec:distribution-smt} states the legality condition and the gain criterion both cases use.
+The same split applied one level up distributes a loop over its inner nests, which is where it wins a level rather than a loop: in \texttt{s2233} the outer index is independent for the first inner nest and carried by the second, so it is sequential for both until they are separated. Both are the same operation at different depths --- the units are statements at the innermost level and whole nests above it, and the only difference is that a nest's accesses are its statements' accesses with the inner dimensions projected away. \Cref{ssec:distribution-smt} states the legality condition both use.
+
+The split is also what makes a partially recurrent loop useful. In \texttt{s222} the middle statement is a recurrence on \texttt{e} and the two around it are elementwise on \texttt{a}; nothing in that loop is parallel until the recurrence is isolated, after which it is the only sequential loop left.
 
 The order between groups is not always free, and where it is not the split is refused rather than approximated. A scalar carried across iterations must stay with the statement that reads it, since no order of reader against writer reproduces the fused loop; a group whose statements write the same element must stay in one loop for the same reason. Both cases are the ordering condition applied unchanged, and both leave the loop more parallel than the input or exactly as parallel, never less.
+
+\subsection{Stage Two: Semantic Lifting}
+\label{ssec:stage-lifting}
+
+The second stage asks what each nest computes, and it is a second source of parallelism independent of the oracle. A loop accumulating into a scalar is a reduction; one accumulating into an array it also reads at the previous index is a scan; a guarded append is a stream compaction; a loop tracking a value and its index is an argmax; a permutation of accesses is a transpose; a copy loop is a copy. Above those sit the algebraic shapes --- a contraction expressible as an einsum, a symmetric or rank-$k$ update, a symmetrization --- which a library implements directly.
+
+Recognition matters because the sequential and parallel forms of these operations share no control structure. A scan is loop-carried by construction and no dependence test will certify it parallel, yet it has a work-efficient parallel implementation available once the nest is labeled; a rank-$k$ update is parallel by what it is, with no proof about its loops required at all. A matcher that fails here fails silently, and the cost surfaces only as a loop that was never parallelized.
+
+\subsection{Stage Three: Parallelization and Fusion}
+\label{ssec:stage-parallel}
+
+The third stage converts what it can prove into parallel constructs, at three levels of cost. The first needs no solver: a nest lifted by stage two becomes its parallel form directly, and a loop whose per-iteration subsets are disjoint by inspection becomes a map. The second is the exact integer layer, which decides quasi-affine questions over parametric and triangular domains --- the classical skew legality test and the bounds of the transformed nest are both emptiness and projection queries on the iteration polyhedron (\Cref{ssec:decision-procedure}). The third is the \smt encoding, for what neither settles: polynomial subscripts, indirection through an index array, data-dependent guards.
+
+That third level is also where parallelism under contract lives. Some proofs hold only under a predicate evaluable at loop entry --- disjoint index ranges, a nonzero symbolic stride, an index array that is injective, a guard that is monotone in the loop variable. We parallelize these under contract: both forms are emitted with a runtime check selecting between them. The contract is the same proof the oracle performs with one hypothesis discharged at runtime, and it moves a substantial class of indirect-access kernels from unparallelized to parallel (\Cref{sec:evaluation}).
+
+\begin{figure}[!h]
+\centering
+\begin{minted}[
+  linenos,
+  tabsize=2,
+  breaklines,
+  xleftmargin=1.25em,
+  numbersep=6pt
+]{python}
+# input: parallel iff the write is injective, and inc is a runtime value
+for i in range(N):
+    a[i * inc] = a[i * inc] + b[i]
+
+# canonicalized: the same proof, one hypothesis left to run time
+if inc != 0:
+    for i in prange(N):
+        a[i * inc] = a[i * inc] + b[i]
+else:
+    for i in range(N):
+        a[i * inc] = a[i * inc] + b[i]
+\end{minted}
+\caption{TSVC \texttt{s171}, parallelized under contract. The write is injective exactly when \texttt{inc} is nonzero, which no compile-time analysis can settle, so both forms are emitted behind the predicate. A violating value computes correctly on the sequential branch: the construction never aborts and never miscompiles.}
+\label{fig:contract}
+\end{figure}
+
+The stage then recomposes, reversing the fragmentation stage one introduced. Adjacent maps over compatible ranges are fused, perfect nests of parallel levels are collapsed into one index space, and copy loops left behind are lifted into their consumers. A fusion is admitted when it neither reduces available parallelism nor introduces a dependence between the fused bodies. This is also where the one transformation that creates parallelism by changing the iteration basis sits: a nest whose dependence distances are all lexicographically backward has no parallel axis in its written order, yet its anti-diagonal is parallel, and a unimodular skew makes that diagonal the sequential axis and frees the other. \Cref{ssec:skew-gating} states when that pass declines.
+
+Recomposition carries the weight of the decision in \Cref{ssec:par-framework} not to gate the split. Stage one distributes to the finest legal partition whether or not any particular split frees a level, which keeps the artifact independent of pass order but leaves behind separations that bought nothing; fusion is what removes them. Without it the parallelism stages two and three expose arrives as hundreds of small regions, where the cost of entering a region dominates a body that fission reduced to one statement. The partition is canonical --- the components of a finite graph, unique and idempotent --- but the fusion that follows is a normalization, and we do not claim it unique: fusibility is not transitive, since fusing two maps can leave a third unfusable with the result.
+
+What remains is normalization. Invariants that parallelization exposed are hoisted, loop-invariant guards are moved out of bodies, reduction annotations are normalized to one spelling, accumulations no longer needing atomic semantics revert to plain assignments, and expressions are rewritten into the forms the code generators recognize. Nothing here changes what the program computes or how much parallelism it exposes; the purpose is that specialization match one shape rather than several equivalent ones, since a specialization that fails to match fails silently.
+
+The transformations these stages run fall into three categories --- eliminating non-essential data dependences, eliminating reducible control flow, and pruning non-essential computation --- which are exhaustive with respect to the \mpr properties of \Cref{ssec:mpr-def} but not with respect to any particular program, which is why the oracle exists. \Cref{ssec:xform-categories} works through each, with \Cref{fig:xforms-full} showing the shapes they take.
