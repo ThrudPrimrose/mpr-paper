@@ -45,30 +45,7 @@ Three sources of complexity bound the construction --- path explosion, quadratic
 \subsection{Loop Classification via SMT}
 \label{ssec:loop-class}
 
-Using the SMT formulation from \Cref{ssec:p3g-to-smt-mapping}, we can now address the primary classification task: certifying whether a remaining Loop, when conformant to \Cref{ssec:analytic-domain}, is truly sequential. First, however, we identify loops that are eligible for transformation into \texttt{Map} or \texttt{Reduce} nodes.
-
-\subsubsection*{\textbf{Eliding Full and Reduction-Parallelizability}}
-
-We first define a helper formula $\Phi$ as any of the three types of dependencies:
-\[
-\Phi \equiv \Phi_{\text{RAW}} ~\lor~ \Phi_{\text{WAR}} ~\lor~ \Phi_{\text{WAW}}
-\]
-$\Phi(i, j)$ will denote the formula restricted to specific iterations $i$ and $j$. The following two formulae identify loops that we can immediately transform (as discussed in \Cref{ssec:mpr-transformations}).
-\begin{itemize}
-    \item \textbf{Full Parallelizability:} A loop is fully parallelizable if no loop-carried dependencies of any kind exist.
-    \[
-    \Phi_{\text{PAR}} \equiv \forall j, k \in \mathcal{B} : j < k \implies \neg\Phi(j, k)
-    \]
-    \item \textbf{Reduction-Parallelizability:} A loop is reduction-parallelizable if its only loop-carried dependencies match a known reduction pattern ($IsReduction$ is true).
-    \[
-    \Phi_{\text{RED}} \equiv \forall j, k \in \mathcal{B} : j < k \implies \neg \Phi^{\oplus}(j, k)
-    \]
-    where
-    \[
-    \Phi^{\oplus} \equiv \Phi_{\text{RAW}/\oplus} ~\lor~ \Phi_{\text{WAR}} ~\lor~ \Phi_{\text{WAW}}
-    \]
-\end{itemize}
-We assume for the remainder of this section that we have already applied these transformations. We are primarily interested in certifying full sequentiality for the verification oracle (\Cref{ssec:par-framework}).
+The formulation of \Cref{ssec:p3g-to-smt-mapping} classifies a conformant Loop, and two of the three classes are settled before the hard question is asked. Writing $\Phi$ for the disjunction of the RAW, WAR and WAW conflict formulas and $\Phi^{\oplus}$ for the same with reduction-shaped RAW conflicts removed, a loop is fully parallelizable when no ordered pair of iterations satisfies $\Phi$, and reduction-parallelizable when none satisfies $\Phi^{\oplus}$; \Cref{ssec:parallelizability-queries} gives both quantified forms. Assuming those transformations applied, what remains is certifying full sequentiality for the verification oracle (\Cref{ssec:par-framework}).
 
 \subsubsection*{\textbf{Verifying Full Sequentiality}}
 

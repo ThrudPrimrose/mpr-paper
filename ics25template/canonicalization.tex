@@ -32,7 +32,7 @@ The schedule claims no completeness. Instead of proving a priori that the transf
 The first phase undoes what sequential execution imposed. Unrolled bodies are rerolled, statements a frontend split across states are reassembled, control flow encoding early termination is rewritten into the search it implements, and induction variables strength-reduced into pointer arithmetic are restored to affine index expressions. The phase also performs the algebraic recognitions that must precede decomposition, since decomposition destroys them: splitting a symmetric or rank-$k$ update into its triangular halves leaves two nests, neither recognizable as the operation the program performs. A matcher that fails here fails silently, and the cost surfaces only as a loop that was never parallelized.
 
 \subsubsection*{\textbf{Decomposition}}
-The second phase breaks nests apart until each carries one concern. Statements sharing a loop header are fissioned when they share no dependence, scalars carried across iterations are privatized into arrays so storage reuse stops implying an ordering, loop-invariant computation is hoisted, induction variables are substituted so indices are expressed in the loop variable rather than in their own history, and iteration spaces are peeled at their boundaries so a prologue with a different dependence structure stops constraining the steady state. Anti-dependences are broken by snapshotting the read values, the device-neutral resolution; buffering only the seam between chunks is a specialization, deferred to \Cref{sec:specialization}. The representation gets worse here by every conventional metric --- more loops, more temporaries, more traffic --- and phase five pays that back.
+The second phase breaks nests apart until each carries one concern. Statements sharing a loop header are fissioned when they can be ordered (\Cref{ssec:statements}), scalars carried across iterations are privatized into arrays so storage reuse stops implying an ordering, loop-invariant computation is hoisted, induction variables are substituted so indices are expressed in the loop variable rather than in their own history, and iteration spaces are peeled at their boundaries so a prologue with a different dependence structure stops constraining the steady state. Anti-dependences are broken by snapshotting the read values, the device-neutral resolution; buffering only the seam between chunks is a specialization, deferred to \Cref{sec:specialization}. The representation gets worse here by every conventional metric --- more loops, more temporaries, more traffic --- and phase five pays that back.
 
 \subsubsection*{\textbf{Detecting Semantics}}
 The third phase asks what each remaining nest computes. A loop accumulating into a scalar is a reduction; one accumulating into an array it also reads at the previous index is a scan; a guarded append is a stream compaction; a loop tracking a value and its index is an argmax; a permutation of accesses is a transpose. Recognition matters because the sequential and parallel forms of these operations share no control structure: a scan is loop-carried by construction and no dependence test will certify it as parallel, yet it has a work-efficient parallel implementation available once the nest is labeled. The oracle is therefore not the only source of parallelism in the pipeline.
@@ -41,7 +41,7 @@ The third phase asks what each remaining nest computes. A loop accumulating into
 The fourth phase converts proven nests into parallel constructs: loops proven free of carried dependences become parallel maps, recognized reductions become maps with a reduction on the accumulating access, and recognized scatters become guarded maps whose write is proven injective. It also handles proofs that hold only under a predicate evaluable at loop entry --- disjoint index ranges, a nonzero stride, an index array that is a permutation. We parallelize these under contract: both forms are emitted with a runtime check selecting between them. The contract is the same proof the oracle performs with one hypothesis discharged at runtime, and it moves a substantial class of indirect-access kernels from unparallelized to parallel (\Cref{sec:evaluation}).
 
 \subsubsection*{\textbf{Composition and Fusion}}
-The fifth phase reverses the fragmentation the second introduced. Adjacent maps over compatible ranges are fused, nested maps are collapsed into one index space, copy loops left behind are lifted into their consumers, and loop order is permuted where the permutation widens the outermost parallel level. This phase also holds the one transformation that creates parallelism by changing the iteration basis rather than by removing a dependence: a nest whose dependence distances are all lexicographically backward has no parallel axis in its written order, yet its anti-diagonal is parallel, and a unimodular skew makes that diagonal the sequential axis and frees the other. Legality and the transformed bounds are both exact integer queries on the iteration polyhedron (\Cref{ssec:decision-procedure}), and the pass fires only on a genuine wavefront --- a nest where neither axis was already parallel in the current order --- and only where the skew actually widens the available parallelism. A sequential time loop whose body is already a nest of parallel maps is left as it is: we treat it as parallel enough, since skewing it would trade a clean outer sequential axis for a wavefront that exposes no additional work. A fusion is admitted when it neither reduces available parallelism nor introduces a dependence between the fused bodies. Without this phase the parallelism phases three and four expose arrives as hundreds of small regions, where the cost of entering a region dominates a body that fission reduced to one statement.
+The fifth phase reverses the fragmentation the second introduced. Adjacent maps over compatible ranges are fused, nested maps are collapsed into one index space, copy loops left behind are lifted into their consumers, and loop order is permuted where the permutation widens the outermost parallel level. This phase also holds the one transformation that creates parallelism by changing the iteration basis rather than by removing a dependence: a nest whose dependence distances are all lexicographically backward has no parallel axis in its written order, yet its anti-diagonal is parallel, and a unimodular skew makes that diagonal the sequential axis and frees the other. Legality and the transformed bounds are both exact integer queries on the iteration polyhedron (\Cref{ssec:decision-procedure}); \Cref{ssec:skew-gating} states when the pass declines. A fusion is admitted when it neither reduces available parallelism nor introduces a dependence between the fused bodies. Without this phase the parallelism phases three and four expose arrives as hundreds of small regions, where the cost of entering a region dominates a body that fission reduced to one statement.
 
 \subsubsection*{\textbf{Finalization}}
 The last phase normalizes. Invariants that parallelization exposed are hoisted, loop-invariant guards are moved out of bodies, reduction annotations are normalized to one spelling, accumulations no longer needing atomic semantics revert to plain assignments, and expressions are rewritten into the forms the code generators recognize. Nothing here changes what the program computes or how much parallelism it exposes; the purpose is that specialization match one shape rather than several equivalent ones, since a specialization that fails to match fails silently.
@@ -63,3 +63,38 @@ The transformations these phases run fall into three categories --- eliminating 
     \caption{Two of the four transformation shapes: renaming storage to remove a false ordering, and partitioning an iteration space so each part is uniformly parallel or uniformly sequential. \Cref{ssec:xform-categories} gives the remaining two and the exhaustiveness argument.}
     \label{fig:xforms}
 \end{figure}
+
+\subsection{Statements and the Order Between Them}
+\label{ssec:statements}
+
+The unit decomposition works on is not the loop but the \emph{statement}: one sequential computation node together with the data it reads and writes. A loop body is a sequence of statements, and that sequence is what the source over-specifies --- three statements share a nest because one pass over memory was cheaper to write, not because the algorithm ordered them. Splitting the nest into one loop per group of statements is legal exactly when the groups admit a total order in which every dependence between them points forward, and each resulting loop is then classified on its own.
+
+That last part is what the split buys. One carried dependence anywhere in a body makes the entire loop sequential, and it usually belongs to one statement; the classification of the other two is decided by the company they keep. \Cref{fig:fission} is TSVC \texttt{s3251}, where no statement is parallel in the fused loop. The first reads \texttt{b[i]}, which the second overwrites, so the first is ordered before the second. The third reads \texttt{a[i]}, which the first wrote one iteration earlier, so the first is ordered before the third as well. One order satisfies both constraints --- and finding it is a topological sort over the groups, not a decision about which of two goes first, which is why the pass is stated over an arbitrary number of groups. Once the first statement stands alone, the two that remain read only finished data, and the canonicalized form is two parallel maps in place of one sequential loop.
+
+\begin{figure}[!h]
+\centering
+\begin{minted}[
+  linenos,
+  tabsize=2,
+  breaklines,
+  xleftmargin=1.25em,
+  numbersep=6pt
+]{python}
+# input: one sequential loop, three statements
+for i in range(N - 1):
+    a[i + 1] = b[i] + c[i]  # S1
+    b[i] = c[i] * e[i]      # S2 overwrites the b S1 reads
+    d[i] = a[i] * e[i]      # S3 reads the a S1 wrote at i-1
+
+# canonicalized: S1 alone, then S2 and S3 together
+for i in prange(N - 1):
+    a[i + 1] = b[i] + c[i]
+for i in prange(N - 1):
+    b[i] = c[i] * e[i]
+    d[i] = a[i] * e[i]
+\end{minted}
+\caption{TSVC \texttt{s3251}: three statements, two ordering constraints, one order that satisfies both. Nothing is rewritten --- only the grouping and the order between groups change --- and a loop with no parallel statement in it becomes two parallel maps.}
+\label{fig:fission}
+\end{figure}
+
+The order between groups is not always free, and where it is not the split is refused rather than approximated. A scalar carried across iterations must stay with the statement that reads it, since no order of reader against writer reproduces the fused loop; a group whose statements write the same element must stay in one loop for the same reason. Both cases are the ordering condition applied unchanged, and both leave the loop more parallel than the input or exactly as parallel, never less.
