@@ -29,7 +29,7 @@ optimizing LLM than source.
   example (one device-neutral snapshot, two device answers, measured).
 - New: distribution stated as a query on the statement dependence graph, over the *flow* edges
   rather than all conflict edges -- see Theory below.
-- New: a high-level phases figure. Five stages, not the 51 stage runs over 46 labels in `pipeline.py`.
+- New: a high-level phases figure. Five stages, drawn as a spine rather than as the flat pass list.
 - Related work gains three blocks it does not have: scheduling languages (Halide, TVM, Tiramisu,
   MLIR -- 17 entries sit uncited in the bib), the auto-parallelizers we now actually measure, and
   agentic code optimization (KernelBench, AlgoTune, Harbor -- none in the bib at all).
@@ -63,21 +63,71 @@ level goes is a device question (`specialization.tex`, `ssec:freed-level`): CPU 
 innermost and contiguous, GPU wants it on the grid with the carried index sequential inside the
 thread.
 
-## Implementation is an approximation
+## Solver integration
 
-The theory is normative; the pipeline under-approximates it, and `implementation.tex`
-(`ssec:approximation`) says where. All gaps are one-sided in the oracle's own direction -- parallelism
-unexposed or a target unserved, never a value changed.
+The oracle is one first-order system discharged by an SMT solver, and it is what lets the schedule
+verify its own output instead of claiming the transformation set is complete.
 
-| gap | state |
-|---|---|
-| distribution over sibling inner nests | implemented, **off by default**: grouping consults no dependence direction, and one application reproduced the CloudSC read-modify-write miscompile. Measured: `s2275` canonicalizes to two outermost maps, `s2233` keeps one sequential loop over both arrays |
-| statement-level node splitting | absent: a cycle in the constraints leaves the loop as it was. `s241`/`s243` are irreducible to us, reducible to the theory |
-| the statement split's graph | built from constant access offsets, not from solver edges; a non-constant offset yields no constraint. Reordering is implemented, components are not |
-| the no-gain split | refused, where the theory takes it and lets fusion remove it |
-| specialization hints | recorded by two passes, read by none. The mechanism for recording a device trade exists; the one for acting on it does not |
-| GPU flat-index collapse for triangular nests | analyzed, unimplemented |
-| converting copy across the host/device boundary | refused rather than lowered |
+**Theories** (`analysis.tex`, `ssec:logical-system`). Linear integer arithmetic for affine
+constraints; non-linear integer arithmetic for polynomial subscripts, undecidable in general;
+the theory of arrays for data-dependent control and indirect access, modelled as uninterpreted
+functions. Combining them is what carries the analysis past the affine fragment, and trades a
+constructive schedule for a wider verifiable class.
+
+**Where it applies** (`ssec:analytic-domain`). The Analyzable Control Domain: a loop and its body
+whose bounds, branch conditions and access functions are written only over symbolic parameters,
+enclosing iteration variables, and containers the subgraph does not itself mutate. Local
+read-only-ness is the precondition -- `if B[i] > 0` is analyzable exactly as long as `B` is not
+written in the subgraph. An invariant the language gives no way to state (an index array is
+injective, say) enters as one more assertion.
+
+**The layered procedure** (`ssec:decision-procedure`). Cheapest first, and the ordering is the one
+design decision:
+
+| layer | handles | why it is first |
+|---|---|---|
+| syntactic | per-dimension disjointness, an affine certificate | no solver call at all |
+| exact integer (isl) | quasi-affine: affine plus `floor`/`ceil`/`mod`, parametric and triangular domains | exact and fast inside its fragment -- sending an affine question to a general solver trades a decision for a heuristic. Decides the skew legality test and supplies the skewed bounds |
+| SMT | polynomial subscripts, indirection through a read-only index array, data-dependent guards | the only layer with anything to say here |
+
+**Query forms.** Is a write injective over the iteration space; are two write ranges disjoint; are
+two multi-dimensional access boxes disjoint; can a read at one iteration observe a write from
+another. Each is a validity check, discharged by refuting its negation under a fixed per-query
+budget, because this runs inside a compilation and not on a verification bench. The last has a
+classifying variant that runs both directions and reports RAW / WAR / neither -- a pair admitting
+no read-after-write is *renameable* rather than sequential, which is the query the distribution
+refinement above is built on.
+
+**Verdicts and their polarity.** Three outcomes: proved, refuted with a witness, unknown -- where
+unknown covers a timeout, a term outside the theories, and a region outside the ACD alike. The
+default direction is not uniform, and it must not be:
+
+| question | unknown means | error is |
+|---|---|---|
+| is this loop parallel? | assume the dependence, leave it sequential | parallelism lost |
+| is there an edge between these statements? | add the edge, merge the components | under-distributed |
+
+Both read unknown as "the dependence is present", so the error stays one-sided in both: no
+recurrence is ever split apart and no sequential loop is ever declared parallel. That is also what
+makes the oracle safe to call speculatively, which is what an agent consumer does
+(`agents.tex`).
+
+**Parallelism under contract** (`ssec:stage-parallel`). Some proofs hold only under a predicate
+evaluable at loop entry -- a nonzero symbolic stride, an injective index array, a monotone guard.
+Both forms are emitted behind a runtime check: the contract is the same proof with one hypothesis
+discharged at run time, and a violating input takes the sequential branch. The construction never
+aborts and never miscompiles. `s171` is the worked case.
+
+**Without a solver.** Every layer may abstain. With no solver at all the oracle answers unknown to
+everything, and the pipeline still emits a correct program -- as parallel as pattern recognition
+and the syntactic layers can make it. That configuration is an evaluation arm, and it separates the
+parallelism the oracle is responsible for from the parallelism found without it.
+
+## Scope
+
+The paper states the target state -- what canonicalization should reach and what the oracle should
+be asked -- not what any particular branch currently does. Implementation status is tracked in the
+dace repository, not here.
 
 ## Numbers
 
