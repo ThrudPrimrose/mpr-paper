@@ -40,29 +40,40 @@ The third phase asks what each remaining nest computes. A loop accumulating into
 \subsubsection*{\textbf{Parallelization}}
 The fourth phase converts proven nests into parallel constructs: loops proven free of carried dependences become parallel maps, recognized reductions become maps with a reduction on the accumulating access, and recognized scatters become guarded maps whose write is proven injective. It also handles proofs that hold only under a predicate evaluable at loop entry --- disjoint index ranges, a nonzero stride, an index array that is a permutation. We parallelize these under contract: both forms are emitted with a runtime check selecting between them. The contract is the same proof the oracle performs with one hypothesis discharged at runtime, and it moves a substantial class of indirect-access kernels from unparallelized to parallel (\Cref{sec:evaluation}).
 
+\begin{figure}[!h]
+\centering
+\begin{minted}[
+  linenos,
+  tabsize=2,
+  breaklines,
+  xleftmargin=1.25em,
+  numbersep=6pt
+]{python}
+# input: parallel iff the write is injective, and inc is a runtime value
+for i in range(N):
+    a[i * inc] = a[i * inc] + b[i]
+
+# canonicalized: the same proof, one hypothesis left to run time
+if inc != 0:
+    for i in prange(N):
+        a[i * inc] = a[i * inc] + b[i]
+else:
+    for i in range(N):
+        a[i * inc] = a[i * inc] + b[i]
+\end{minted}
+\caption{TSVC \texttt{s171}, parallelized under contract. The write is injective exactly when \texttt{inc} is nonzero, which no compile-time analysis can settle, so both forms are emitted behind the predicate. A violating value computes correctly on the sequential branch: the construction never aborts and never miscompiles.}
+\label{fig:contract}
+\end{figure}
+
+
 \subsubsection*{\textbf{Composition and Fusion}}
 The fifth phase reverses the fragmentation the second introduced. Adjacent maps over compatible ranges are fused, nested maps are collapsed into one index space, copy loops left behind are lifted into their consumers, and loop order is permuted where the permutation widens the outermost parallel level. This phase also holds the one transformation that creates parallelism by changing the iteration basis rather than by removing a dependence: a nest whose dependence distances are all lexicographically backward has no parallel axis in its written order, yet its anti-diagonal is parallel, and a unimodular skew makes that diagonal the sequential axis and frees the other. Legality and the transformed bounds are both exact integer queries on the iteration polyhedron (\Cref{ssec:decision-procedure}); \Cref{ssec:skew-gating} states when the pass declines. A fusion is admitted when it neither reduces available parallelism nor introduces a dependence between the fused bodies. Without this phase the parallelism phases three and four expose arrives as hundreds of small regions, where the cost of entering a region dominates a body that fission reduced to one statement.
 
 \subsubsection*{\textbf{Finalization}}
 The last phase normalizes. Invariants that parallelization exposed are hoisted, loop-invariant guards are moved out of bodies, reduction annotations are normalized to one spelling, accumulations no longer needing atomic semantics revert to plain assignments, and expressions are rewritten into the forms the code generators recognize. Nothing here changes what the program computes or how much parallelism it exposes; the purpose is that specialization match one shape rather than several equivalent ones, since a specialization that fails to match fails silently.
 
-The transformations these phases run fall into three categories --- eliminating non-essential data dependences, eliminating reducible control flow, and pruning non-essential computation --- which are exhaustive with respect to the \mpr properties of \Cref{ssec:mpr-def} but not with respect to any particular program, which is why the oracle exists. \Cref{fig:xforms} shows two of the shapes they take, and \Cref{ssec:xform-categories} works through each.
+The transformations these phases run fall into three categories --- eliminating non-essential data dependences, eliminating reducible control flow, and pruning non-essential computation --- which are exhaustive with respect to the \mpr properties of \Cref{ssec:mpr-def} but not with respect to any particular program, which is why the oracle exists. \Cref{ssec:xform-categories} works through each, with \Cref{fig:xforms-full} showing the shapes they take.
 
-\begin{figure}[t]
-    \centering
-    \begin{subfigure}[b]{\linewidth}
-        \centering
-        \includegraphics[width=\linewidth,page=1]{figs/mpr_process.pdf}
-        \caption{Privatizing the scalar $X$, in effect expanding it into an array, removes the loop-carried dependence and makes the loop fully parallel.}
-    \end{subfigure}\hfill
-    \begin{subfigure}[b]{\linewidth}
-        \centering
-        \includegraphics[width=\linewidth,page=3]{figs/mpr_process.pdf}
-        \caption{A well-chosen partition decomposes a loop into fully parallel and fully sequential parts.}
-    \end{subfigure}\hfill
-    \caption{Two of the four transformation shapes: renaming storage to remove a false ordering, and partitioning an iteration space so each part is uniformly parallel or uniformly sequential. \Cref{ssec:xform-categories} gives the remaining two and the exhaustiveness argument.}
-    \label{fig:xforms}
-\end{figure}
 
 \subsection{Statements and the Order Between Them}
 \label{ssec:statements}
