@@ -53,6 +53,13 @@ Three refinements, each carrying a TSVC case:
 | topological order need not extend program order | `s261` | the group written second is emitted first, or nothing distributes |
 | units may be whole inner nests | `s2233`, `s233` | wins a *level* rather than a loop. A sibling *statement* beside an inner loop (`s2275`, `s126`, `s141`, `s2102`, `s235`) is the same query with the statement peeled into its own scope |
 
+**One operation, both depths, always on.** Statement-level and nest-level distribution are the same
+partition of the same graph under the same legality condition; only what a vertex stands for
+changes. There is no separate fission pass and no switch: the finest legal partition is taken at
+every depth, unconditionally, and perfect nesting is what that leaves behind wherever the input's
+imperfection was separable. Gating on a locally measured gain would make the artifact depend on how
+far the schedule had run; recomposition puts back what bought nothing.
+
 Unknown defaults the other way here than in classification -- an edge is established by refuting the
 absence of a conflict -- so components merge and no recurrence is ever split apart.
 
@@ -122,6 +129,24 @@ aborts and never miscompiles. `s171` is the worked case.
 everything, and the pipeline still emits a correct program -- as parallel as pattern recognition
 and the syntactic layers can make it. That configuration is an evaluation arm, and it separates the
 parallelism the oracle is responsible for from the parallelism found without it.
+
+## Loop hints in the rendered artifact
+
+Two records ride on every loop, and neither is recoverable from the code once it is emitted.
+
+*What the loop could have been*: where a pass chose between two correct forms of different
+parallelism, it records the alternative and which device the trade tends to favour. Inert -- no pass
+reads it, no code generator dispatches on it.
+
+*What the loop is*: the verdict that produced it -- sequential by proof, sequential by unknown,
+parallel, reduction with its operator, wavefront with its skew -- and, after the specialization band
+commits, the role the device gave it: grid dimension, block tile, warp-level tile, thread-sequential
+inner level. A loop that lost its parallelism to a timeout must not look like one that never had
+any, and a map lowered to a warp tile must not look like any other map.
+
+Rendered as standalone source both appear as comment lines above the construct, which makes the
+artifact a report on itself. The agent consumer needs the second most: the loops worth its attention
+are the ones marked unknown.
 
 ## Scope
 
