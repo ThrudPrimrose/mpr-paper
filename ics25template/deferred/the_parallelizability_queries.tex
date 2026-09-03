@@ -1,0 +1,24 @@
+\subsection{The Parallelizability Queries}
+\label{ssec:parallelizability-queries}
+
+The two queries summarized in \Cref{ssec:loop-class} are quantified over the iteration space in the same way as the sequentiality query.
+
+We first define a helper formula $\Phi$ as any of the three types of dependencies:
+\[
+\Phi \equiv \Phi_{\text{RAW}} ~\lor~ \Phi_{\text{WAR}} ~\lor~ \Phi_{\text{WAW}}
+\]
+$\Phi(i, j)$ will denote the formula restricted to specific iterations $i$ and $j$. The following two formulae identify loops that we can immediately transform (as discussed in \Cref{ssec:mpr-transformations}).
+\begin{itemize}
+    \item \textbf{Full Parallelizability:} A loop is fully parallelizable if no loop-carried dependencies of any kind exist.
+    \[
+    \Phi_{\text{PAR}} \equiv \forall j, k \in \mathcal{B} : j < k \implies \neg\Phi(j, k)
+    \]
+    \item \textbf{Reduction-Parallelizability:} A loop is reduction-parallelizable if its only loop-carried dependencies match a known reduction pattern ($IsReduction$ is true).
+    \[
+    \Phi_{\text{RED}} \equiv \forall j, k \in \mathcal{B} : j < k \implies \neg \Phi^{\oplus}(j, k)
+    \]
+    where
+    \[
+    \Phi^{\oplus} \equiv \Phi_{\text{RAW}/\oplus} ~\lor~ \Phi_{\text{WAR}} ~\lor~ \Phi_{\text{WAW}}
+    \]
+\end{itemize}

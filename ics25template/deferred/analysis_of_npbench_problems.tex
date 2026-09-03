@@ -1,0 +1,43 @@
+\subsection{Analysis of NPBench Problems}
+\label{ssec:npbench}
+We analyzed the computational kernels of several programs from NPBench~\cite{ziogas_npbench_2021}. To focus the analysis on relevant control flow, only the main outer loops, which fully incorporate strictly nested inner loops, were converted into the \smt formula as per \Cref{sec:loop-analysis} and solved using Z3~\cite{de_moura_z3_2008}.
+
+\begin{table}[t]
+    \centering
+    \small
+    \setlength{\tabcolsep}{2pt}
+    \begin{tabular}{@{} lccc c lccc @{}}
+        \toprule
+        \multicolumn{4}{c}{\textbf{Irreducible}} & \hspace{2mm} & \multicolumn{4}{c}{\textbf{Reducible}} \\
+        \cmidrule(r){1-4} \cmidrule(l){6-9}
+        \textbf{Bench} & \textbf{V} & \textbf{Q} & \textbf{Time(s)} && \textbf{Bench} & \textbf{V} & \textbf{Q} & \textbf{Time(s)} \\
+        \midrule
+        adi & 7 & 46 & 0.20 && arc distance & 2 & 1 & 0.10 \\
+        azmint & 0 & 1 & 0.10 && correlation & 3 & 1 & 0.11 \\
+        cavity flow & 11 & 114 & 0.16 && covariance & 4 & 3 & 0.10 \\
+        channel flow & 11 & 184 & 0.20 && k3mm & 8 & 5 & 0.11 \\
+        cholesky & 4 & 13 & 0.10 && mlp & 8 & 5 & 0.11 \\
+        contour integral & 10 & 7 & 0.10 && scattering & 23 & 2 & 0.11 \\
+        conv2d & 19 & 6 & 0.11 && spmv & 4 & 4 & 0.10 \\
+        crc16 & 0 & 1 & 0.10 && syr2k & 7 & 5 & 0.10 \\
+        deriche & 5 & 2 & 0.10 && weather hdiff & 8 & 2 & 0.11 \\
+        durbin & 0 & 1 & 0.10 && & & & \\
+        fdtd 2d & 8 & 13 & 0.12 && & & & \\
+        gram schmidt & 7 & 18 & 0.11 && & & & \\
+        heat3d & 9 & 3 & 0.13 && & & & \\
+        lu & 4 & 10 & 0.11 && & & & \\
+        ludcmp & 4 & 10 & 0.11 && & & & \\
+        nussinov & 6 & 26 & 0.11 && & & & \\
+        seidel 2d & 7 & 5 & 0.10 && & & & \\
+        trisolve & 2 & 1 & 0.10 && & & & \\
+        trmm & 5 & 2 & 0.11 && & & & \\
+        weather vadv & 11 & 5 & 0.11 && & & & \\
+        \bottomrule
+    \end{tabular}
+    \caption{\smt-based Irreducibility Analysis of NPBench Kernels. \textbf{V} and \textbf{Q} indicate the number of variables and quantifiers in the generated SMT formula. Times represent the execution time of the main query.
+    % \textbf{Irreducible} indicates that the solver proved the outer loop is fully sequential ($\Phi_{FS/B}$ is \sat). \textbf{Reducible} indicates the solver found an iteration of the outer loop that is independent of the previous one ($\Phi_{FS/B}$ is \unsat).
+    }
+    \label{tab:npbench_results}
+\end{table}
+
+The results, summarized in \Cref{tab:npbench_results}, demonstrate the solver's robustness for typical kernels. Even for problems generating formulae with over 100 quantifiers (e.g., \emph{channel flow}), the analysis concludes in under a second. Crucially, the framework correctly distinguishes between irreducible loops and loops with parallelization opportunities, such as \emph{correlation}, \emph{syr2k}, and \emph{spmv} where it successfully identifies the absence of a blocking dependency chain. Notably, we observed no instances of the solver returning \undecided, confirming that for standard affine and strided kernels, the false negative rate due to solver limitations is effectively zero.

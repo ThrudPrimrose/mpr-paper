@@ -1,0 +1,34 @@
+\subsection{The \smt Construction, Step by Step}
+\label{ssec:smt-construction}
+
+\paragraph{\textbf{Step 1: Flatten Control Flow.}} Enumerate the $M$ disjoint, acyclic, predicated paths ($p_1, \dots, p_M$) through the body. Each carries a path predicate $\pi_m(i)$ over $i$, $\Sigma$, and locally read-only containers.
+
+\paragraph{\textbf{Step 2: Access Sets per Path.}} Derive each path's Read Set $\mathcal{R}_m(i)$ and Write Set $\mathcal{W}_m(i)$ symbolically: tuples of a container $A$ and an access expression $f(i)$, e.g.\ $f(i) = 2i+1$.
+
+\paragraph{\textbf{Step 3: The Dependency Query.}} Loop-carried dependencies partition disjointly into RAW, WAR, and WAW, and the query checks every pair of paths:
+\[
+\exists j, k, p_a, p_b:
+\;
+j, k\in\mathcal{B}
+\;\wedge\;
+j<_{\mathrm{lex}}k
+\;\wedge\;
+\pi_a(j) \wedge \pi_b(k)
+\;\wedge\;
+\Phi_{\text{?}}
+\]
+where $\Phi_{\text{?}}$ is the conflict condition according to the following table:
+\[
+\setlength{\arraycolsep}{8pt}
+\begin{array}{c|c}
+\text{Type} & \text{Conflict Condition}~(\Phi_{?}) \\ \hline
+\text{RAW} & \mathcal{W}_a(j) \cap \mathcal{R}_b(k) \neq \emptyset \\[4pt]
+\text{WAR} & \mathcal{R}_a(j) \cap \mathcal{W}_b(k) \neq \emptyset \\[4pt]
+\text{WAW} & \mathcal{W}_a(j) \cap \mathcal{W}_b(k) \neq \emptyset
+\end{array}
+\]
+Finally, for reduction dependencies (a subset of RAW), the query adds the constraint:
+\[
+\forall (A, f) \in \mathcal{W}_A(j), (A, g) \in \mathcal{R}_b(k): IsReduction(p_a, p_b, A, f, g)
+\]
+where $IsReduction$ is true if the accesses on the given paths syntactically match a known reduction pattern (e.g., a monoid operator). We denote the non-reduction RAW dependency predicate as $\Phi_{\text{RAW}/\oplus}$.

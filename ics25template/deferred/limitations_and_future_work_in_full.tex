@@ -1,0 +1,32 @@
+\subsection{Limitations and Future Work in Full}
+\label{ssec:limits-full}
+
+\subsubsection*{\textbf{Basis-Independent Irreducibility}}
+
+The verification defined in \Cref{ssec:loop-class} certifies irreducibility within the current coordinate system. However, a loop may appear sequential in its current basis yet possess latent parallelism exposed by an affine change of basis. We use an iteration vector $\vec{u}$ to represent the indices of a $d$-deep loop nest and determine whether the loop is strictly irreducible across all valid affine transformations. The loop-nest is irreducible in all bases of the set of valid integer transformation matrices $\mathbb{M}$ if:
+\[
+\Phi_{\text{FS/B/Basis}} \equiv \forall M \in \mathbb{M} : \Phi_{\text{FS/B}}^{M}
+\]
+where $\Phi_{\text{FS/B}}^{M}$ asserts that for every iteration $\vec{u}$, its immediate successor $\vec{v}$ in the new basis $M$ depends on $\vec{u}$:
+\[
+\Phi_{\text{FS/B}}^{M} \equiv \forall \vec{u} \in \mathcal{B} : \text{Succ}_M(\vec{u}) \in \mathcal{B} \implies \Phi(\vec{u}, \text{Succ}_M(\vec{u}))
+\]
+Directly solving this query is intractable due to NIA constraints on symbolic bases. However, by restricting $\mathbb{M}$ to unimodular transformations (excluding tiling, strip-mining, etc.), we can leverage the fact that uniform distance vectors guarantee a fully permutable canonical form~\cite{wolf_loop_1991}. This allows us to substitute the universal quantifier over $M$ with a tractable check for dependence uniformity.
+
+\subsubsection*{\textbf{From Analysis to Performance}}
+Deriving the \mpr is only the algorithmic first step; it exposes the logical limit of parallelism but ignores hardware-specific mapping, such as data placement and scheduling. Consequently, tight integration with the optimization framework it is embedded in (\Cref{sec:implementation}) is essential. The \mpr serves as the canonical, constraint-free input state, delegating architectural tuning to the downstream optimizer.
+
+% \subsubsection*{\textbf{Representation and Analysis Trade-offs}}
+% A tension exists between theoretical expressivity and practical formulation. While the \ppg model ideally assumes succinct symbolic summaries, complex subgraphs often preclude closed-form expressions. Our implementation circumvents this via structural constraint aggregation, which avoids complex symbolic simplification engines or over-approximations at the cost of larger formula sizes. Future work must seek to balance this trade-off without exploding solver time.
+
+\subsubsection*{\textbf{Boundary of Aliasing Analysis}}
+Our framework resolves symbolic aliasing (e.g., \texttt{A[i]} vs \texttt{A[j]}) within the \acd, but relies on the frontend to handle pointer aliasing (e.g., \texttt{A} vs \texttt{B}) prior to \ppg construction. Ambiguous pointers must be conservatively merged into shared Data nodes to ensure soundness. In the general case where pointer aliasing is input-dependent, purely static resolution is impossible without the aid of runtime disambiguation checks.
+
+\subsubsection*{\textbf{The SMT Landscape and Heuristics}}
+Since our logic extends into the undecidable fragment of non-linear arithmetic (NIA), practical success relies on solver heuristics rather than guaranteed decision procedures. Different solvers offer distinct strengths --- e.g., Z3 for standard constraint satisfaction vs. Spacer~\cite{tsukada_inductive_2024,komuravelli_compositional_2015} for inductive reasoning. Adapting query strategies to specific solver capabilities remains an open engineering challenge.
+
+\subsubsection*{\textbf{Beyond Maximal Parallelism}}
+The underlying logic system is not limited to \mpr questions. It can function as a general ``Query Engine,'' allowing optimization passes to ask nuanced questions (e.g., ``Is the dependence distance constant?''). This enables a shift from monolithic parallelization to an interactive dialogue between the compiler and the dependency logic.
+
+\subsubsection*{\textbf{Beyond First-Order Logic}}
+Despite expanding the scope of verification, the \acd is bounded by First-Order Logic, excluding constructs like deep recursion that require structural induction. Future work looks toward Higher-Order Logic and interactive theorem provers (e.g., Lean 4~\cite{moura_lean_2021}). Though less automated, they offer a rigorous environment to bridge the gap between static analysis and formal verification for a universal class of programs.

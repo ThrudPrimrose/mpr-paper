@@ -1,0 +1,14 @@
+\subsection{Dependences in the Value Domain}
+\label{ssec:value-domain}
+
+Everything above reasons about the \emph{index} domain: which elements an iteration touches. Not every loop-carried dependence lives there. A loop chaining through one scalar,
+\[
+s_{k+1} = f(s_k, d_k)
+\]
+is sequential by construction and invisible to any subset test: the dependence is on the \emph{value}, and the access is one scalar the analysis correctly reports as aliasing itself. \Cref{tab:npbench_results} reports \emph{crc16} irreducible for exactly this reason --- a correct verdict about the index domain and the wrong answer about the program.
+
+Such a loop is still parallel when $f$ is a monoid action --- composing transitions is associative, so a chain of them is a scan --- but only when composing two transitions is cheaper than running the iterations they stand for, which does not hold in general. One case makes it hold, and a static test decides it: $f$ affine over $\mathrm{GF}(2)$, $s_{k+1} = A s_k \oplus c(d_k)$, with the linear part $A$ \emph{loop-invariant}. Invariance makes the lift free, since $A^{\ell}$ is then a compile-time constant and a block of $\ell$ iterations needs only its own $c$, obtained by running from the zero state at the sequential per-element cost --- total work $N + P \cdot \mathit{compose}$ for a $P$-way split. When $A$ instead reads the loop's data, each block's matrix costs a full matrix per element and the lift loses before it starts. CRC and LFSR feedback networks are fixed with only the injected word varying, which is the shape that wins.
+
+Deciding this needs a second encoder, over the body rather than the indices: the straight-line body runs symbolically on bitvectors with branches merged rather than explored, yielding a concrete value under constant substitution and a formula under symbolic substitution. Extraction is not a search --- $c = f(0, d)$, and column $j$ of $A$ is $f(e_j, d) \oplus c$, so $w+1$ evaluations recover a candidate with no solver call --- but evaluation alone fits a linear map through finitely many points and says nothing about the rest. The same encoder is then used a second time, and that use is what makes the answer a proof: the solver discharges, quantified over every state and every datum, that the candidate is exact. Two obligations stay with the caller --- the claim is narrowed to states below the width the body's own masking keeps them in, and the seed comes from outside the loop.
+
+\warn{TODO: this analysis is implemented and tested but is not yet consulted by any transformation, so no loop in the evaluation is parallelized on its verdict. Report it as a worked example on \emph{crc16} --- the index-domain verdict, the extracted $A$ and $c$, the discharged obligation, and the measured scan --- or state plainly that the lift is not wired and that \emph{crc16} is reported irreducible for want of a consumer, not for want of a proof.}

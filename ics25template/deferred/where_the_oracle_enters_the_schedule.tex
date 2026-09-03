@@ -1,0 +1,4 @@
+\subsection{Where the Oracle Enters the Schedule}
+\label{ssec:oracle-in-schedule}
+
+The schedule claims no completeness, which is where the oracle enters. Instead of proving a priori that $\mathcal{T}$ suffices for arbitrary input, we verify the output. The oracle works within the Analyzable Control Domain (\acd, \Cref{ssec:analytic-domain}), the subgraphs whose control decisions depend only on loop indices and locally immutable data, which is the subset whose dependence structure a first-order logical system can express. Its default is sequential: a solver timeout, a formula outside the theory, and a nest outside the \acd all leave the loop as it was. When the schedule terminates and the oracle cannot show a loop irreducible, the counterexample specifies the transformation missing from $\mathcal{T}$; every transformation below entered the set this way.
