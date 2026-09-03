@@ -425,7 +425,7 @@
 Parallelizing compilers are often hindered by the artificial sequential ordering imposed by imperative source code. We introduce the Canonical Parallel Form (\cpf), a device-neutral state of a program graph in which every ordering constraint our analyses can discharge has been discharged, and every one they cannot is carried forward as an explicit labelled residual. \cpf is reached by \emph{canonicalization}: an ordered schedule of semantics-preserving transformations that first normalizes loop order, distributes statements and closes induction, and then derives parallelism at three escalating levels --- syntactic recognition of known idioms, an exact integer-set oracle over quasi-affine domains, and dependence queries discharged by an \smt solver for the residue neither settles, including predicates a runtime check must confirm. Each level is consulted only where the cheaper one declines, and a level that abstains costs parallelism and nothing else. We demonstrate that:
 \begin{enumerate*}
     \item canonicalization runs once and emits one device-neutral artifact per program, so a target is reached by specializing it rather than by re-deriving its parallelism, and the result renders as a single self-contained C++20 or C23 translation unit;
-    \item the derived parallelism is competitive on real scientific kernels --- \warn{TODO: pin. Rough: ${\sim}7\times$ over sequential C++ against \dace's own optimizer at ${\sim}3\times$; parallelization rate ${\sim}65\%$ for GCC and LLVM against ${\sim}85\%$ for \cpf; numba sweep not yet run}; and
+    \item the derived parallelism is competitive on real scientific kernels, in run time against \dace's own optimizer and against numba, and in the rate at which loops are proven parallel against the auto-parallelizers GCC and LLVM ship \warn{[numbers pending, \Cref{sec:evaluation}]}; and
     \item the artifact is callable by an optimizing model rather than embedded in a compiler: verdicts are three-valued and fail safe, and a refusal names the dependence that blocked it.
 \end{enumerate*}
 
@@ -494,16 +494,14 @@ Parallelizing compilers are often hindered by the artificial sequential ordering
 % ---------------- STAGE 1: canonical form ----------------
 \input{ppg}
 \input{canonicalization}
-% ---------------- STAGE 2: (i) recognition (ii) integer sets (iii) SMT ----------------
-\input{recognition}
-\input{exact}
+% ---------------- STAGE 2: three levels, recognition -> integer sets -> SMT ----------------
 \input{analysis}
 % ---------------- STAGE 3: the device decision ----------------
 \input{specialization}
 \input{implementation}
-% ---------------- EVALUATION ----------------
-\input{evaluation}
+% ---------------- THE CONSUMER, THEN THE MEASUREMENTS ----------------
 \input{agents}
+\input{evaluation}
 \input{discussion}
 \input{related_work}
 \input{conclusion}

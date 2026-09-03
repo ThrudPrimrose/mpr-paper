@@ -6,7 +6,7 @@ The pipeline was built to produce one artifact per program, and that property ma
 
 \subsection{The Call Surface}
 
-There is one recipe, not a search. A caller hands over a program and receives \cpf with a verdict on every loop; there is no stage ordering to select and no pass list to choose from, because \Cref{ssec:par-framework} already fixed the schedule. That is the first property that makes the pipeline callable: a model handed 46 stage labels spends its budget choosing among them, and choosing is the part a fixed schedule has already answered. The device commitment of \Cref{sec:specialization} is a second call, and the standalone rendering a third, so the surface is small rather than singular.
+There is one recipe, not a search. A caller hands over a program and receives \cpf with a verdict on every loop; there is no stage ordering to select and no pass list to choose from, because \Cref{ssec:par-framework} already fixed the schedule. That is the first property that makes the pipeline callable: a model handed the pass list spends its budget choosing among its stages, and choosing is the part a fixed schedule has already answered. The device commitment of \Cref{sec:specialization} is a second call, and the standalone rendering a third, so the surface is small rather than singular.
 
 The second property is the contract the levels share. Three verdicts and their default (\Cref{ssec:decision-procedure}) mean a caller that asks speculatively and often can never be handed a wrong ``yes'': every answer a level declines to give comes back as a dependence, at every level of the escalation. A tool that fails safe is one an agent may call in a loop, which is the access pattern agents actually have.
 
