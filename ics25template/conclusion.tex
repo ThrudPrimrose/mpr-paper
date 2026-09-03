@@ -1,5 +1,18 @@
 \section{Conclusion}
 
-We have introduced the Canonical Parallel Form (\cpf), a device-neutral state in which every ordering constraint our analyses can discharge has been discharged and every one they cannot is carried forward labelled, together with canonicalization, the ordered schedule that produces it. Parallelism is derived at three levels of increasing generality and cost --- recognition of what a nest computes, an exact integer-set oracle over quasi-affine domains, and dependence queries discharged by a solver for the residue neither settles --- and a level is consulted only where the one below it declines. The escalation is what buys the non-linear and data-dependent control flow affine analysis excludes, and the shared fail-safe contract is what makes ordering the levels free of risk: one that abstains costs parallelism and nothing else.
+We have introduced the Canonical Parallel Form (\cpf) and canonicalization, the ordered schedule that
+produces it. Parallelism is derived at three levels of increasing generality and cost --- recognition
+of what a nest computes, an exact integer-set oracle over quasi-affine domains, and dependence queries
+discharged by a solver for the residue neither settles --- under one fail-safe contract, and the
+escalation is what buys the non-linear and data-dependent control flow affine analysis excludes.
 
-We do not claim the result is maximally parallel. Keller's local completeness characterizes the ideal, and what the pipeline delivers instead is checkable at every step: an artifact equivalent to its input, never less parallel than it, that says of every sequential loop which level left it that way. The artifact is device-neutral, so specialization decides only what to keep parallel, and it renders back to ordinary source --- which is what lets an optimizing model call the pipeline rather than be embedded in it, reading the verdicts and the recorded alternatives as the open questions in its own code.
+What the form guarantees is stated against the dependence theory, not against the program. The
+artifact is work- and depth-optimal over $\mathcal{G}_{\mathcal{A}}(P)$, the equivalent graphs that
+theory can tell apart (\Cref{ssec:work-depth}), and therefore maximizes average parallelism among
+them; a constraint no level could discharge survives whether or not it was essential. Maximal
+parallelism in Keller's sense is the ideal the schedule approaches, not a property we test for.
+
+The artifact is device-neutral, so specialization decides only what to keep parallel, and it renders
+back to ordinary source --- which is what lets an optimizing model call the pipeline rather than be
+embedded in it, reading the verdicts and the recorded alternatives as the open questions in its own
+code.

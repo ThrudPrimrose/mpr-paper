@@ -62,6 +62,24 @@ The construction is the model; what the pipeline poses is narrower, and we state
 
 Writing $\Phi$ for the disjunction of the RAW, WAR, and WAW conflict formulas and $\Phi^{\oplus}$ for the same with reduction-shaped RAW conflicts removed, a loop is fully parallelizable when no ordered pair of iterations satisfies $\Phi$, and reduction-parallelizable when none satisfies $\Phi^{\oplus}$; \Cref{ssec:parallelizability-queries} gives both quantified forms. A loop neither form settles stays sequential, and the artifact records which of the two it is: \emph{carried}, when a conflict was exhibited, and \emph{declined}, when the query returned unknown. The distinction is the whole value of asking. It is also the point at which the paper's vocabulary has to stay honest --- the two are separated by the reason the analysis reports, so a conservatively inconclusive test can present as a proof, and \Cref{ssec:not-claimed} states what follows.
 
+Certifying the sequential case is the dual query. A loop is fully sequential only when a carried
+dependence joins every adjacent pair of iterations:
+\[
+\Phi_{\mathrm{FS}}^{\mathcal{D},\mathcal{B}} \equiv
+  \forall k \in \mathcal{B} : (k+1) \in \mathcal{B} \implies \Phi(k, k+1)
+\]
+Canonicalization has already renamed what could be renamed, so $\Phi$ here is $\Phi_{\mathrm{RAW}}$.
+The proposition fixes one data instance and one bound, and neither is fixed in general, so the query
+quantifies over both:
+\[
+\Phi_{\mathrm{FS/B}} \equiv
+  \exists\, \mathcal{D} \;\text{such that}\; \forall \mathcal{B} : \Phi_{\mathrm{FS}}^{\mathcal{D},\mathcal{B}}
+\]
+\sat means some input makes the loop irreducible. \unsat means none does: for every input some
+iteration is independent of its predecessor, and a partitioning transformation can cut a parametric
+$\mathcal{B}$ into regions and ask about each. \undecided keeps the loop sequential. One procedure
+over the whole \acd replaces a family of syntactic tests each covering a fragment.
+
 \subsubsection*{\textbf{Parallelism Under a Runtime Contract.}}
 \label{ssec:contract}
 
@@ -84,7 +102,15 @@ Distributing the loop over an ordered sequence of statement groups is legal exac
 
 Not every edge is essential. The conflict condition splits into $E^{\mathrm{raw}}$, the edges a value flow induces, and $E^{\mathrm{false}}$, those storage reuse induces alone --- a distinction the classifying query returns directly. The finest legal partition is the components of $E^{\mathrm{raw}}$, provided every $E^{\mathrm{false}}$ edge whose cycle the flow edges do not close is discharged first by giving the read its own storage, classically node splitting~\cite{padua_advanced_1986}. One false edge is enough to fuse a recurrence to the independent work beside it and make the whole loop look irreducible, which is why renaming and distribution are one argument rather than two. \Cref{fig:distribution} and \Cref{ssec:distribution-detail} work through TSVC \texttt{s241}, \texttt{s243}, and \texttt{s261}, including the case where the useful topological order reverses the source order.
 
-Nothing in the construction requires $S_p$ to be a single computation. Taking the units to be the immediate children of an imperfect nest --- entire inner loops rather than statements --- gives the same graph and answers a different question: whether the \emph{outer} loop distributes over its inner ones, which wins a level rather than tidying a loop. The partition is applied whenever it is legal and not only when it gains something, for the reason \Cref{ssec:par-framework} gives: a gate would be evaluated against the parallelism visible when it is asked, and a nest the first level has not yet lifted still looks sequential. What removes the splits that bought nothing is fusion, not a gate.
+Nothing in the construction requires $S_p$ to be a single computation. Taking the units to be the immediate children of an imperfect nest --- entire inner loops rather than statements --- gives the same graph and answers a different question: whether the \emph{outer} loop distributes over its inner ones, which wins a level rather than tidying a loop. Write $P(N)$ for the levels of a nest $N$ that carry no dependence. Fused, a level is parallel only
+if it is parallel for every child, so a fused nest has $\bigcap_c P(c)$ while each distributed child
+keeps its own $P(c)$; the same intersection governs which permutations are legal, a permutation being
+legal when every dependence distance stays lexicographically positive under it. That is why the split
+and the permutation compose. In \texttt{s2233} one child carries along the inner index and the other
+along the outer, so under a shared parent no level is parallel for both and no interchange is legal
+for both; split, each child takes its own order (\Cref{ssec:freed-level}). The partition is therefore
+applied whenever legal rather than when it gains something, and fusion, not a gate, removes the
+splits that bought nothing.
 
 The unknown verdict defaults in the opposite direction to \Cref{ssec:loop-class}: an edge is established by refuting the \emph{absence} of a conflict, so an inconclusive solver must add it. The error stays one-sided --- components merge, the loop is under-distributed, and no recurrence is ever split apart.
 

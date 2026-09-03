@@ -19,6 +19,39 @@ Two representations are semantically equivalent when every valid input produces 
 \subsection{The Canonical Parallel Form}
 \label{ssec:mpr-def}
 
-A $g \in \mathcal{G}(P)$ is a \cpf when three properties hold. First, it enforces only essential data dependences: all proven read-after-write constraints are retained, and every remaining write-after-read or write-after-write constraint has been certified unsafe to rename. Second, every iterative construct is a Map or a Reduce except those Loops the three levels left sequential, and each such Loop carries the verdict that produced it --- proven carried, declined, or never examined --- together with the level that returned it. Third, it contains no dead code: every computation lies on a path to an observable output.
+A $g \in \mathcal{G}(P)$ is a \cpf when three properties hold. First, it enforces only essential data dependences: all proven read-after-write constraints are retained, and every remaining write-after-read or write-after-write constraint has been certified unsafe to rename. Second, every iterative construct is a Map or a Reduce except those Loops the three levels left sequential, and each such Loop is \emph{minimal}: no partition of its instances into ordered blocks leaves a parallel block --- on the iteration axis, which is the $\forall \mathcal{B}$ quantification of \Cref{ssec:loop-class}, and on the statement axis, where it is the condition of \Cref{ssec:distribution-smt}. Minimality is not decoration: without it the property is satisfied by any loop that bundles a recurrence with independent work (\Cref{ssec:minimality}). Each such Loop carries the verdict that produced it --- proven carried, declined, or never examined --- together with the level that returned it. Third, it contains no dead code: every computation lies on a path to an observable output.
 
 The second property is deliberately weaker than the one the schema literature offers. Keller's results characterize a \emph{locally complete} schema, which for a determinate repetition-free schema coincides with global maximal parallelism~\cite[Corollary 3.3]{keller_parallel_1973-1}, and that is the ideal an ordered schedule approaches. We do not claim to reach it, and we do not test for it: a residual Loop labelled \emph{declined} is one no level could settle, which is the absence of a counterexample and not a proof that none exists. What the artifact guarantees instead is checkable at every step --- it is equivalent to its input, never less parallel than it, and it says of every sequential loop why that loop is still sequential. \Cref{ssec:termination-uniqueness} carries the termination argument and states what is and is not implied about uniqueness.
+
+\subsection{Work, Depth, and Average Parallelism}
+\label{ssec:work-depth}
+
+The definition says which constraints survive; the work-depth model says what surviving
+costs~\cite{blumofe_space-efficient_1998, mccool_structured_2012}. Work $W(g)$ and depth $D(g)$ are
+defined recursively over a \ppg: a computation node contributes one of each, a Branch takes the
+maximum over its arms, and the three iterative constructs separate exactly where parallelism does ---
+a Map over $N$ multiplies work and leaves depth alone, a Loop multiplies both, and a Reduce
+multiplies work while adding a $\lceil \log_2 N \rceil$ factor to depth (\Cref{tab:work-depth}).
+Average parallelism is their ratio,
+\[
+\pi_{\mathrm{avg}}(g) = \frac{W(g)}{D(g)},
+\]
+which is the speedup an ideal machine could obtain by Brent's theorem, and whose growth in $N$
+classifies the algorithm: $\pi_{\mathrm{avg}} \propto N$ is scalable parallelism, $\pi_{\mathrm{avg}}
+\approx 1$ is inherently serial.
+
+That ratio is what the three properties buy, and it is where the claim has to be stated carefully.
+Property three gives $W(g^\ast) \le W(g)$, since every computation in $g^\ast$ reaches an observable
+output. Property one and property two give the depth half: a \cpf enforces only constraints no level
+could discharge, so any equivalent $g$ carrying a further ordering constraint has a critical path at
+least as long. Hence
+\[
+W(g^\ast) \le W(g) \quad\text{and}\quad D(g^\ast) \le D(g)
+\qquad \forall\, g \in \mathcal{G}_{\mathcal{A}}(P),
+\]
+where $\mathcal{G}_{\mathcal{A}}(P)$ is the equivalent graphs the dependence theory $\mathcal{A}$ of
+\Cref{ssec:logical-system} can tell apart. The quantifier is the whole content of the claim. It
+ranges over $\mathcal{G}_{\mathcal{A}}$ and not over $\mathcal{G}$: a constraint no level discharged
+stays in $g^\ast$ whether or not it was essential, so $g^\ast$ is optimal against what the analysis
+can see and a lower bound on what the program admits. \Cref{sec:depth-analysis} carries the
+recursion, the argument in full, and a worked case.
