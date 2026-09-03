@@ -16,7 +16,9 @@ array-reference model of Christ et al.~\cite{christ_communication_2013}.
 
 We keep the shape and fix two things. The target normal form is \emph{maximal perfect nesting}: every
 statement sits in as perfectly nested a loop as its dependences allow, since a perfect nest makes
-$\psi$ one object a query can quantify over. And a loop whose iterations are fully sequentially
+$\psi$ one object a query can quantify over. Distribution is what reaches it; sinking outer-level
+work into the inner body to perfect a nest distribution cannot separate is a device decision, not
+part of the device-neutral form. And a loop whose iterations are fully sequentially
 dependent is treated by every later transformation as a single statement --- an atomic node in its
 parent's body, its accesses being its own statements' accesses with the inner dimensions projected
 away. Sequential subnests are therefore vertices of the same statement graph as ordinary statements,
