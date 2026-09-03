@@ -3,15 +3,15 @@
 \label{sec:limits}
 
 \begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
-    \item \textbf{No maximality.} The artifact is not shown to be the most parallel form of its program. A loop is labelled \emph{declined} when no level settled it, which is the absence of a counterexample, and the label is read off the analysis's own refusal, so a conservatively inconclusive test can present as a proof (\Cref{ssec:not-claimed}).
+    \item \textbf{No maximality.} Optimality is over $\mathcal{G}_{\mathcal{A}}(P)$, not $\mathcal{G}(P)$ (\Cref{ssec:work-depth}). A loop is labelled \emph{declined} when no level settled it --- the absence of a counterexample --- and the label is read off the analysis's own refusal, so a conservatively inconclusive test can present as a proof (\Cref{ssec:not-claimed}).
     \item \textbf{One basis.} Irreducibility is certified in the loop's current coordinate system. A nest sequential in its written order may be parallel after an affine change of basis; we handle the unimodular case and quantify over no other.
-    \item \textbf{A catalogue, not a theory of recognition.} The first level knows the idioms someone wrote a recognizer for. An idiom outside it is not recognized, and a recognizer that declines is indistinguishable from one nobody wrote.
-    \item \textbf{A decision oracle, not a polyhedral compiler.} The second level decides emptiness and projection over quasi-affine sets. It computes no affine schedule, derives no dependence relations, and generates no code (\Cref{ssec:exact-scope}).
+    \item \textbf{A catalogue, not a theory of recognition.} The first level knows the idioms someone wrote a recognizer for; a recognizer that declines is indistinguishable from one nobody wrote.
+    \item \textbf{A decision oracle, not a polyhedral compiler.} The second level decides emptiness and projection over quasi-affine sets and nothing else (\Cref{ssec:exact-scope}).
     \item \textbf{No caller-supplied premises.} An invariant the caller knows and the source does not state becomes a runtime-checked predicate or an unverified assumption, not a hypothesis the solver discharges (\Cref{ssec:contract}).
-    \item \textbf{Heuristics, not decision procedures.} The logic extends into undecidable non-linear arithmetic, so past the affine fragment success depends on solver heuristics and a fixed budget, and every timeout is read as a dependence --- indistinguishably from an unsupported term.
-    \item \textbf{Pointer aliasing.} Symbolic aliasing (\texttt{A[i]} against \texttt{A[j]}) is resolved inside the \acd, but \texttt{A} against \texttt{B} is the frontend's obligation, and ambiguous pointers must be merged conservatively.
+    \item \textbf{Heuristics, not decision procedures.} Past the affine fragment success depends on solver heuristics and a fixed budget, and every timeout is read as a dependence, indistinguishably from an unsupported term.
+    \item \textbf{Pointer aliasing.} \texttt{A[i]} against \texttt{A[j]} is resolved inside the \acd; \texttt{A} against \texttt{B} is the frontend's obligation.
     \item \textbf{First-order.} The \acd is bounded by First-Order Logic, which excludes constructs needing structural induction, such as deep recursion.
     \item \textbf{Host rendering only.} The standalone translation unit is CPU code; a device storage or schedule is refused rather than approximated (\Cref{ssec:rendering}).
-    \item \textbf{Analysis is not performance.} \cpf exposes the parallelism the levels could establish and says nothing about data placement or scheduling; the downstream optimizer owns that.
+    \item \textbf{Analysis is not performance.} \cpf says nothing about data placement or scheduling; the downstream optimizer owns that.
 \end{itemize}
 \Cref{ssec:limits-full} expands each, with the basis-independent formulation and the solver landscape.

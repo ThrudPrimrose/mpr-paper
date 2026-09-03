@@ -1,12 +1,12 @@
 \section{Stage Three: Committing to a Device}
 \label{sec:specialization}
 
-Stages one and two produce one artifact in which every loop carries the verdict it received and the level that returned it, and no thread count, memory space or execution model has been named. Stage three commits, once per device. Most of that is ordinary lowering. The part worth stating is the part the earlier stages create: to reach \cpf they must sometimes choose between two correct forms of different parallelism, and the rule that makes the process well defined --- always take the more parallel form --- is what makes some of those choices wrong for some devices.
+Stages one and two name no thread count, memory space or execution model. Stage three commits, once per device, and most of that is ordinary lowering. What is worth stating is what the earlier stages create: reaching \cpf sometimes means choosing between two correct forms of different parallelism, and the rule that makes the schedule well defined --- always take the more parallel form --- is what makes some of those choices wrong for some devices.
 
 \subsection{Recording the Road Not Taken}
 \label{ssec:hints}
 
-A pass that resolves such a choice knows two things the specializer cannot recover: that a choice existed, and what the alternative was. Once the rewrite is applied the evidence is gone --- an anti-dependence resolved by snapshotting leaves a copy loop and a temporary that look like any other, and nothing says a seam buffer was the other option. The passes that resolve a device-dependent choice therefore record the alternative on the construct their choice produced. The record is inert: no pass reads it, no code generator dispatches on it, and the emitted code is unchanged whether it is present or absent. It exists to be read, and \Cref{sec:agentic} is the reader it was not designed for.
+A pass that resolves such a choice knows two things the specializer cannot recover: that a choice existed, and what the alternative was. Once the rewrite is applied the evidence is gone --- a snapshotted anti-dependence leaves a copy loop and a temporary that look like any other. Each such pass therefore records the alternative on the construct it produced. The record is inert: no pass reads it, no code generator dispatches on it, and the emitted code is identical without it. It exists to be read, and \Cref{sec:agentic} is the reader it was not designed for.
 
 A second record says what the construct \emph{is} rather than what it could have been: the verdict \Cref{sec:loop-analysis} returned and which level returned it. The distinction is otherwise unrecoverable --- a loop that lost its parallelism to a declined query looks exactly like one that never had any --- and it is what makes the artifact readable as a report on itself.
 

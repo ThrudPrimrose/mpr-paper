@@ -1,18 +1,14 @@
 \section{Conclusion}
 
 We have introduced the Canonical Parallel Form (\cpf) and canonicalization, the ordered schedule that
-produces it. Parallelism is derived at three levels of increasing generality and cost --- recognition
-of what a nest computes, an exact integer-set oracle over quasi-affine domains, and dependence queries
-discharged by a solver for the residue neither settles --- under one fail-safe contract, and the
-escalation is what buys the non-linear and data-dependent control flow affine analysis excludes.
+produces it: parallelism derived at three levels of increasing generality and cost --- recognition of
+what a nest computes, an exact integer-set oracle, and dependence queries discharged by a solver for
+the residue neither settles --- under one fail-safe contract, which is what buys the non-linear and
+data-dependent control flow affine analysis excludes.
 
-What the form guarantees is stated against the dependence theory, not against the program. The
-artifact is work- and depth-optimal over $\mathcal{G}_{\mathcal{A}}(P)$, the equivalent graphs that
-theory can tell apart (\Cref{ssec:work-depth}), and therefore maximizes average parallelism among
-them; a constraint no level could discharge survives whether or not it was essential. Maximal
-parallelism in Keller's sense is the ideal the schedule approaches, not a property we test for.
-
-The artifact is device-neutral, so specialization decides only what to keep parallel, and it renders
-back to ordinary source --- which is what lets an optimizing model call the pipeline rather than be
-embedded in it, reading the verdicts and the recorded alternatives as the open questions in its own
-code.
+What the form guarantees is stated against the dependence theory, not the program: the artifact is
+work- and depth-optimal over $\mathcal{G}_{\mathcal{A}}(P)$ and therefore maximizes average
+parallelism among the graphs that theory can tell apart (\Cref{ssec:work-depth}), while a constraint
+no level discharged survives whether or not it was essential. Being device-neutral, it leaves
+specialization only the question of what to keep parallel, and it renders back to ordinary source ---
+which is what lets an optimizing model call the pipeline rather than be embedded in it.
