@@ -1,331 +1,257 @@
-"""Emit the two walkthrough figures as editable SVG, sized for a two-column figure*.
+"""Walkthrough figures in the paper's own graph language.
 
-Panel style follows agentbench_v7_is.svg: a solid colored header bar over a tinted
-body, and thick arrows colored to match the panel they point at.
+Follows figs/svg/mpr_process-p1.svg: gray scope panels with a bold header, purple
+data ovals, tan computation boxes, purple subset-labelled edges, green dependence
+arcs, a dotted map scope, and filled callouts with a tapered pointer.
 """
-import re
 from html import escape
 
-W = 505.0                       # acmart sigconf \textwidth, in points
+W = 505.0
 SERIF = "Libertinus Serif, Linux Libertine O, Times New Roman, serif"
 MONO = "DejaVu Sans Mono, Consolas, monospace"
-CODE_PT, CODE_LH, CHAR_W = 5.0, 7.2, 3.01
-HEAD_PT, NOTE_PT, ARROW_PT = 6.2, 5.2, 5.8
-HEAD_H, PAD = 11.5, 7.0
 
-PALETTE = {
-    'input': ('#5b6470', '#eef0f3'),
-    'stage1': ('#6b3fa0', '#f2ecfa'),
-    'levels': ('#2e7d4f', '#e8f5ee'),
-    'cpf': ('#9c7016', '#fdf3dd'),
-    'cpu': ('#2b5fa8', '#e9f0fa'),
-    'gpu': ('#b0403a', '#fceded'),
-}
+PANEL_F, PANEL_S = '#f4f4f4', '#b9b9b9'
+DATA_F, DATA_S = '#cdb6e8', '#6a3fa0'
+TASK_F, TASK_S = '#fbdfc0', '#d99a4e'
+EDGE = '#6a1fb0'
+DEP = '#43a047'
+SCOPE = '#e05a5a'
+CALL_P, CALL_G = '#5c1a9e', '#43a047'
+GRAY = '#9a9a9a'
 
-KEYWORDS = {'for', 'if', 'int', 'double', 'float', 'const', 'return', 'void', 'parallel'}
-TOK = re.compile(r'(//[^\n]*)|([A-Za-z_][A-Za-z_0-9]*)|(\d+)|(\s+)|([^\sA-Za-z_0-9])')
-SYNTAX = {'kw': ('#0b5cad', 'bold'), 'num': ('#b35000', 'normal'), 'com': ('#6a737d', 'normal'),
-          'pun': ('#666666', 'normal'), 'id': ('#1a1a1a', 'normal'), 'prag': ('#7a3e9d', 'bold')}
+out = []
 
 
-def highlight(line):
-    """Split one line of C into (text, syntax class) spans."""
-    if line.lstrip().startswith('#pragma'):
-        return [(line, 'prag')]
-    out, pos = [], 0
-    for m in TOK.finditer(line):
-        com, word, num, space, punct = m.groups()
-        if com is not None:
-            out.append((line[pos:], 'com'))
-            return out
-        if word is not None:
-            out.append((word, 'kw' if word in KEYWORDS else 'id'))
-        elif num is not None:
-            out.append((num, 'num'))
-        elif space is not None:
-            out.append((space, 'id'))
-        else:
-            out.append((punct, 'pun'))
-        pos = m.end()
-    return out
+def panel(x, y, w, h, kind, space, sub=''):
+    """A scope panel: bold construct name, then its iteration space."""
+    out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="1.5" fill="{PANEL_F}" '
+               f'stroke="{PANEL_S}" stroke-width="0.7"/>')
+    t = (f'<text x="{x + 4}" y="{y + 9}" font-family="{SERIF}" font-size="6.4" fill="#111111">'
+         f'<tspan font-weight="bold">{escape(kind)}</tspan>: {escape(space)}')
+    if sub:
+        t += f'<tspan dx="4" font-size="5.2" fill="#555555">({escape(sub)})</tspan>'
+    out.append(t + '</text>')
 
 
-def code_line(x, y, line):
-    """One monospace line, syntax-colored, laid out on a fixed character grid."""
-    spans = []
-    col = 0
-    for text, cls in highlight(line):
-        fill, weight = SYNTAX[cls]
-        if text.strip():
-            style = f' font-weight="{weight}"' if weight != 'normal' else ''
-            style += ' font-style="italic"' if cls == 'com' else ''
-            spans.append(f'<tspan x="{x + col * CHAR_W:.2f}" fill="{fill}"{style}>{escape(text)}</tspan>')
-        col += len(text)
-    if not spans:
-        return ''
-    return (f'<text y="{y:.1f}" font-family="{MONO}" font-size="{CODE_PT}" '
-            f'xml:space="preserve">{"".join(spans)}</text>')
+def data(cx, cy, label, rx=8.5, ry=6.0):
+    out.append(f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="{DATA_F}" '
+               f'stroke="{DATA_S}" stroke-width="0.8"/>')
+    out.append(f'<text x="{cx}" y="{cy + 2.1}" text-anchor="middle" font-family="{SERIF}" '
+               f'font-size="5.8" fill="#221133">{escape(label)}</text>')
+    return cx, cy
 
 
-def panel_h(lines, notes):
-    h = HEAD_H + PAD + len(lines) * CODE_LH
-    if notes:
-        h += 2.0 + len(notes) * (CODE_LH - 0.9)
-    return h + 5.0
+def task(cx, cy, label, w=21.0, h=10.0, stacked=0):
+    """A computation node; `stacked` draws offset copies behind it for a replicated body."""
+    for k in range(stacked, 0, -1):
+        out.append(f'<rect x="{cx - w / 2 + 2.2 * k}" y="{cy - h / 2 - 2.2 * k}" width="{w}" '
+                   f'height="{h}" rx="1.5" fill="{TASK_F}" stroke="{TASK_S}" stroke-width="0.7"/>')
+    out.append(f'<rect x="{cx - w / 2}" y="{cy - h / 2}" width="{w}" height="{h}" rx="1.5" '
+               f'fill="{TASK_F}" stroke="{TASK_S}" stroke-width="0.8"/>')
+    out.append(f'<text x="{cx}" y="{cy + 2.1}" text-anchor="middle" font-family="{MONO}" '
+               f'font-size="5.4" fill="#221133">{escape(label)}</text>')
+    return cx, cy
 
 
-def rung_h(items):
-    return HEAD_H + PAD + len(items) * 15.0 + 32.0
-
-
-def panel(x, y, w, h, kind, title, lines, notes=()):
-    dark, light = PALETTE[kind]
-    out = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="3.5" fill="{light}" '
-           f'stroke="{dark}" stroke-width="1.0"/>',
-           f'<path d="M {x} {y + HEAD_H} V {y + 3.5} A 3.5 3.5 0 0 1 {x + 3.5} {y} '
-           f'H {x + w - 3.5} A 3.5 3.5 0 0 1 {x + w} {y + 3.5} V {y + HEAD_H} Z" fill="{dark}"/>',
-           f'<text x="{x + 5}" y="{y + 8.3}" font-family="{SERIF}" font-size="{HEAD_PT}" '
-           f'font-weight="bold" fill="#ffffff">{escape(title)}</text>']
-    ty = y + HEAD_H + PAD + 3.5
-    for ln in lines:
-        rendered = code_line(x + 6, ty, ln)
-        if rendered:
-            out.append(rendered)
-        ty += CODE_LH
-    ty += 2.0
-    for nt in notes:
-        out.append(f'<text x="{x + 6}" y="{ty:.1f}" font-family="{SERIF}" font-size="{NOTE_PT}" '
-                   f'font-style="italic" fill="#3f4650">{escape(nt)}</text>')
-        ty += CODE_LH - 0.9
-    return out
-
-
-def rungs(x, y, w, h, title, items):
-    """The escalation, one rung per level, each carrying the verdict it returned."""
-    dark, light = PALETTE['levels']
-    out = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="3.5" fill="{light}" '
-           f'stroke="{dark}" stroke-width="1.0"/>',
-           f'<path d="M {x} {y + HEAD_H} V {y + 3.5} A 3.5 3.5 0 0 1 {x + 3.5} {y} '
-           f'H {x + w - 3.5} A 3.5 3.5 0 0 1 {x + w} {y + 3.5} V {y + HEAD_H} Z" fill="{dark}"/>',
-           f'<text x="{x + 5}" y="{y + 8.3}" font-family="{SERIF}" font-size="{HEAD_PT}" '
-           f'font-weight="bold" fill="#ffffff">{escape(title)}</text>']
-    ry = y + HEAD_H + 5.0
-    for i, (label, verdict) in enumerate(items):
-        out.append(f'<rect x="{x + 5}" y="{ry:.1f}" width="{w - 10}" height="13" rx="2" '
-                   f'fill="#ffffff" stroke="{dark}" stroke-width="0.5"/>')
-        out.append(f'<text x="{x + 8}" y="{ry + 5.6:.1f}" font-family="{SERIF}" font-size="{NOTE_PT}" '
-                   f'font-weight="bold" fill="{dark}">{escape(label)}</text>')
-        out.append(f'<text x="{x + 8}" y="{ry + 11.0:.1f}" font-family="{SERIF}" font-size="{NOTE_PT}" '
-                   f'font-style="italic" fill="#3f4650">{escape(verdict)}</text>')
-        if i + 1 < len(items):
-            out.append(f'<path d="M {x + w - 3.5} {ry + 6.5:.1f} q 5 6.5 0 13" fill="none" '
-                       f'stroke="{dark}" stroke-width="0.7" stroke-dasharray="1.8,1.4" '
-                       'marker-end="url(#tip-levels)"/>')
-        ry += 15.0
-    out.append(f'<text x="{x + 6}" y="{ry + 6.0:.1f}" font-family="{SERIF}" font-size="{NOTE_PT}" '
-               f'font-style="italic" fill="#3f4650">A rung is consulted only</text>')
-    out.append(f'<text x="{x + 6}" y="{ry + 12.3:.1f}" font-family="{SERIF}" font-size="{NOTE_PT}" '
-               f'font-style="italic" fill="#3f4650">where the one above it</text>')
-    out.append(f'<text x="{x + 6}" y="{ry + 18.6:.1f}" font-family="{SERIF}" font-size="{NOTE_PT}" '
-               f'font-style="italic" fill="#3f4650">declines. Unknown is read</text>')
-    out.append(f'<text x="{x + 6}" y="{ry + 24.9:.1f}" font-family="{SERIF}" font-size="{NOTE_PT}" '
-               f'font-style="italic" fill="#3f4650">as a dependence at every one.</text>')
-    return out
-
-
-def arrow(kind, pts, label=None, lx=None, ly=None):
-    dark = PALETTE[kind][0]
-    d = 'M ' + ' L '.join(f'{x:.1f} {y:.1f}' for x, y in pts)
-    out = [f'<path d="{d}" fill="none" stroke="{dark}" stroke-width="2.0" stroke-linejoin="round" '
-           f'marker-end="url(#tip-{kind})"/>']
+def edge(a, b, label='', side='r', dy=(6.0, 6.0)):
+    x1, y1 = a[0], a[1] + dy[0]
+    x2, y2 = b[0], b[1] - dy[1]
+    out.append(f'<path d="M {x1:.1f} {y1:.1f} L {x2:.1f} {y2:.1f}" stroke="{EDGE}" '
+               'stroke-width="0.85" fill="none" marker-end="url(#ah)"/>')
     if label:
-        out.append(f'<text x="{lx:.1f}" y="{ly:.1f}" text-anchor="middle" font-family="{SERIF}" '
-                   f'font-size="{ARROW_PT}" font-weight="bold" fill="{dark}">{escape(label)}</text>')
-    return out
+        mx, my = (x1 + x2) / 2, (y1 + y2) / 2
+        ox = 3.2 if side == 'r' else -3.2
+        anchor = 'start' if side == 'r' else 'end'
+        out.append(f'<text x="{mx + ox:.1f}" y="{my + 1.6:.1f}" text-anchor="{anchor}" '
+                   f'font-family="{MONO}" font-size="4.3" fill="{EDGE}">{escape(label)}</text>')
 
 
-def figure(row1, levels, cpf, devices):
-    """Row 1: input and the stage-one moves. Row 2: the escalation and the artifact.
-    Row 3: the two device commitments."""
-    top, gap = 10.0, 20.0
-    out = []
-
-    n = len(row1)
-    bw = (W - (n - 1) * gap) / n
-    r1h = max(panel_h(s[2], s[3]) for s in row1)
-    xs = [i * (bw + gap) for i in range(n)]
-    for x, spec in zip(xs, row1):
-        out += panel(x, top, bw, r1h, *spec[:4])
-    for i in range(n - 1):
-        y = top + r1h / 2
-        out += arrow(row1[i + 1][0], [(xs[i] + bw + 3, y), (xs[i + 1] - 3, y)])
-
-    lw, r2y = 148.0, top + r1h + 34.0
-    r2h = max(rung_h(levels[1]), panel_h(cpf[2], cpf[3]))
-    out += rungs(0, r2y, lw, r2h, *levels)
-    cx = lw + gap
-    out += panel(cx, r2y, W - cx, r2h, *cpf)
-    out += arrow('levels', [(xs[-1] + bw / 2, top + r1h + 3), (xs[-1] + bw / 2, r2y - 18),
-                            (lw / 2, r2y - 18), (lw / 2, r2y - 3)], 'stage 2', xs[-1] + bw / 2 - 26,
-                 r2y - 21)
-    out += arrow('cpf', [(lw + 3, r2y + r2h / 2), (cx - 3, r2y + r2h / 2)])
-
-    r3y = r2y + r2h + 30.0
-    dw = (W - gap) / 2
-    dh = [panel_h(s[2], s[3]) for s in devices]
-    for i, (spec, h) in enumerate(zip(devices, dh)):
-        out += panel(i * (dw + gap), r3y, dw, h, *spec)
-    fork = r3y - 16.0
-    src = cx + (W - cx) / 2
-    for i, kind in enumerate(('cpu', 'gpu')):
-        out += arrow(kind, [(src, r2y + r2h + 15), (src, fork), (i * (dw + gap) + dw / 2, fork),
-                            (i * (dw + gap) + dw / 2, r3y - 3)])
-    out.append(f'<text x="{src:.1f}" y="{r2y + r2h + 11:.1f}" text-anchor="middle" font-family="{SERIF}" '
-               f'font-size="{ARROW_PT}" font-weight="bold" fill="#3f4650">'
-               'one artifact, one commitment per target</text>')
-    return out, r3y + max(dh) + 8.0
+def arc(x1, y1, x2, y2, bow, label='', color=DEP):
+    out.append(f'<path d="M {x1:.1f} {y1:.1f} C {x1 + bow:.1f} {y1:.1f} {x2 + bow:.1f} {y2:.1f} '
+               f'{x2:.1f} {y2:.1f}" stroke="{color}" stroke-width="1.0" fill="none" '
+               'marker-end="url(#ag)"/>')
+    if label:
+        out.append(f'<text x="{max(x1, x2) + bow * 0.72:.1f} " y="{(y1 + y2) / 2 + 1.6:.1f}" '
+                   f'font-family="{SERIF}" font-size="4.6" font-weight="bold" '
+                   f'fill="{color}">{escape(label)}</text>')
 
 
-def svg(built):
-    body, height = built
-    markers = '\n'.join(
-        f'<marker id="tip-{k}" viewBox="0 0 9 9" refX="7.5" refY="4.5" markerWidth="4.4" '
-        f'markerHeight="4.4" orient="auto-start-reverse">'
-        f'<path d="M 0.5 0.8 L 8 4.5 L 0.5 8.2 z" fill="{v[0]}"/></marker>'
-        for k, v in PALETTE.items())
-    return ('<svg xmlns="http://www.w3.org/2000/svg" version="1.1" '
-            f'width="{W}pt" height="{height:.1f}pt" viewBox="0 0 {W} {height:.1f}">\n'
-            f'<defs>\n{markers}\n</defs>\n'
-            f'<rect width="{W}" height="{height:.1f}" fill="#ffffff"/>\n'
-            + '\n'.join(body) + '\n</svg>\n')
+def scope(x, y, w, h, label='[i]'):
+    out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="2" fill="none" '
+               f'stroke="{SCOPE}" stroke-width="0.8" stroke-dasharray="2,1.5"/>')
+    out.append(f'<text x="{x + 2}" y="{y + h + 3.8:.1f}" font-family="{MONO}" '
+               f'font-size="4.2" fill="{SCOPE}">{escape(label)}</text>')
 
 
-# ---------------------------------------------------------------- figure A
-A_ROW1 = [
-    ('input', 'Input: a hand-unrolled anti-dependence', [
-        'for (int i = 0; i < N - 4; i += 4) {',
-        '    a[i]     = a[i + 1] + b[i];',
-        '    a[i + 1] = a[i + 2] + b[i + 1];',
-        '    a[i + 2] = a[i + 3] + b[i + 2];',
-        '    a[i + 3] = a[i + 4] + b[i + 3];',
-        '}',
-    ], ('No loop here corresponds to a loop in the algorithm,',
-        'and no access function is written in the iterator.')),
-    ('stage1', 'Stage 1: canonical form', [
-        'for (int i = 0; i < N - 1; i++)',
-        '    a[i] = a[i + 1] + b[i];',
-    ], ('RerollUnrolledLoops. The one ordering constraint is now',
-        'written in i: iteration i reads a[i + 1], iteration i + 1',
-        'overwrites it. Write-after-read, distance 1, no value flows.')),
-]
-A_LEVELS = ('Stage 2: three levels', [
-    ('(i) recognition', 'no idiom -- declines'),
-    ('(ii) integer sets', 'no skew candidate -- not entered'),
-    ('(iii) dependence', 'write-after-read, no read-after-write'),
-])
-A_CPF = ('cpf', 'Canonical parallel form', [
-    'for (int i = 0; i < N - 1; i++)      // snapshot the read window',
-    '    snap[i] = a[i + 1];',
-    '',
-    'parallel for (int i = 0; i < N - 1; i++)',
-    '    a[i] = snap[i] + b[i];',
-], ('BreakAntiDependence, then LoopToMap. The cheap rungs of level three settled this and the',
-    'solver was never reached. Hint recorded on the map: "Alternative: buffer only the seam',
-    'between chunks. CPU: the seam buffer is worth trying. GPU: a seam costs synchronization."'))
-A_DEV = [
-    ('cpu', 'Stage 3: CPU -- take the alternative', [
-        '#pragma omp parallel for',
-        'for (int c = 0; c < P; c++) {',
-        '    int lo = c * C, hi = lo + C;',
-        '    for (int i = lo; i < hi - 1; i++)',
-        '        a[i] = a[i + 1] + b[i];',
-        '    a[hi - 1] = seam[c] + b[hi - 1];',
-        '}',
-    ], ('seam[c] = a[hi] is captured before any chunk writes.',
-        'The chunk count is the core count, so the per-chunk',
-        'ordering is ordering within one thread\'s own work.')),
-    ('gpu', 'Stage 3: GPU -- keep the snapshot', [
-        '// kernel 1',
-        'snap[i] = a[i + 1];',
-        '',
-        '// kernel 2',
-        'a[i] = snap[i] + b[i];',
-    ], ('The chunk count is the thread count, so the per-chunk',
-        'ordering becomes a synchronization. The snapshot is a',
-        'coalesced copy on a machine built for it.')),
-]
+def badge(cx, cy, ok):
+    color = '#2e9e4f' if ok else '#cc3b30'
+    out.append(f'<circle cx="{cx}" cy="{cy}" r="4.2" fill="{color}"/>')
+    out.append(f'<text x="{cx}" y="{cy + 2.2}" text-anchor="middle" font-family="{SERIF}" '
+               f'font-size="6.4" font-weight="bold" fill="#ffffff">{"OK" if ok else "!"}</text>'
+               if False else
+               f'<path d="{"M %.1f %.1f l 1.7 2.0 l 3.1 -3.6" % (cx - 2.4, cy + 0.2) if ok else ""}" '
+               f'stroke="#ffffff" stroke-width="1.1" fill="none" stroke-linecap="round"/>')
+    if not ok:
+        out.append(f'<path d="M {cx - 2.0} {cy - 2.0} L {cx + 2.0} {cy + 2.0} M {cx + 2.0} '
+                   f'{cy - 2.0} L {cx - 2.0} {cy + 2.0}" stroke="#ffffff" stroke-width="1.1" '
+                   'stroke-linecap="round"/>')
 
-# ---------------------------------------------------------------- figure B
-B_ROW1 = [
-    ('input', 'Input: for i { for j; for k }', [
-        'for (int i = 1; i < N; i++) {',
-        '    for (int j = 1; j < N; j++)',
-        '        aa[j][i] = aa[j - 1][i] + cc[j][i];',
-        '    for (int k = 1; k < N; k++)',
-        '        bb[i][k] = bb[i - 1][k] + cc[i][k];',
-        '}',
-    ], ('i is free for the first inner nest and',
-        'carried by the second, so it is sequential',
-        'for both. Nothing is parallel.')),
-    ('stage1', 'Stage 1: distribute', [
-        'for (int i = 1; i < N; i++)',
-        '    for (int j = 1; j < N; j++)',
-        '        aa[j][i] = aa[j - 1][i] + cc[j][i];',
-        '',
-        'for (int i = 1; i < N; i++)',
-        '    for (int k = 1; k < N; k++)',
-        '        bb[i][k] = bb[i - 1][k] + cc[i][k];',
-    ], ('DistributeProducerConsumerLoop. aa and bb',
-        'are distinct and cc is read-only, so the',
-        'quotient has no cycle and the split is legal.')),
-    ('stage1', 'Stage 1: permute', [
-        'for (int j = 1; j < N; j++)',
-        '    for (int i = 1; i < N; i++)',
-        '        aa[j][i] = aa[j - 1][i] + cc[j][i];',
-        '',
-        'for (int i = 1; i < N; i++)',
-        '    for (int k = 1; k < N; k++)',
-        '        bb[i][k] = bb[i - 1][k] + cc[i][k];',
-    ], ('LoopStridePermutation bubbles the free',
-        'unit-stride i inside the carried j. The',
-        'second nest already has that shape.')),
-]
-B_LEVELS = ('Stage 2: three levels', [
-    ('(i) recognition', 'no named operator -- declines'),
-    ('(ii) integer sets', 'no skew candidate -- not entered'),
-    ('(iii) dependence', 'i and k free -- both become maps'),
-])
-B_CPF = ('cpf', 'Canonical parallel form', [
-    'for (int j = 1; j < N; j++)                  // carried, sequential',
-    '    parallel for (int i = 1; i < N; i++)     // free, unit-stride',
-    '        aa[j][i] = aa[j - 1][i] + cc[j][i];',
-    '',
-    'for (int i = 1; i < N; i++)                  // carried, sequential',
-    '    parallel for (int k = 1; k < N; k++)     // free, unit-stride',
-    '        bb[i][k] = bb[i - 1][k] + cc[i][k];',
-], ('One parallel level per nest where the input had none, and each parallel level is the',
-    'contiguous one. Both sequential loops carry the verdict proven carried and the level',
-    'that returned it. Which level goes where is still open, and that is stage three\'s.'))
-B_DEV = [
-    ('cpu', 'Stage 3: CPU -- carried outermost, free innermost', [
-        'for (int j = 1; j < N; j++) {',
-        '    #pragma omp parallel for simd',
-        '    for (int i = 1; i < N; i++)',
-        '        aa[j][i] = aa[j - 1][i] + cc[j][i];',
-        '}',
-    ], ('Each parallel iteration walks the array along its',
-        'contiguous axis, so the inner level vectorizes.')),
-    ('gpu', 'Stage 3: GPU -- the free index is the grid', [
-        'int i = blockIdx.x * blockDim.x + threadIdx.x + 1;',
-        'if (i < N)',
-        '    for (int j = 1; j < N; j++)',
-        '        aa[j][i] = aa[j - 1][i] + cc[j][i];',
-    ], ('Consecutive threads touch consecutive elements and the',
-        'carried index runs inside each thread: the nest becomes',
-        'a block-strided recurrence.')),
-]
 
-base = '/home/primrose/Work/mpr-paper/ics25template/figs/svg/'
-open(base + 'walkthrough-antidep.svg', 'w').write(svg(figure(A_ROW1, A_LEVELS, A_CPF, A_DEV)))
-open(base + 'walkthrough-distribute.svg', 'w').write(svg(figure(B_ROW1, B_LEVELS, B_CPF, B_DEV)))
+def callout(cx, cy, text, tip, color=CALL_G, w=None):
+    """A filled label with a tapered pointer at `tip`, as in mpr_process-p1."""
+    w = w or (len(text) * 2.42 + 8)
+    h = 11.0
+    x, y = cx - w / 2, cy - h / 2
+    tx, ty = tip
+    ang = 2.6
+    out.append(f'<path d="M {cx - ang:.1f} {cy - 3:.1f} L {tx:.1f} {ty:.1f} L {cx + ang:.1f} '
+               f'{cy + 3:.1f} Z" fill="{color}"/>')
+    out.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h}" rx="2" fill="{color}"/>')
+    out.append(f'<text x="{cx:.1f}" y="{cy + 2.2:.1f}" text-anchor="middle" font-family="{SERIF}" '
+               f'font-size="5.6" font-weight="bold" fill="#ffffff">{escape(text)}</text>')
+
+
+def transition(x, y, label=''):
+    out.append(f'<path d="M {x} {y} L {x + 15} {y}" stroke="{GRAY}" stroke-width="3.4" '
+               'marker-end="url(#agray)"/>')
+    if label:
+        out.append(f'<text x="{x + 10:.1f}" y="{y - 5:.1f}" text-anchor="middle" '
+                   f'font-family="{SERIF}" font-size="5.2" font-style="italic" '
+                   f'fill="#555555">{escape(label)}</text>')
+
+
+def render(height, name):
+    defs = (f'<marker id="ah" viewBox="0 0 8 8" refX="6.6" refY="4" markerWidth="3.4" '
+            f'markerHeight="3.4" orient="auto"><path d="M 0 1 L 7 4 L 0 7 z" fill="{EDGE}"/></marker>'
+            f'<marker id="ag" viewBox="0 0 8 8" refX="6.6" refY="4" markerWidth="3.2" '
+            f'markerHeight="3.2" orient="auto"><path d="M 0 1 L 7 4 L 0 7 z" fill="{DEP}"/></marker>'
+            f'<marker id="agray" viewBox="0 0 8 8" refX="5.5" refY="4" markerWidth="2.6" '
+            f'markerHeight="2.6" orient="auto"><path d="M 0 0 L 7 4 L 0 8 z" fill="{GRAY}"/></marker>')
+    body = ('<svg xmlns="http://www.w3.org/2000/svg" version="1.1" '
+            f'width="{W}pt" height="{height}pt" viewBox="0 0 {W} {height}">\n'
+            f'<defs>{defs}</defs>\n<rect width="{W}" height="{height}" fill="#ffffff"/>\n'
+            + '\n'.join(out) + '\n</svg>\n')
+    open(name, 'w').write(body)
+    out.clear()
+
+
+def subbox(x, y, w, h, kind, space, dotted=False):
+    stroke, dash = ((SCOPE, ' stroke-dasharray="2,1.5"') if dotted else (PANEL_S, ''))
+    out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="1.5" fill="#ffffff" '
+               f'stroke="{stroke}" stroke-width="0.7"{dash}/>')
+    out.append(f'<text x="{x + 3}" y="{y + 7.5}" font-family="{SERIF}" font-size="5.4" '
+               f'fill="#111111"><tspan font-weight="bold">{escape(kind)}</tspan>: '
+               f'{escape(space)}</text>')
+
+
+PY, PH = 24.0, 96.0
+XS = [8.0, 136.0, 264.0, 392.0]
+PW = 104.0
+
+# ------------------------------------------------------------------ figure A
+c0, c1, c2, c3 = (x + PW / 2 for x in XS[:3]), None, None, None
+x0, x1, x2, x3 = XS
+cx0, cx1, cx2 = x0 + PW / 2, x1 + PW / 2, x2 + PW / 2
+
+panel(x0, PY, PW, PH, 'Loop', 'i ∈ [0,N)', 'step 4')
+a_in = data(cx0 - 22, PY + 30, 'a')
+b_in = data(cx0 + 20, PY + 30, 'b')
+t0 = task(cx0 - 2, PY + 58, '+', stacked=2)
+a_out = data(cx0 - 2, PY + 82, 'a')
+edge(a_in, t0, '[i+1]', 'l', (6, 5))
+edge(b_in, t0, '[i]', 'r', (6, 5))
+edge(t0, a_out, '[i]', 'r', (5, 6))
+badge(cx0 + 30, PY + 58, False)
+
+panel(x1, PY, PW, PH, 'Loop', 'i ∈ [0,N)')
+a_in = data(cx1 - 22, PY + 30, 'a')
+b_in = data(cx1 + 20, PY + 30, 'b')
+t1 = task(cx1 - 2, PY + 58, '+')
+a_o1 = data(cx1 - 2, PY + 82, 'a')
+edge(a_in, t1, '[i+1]', 'l', (6, 5))
+edge(b_in, t1, '[i]', 'r', (6, 5))
+edge(t1, a_o1, '[i]', 'l', (5, 6))
+arc(a_o1[0] + 9, a_o1[1] - 2, a_in[0] + 8, a_in[1] + 1, 30, 'WAR')
+badge(cx1 + 40, PY + 84, False)
+
+panel(x2, PY, PW, PH, 'Map', 'i ∈ [0,N)')
+a_src = data(cx2 - 26, PY + 26, 'a')
+snap = data(cx2 - 26, PY + 48, 'snap', rx=12)
+b_in = data(cx2 + 22, PY + 48, 'b')
+scope(x2 + 10, PY + 58, PW - 20, 32)
+t2 = task(cx2 - 4, PY + 68, '+')
+a_o2 = data(cx2 - 4, PY + 85, 'a')
+edge(a_src, snap, '[1:N]', 'l', (6, 6))
+edge(snap, t2, '[i]', 'l', (6, 5))
+edge(b_in, t2, '[i]', 'r', (6, 5))
+edge(t2, a_o2, '[i]', 'r', (5, 6))
+badge(cx2 + 42, PY + 88, True)
+
+panel(x3, PY, PW + 5, PH, 'Stage 3', 'per device')
+subbox(x3 + 5, PY + 14, PW - 5, 34, 'CPU', 'seam buffer')
+data(x3 + 22, PY + 30, 'seam', rx=11)
+for k in range(3):
+    task(x3 + 52 + k * 17, PY + 32, '', w=14, h=9)
+out.append(f'<text x="{x3 + 52 + 34:.1f}" y="{PY + 44:.1f}" text-anchor="middle" '
+           f'font-family="{SERIF}" font-size="4.6" fill="#555555">chunks</text>')
+subbox(x3 + 5, PY + 54, PW - 5, 36, 'GPU', 'snapshot kept')
+data(x3 + 22, PY + 70, 'snap', rx=11)
+for k in range(5):
+    task(x3 + 46 + k * 11, PY + 70, '', w=9, h=9)
+out.append(f'<text x="{x3 + 46 + 22:.1f}" y="{PY + 84:.1f}" text-anchor="middle" '
+           f'font-family="{SERIF}" font-size="4.6" fill="#555555">threads</text>')
+
+transition(x0 + PW + 3, PY + PH / 2, 'reroll')
+transition(x1 + PW + 3, PY + PH / 2, 'break')
+transition(x2 + PW + 3, PY + PH / 2, 'specialize')
+
+callout(cx0 + 4, PY + PH + 22, 'one body, four copies', (cx0 + 16, PY + PH + 4), CALL_G)
+callout(cx1 + 6, PY + PH + 22, 'loop-carried WAR', (cx1 + 34, PY + 68), CALL_G)
+callout(cx2 + 36, 12, 'snapshot: the read is a copy', (cx2 - 14, PY + 48), CALL_P)
+render(PY + PH + 32, 'walkthrough-antidep.svg')
+
+# ------------------------------------------------------------------ figure B
+panel(x0, PY, PW, PH, 'Loop', 'i ∈ [1,N)')
+subbox(x0 + 6, PY + 26, 44, 36, 'Loop', 'j')
+task(x0 + 28, PY + 48, 'aa', w=26)
+subbox(x0 + 54, PY + 26, 44, 36, 'Loop', 'k')
+task(x0 + 76, PY + 48, 'bb', w=26)
+arc(x0 + 90, PY + 62, x0 + 90, PY + 30, 16)
+badge(x0 + 30, PY + 74, False)
+
+panel(x1, PY, PW, PH, 'Loop', 'i \u00d7 2', 'distributed')
+subbox(x1 + 6, PY + 14, PW - 12, 34, 'Loop', 'i → Loop: j')
+task(x1 + PW / 2, PY + 34, 'aa', w=26)
+subbox(x1 + 6, PY + 54, PW - 12, 34, 'Loop', 'i → Loop: k')
+task(x1 + PW / 2, PY + 74, 'bb', w=26)
+badge(x1 + PW - 12, PY + 46, True)
+
+panel(x2, PY, PW, PH, 'Loop', 'j / i', 'permuted')
+subbox(x2 + 6, PY + 14, PW - 12, 34, 'Loop', 'j')
+scope(x2 + 14, PY + 26, PW - 28, 18, '[i]')
+task(x2 + PW / 2, PY + 35, 'aa', w=26)
+subbox(x2 + 6, PY + 54, PW - 12, 34, 'Loop', 'i')
+scope(x2 + 14, PY + 66, PW - 28, 18, '[k]')
+task(x2 + PW / 2, PY + 75, 'bb', w=26)
+badge(x2 + PW - 12, PY + 46, True)
+
+panel(x3, PY, PW + 5, PH, 'Stage 3', 'per device')
+subbox(x3 + 5, PY + 14, PW - 5, 34, 'CPU', 'free axis innermost')
+scope(x3 + 14, PY + 28, PW - 24, 14, '[i]')
+out.append(f'<text x="{x3 + 14 + (PW - 24) / 2:.1f}" y="{PY + 38:.1f}" text-anchor="middle" '
+           f'font-family="{MONO}" font-size="5.0" fill="#221133">simd</text>')
+subbox(x3 + 5, PY + 54, PW - 5, 36, 'GPU', 'free axis is the grid')
+for k in range(7):
+    task(x3 + 20 + k * 11, PY + 72, '', w=9, h=9)
+out.append(f'<text x="{x3 + 20 + 33:.1f}" y="{PY + 86:.1f}" text-anchor="middle" '
+           f'font-family="{SERIF}" font-size="4.6" fill="#555555">grid over i</text>')
+
+transition(x0 + PW + 3, PY + PH / 2, 'distribute')
+transition(x1 + PW + 3, PY + PH / 2, 'permute')
+transition(x2 + PW + 3, PY + PH / 2, 'specialize')
+
+callout(cx0 + 8, PY + PH + 22, 'the second nest carries i', (x0 + 96, PY + 52), CALL_G)
+callout(cx1 + 4, PY + PH + 22, 'aa and bb are disjoint', (cx1, PY + PH + 4), CALL_P)
+callout(cx2 + 30, 12, 'unit-stride axis becomes the Map', (cx2 + 30, PY + 26), CALL_P)
+render(PY + PH + 32, 'walkthrough-distribute.svg')
 print('written')
