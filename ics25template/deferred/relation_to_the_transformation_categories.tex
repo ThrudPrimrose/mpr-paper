@@ -3,28 +3,28 @@
 
 The transformations the stages run fall into three categories, illustrated in \Cref{fig:xforms-full}. Those eliminating non-essential \emph{data} dependences resolve the false ordering storage reuse creates, giving logically distinct values distinct storage in the manner of static single assignment~\cite{fastssa, knobe_array_1998}; privatization and anti-dependence breaking are both instances. Those eliminating reducible \emph{control flow} convert a sequential loop into a map or reduction, either by certifying the absence of a carried dependence (\Cref{sec:loop-analysis}) or by partitioning the loop's set of dynamic instances into finitely many blocks, each uniformly parallel or uniformly sequential, ordered so that every dependence between blocks points forward. That set has two axes, and the partition may cut along either: cutting the iteration axis is index-set splitting and peeling, and is what makes a parametric bound tractable, letting the oracle reason about disjoint regions instead of one loop whose behavior differs across its range; cutting the statement axis is distribution (\Cref{ssec:distribution-smt}), and is what separates a recurrence from the statements that merely share its header. Neither is a distinct category --- the legality condition, the finest legal partition, and the ordering requirement are the same on both axes, which is why the three categories stay exhaustive with distribution in them. Those eliminating non-essential \emph{computation} prune values no observable output depends on~\cite{aho_compilers_2006}. The categories are exhaustive with respect to the \cpf properties of \Cref{ssec:mpr-def} --- a representation on which none applies, and on which the oracle finds nothing left to remove, meets them --- but not with respect to any particular program, which is why the oracle exists.
 
-\begin{figure}[t]
+\begin{figure*}[t]
     \centering
-    \begin{subfigure}[b]{\linewidth}
+    \begin{subfigure}[b]{0.75\linewidth}
         \centering
         \includegraphics[width=\linewidth,page=1]{figs/mpr_process.pdf}
         \caption{Privatizing the scalar $X$, in effect expanding it into an array, removes the loop-carried dependence, making the loop fully parallel.}
     \end{subfigure}\hfill
-    \begin{subfigure}[b]{\linewidth}
+    \begin{subfigure}[b]{0.75\linewidth}
         \centering
         \includegraphics[width=\linewidth,page=2]{figs/mpr_process.pdf}
         \caption{A fully parallel loop, without any loop-carried dependency, can easily be transformed into a map.}
     \end{subfigure}\hfill
-    \begin{subfigure}[b]{\linewidth}
+    \begin{subfigure}[b]{0.75\linewidth}
         \centering
         \includegraphics[width=\linewidth,page=3]{figs/mpr_process.pdf}
         \caption{A well-chosen partition can decompose the loop into fully parallel and fully sequential loops.}
     \end{subfigure}\hfill
-    \begin{subfigure}[b]{\linewidth}
+    \begin{subfigure}[b]{0.75\linewidth}
         \centering
         \includegraphics[width=\linewidth,page=4]{figs/mpr_process.pdf}
         \caption{$A$ and $B$ data nodes (marked green) are observable outputs, while $C$ (marked red) is not. So, $C$ and any computation leading to it can be removed.}
     \end{subfigure}\hfill
     \caption{All four semantics-preserving transformation shapes for eliminating non-essential data and control dependences.}
     \label{fig:xforms-full}
-\end{figure}
+\end{figure*}
