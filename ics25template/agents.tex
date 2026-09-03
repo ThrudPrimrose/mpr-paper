@@ -2,7 +2,7 @@
 \label{sec:agentic}
 \label{ssec:agentic}
 
-The pipeline was built to produce one artifact per program, and that property matters most to a consumer we did not design it for. A model asked to optimize a kernel is good at proposing a parallel decomposition and bad at establishing that one is legal, which is the finding that recurs across the systems of \Cref{sec:related}. The three levels supply exactly the missing half: they produce the legality argument, and which of the proven parallelism to keep for a given device is what stays open. We therefore package the pipeline as something an optimizer calls, not a compiler it is embedded in. What follows is a claim about the interface; whether the interface makes models better optimizers is the empirical question \Cref{ssec:e4} asks and does not yet answer.
+The pipeline was built to produce one artifact per program, and that property matters most to a consumer we did not design it for. A model asked to optimize a kernel is good at proposing a parallel decomposition and bad at establishing that one is legal, which is the finding that recurs across the systems of \Cref{sec:related}. The three levels supply exactly the missing half: they produce the legality argument, and what stays open is how much of the proven parallelism to keep for a given device. We therefore package the pipeline as something an optimizer calls, not a compiler it is embedded in. What follows is a claim about the interface; whether the interface makes models better optimizers is the empirical question \Cref{ssec:e4} asks and does not yet answer.
 
 \subsection{The Call Surface}
 
@@ -12,7 +12,7 @@ The second property is the contract the levels share. Three verdicts and their d
 
 \subsection{A Refusal Names the Level It Stopped At}
 
-The third property is that a refusal is addressable rather than opaque. When a loop stays sequential, the level that gave up says why: the first found no idiom it knows, the second met a question outside the quasi-affine fragment, the third exhibited a conflict or ran out of budget. Only the third kind names a dependence, and naming it is already the repair --- privatize this scalar, split this accumulation. \Cref{fig:refusal} shows the shape on the smallest case, one canonicalization performs itself.
+The third property is that a refusal is addressable rather than opaque. When a loop stays sequential, the level that gave up says why: the first found no idiom it knows, the second met a question outside the quasi-affine fragment, the third exhibited a conflict or ran out of budget. Only the third kind names a dependence, and naming it is already the repair --- privatize this scalar, split this accumulation. \Cref{fig:refusal} shows the shape on the smallest case, one that canonicalization performs itself.
 
 The interesting case is the one it cannot perform: an index array the caller knows is a permutation, a bound the caller knows is positive. Here the interface is narrower than it should be, and we state what it is. A fact written as a branch guard around the access does reach the solver, because the conditions dominating a read are conjoined into the query's antecedent. A fact supplied out of band does not become a premise; it becomes a runtime-checked precondition (\Cref{ssec:contract}), or, if the caller asserts it unconditionally, an assumption the pipeline takes on trust and cannot verify. There is no interface today for handing a level an arbitrary formula and having it discharged, and closing that gap is the most valuable thing this section identifies.
 

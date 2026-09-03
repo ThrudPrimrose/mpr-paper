@@ -1,7 +1,7 @@
 \section{Implementation}
 \label{sec:implementation}
 
-We implement the pipeline in \dace, leveraging its data-flow-centric \sdfg intermediate representation~\cite{ben-nun_stateful_2020}. Canonicalization is entered through one call; the device commitment is a second, and the standalone rendering a third.
+We implement the pipeline in \dace, leveraging its data-flow-centric \sdfg intermediate representation~\cite{ben-nun_stateful_2020}. Canonicalization is entered through one call, the device commitment through a second, and the standalone rendering through a third.
 
 \subsection{The Schedule}
 
@@ -13,7 +13,7 @@ Level one is a set of recognizer passes, most inside one block whose internal or
 
 Level two is a thin layer over \isl~\cite{verdoolaege_isl_2010}, deliberately free of \sdfg types: its inputs are symbolic expressions and variable names, so it is unit-testable without building a graph. It constructs no maps, computes no schedules and builds no ASTs.
 
-Level three encodes a dependence question over the solver's integer theory extended with the theory of arrays: bounds and affine indices map directly, polynomial indices expand into products, and an indirect access \texttt{A[B[i]]} becomes a select on an uninterpreted array, sound precisely when \texttt{B} is not written in the region under analysis. The budget is fixed per query, because this runs inside a compilation; a timeout, an unsupported term and an encoding failure are indistinguishable to the caller, all returning unknown. Both libraries are declared dependencies rather than optional extras, and the layered order is the escalation itself: within one parallelization check an affine write matcher runs first, then a per-dimension disjointness test, then an affine collision certificate, and the solver only after all three decline.
+Level three encodes a dependence question over the solver's integer theory extended with the theory of arrays: bounds and affine indices map directly, polynomial indices expand into products, and an indirect access \texttt{A[B[i]]} becomes a select on an uninterpreted array, sound precisely when \texttt{B} is not written in the region under analysis. The budget is fixed per query, because this runs inside a compilation; a timeout, an unsupported term, and an encoding failure are indistinguishable to the caller, all returning unknown. Both libraries are declared dependencies rather than optional extras, and the layered order is the escalation itself: within one parallelization check an affine write matcher runs first, then a per-dimension disjointness test, then an affine collision certificate, and the solver only after all three decline.
 
 A fourth analysis is implemented and unwired, and we report it as such. It answers dependences in the value domain (\Cref{ssec:value-domain}) by encoding a straight-line body onto bitvectors and deciding whether the loop-carried scalar is a $\mathrm{GF}(2)$-affine recurrence with a loop-invariant linear part. No transformation consumes its verdict.
 
@@ -22,7 +22,7 @@ A fourth analysis is implemented and unwired, and we report it as such. It answe
 
 Where stage three has a genuine choice, the implementation resolves it by a stated heuristic rather than a cost model, and each is deliberately simple.
 
-\subsubsection*{\textbf{Kernel granularity.}} The body of a device-scheduled Map becomes one kernel and must not contain another, so at most one Map in a nest may carry the device schedule. The rule is: a top-level node is device-scheduled, everything below it is sequential. This offloads the largest available workload per launch, which is right when launch overhead would otherwise dominate and wrong when the outer loop is long and its body small. Library nodes follow the same rule from the other side --- always on the device, scheduled sequentially inside a kernel and device-scheduled at top level.
+\subsubsection*{\textbf{Kernel granularity.}} The body of a device-scheduled Map becomes one kernel and must not contain another, so at most one Map in a nest may carry the device schedule. The rule is: a top-level node is device-scheduled; everything below it is sequential. This offloads the largest available workload per launch, which is right when launch overhead would otherwise dominate and wrong when the outer loop is long and its body small. Library nodes follow the same rule from the other side --- always on the device, scheduled sequentially inside a kernel and device-scheduled at top level.
 
 \subsubsection*{\textbf{Where data lives.}} Offloading is decided by an explicit data-location analysis rather than by wrapping computation. Each node's required arrays are collected into a device set and a host set, states where an array appears in both are recorded as hybrid, and explicit copies are inserted only after that analysis is stable --- a fixpoint, because resolving a hybrid state can change the sets. A hybrid state is resolved by moving it to the device entirely, wrapping its sequential code in single-iteration device Maps rather than copying its data back.
 

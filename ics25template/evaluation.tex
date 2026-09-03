@@ -1,7 +1,7 @@
 \section{Evaluation}
 \label{sec:evaluation}
 
-The evaluation measures each stage on its own terms. Stage one is measured by whether canonical form and distribution free a parallel level the input did not have; stage two by attributing every parallel loop to the level that earned it; stage three by end-to-end run time against the alternatives a user has today. A fourth measurement asks whether the artifact is usable by an optimizing model, and a fifth reports what the analysis costs, separately, because solver time is not performance.
+The evaluation measures each stage on its own terms. Stage one is measured by whether canonical form and distribution free a parallel level the input did not have; stage two by attributing every parallel loop to the level that earned it; stage three by end-to-end run time against the alternatives a user has today. A fourth measurement asks whether the artifact is usable by an optimizing model, and a fifth reports separately what the analysis costs, because solver time is not performance.
 
 \subsection{Methodology}
 \label{ssec:methodology}
@@ -11,7 +11,7 @@ Two corpora carry the evaluation. The first is a loop-level reasoning track: ker
 \warn{TODO: state the kernel counts for both corpora, the selection rule, and the exclusions. The timing sweep that produced the numbers below ran 265 kernels over TSVC, TSVC-2.5, NPBench and PolyBench; the rate sweep has not been run.}
 
 \subsubsection*{\textbf{Arms}}
-Seven configurations, against a plain \texttt{-O3} sequential build used only to normalize. Two are the auto-parallelizers a production toolchain already ships --- GCC's Graphite and LLVM's Polly --- which is what a user gets today without adopting anything. One is \dace's own optimizer, \texttt{auto\_optimize}, which is the internal baseline: the same frontend, the same code generator, a different optimization pipeline. One is numba, as the productivity baseline over the same NumPy source. Three are the proposal: \cpf lowered for the CPU, \cpf specialized for the GPU, and PPCG~\cite{Verdoolaege2013PPCG} as the affine source-to-source reference, which answers a narrower question on a restricted corpus and is reported as such.
+We measure seven configurations, each normalized against a plain \texttt{-O3} sequential build. Two are the auto-parallelizers a production toolchain already ships --- GCC's Graphite and LLVM's Polly --- which is what a user gets today without adopting anything. One is \dace's own optimizer, \texttt{auto\_optimize}, which is the internal baseline: the same frontend, the same code generator, a different optimization pipeline. One is numba, as the productivity baseline over the same NumPy source. Three are the proposal: \cpf lowered for the CPU, \cpf specialized for the GPU, and PPCG~\cite{Verdoolaege2013PPCG} as the affine source-to-source reference, which answers a narrower question on a restricted corpus and is reported as such.
 
 Every auto-parallelizing arm must \emph{prove} its parallelizing pass ran: a build without the pass accepts the flags silently and would otherwise be graded as an auto-parallelizer while measuring plain \texttt{-O3}. Floating-point contraction is pinned explicitly per vendor rather than left at each vendor's default, and \texttt{-ffast-math} is rejected outright, since associative math lets each compiler reassociate a reduction differently and the arms stop being comparable.
 \warn{TODO: pin the exact flag string and version for each arm from the artifact.}
