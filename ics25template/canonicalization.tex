@@ -1,7 +1,7 @@
 \section{Stage One: Reaching Canonical Form}
 \label{sec:mpr-intro}
 
-A parallelizing compiler that starts from imperative source inherits an ordering the algorithm never asked for. Loop nests are fused because a human wanted one pass over memory, scalars are reused across iterations because a register was cheaper than an array, bodies are unrolled, and invariants are hoisted by hand into shapes that no longer resemble the recurrence they came from. None of these decisions belongs to the algorithm, and every one of them is a dependence a scheduler must respect. \emph{Canonicalization} is the schedule that removes them, and \cpf (\Cref{ssec:mpr-def}) is what it produces.
+A parallelizing compiler that starts from imperative source inherits an ordering the algorithm never asked for: nests fused for one pass over memory, scalars reused because a register was cheaper than an array, bodies unrolled, invariants hoisted by hand into shapes that no longer resemble the recurrence. None of it belongs to the algorithm and every one is a dependence a scheduler must respect. \emph{Canonicalization} is the schedule that removes them, and \cpf (\Cref{ssec:mpr-def}) is what it produces.
 
 Stage one, this section, closes what the source encoded --- unrolled bodies, induction variables, over-shared loop headers --- normalizes loop order, and distributes each nest until every loop carries one concern, so that the questions stage two asks are answerable at all. \Cref{fig:phases} shows where the target first enters.
 

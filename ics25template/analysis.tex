@@ -81,7 +81,7 @@ over the whole \acd replaces a family of syntactic tests each covering a fragmen
 \subsubsection*{\textbf{Parallelism Under a Runtime Contract.}}
 \label{ssec:contract}
 
-Some proofs hold only under a predicate evaluable at loop entry --- a nonzero symbolic stride, an index array that is injective over the loop range. We parallelize these under contract: both forms are emitted, and a runtime check selects between them, so a failing predicate costs a branch rather than a miscompile. The construction is two passes sharing a shape and differing in their predicate; \Cref{ssec:admission} gives both.
+Some proofs hold only under a predicate evaluable at loop entry --- a nonzero symbolic stride, an index array injective over the loop range. We parallelize these under contract: both forms are emitted and a runtime check selects, so a failing predicate costs a branch rather than a miscompile (\Cref{ssec:admission}).
 
 Neither pass consults the solver. The predicate is derived structurally --- from the coefficient on the loop variable, or from the fact that the write is a scatter --- and discharged at runtime, not discharged as a query. A caller cannot hand this level an arbitrary formula and have it become a premise; what it \emph{can} do is write the fact as a branch guard around the access, since the conditions dominating a read are conjoined into the query's antecedent and reach the solver that way. Canonicalization can also be told to assume such a constraint and parallelize unconditionally, which is off by default: the two behaviors are indistinguishable on every input satisfying the constraint and differ silently on every input that does not.
 

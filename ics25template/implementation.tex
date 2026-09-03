@@ -13,9 +13,9 @@ Level one is a set of recognizer passes, most inside one block whose internal or
 
 Level two is a thin layer over \isl~\cite{verdoolaege_isl_2010}: it constructs no maps, computes no schedules and builds no ASTs (\Cref{sec:exact}).
 
-Level three encodes a dependence question over the solver's integer theory extended with the theory of arrays: bounds and affine indices map directly, polynomial indices expand into products, and an indirect access \texttt{A[B[i]]} becomes a select on an uninterpreted array, sound precisely when \texttt{B} is not written in the region under analysis. The budget is fixed per query, because this runs inside a compilation. Both libraries are declared dependencies rather than optional extras.
+Level three encodes the dependence question over the solver's integer theory extended with arrays: bounds and affine indices map directly, polynomial indices expand into products, and \texttt{A[B[i]]} becomes a select on an uninterpreted array, sound precisely when \texttt{B} is not written in the region. The budget is fixed per query, because this runs inside a compilation, and both libraries are declared dependencies rather than optional extras.
 
-A fourth analysis is implemented and unwired, and we report it as such. It answers dependences in the value domain (\Cref{ssec:value-domain}) by encoding a straight-line body onto bitvectors and deciding whether the loop-carried scalar is a $\mathrm{GF}(2)$-affine recurrence with a loop-invariant linear part. No transformation consumes its verdict.
+A fourth analysis is implemented and unwired: it answers dependences in the value domain (\Cref{ssec:value-domain}) by deciding on bitvectors whether the loop-carried scalar is a $\mathrm{GF}(2)$-affine recurrence with a loop-invariant linear part. No transformation consumes its verdict.
 
 \subsection{Offloading Heuristics}
 \label{ssec:offload-heuristics}

@@ -20,7 +20,7 @@ The interesting case is the one it cannot perform: an index array the caller kno
 
 The fourth property is that \cpf renders back to ordinary source (\Cref{sec:implementation}), so a model reads it as code rather than a graph format it must learn. Converting a parallel construct back to a sequential one is a peephole, so a specialization only decides what to \emph{keep} parallel, never how to find it --- the half models are worst at.
 
-The rendering also carries the choices the schedule made and the alternatives it declined, as comments on the loops they apply to (\Cref{ssec:hints}). Those records are the open questions stated in the artifact itself: each is a place where two correct forms exist, the more parallel was taken because the schedule must be deterministic, and the trade reverses on some device. A model with a machine to measure on can settle them; without the records it cannot even enumerate them. This is the difference between handing a model code and handing it a list of the questions still open in that code.
+The rendering also carries the choices the schedule made and the alternatives it declined, as comments on the loops they apply to (\Cref{ssec:hints}): each is a place where two correct forms exist, the more parallel was taken because the schedule must be deterministic, and the trade reverses on some device. A model with a machine to measure on can settle them; without the records it cannot enumerate them.
 
 \subsection{What We Can and Cannot Claim}
 

@@ -3,18 +3,38 @@
 
 \cpf is a property of a program representation, so stating it needs a model. The Parametric Program Graph (\ppg) is an analysis device rather than a new IR: the smallest model in which the properties below can be written down, and one that expresses a program at every stage from the sequential input to the canonicalized form. \Cref{sec:ppg-appendix} gives the full definition; this section states what the paper uses.
 
+\subsection{The Program Model}
+\label{ssec:program-model}
+
+Polyhedral compilers state their model as a static control part: affine bounds, subscripts affine in
+the enclosing iteration vector, and a schedule dating every statement
+instance~\cite{feautrier_polyhedron_2011}. \soap keeps that shape and relaxes the arithmetic ---
+statements $A_0[\phi_0(\psi)] \leftarrow f(A_1[\phi_1(\psi)],\dots)$ over an iteration vector $\psi
+\in \mathcal{D}$, each $\phi_j$ injective, accesses to one array equal up to a constant translation
+--- strictly containing the \polymod~\cite{kwasniewski_pebbles_2021} and inheriting the
+array-reference model of Christ et al.~\cite{christ_communication_2013}.
+
+We keep the shape and fix two things. The target normal form is \emph{maximal perfect nesting}: every
+statement sits in as perfectly nested a loop as its dependences allow, since a perfect nest makes
+$\psi$ one object a query can quantify over. And a loop whose iterations are fully sequentially
+dependent is treated by every later transformation as a single statement --- an atomic node in its
+parent's body, its accesses being its own statements' accesses with the inner dimensions projected
+away. Sequential subnests are therefore vertices of the same statement graph as ordinary statements,
+which is what lets one operation split a body into loops and split a nest over its children
+(\Cref{ssec:distribution-smt}).
+
 \subsection{Statements, Parameters, Observables}
 \label{ssec:pppg-def}
 
 A \ppg is a directed acyclic graph $G = (V, E, \Sigma, \Omega)$. Nodes are data references, sequential computations, or structure nodes encapsulating a nested graph --- Loop, Branch, Map, or Reduce --- carrying an iteration space or a predicate. One sequential computation node together with the data it reads and writes is a \emph{statement}, and the statement is the unit decomposition works on (\Cref{ssec:statements}). $\Sigma$ is the set of symbolic parameters: immutable inputs fixing container sizes, access patterns, and iteration spaces. $\Omega$ is the set of observable outputs, whose final values define the program's semantics. Edges are dataflow constraints annotated with the symbolic subset of data they access, expressed in first-order logic over $\Sigma$ and the enclosing iteration variables, so that affine (\texttt{A[2*i+1]}) and non-linear (\texttt{A[i*i]}) accesses are equally expressible. Execution order follows from data availability alone: two nodes with no directed path between them are concurrent.
 
-One modeling decision does the work throughout. A write edge into a data node implies a read of that container's prior state, which makes write-after-write an edge in the graph rather than a fact recovered by analysis, and corresponds to the conflict relation of Keller's parallel program schemata~\cite{keller_parallel_1973-1, keller_parallel_1973}. A \ppg is therefore a dependence graph, not a dataflow graph. Soundness rests on no aliasing between distinct containers, static container structure, and explicit control flow (\Cref{sec:ppg-appendix}).
+One modeling decision does the work throughout: a write edge into a data node implies a read of that container's prior state, which makes write-after-write an edge rather than a fact recovered by analysis, and matches the conflict relation of Keller's schemata~\cite{keller_parallel_1973-1, keller_parallel_1973}. A \ppg is therefore a dependence graph, not a dataflow graph, sound under no aliasing between distinct containers, static container structure and explicit control flow (\Cref{sec:ppg-appendix}).
 
 \subsection{Equivalence and Essential Dependences}
 \label{ssec:semantic-equivalence}
 \label{ssec:essential-deps}
 
-Two representations are semantically equivalent when every valid input produces identical observable outputs --- behavioral rather than structural, in the sense of Bernstein's conditions~\cite{bernstein_analysis_1966} --- and we write $\mathcal{G}(P)$ for the set of \ppg{}s equivalent to a program $P$. Of the three classical dependence kinds, only read-after-write is essential; write-after-read and write-after-write come from storage reuse and are eliminated by renaming, except where the reuse is itself data-dependent. Control flow adds two: a branch predicate precedes both arms, and a Loop is irreducible only when loop-carried read-after-write dependences order every consecutive pair of iterations. Acyclic dependences are already edges and need no analysis, which is why the three levels of \Cref{sec:recognition,sec:exact,sec:loop-analysis} are spent only on the cyclic case. \Cref{ssec:equivalence-full} gives the definitions in full.
+Two representations are semantically equivalent when every valid input produces identical observable outputs --- behavioral rather than structural, in the sense of Bernstein's conditions~\cite{bernstein_analysis_1966} --- and $\mathcal{G}(P)$ is the set of \ppg{}s equivalent to a program $P$. Of the three classical dependence kinds only read-after-write is essential; the other two come from storage reuse and are eliminated by renaming, except where the reuse is itself data-dependent. Control flow adds two: a branch predicate precedes both arms, and a Loop is irreducible only when loop-carried read-after-write dependences order every consecutive pair of iterations. Acyclic dependences are already edges, so the three levels are spent only on the cyclic case (\Cref{ssec:equivalence-full}).
 
 \subsection{The Canonical Parallel Form}
 \label{ssec:mpr-def}
