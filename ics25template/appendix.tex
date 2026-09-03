@@ -44,6 +44,24 @@ Data nodes are ovals, computation nodes rectangles, structure nodes blocks enclo
 
 \begin{figure}[t]
     \centering
+    \begin{subfigure}[b]{\linewidth}
+        \centering
+        \includegraphics[width=.7\linewidth,page=3]{figs/ppg-viz.pdf}
+        \caption{Pseudocode of the kernel, featuring data-dependent control flow.}
+        \label{fig:normal-ppg-example-pseudocode}
+    \end{subfigure}\\[0.2cm]
+    \begin{subfigure}[b]{\linewidth}
+        \centering
+        \includegraphics[width=.7\linewidth,page=2]{figs/ppg-viz.pdf}
+        \caption{Its \ppg, in the simplified convention: implicit data nodes and inferrable subsets are omitted to show the structural hierarchy.}
+        \label{fig:normal-ppg-example-simplified}
+    \end{subfigure}
+    \caption{Hierarchical \ppg for a data-dependent loop nest.}
+    \label{fig:formal-ppg-example}
+\end{figure}
+
+\begin{figure}[t]
+    \centering
     \includegraphics[width=\linewidth,page=1]{figs/ppg-viz.pdf}
     \caption{The explicit formal graph for the kernel of \Cref{fig:formal-ppg-example}, with distinct data nodes and subset annotations at all four nesting levels.}
     \label{fig:ppg-explicit}
@@ -52,19 +70,11 @@ Data nodes are ovals, computation nodes rectangles, structure nodes blocks enclo
 \subsection{Termination}
 \label{sssec:convergence}
 
-Each stage of the schedule (\Cref{ssec:par-framework}) iterates its passes to a local fixed point, and termination has to be argued there. Define a well-founded, lexicographically ordered cost tuple $C(g)$ from the counts of \begin{enumerate*}
-    \item dependencies,
-    \item reducible loops,
-    \item dead nodes.
-\end{enumerate*} Every transformation $t \in \mathcal{T}$ yields $g' = t(g)$ with $C(g') <_{lex} C(g)$, so each phase terminates; the schedule is a finite sequence of phases, so the process terminates in a canonicalized representation $g_c$.
+The schedule (\Cref{ssec:par-framework}) is a flat list applied once, so termination is a property of the individual passes rather than of a global measure. Four composites iterate internally, each under a fixed bound: induction-variable substitution to a fixed point of at most two rounds, perfect-loop-nesting to at most eight, and loop fusion, untiling and re-rolling until no rewrite applies. No global cost tuple decreases across the list --- lowering a Map back to a Loop raises the reducible-loop count deliberately, and distribution raises the loop count --- so the argument is per pass and the schedule terminates because it is finite. \Cref{ssec:termination-uniqueness} treats the distributing passes, whose own measure is the one that needs care.
 
-\subsection{Maximality and Uniqueness}
+\subsection{What Is Not Claimed}
+\label{ssec:not-claimed}
 
-Termination is not maximality. That $g_c$ is a global maximum of parallelism follows from Keller's theorems for parallel schemata~\cite{keller_parallel_1973-1}: for a \emph{determinate} and \emph{repetition-free} schema, \emph{local completeness} is equivalent to \emph{global maximal parallelism}~\cite[Corollary 3.3]{keller_parallel_1973-1}. The three preconditions stand as follows.
-\begin{enumerate}
-    \item \textbf{Determinate.} A \ppg is conflict-free by construction and commutative, preserving sequential semantics; together these imply determinacy~\cite[Corollary 2.2]{keller_parallel_1973-1}.
-    \item \textbf{Repetition-Free.} Enforced by the parametric SSA form and the unique iteration variables of the model.
-    \item \textbf{Locally Complete.} No further local transformation exposes additional parallelism in $g_c$. This is what the oracle is asked about, and the only one of the three that can fail.
-\end{enumerate}
+Termination is not maximality, and we claim no maximality. Keller's theorems give the ideal: for a \emph{determinate}, \emph{repetition-free} schema, \emph{local completeness} is equivalent to global maximal parallelism~\cite[Corollary 3.3]{keller_parallel_1973-1}, and a schema meeting both conditions has a unique \emph{closure} that subsumes the computations of every equivalent schema~\cite[Theorem 3.6]{keller_parallel_1973-1}. The first two conditions hold of a \ppg by construction --- it is conflict-free and commutative, hence determinate~\cite[Corollary 2.2]{keller_parallel_1973-1}, and the parametric SSA form with unique iteration variables makes it repetition-free.
 
-Uniqueness follows from the same results. A determinate, repetition-free schema has a unique \emph{closure}~\cite[Theorem 3.6]{keller_parallel_1973-1}: a canonical realization that is maximally parallel and subsumes the computations of every equivalent schema. The \mpr is that closure, so the dependency structure of the \mpr of a program is invariant, and two {\mpr}s of the same program differ only by graph isomorphism.
+Local completeness is the one that can fail, and nothing in the pipeline establishes it. A residual Loop is labelled \emph{declined} when no level settled it, which is the absence of a counterexample rather than a proof that none exists; and the label is read off the analysis's own refusal, so a conservatively inconclusive test can present as a proof. Two consequences follow and we state both. The artifact is not shown to be the closure, so it is not shown to be unique: two runs are identical because the schedule is deterministic and its distributing passes are idempotent, not because the result is canonical in Keller's sense. And where a level declines, the artifact is a conservative under-approximation --- equivalent to the input, never less parallel, possibly less parallel than the ideal. That is what makes the process usable inside a compilation, since the alternative is emitting nothing until parallelism is proven maximal.

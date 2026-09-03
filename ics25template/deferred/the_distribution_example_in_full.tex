@@ -1,0 +1,66 @@
+\subsection{The Distribution Example in Full}
+\label{ssec:distribution-example}
+
+\Cref{fig:distribution} is TSVC \texttt{s3251}: three statements in one sequential loop, none of them parallel on its own, and two ordering constraints that admit exactly one order. Finding it is a topological sort over the groups rather than a decision about which of two goes first, which is why the pass is stated over an arbitrary number of them.
+
+\begin{figure}[!h]
+\centering
+\begin{minted}[
+  linenos,
+  tabsize=2,
+  breaklines,
+  xleftmargin=1.25em,
+  numbersep=6pt
+]{python}
+# input, s3251 -- one sequential loop, three statements.
+# No statement in it is parallel on its own.
+for i in range(N - 1):
+    a[i + 1] = b[i] + c[i]   # S1
+    b[i] = c[i] * e[i]       # S2 overwrites the b that S1 reads
+    d[i] = a[i] * e[i]       # S3 reads the a that S1 wrote at i-1
+
+# statement graph
+#   S1 -> S2  anti, same iteration: S2 kills the b S1 reads
+#   S1 -> S3  flow, distance 1: S3 reads the a S1 wrote
+# components {S1} {S2} {S3}; both edges point forward under
+# the order S1, then S2 and S3
+
+# canonicalized -- S1 alone, then S2 and S3, both parallel
+for i in prange(N - 1):
+    a[i + 1] = b[i] + c[i]   # S1
+for i in prange(N - 1):
+    b[i] = c[i] * e[i]       # S2, now reads a finished b
+    d[i] = a[i] * e[i]       # S3, now reads a finished a
+\end{minted}
+
+\medskip
+
+\begin{minted}[
+  linenos,
+  tabsize=2,
+  breaklines,
+  xleftmargin=1.25em,
+  numbersep=6pt
+]{python}
+# input, s241 -- two statements, one cycle
+for i in range(N - 1):
+    a[i] = b[i] * c[i] * d[i]        # S1
+    b[i] = a[i] * a[i + 1] * d[i]    # S2
+
+# statement graph
+#   S1 -> S2  flow, same iteration, on a[i]      ESSENTIAL
+#   S2 -> S1  anti, distance 1, on a[i + 1]      STORAGE ONLY
+# the pair is one SCC over both edges, and two over the first
+
+# canonicalized -- the anti edge is discharged by giving the
+# read its own storage, and the cycle it closed goes with it
+for i in prange(N - 1):
+    a_next[i] = a[i + 1]             # the snapshot node split adds
+for i in prange(N - 1):
+    a[i] = b[i] * c[i] * d[i]        # S1
+for i in prange(N - 1):
+    b[i] = a[i] * a_next[i] * d[i]   # S2, reading the snapshot
+\end{minted}
+\caption{Two statement graphs. \texttt{s3251}: three statements, two ordering constraints, one order that satisfies both, and a loop with no parallel statement in it becomes two parallel maps --- only the grouping and the order between groups change. \texttt{s241}: the cycle is closed by a write-after-read edge, which storage reuse induces and a value flow does not, so taking components over the flow edges alone and discharging that edge by a snapshot leaves three parallel loops (\Cref{ssec:distribution-smt}).}
+\label{fig:distribution}
+\end{figure}

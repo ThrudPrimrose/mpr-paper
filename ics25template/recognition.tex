@@ -1,0 +1,15 @@
+\section{Level One: Recognizing What a Nest Computes}
+\label{sec:recognition}
+
+The cheapest parallelism needs no dependence proof at all. A loop accumulating into a scalar is a reduction; one accumulating into an array it also reads at the previous index is a scan; a guarded append is a stream compaction; a loop tracking a value and its index is an argmax; a permutation of accesses is a transpose; a copy loop is a copy. Contractions expressible as an einsum are matched here, as are the symmetric and rank-$k$ updates --- those last taken before decomposition rather than after, because splitting a symmetric update into its triangular halves leaves two nests, neither recognizable as the operation the program performs.
+
+Recognition matters because the sequential and parallel forms of these operations share no control structure. A scan is loop-carried by construction and no dependence test will certify it parallel, yet it has a work-efficient parallel implementation available once the nest is labeled; a rank-$k$ update is parallel by what it is, with no proof about its loops required at all. Where the second and third levels ask whether an ordering constraint can be discharged, this one asks what the constraint \emph{means}, and a named operator carries its own parallel form.
+
+\subsection{What Matching Is}
+\label{ssec:recognition-technique}
+
+Matching is not one technique. Four are used, in ascending order of what they inspect. A \emph{structural} match reads the shape of the graph --- which nodes a map contains, which connectors an edge carries --- and settles the cases where the shape is the operator. A \emph{symbolic-subset} match compares the access expressions on the edges, which is what separates a transpose from a copy and a triangular update from a full one. A \emph{dataflow-evaluating} match interprets the body symbolically and compares the resulting expression against the operator's algebraic form, which is the only technique that can distinguish a rank-$k$ update from an unrelated nest with the same access pattern. A \emph{trial-normalization} match rewrites the nest into a candidate form and accepts if the rewrite succeeds.
+
+The catalogue is named, finite, and closed: an idiom outside it is not recognized, and the nest descends to \Cref{sec:exact}. That is the level's contract and also its cost --- a recognizer that declines is indistinguishable from an idiom nobody wrote a recognizer for, and both surface only as a loop the next two levels then have to prove something about.
+
+\warn{TODO: state the shipped catalogue as a table --- the recognizers, what each lifts to, and what makes a match fail --- and give the count of nests each settles on the evaluation corpora. Note explicitly which recognizers are gated: the ones requiring a $0$-based unit-stride access, and the carried-reduction lift that requires fully concrete extents and is therefore inert on symbolic kernels.}

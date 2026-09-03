@@ -1,0 +1,13 @@
+\section{Level Two: An Exact Integer-Set Oracle}
+\label{sec:exact}
+
+What recognition declines reaches a decision procedure rather than a catalogue. The second level handles quasi-affine questions --- bounds and subscripts built from the iteration variables and the symbolic parameters with addition, multiplication by a constant, and integer division --- and it answers them exactly over the integers rather than by a sufficient condition. It is a thin layer over \isl~\cite{verdoolaege_isl_2010}, and we claim no contribution in it: this is standard polyhedral machinery used as a library, and it is in the paper because a reader is owed an accurate account of which questions reach a solver and which never do.
+
+The layer is deliberately small. It offers two operations --- emptiness of an integer set, and projection of one --- and it is free of \sdfg types: its inputs are symbolic expressions and variable names, so it is unit-testable without building a graph. Its consumer is wavefront skewing, for both halves of that transformation. A nest whose dependence distances are all lexicographically backward has no parallel axis in the order it was written, yet its anti-diagonal is parallel; deciding whether a given unimodular skew is legal is an emptiness query on the iteration polyhedron, and the bounds of the skewed nest are a projection of it (\Cref{ssec:skew-gating}).
+
+\subsection{What This Level Is Not}
+\label{ssec:exact-scope}
+
+The distinction matters because the machinery invites a larger reading. We compute no affine schedule: the candidate transformations are tried from a fixed list, not derived by an integer program, and there is no cost function trading locality against parallelism as in Pluto~\cite{bondhugula_practical_2008, bondhugula_automatic_2008}. We derive no dependence relations in the integer-set layer --- the dependence structure a skew is checked against is extracted from the representation's own access expressions and handed to the layer as constraints. And we generate no code from it: the transformed bounds are read out and emitted by the same code generator that handles every other loop. The \polymod is therefore related work here rather than a component (\Cref{sec:related}), and what this level contributes to \cpf is a decision and a projection, not a schedule.
+
+The level fails safe in the same way as the others. A question outside the quasi-affine fragment is not approximated; it is declined, and the nest descends to \Cref{sec:loop-analysis}.

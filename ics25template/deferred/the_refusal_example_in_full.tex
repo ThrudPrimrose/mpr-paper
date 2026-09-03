@@ -1,0 +1,31 @@
+\subsection{The Refusal Example in Full}
+\label{ssec:refusal-example}
+
+\Cref{fig:refusal} shows the smallest addressable refusal. One location serves every iteration, so iteration $i+1$ overwrites the scalar iteration $i$ still reads: a loop-carried write-after-read, and the verdict is sequential. The refusal names the scalar, and privatizing it is the repair. Canonicalization performs this particular privatization itself; the mechanism matters for the cases it cannot, where the repair needs an invariant only the caller knows.
+
+\begin{figure}[!h]
+\centering
+\begin{minted}[
+  linenos,
+  tabsize=2,
+  breaklines,
+  xleftmargin=1.25em,
+  numbersep=6pt
+]{python}
+# first call -- refused. One location t serves every iteration,
+# so iteration i+1 overwrites the t iteration i still reads:
+# a loop-carried WAR, and the answer is "sequential"
+for i in range(N):
+    t = A[i] * A[i]
+    B[i] = t + C[i] * t
+
+# second call -- proved parallel. The scalar the refusal named
+# is privatized, giving each iteration its own location, and
+# nothing is carried between iterations any more
+for i in prange(N):
+    t_i = A[i] * A[i]
+    B[i] = t_i + C[i] * t_i
+\end{minted}
+\caption{A refusal names what blocked it, which is what makes the next call a repair rather than a retry. Canonicalization performs this particular privatization itself; the mechanism matters for the cases it cannot, where the repair needs an invariant only the caller knows.}
+\label{fig:refusal}
+\end{figure}

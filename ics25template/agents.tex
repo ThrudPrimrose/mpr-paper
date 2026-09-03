@@ -2,55 +2,26 @@
 \label{sec:agentic}
 \label{ssec:agentic}
 
-The pipeline was built to produce one artifact per program, and that property matters most to a consumer we did not design it for. A model asked to optimize a kernel is good at proposing a parallel decomposition and bad at establishing that one is legal, which is the finding that recurs across the systems of \Cref{sec:related}. Our two halves split along exactly that line: the oracle produces the legality argument, and which of the proven parallelism to keep for a given device is what stays open. We therefore package the pipeline as something an optimizer calls, not a compiler it is embedded in.
+The pipeline was built to produce one artifact per program, and that property matters most to a consumer we did not design it for. A model asked to optimize a kernel is good at proposing a parallel decomposition and bad at establishing that one is legal, which is the finding that recurs across the systems of \Cref{sec:related}. The three levels supply exactly the missing half: they produce the legality argument, and which of the proven parallelism to keep for a given device is what stays open. We therefore package the pipeline as something an optimizer calls, not a compiler it is embedded in. What follows is a claim about the interface; whether the interface makes models better optimizers is the empirical question \Cref{ssec:e4} asks and does not yet answer.
 
 \subsection{The Call Surface}
 
-There is one entry point. It takes a program and returns the canonicalized representation together with a verdict per loop; there is no stage ordering to select and no pass list to search, because \Cref{ssec:par-framework} already fixed the schedule. This is the first property that makes the pipeline callable: a model handed 48 passes spends its budget choosing among them, and choosing is the part a fixed schedule has already answered.
+There is one recipe, not a search. A caller hands over a program and receives \cpf with a verdict on every loop; there is no stage ordering to select and no pass list to choose from, because \Cref{ssec:par-framework} already fixed the schedule. That is the first property that makes the pipeline callable: a model handed 46 stage labels spends its budget choosing among them, and choosing is the part a fixed schedule has already answered. The device commitment of \Cref{sec:specialization} is a second call, and the standalone rendering a third, so the surface is small rather than singular.
 
-The second is the oracle's contract. Its three verdicts and their default (\Cref{ssec:decision-procedure}) mean a caller that asks speculatively and often can never be handed a wrong ``yes'': every answer the solver declines to give comes back as a dependence. A tool that fails safe is one an agent may call in a loop, which is the access pattern agents actually have.
+The second property is the contract the levels share. Three verdicts and their default (\Cref{ssec:decision-procedure}) mean a caller that asks speculatively and often can never be handed a wrong ``yes'': every answer a level declines to give comes back as a dependence, at every level of the escalation. A tool that fails safe is one an agent may call in a loop, which is the access pattern agents actually have.
 
-\subsection{A Refusal Is a Repair Instruction}
+\subsection{A Refusal Names the Level It Stopped At}
 
-The third property is that a refusal is addressable rather than opaque. When a loop stays sequential, the query that failed names the dependence that blocked it, and naming it is already the repair: privatize this scalar, assert this index array injective, split this accumulation.
+The third property is that a refusal is addressable rather than opaque. When a loop stays sequential, the level that gave up says why: the first found no idiom it knows, the second met a question outside the quasi-affine fragment, the third exhibited a conflict or ran out of budget. Only the third kind names a dependence, and naming it is already the repair --- privatize this scalar, split this accumulation. \Cref{fig:refusal} shows the shape on the smallest case, one canonicalization performs itself.
 
-\begin{figure}[!h]
-\centering
-\begin{minted}[
-  linenos,
-  tabsize=2,
-  breaklines,
-  xleftmargin=1.25em,
-  numbersep=6pt
-]{python}
-# first call -- refused. One location t serves every iteration,
-# so iteration i+1 overwrites the t iteration i still reads:
-# a loop-carried WAR, and the answer is "sequential"
-for i in range(N):
-    t = A[i] * A[i]
-    B[i] = t + C[i] * t
-
-# second call -- proved parallel. The scalar the refusal named
-# is privatized, giving each iteration its own location, and
-# nothing is carried between iterations any more
-for i in prange(N):
-    t_i = A[i] * A[i]
-    B[i] = t_i + C[i] * t_i
-\end{minted}
-\caption{A refusal names what blocked it, which is what makes the next call a repair rather than a retry. Canonicalization performs this particular privatization itself; the mechanism matters for the cases it cannot, where the repair needs an invariant only the caller knows.}
-\label{fig:refusal}
-\end{figure}
-
-\Cref{fig:refusal} shows the shape. The interest is not the case canonicalization already handles, but the case it cannot: an index array the caller knows is a permutation, a bound the caller knows is positive. The logical system accepts such invariants as further assertions (\Cref{ssec:logical-system}), so a model that knows a fact the source does not state has somewhere to put it, and the oracle rather than the model decides whether the fact suffices. What the model asserts is checked; what it proposes is not taken on trust.
+The interesting case is the one it cannot perform: an index array the caller knows is a permutation, a bound the caller knows is positive. Here the interface is narrower than it should be, and we state what it is. A fact written as a branch guard around the access does reach the solver, because the conditions dominating a read are conjoined into the query's antecedent. A fact supplied out of band does not become a premise; it becomes a runtime-checked precondition (\Cref{ssec:contract}), or, if the caller asserts it unconditionally, an assumption the pipeline takes on trust and cannot verify. There is no interface today for handing a level an arbitrary formula and having it discharged, and closing that gap is the most valuable thing this section identifies.
 
 \subsection{What the Model Still Owns}
 
-The fourth property is that the canonicalized representation is device-neutral and renders back to ordinary source, so a model reads it as code rather than as a graph format it must first learn. That narrows the search space to one decision. Converting a parallel construct back to a sequential one is a peephole, so a specialization only ever decides what to \emph{keep} parallel --- never how to find it, which is the half models are worst at.
+The fourth property is that \cpf is device-neutral and renders back to ordinary source (\Cref{sec:implementation}), so a model reads it as code rather than as a graph format it must first learn. That narrows the search space to one decision. Converting a parallel construct back to a sequential one is a peephole, so a specialization only ever decides what to \emph{keep} parallel --- never how to find it, which is the half models are worst at.
 
-The rendering also carries the choices canonicalization made and the alternatives it declined, as comments on the loops and maps they apply to (\Cref{ssec:hints}). Those records are the open questions stated in the artifact itself: each one is a place where two correct forms exist, the more parallel was taken because the schedule must be deterministic, and the trade reverses on some device. A model with a machine to measure on can settle them; without the records it cannot even enumerate them. This is the difference between handing a model code and handing it a list of the questions still open in that code.
+The rendering also carries the choices the schedule made and the alternatives it declined, as comments on the loops they apply to (\Cref{ssec:hints}). Those records are the open questions stated in the artifact itself: each is a place where two correct forms exist, the more parallel was taken because the schedule must be deterministic, and the trade reverses on some device. A model with a machine to measure on can settle them; without the records it cannot even enumerate them. This is the difference between handing a model code and handing it a list of the questions still open in that code.
 
 \subsection{What We Can and Cannot Claim}
 
-The claim we can support is about the interface: one entry point, a fail-safe contract, addressable refusals, and an artifact that states its own open questions. Whether that interface makes models measurably better optimizers is an empirical question, and it is the one E4 asks.
-
-\warn{TODO (E4): report whether models optimizing with the canonicalized representation and the oracle available do measurably better than the same models on source alone --- same kernels, same budget, with the refusal rate and the wrong-answer rate reported separately, since an agent that is merely more confident is not an agent that is more correct.}
+The claim we support is about the interface: a fixed schedule with nothing to search, a fail-safe contract that holds at every level, refusals that name the level and, at the third, the dependence, and an artifact that states its own open questions. Two gaps are ours rather than the reader's to find. The agent-facing deployment serves pre-rendered artifacts by kernel name rather than accepting a program, so the refuse-repair-retry loop this section describes is available through the library and not yet through that surface. And the verdicts exist as comments on the rendered source rather than as returned data, so a caller reads them by parsing what it was given.

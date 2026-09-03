@@ -193,7 +193,7 @@
 }
 
 
-\newcommand{\mpr}{\textsc{MPR}\xspace}
+\newcommand{\cpf}{\textsc{CPF}\xspace}
 \newcommand{\ppg}{\textsc{PPG}\xspace}
 \newcommand{\acd}{\textsc{ACD}\xspace}
 \newcommand{\smt}{\textsc{SMT}\xspace}
@@ -216,7 +216,7 @@
 \newcommand{\ssa}{\textsc{SSA}\xspace}
 
 \newabbreviation{ir}{\textsc{IR}}{Intermediate Representation}
-\newabbreviation{mpr}{\textsc{MPR}}{Maximally Parallel Representation}
+\newabbreviation{cpf}{\textsc{CPF}}{Canonical Parallel Form}
 \newabbreviation{scop}{\textsc{SCoP}}{Static Control Parts}
 \newabbreviation{acd}{\textsc{ACD}}{Analyzable Control Domain}
 \newabbreviation{p3g}{\textsc{PPG}}{Parametric Program Graph}
@@ -311,10 +311,8 @@
 %%
 %% The "title" command has an optional parameter,
 %% allowing the author to define a "short title" to be used in page headers.
-\title{Maximal Parallelism in DataFlow Graphs}
-% \warn{TODO: the title is a placeholder. It names the topic, not the claim. The
-% paper argues that parallelism is exhausted once, before a device is chosen, and
-% that specialization is the only branch that remains.}
+\title{Parallelize Once, Specialize Many}
+\subtitle{The Canonical Parallel Form as a Substrate for Agentic Optimization}
 % \subtitle{\normalsize{ICS 2026 Submission
 %     \textbf{\#NaN} -- Confidential Draft -- Do NOT Distribute!!}}
 %%
@@ -424,10 +422,11 @@
 
 \begin{abstract}
 
-Parallelizing compilers are often hindered by the artificial sequential ordering imposed by imperative source code. We introduce the Maximally Parallel Representation (\mpr), a canonical state of a program graph that captures the theoretical limit of parallelism provably extractable from a program. Our framework supports a wide class of programs, specifically those whose dependency structure can be expressed in a First-Order Logic system. This formulation enables the formal verification of irreducible loop sequentiality, even for kernels involving non-linear arithmetic and data-dependent control flow. We present canonicalization: an ordered schedule of semantics-preserving transformations that strips away non-essential dependencies, together with an oracle that discharges the dependence obligations its result, the canonicalized representation, leaves open. We demonstrate that:
+Parallelizing compilers are often hindered by the artificial sequential ordering imposed by imperative source code. We introduce the Canonical Parallel Form (\cpf), a device-neutral state of a program graph in which every ordering constraint our analyses can discharge has been discharged, and every one they cannot is carried forward as an explicit labelled residual. \cpf is reached by \emph{canonicalization}: an ordered schedule of semantics-preserving transformations that first normalizes loop order, distributes statements and closes induction, and then derives parallelism at three escalating levels --- syntactic recognition of known idioms, an exact integer-set oracle over quasi-affine domains, and dependence queries discharged by an \smt solver for the residue neither settles, including predicates a runtime check must confirm. Each level is consulted only where the cheaper one declines, and a level that abstains costs parallelism and nothing else. We demonstrate that:
 \begin{enumerate*}
-    \item \mpr serves as an ideal, platform-agnostic substrate for compilation, cleanly separating algorithmic intent from hardware-specific scheduling, and
-    \item applying this analysis to real-world scientific kernels demonstrates scalability and the ability to reason about complex control flows that defy traditional affine analysis.
+    \item canonicalization runs once and emits one device-neutral artifact per program, so a target is reached by specializing it rather than by re-deriving its parallelism, and the result renders as a single self-contained C++20 or C23 translation unit;
+    \item the derived parallelism is competitive on real scientific kernels --- \warn{TODO: pin. Rough: ${\sim}7\times$ over sequential C++ against \dace's own optimizer at ${\sim}3\times$; parallelization rate ${\sim}65\%$ for GCC and LLVM against ${\sim}85\%$ for \cpf; numba sweep not yet run}; and
+    \item the artifact is callable by an optimizing model rather than embedded in a compiler: verdicts are three-valued and fail safe, and a refusal names the dependence that blocked it.
 \end{enumerate*}
 
 \end{abstract}
@@ -492,13 +491,19 @@ Parallelizing compilers are often hindered by the artificial sequential ordering
 \maketitle
 
 \input{introduction}
-\input{canonicalization}
+% ---------------- STAGE 1: canonical form ----------------
 \input{ppg}
+\input{canonicalization}
+% ---------------- STAGE 2: (i) recognition (ii) integer sets (iii) SMT ----------------
+\input{recognition}
+\input{exact}
 \input{analysis}
+% ---------------- STAGE 3: the device decision ----------------
 \input{specialization}
-\input{agents}
 \input{implementation}
+% ---------------- EVALUATION ----------------
 \input{evaluation}
+\input{agents}
 \input{discussion}
 \input{related_work}
 \input{conclusion}

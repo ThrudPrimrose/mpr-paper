@@ -72,7 +72,7 @@ The tactic composition strategy outlined in \Cref{ssec:bag-of-tricks} proved ess
 % \section{Work-Depth Analysis and Optimality}
 % \label{sec:depth-analysis}
 
-% To quantify the efficiency of the \mpr, we ground our analysis in the standard work-depth model of parallel computation~\cite{blumofe_space-efficient_1998, mccool_structured_2012}. This model characterizes a computation graph by two key metrics:
+% To quantify the efficiency of the \cpf, we ground our analysis in the standard work-depth model of parallel computation~\cite{blumofe_space-efficient_1998, mccool_structured_2012}. This model characterizes a computation graph by two key metrics:
 % \begin{itemize}
 %     \item \textbf{Work ($W$)}: The total number of operations.
 %     \item \textbf{Depth ($D$)}: The length of the critical path (longest chain of dependent operations).
@@ -115,18 +115,18 @@ The tactic composition strategy outlined in \Cref{ssec:bag-of-tricks} proved ess
 % \end{tabular}
 % \end{table}
 
-% \subsection{Optimality of the \mpr}
+% \subsection{Optimality of the \cpf}
 % \label{ssec:mpr-optimality}
 
-% The optimality of the \mpr follows directly from its formal properties (\Cref{ssec:mpr-def}). Let $g^* \in \mathcal{G}(P)$ be the \mpr of a program $P$, and let $g$ be any other semantically equivalent \ppg.
+% The optimality of the \cpf follows directly from its formal properties (\Cref{ssec:mpr-def}). Let $g^* \in \mathcal{G}(P)$ be the \cpf of a program $P$, and let $g$ be any other semantically equivalent \ppg.
 
 % \subsubsection*{\textbf{Work Optimality: $W(g^*) \leq W(g)$}}
-% \mpr Property (3) mandates the removal of dead code. By definition, every computation in $g^*$ contributes to an observable output. Any equivalent graph $g$ containing non-essential computations satisfies $W(g) \geq W(g^*)$. Thus, the \mpr represents the minimal set of computations required by the algorithm.
+% \cpf Property (3) mandates the removal of dead code. By definition, every computation in $g^*$ contributes to an observable output. Any equivalent graph $g$ containing non-essential computations satisfies $W(g) \geq W(g^*)$. Thus, the \cpf represents the minimal set of computations required by the algorithm.
 
 % \subsubsection*{\textbf{Depth Optimality: $D(g^*) \leq D(g)$}}
-% The critical path of $g^*$ is constrained \emph{only} by true data dependencies and irreducible control flow (\Cref{ssec:essential-deps}). Any equivalent $g$ must also respect these constraints. If $g$ is not an \mpr, it must contain at least one additional, non-essential ordering constraint (e.g., a WAR dependency or a reducible loop). Since adding dependencies can never decrease the critical path, the depth of $g$ must be greater than or equal to $g^*$.
+% The critical path of $g^*$ is constrained \emph{only} by true data dependencies and irreducible control flow (\Cref{ssec:essential-deps}). Any equivalent $g$ must also respect these constraints. If $g$ is not an \cpf, it must contain at least one additional, non-essential ordering constraint (e.g., a WAR dependency or a reducible loop). Since adding dependencies can never decrease the critical path, the depth of $g$ must be greater than or equal to $g^*$.
 
-% Consequently, the \mpr is provably optimal with respect to both work and depth across the space of work-preserving semantically-equivalent program representations analyzable under the theory $\mathcal{A}$ (\Cref{ssec:logical-system}):
+% Consequently, the \cpf is provably optimal with respect to both work and depth across the space of work-preserving semantically-equivalent program representations analyzable under the theory $\mathcal{A}$ (\Cref{ssec:logical-system}):
 % \[
 % W(g^*) \leq W(g) \quad \text{and} \quad D(g^*) \leq D(g) \quad \forall g \in \mathcal{G}_{\mathcal{A}}(P)
 % \]
@@ -134,11 +134,11 @@ The tactic composition strategy outlined in \Cref{ssec:bag-of-tricks} proved ess
 % \subsection{Average Parallelism and Scalability}
 % \label{ssec:avg_parallelism}
 
-% Using these recursive definitions, we can derive the average parallelism of an \mpr, denoted $\pi_{avg}$:
+% Using these recursive definitions, we can derive the average parallelism of an \cpf, denoted $\pi_{avg}$:
 % \[
 % \pi_{avg}(g) = \frac{W(g)}{D(g)}
 % \]
-% This metric represents the maximum theoretical speedup on an ideal machine (Brent's Theorem~\cite{mccool_structured_2012}). Since the \mpr minimizes depth ($D(g^*) \le D(g)$) among all work-optimal representations, it inherently maximizes the average parallelism exposed to the runtime system.
+% This metric represents the maximum theoretical speedup on an ideal machine (Brent's Theorem~\cite{mccool_structured_2012}). Since the \cpf minimizes depth ($D(g^*) \le D(g)$) among all work-optimal representations, it inherently maximizes the average parallelism exposed to the runtime system.
 
 % Furthermore, the parametric nature of $\pi_{avg}$ allows us to classify algorithmic scalability with respect to input size $N$:
 % \begin{itemize}
@@ -147,19 +147,19 @@ The tactic composition strategy outlined in \Cref{ssec:bag-of-tricks} proved ess
 % \end{itemize}
 
 % \subsection{Work-Depth Analysis of the Hybrid Sparse Kernel Example (\Cref{ssec:walkthrough})}
-% We now revisit the example from \Cref{ssec:walkthrough} to quantify the benefit of achieving \mpr using the parametric work and depth metrics defined in \Cref{tab:work-depth}. Let $M$ be the average number of non-zero elements per row. The total work is invariant, ignoring the control overheads: $W(g_0) \approx W(g_{\mpr}) \approx N \times (2 + M)$. However, the critical path (Depth, $D$) differs significantly when we rigorously sum the computation nodes ($D=1$):
+% We now revisit the example from \Cref{ssec:walkthrough} to quantify the benefit of achieving \cpf using the parametric work and depth metrics defined in \Cref{tab:work-depth}. Let $M$ be the average number of non-zero elements per row. The total work is invariant, ignoring the control overheads: $W(g_0) \approx W(g_{\cpf}) \approx N \times (2 + M)$. However, the critical path (Depth, $D$) differs significantly when we rigorously sum the computation nodes ($D=1$):
 
 % \begin{itemize}
 %     \item \textbf{Input ($g_0$).} The outer loop is serialized. Inside, we have initialization ($1$), the sequential inner loop ($M$ iterations $\times$ ($1$ op) $\approx M$), and the branch/assignment ($2$). Including outer loop overhead ($1$):
 %     \[ D(g_0) \approx N \times (2 + M) \]
 %     Consequently, the depth scales as $\mathcal{O}(N \times M)$, yielding effectively serial execution ($\pi_{avg} \approx \mathcal{O}(1)$).
 
-%     \item \textbf{\mpr ($g_{\mpr}$).} The critical path is split. Partition 1 ($i < K$) is a Map with depth determined by its body (Init + Reduce + Assign). Partition 2 ($i \ge K$) is a Loop where each iteration adds the body depth plus loop overhead:
-%     \[ D(g_{\mpr}) \approx \underbrace{(1 + \log M)}_{\text{Partition 1}} + \underbrace{(N-K)(2 + \log M)}_{\text{Partition 2}} \]
+%     \item \textbf{\cpf ($g_{\cpf}$).} The critical path is split. Partition 1 ($i < K$) is a Map with depth determined by its body (Init + Reduce + Assign). Partition 2 ($i \ge K$) is a Loop where each iteration adds the body depth plus loop overhead:
+%     \[ D(g_{\cpf}) \approx \underbrace{(1 + \log M)}_{\text{Partition 1}} + \underbrace{(N-K)(2 + \log M)}_{\text{Partition 2}} \]
 % \end{itemize}
 
 % \noindent The resulting average parallelism demonstrates the recovery of scalability:
 % \[
-% \pi_{avg}(g_{\mpr}) = \frac{W}{D} \approx \frac{N \times (2 + M)}{(1 + \log M) + (N-K)(2 + \log M)}
+% \pi_{avg}(g_{\cpf}) = \frac{W}{D} \approx \frac{N \times (2 + M)}{(1 + \log M) + (N-K)(2 + \log M)}
 % \]
-% In the limit where the recurrence is sparse ($K \to N$), the denominator collapses to logarithmic terms, allowing the algorithm to approach linear scalability ($\pi_{avg} \propto N$). Even in the worst case ($K=0$), the \mpr improves upon the baseline by exposing the inner parallelism ($\pi_{avg} \approx \mathcal{O}(M / \log M)$ vs $\mathcal{O}(1)$).
+% In the limit where the recurrence is sparse ($K \to N$), the denominator collapses to logarithmic terms, allowing the algorithm to approach linear scalability ($\pi_{avg} \propto N$). Even in the worst case ($K=0$), the \cpf improves upon the baseline by exposing the inner parallelism ($\pi_{avg} \approx \mathcal{O}(M / \log M)$ vs $\mathcal{O}(1)$).

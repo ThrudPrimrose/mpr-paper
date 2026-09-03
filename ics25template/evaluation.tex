@@ -1,35 +1,58 @@
 \section{Evaluation}
 \label{sec:evaluation}
 
+The evaluation measures each stage on its own terms. Stage one is measured by whether canonical form and distribution free a parallel level the input did not have; stage two by attributing every parallel loop to the level that earned it; stage three by end-to-end run time against the alternatives a user has today. A fourth measurement asks whether the artifact is usable by an optimizing model, and a fifth reports what the analysis costs, separately, because solver time is not performance.
+
 \subsection{Methodology}
 \label{ssec:methodology}
 
-\subsubsection*{\textbf{Questions}}
-The evaluation answers five questions, kept apart because they are not the same measurement and are never pooled into one number. \textbf{E1 (rate)}: how much of a loop nest does each toolchain \emph{prove} parallel, as a static count over the canonicalized representation, independent of any device preset? \textbf{E2 (time)}: is canonicalization faster than the alternatives, on the same machine and the same corpus? \textbf{E3 (refusal)}: what does canonicalization refuse, and what does the emitted code cost when it does? \textbf{E4 (substrate)}: do code-optimizing models do better with the canonicalized representation available than with source alone (\Cref{sec:agentic})? \textbf{E5 (oracle cost)}: what does the dependence oracle buy over the syntactic path, and what does it cost in-pipeline? E1 is a count and E2 is a timing; with both compiler families present on every target they at least come from the same machine.
-
 \subsubsection*{\textbf{Corpora}}
-Two corpora carry the evaluation. The first is NPBench~\cite{ziogas_npbench_2021}, restricted to the kernels its own tagging marks as parallelizable, which gives a corpus of standard HPC kernels with an independent statement of what should have been found. The second is a loop-level reasoning track: kernels selected for having a loop nest whose parallelizability is decidable but not syntactically evident, which is the case the oracle exists for and the case a production auto-parallelizer declines most often.
-\warn{TODO: state the kernel counts for both corpora, the selection rule, and the exclusions.}
+Two corpora carry the evaluation. The first is a loop-level reasoning track: kernels selected for having a loop nest whose parallelizability is decidable but not syntactically evident, which is the case the third level exists for and the case a production auto-parallelizer declines most often. The second is a kernel track over NPBench~\cite{ziogas_npbench_2021} and PolyBench, which gives standard HPC kernels with an independent statement of what should have been found.
+\warn{TODO: state the kernel counts for both corpora, the selection rule, and the exclusions. The timing sweep that produced the numbers below ran 265 kernels over TSVC, TSVC-2.5, NPBench and PolyBench; the rate sweep has not been run.}
 
 \subsubsection*{\textbf{Arms}}
-Five configurations, against a plain \texttt{-O3} sequential build used only to normalize. Two are the auto-parallelizers a production toolchain already ships --- LLVM's and GCC's Graphite --- which is what a user gets today without adopting anything. Three are the proposal: the canonicalized representation lowered through LLVM for the CPU, the same representation specialized for the GPU, and PPCG~\cite{Verdoolaege2013PPCG} as the affine source-to-source reference, which answers a narrower question on a restricted corpus and is reported as such.
+Seven configurations, against a plain \texttt{-O3} sequential build used only to normalize. Two are the auto-parallelizers a production toolchain already ships --- GCC's Graphite and LLVM's Polly --- which is what a user gets today without adopting anything. One is \dace's own optimizer, \texttt{auto\_optimize}, which is the internal baseline: the same frontend, the same code generator, a different optimization pipeline. One is numba, as the productivity baseline over the same NumPy source. Three are the proposal: \cpf lowered for the CPU, \cpf specialized for the GPU, and PPCG~\cite{Verdoolaege2013PPCG} as the affine source-to-source reference, which answers a narrower question on a restricted corpus and is reported as such.
 
 Every auto-parallelizing arm must \emph{prove} its parallelizing pass ran: a build without the pass accepts the flags silently and would otherwise be graded as an auto-parallelizer while measuring plain \texttt{-O3}. Floating-point contraction is pinned explicitly per vendor rather than left at each vendor's default, and \texttt{-ffast-math} is rejected outright, since associative math lets each compiler reassociate a reduction differently and the arms stop being comparable.
 \warn{TODO: pin the exact flag string and version for each arm from the artifact.}
 
-\subsubsection*{\textbf{Platforms}}
-Two CSCS systems: an AMD CPU partition (\emph{beverin}) and a GH200 node (\emph{daint}), the latter carrying the GPU arm. Both vendor families are present on both, so no CPU arm is missing on either machine.
-\warn{TODO: pin the container images and the compiler majors.}
+\subsubsection*{\textbf{Level Ablation}}
+The three levels are separated by three cumulative arms: recognizers only, with the other two levels answering unknown to everything; plus the exact integer-set layer; and the full pipeline. Without this no rate and no speedup can be attributed to the level that earned it, and the escalation is unfalsifiable rather than merely unmeasured.
+\warn{TODO: the ablation arms are defined here and not yet built. Running them is what turns \Cref{sec:recognition,sec:exact,sec:loop-analysis} from three descriptions into three measurements.}
 
-\subsubsection*{\textbf{Loop Counts (E1)}}
-E1 is a static count taken over the representation, not a timing, and it is taken once per kernel independently of any device preset. For each kernel we count the sequential loops the input contains and the sequential loops that remain after canonicalization, and report the pair rather than the ratio, so a kernel with two loops and a kernel with forty do not contribute equally to one average. The same count is taken for each auto-parallelizing arm from the parallelization report the vendor emits, which makes the comparison a count of loops each toolchain \emph{proves} parallel rather than a count of loops it happened to speed up. Beside it we report, per kernel, whether the distribution of \Cref{ssec:distribution-smt} freed a parallel level the fused nest did not have, and whether fusion put back what the split separated --- the first says what the partition bought, and the second measures the recomposition the unconditional split relies on, since a kernel that ends with more passes over its data than it started with is fusion failing rather than distribution succeeding.
+\subsubsection*{\textbf{Platforms and Reporting}}
+Both compiler families are present on every target, so no CPU arm is missing on either machine and the rate and the timings come from the same hardware.
+\warn{TODO: pin the machines, the container images and the compiler majors, and state which machine produced each reported number. Also state the repetition count, the statistic (best-of-N after warm-up), and the null-control margin below which a difference is not reported as one --- a killed sweep plots what exists and counts what is absent, and a missing arm is never replaced by a neutral value.}
 
-\subsubsection*{\textbf{Reporting}}
-\warn{TODO: state the repetition count, the statistic reported (best-of-N after warm-up), and the null-control margin below which a difference is not reported as one. State that a killed sweep plots what exists and counts what is absent, and that a missing arm is never replaced by a neutral value.}
-All numbers are read from committed result files rather than retyped, and the artifact pins the framework commit and the images the measurements ran in.
+\subsection{Parallelization Rate}
+\label{ssec:rate}
 
-\subsection{Parallelization Rate (E1)}
-\warn{TODO: the rate write-up. Report the per-loop taxonomy rather than one number, spell out the numerator and the denominator above every percentage, and report the kernels that did not measure alongside those that did.}
+The rate is a static count taken over the representation, not a timing, and it is taken once per kernel independently of any device preset. For each kernel we count the loop-level constructs the input contains and how many the pipeline leaves sequential, and report the pair rather than the ratio, so a kernel with two loops and a kernel with forty do not contribute equally to one average. The same count is taken for each auto-parallelizing arm from the report the vendor emits, which makes the comparison a count of loops each toolchain \emph{proves} parallel rather than a count it happened to speed up. Every loop lands in exactly one bucket --- lifted to a parallel map, lifted to a reduction, parallel under a runtime contract, the body of a map, a recognized sequential operator, a deliberately sequential time-stepping loop, or an unexplained residual --- and the buckets are reported beside the rate, since which of them count as parallelized is a definition and not a measurement.
+
+\warn{TODO: pin. Rough: GCC and LLVM prove ${\sim}65\%$ of the corpus's loops parallel against ${\sim}85\%$ for \cpf. Print the numerator and the denominator beside every percentage and report the per-loop taxonomy rather than one number. Three things are missing before this table can be produced: the analysis records a numerator with no per-arm total-loop denominator, the LLVM arm is built without missed-remark reporting so it has no denominator at all, and the rate sweep over the loop-level track has never been executed.}
+
+Beside the rate we report, per kernel, whether distribution freed a parallel level the fused nest did not have, and whether fusion put back what the split separated --- the first says what the partition of \Cref{ssec:distribution-smt} bought, and the second measures the recomposition the unconditional split relies on, since a kernel that ends with more passes over its data than it started with is fusion failing rather than distribution succeeding.
+
+\subsection{Speedup}
+\label{ssec:speedup}
+
+\warn{TODO: pin. Rough, and measured: against \dace's own \texttt{auto\_optimize}, canonicalization reaches ${\sim}7\times$ over a sequential C++ baseline on the loop-level corpora where \texttt{auto\_optimize} reaches ${\sim}3\times$, and ${\sim}12\times$ over a threaded NumPy baseline on the kernel corpora where \texttt{auto\_optimize} reaches ${\sim}7\times$; the best external arm is forced GCC auto-parallelization at ${\sim}3\times$ and Polly at ${\sim}1\times$. Two caveats travel with every one of these numbers and must appear in the prose rather than a footnote: the fast arm is the canonicalized program compiled through \dace's own backend, not the standalone translation unit of \Cref{sec:implementation}, which is never timed; and the results are transcribed from job identifiers rather than read from committed files, so either commit them or say so here.}
+
+\warn{TODO (numba): not yet run. The numba arm and the \cpf arm exist in the same harness and have never been executed in one sweep, so no comparison against numba may be stated anywhere in this paper until they are. This is the cheapest missing result.}
+
+\subsection{What the Pipeline Refuses}
+\label{ssec:refusal}
+
+Two different events are called a refusal and the evaluation keeps them apart. A \emph{dependence} refusal is a level declining to settle a loop: it names the dependence that blocked it and is addressable, and it costs parallelism. A \emph{rendering} refusal is the standalone emitter meeting a construct it has no spelling for: it names the construct, says nothing about parallelism, and costs the artifact rather than its speed.
+\warn{TODO: report the verdict distribution over the corpus for both kinds, and the refusal reasons grouped by construct. The rendering sweep is implemented and produces one verdict per kernel; the dependence side needs the level ablation above to attribute each refusal to a level.}
+
+\subsection{Usage as an Agentic Skill}
+\label{ssec:e4}
+
+\warn{TODO (E4): report whether models optimizing with \cpf and the verdicts available do measurably better than the same models on source alone --- same kernels, same budget, with the refusal rate and the wrong-answer rate reported separately, since an agent that is merely more confident is not an agent that is more correct. This has never been run, and it is not merely unexecuted: the pre-rendered artifact directory the judge would serve from is read but set by nothing, and the with-\cpf and without-\cpf campaign arms are undefined. \Cref{sec:agentic} states what can be claimed about the interface in the meantime, which is not this.}
 
 \subsection{Analysis Cost}
-Solver cost is not performance, and we report it separately. \Cref{ssec:analysis-cost} carries the per-kernel formula sizes, verdicts and solving times for NPBench and CLOUDSC, together with the comparison against \dace's syntactic heuristics.
+\label{ssec:cost}
+
+Solver cost is not performance, and we report it separately. \Cref{ssec:analysis-cost} carries the per-kernel formula sizes, verdicts and solving times, together with a comparison against \dace's syntactic heuristics --- a study of whether the classifications agree, which is a different question from the run time above and does not substitute for it.
+\warn{TODO: those figures were obtained over hand-constructed graphs on a standalone harness. The shipped pipeline carries no counters or timers, so it reports no in-pipeline solver cost and no unknown rate; either instrument it or scope the numbers to the harness here.}

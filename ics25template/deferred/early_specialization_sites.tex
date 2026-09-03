@@ -1,0 +1,8 @@
+\subsection{Where the Target Enters Canonicalization}
+\label{ssec:early-specialization-full}
+
+The target knob is read at eight points in the schedule, each with a device-neutral default, and the presets that supply the defaults live in one place. Three of them are worth stating, because each is a rewrite a later stage consumes rather than preserves.
+
+Wavefront skewing tiles the skewed nest on both targets, and only the tile size differs: a CPU tile is sized against a cache, a GPU tile trades grid width against the work each thread does inside it, and the GPU additionally skews within a tile. A recognized scan places its carry either inside the per-column map or outside it: inside is right on a CPU, where the carry rides one thread's own work, and wrong on a GPU, where it serializes a warp. A data-dependent scatter reduction is privatized into an OpenMP array-section reduction on a CPU and left alone on a GPU, where that clause has no counterpart.
+
+\warn{TODO: list all eight sites with the pass each belongs to, and give the per-target preset table. The three above are the ones with a measured A/B; the remaining five are stated but unmeasured.}
