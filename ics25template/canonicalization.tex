@@ -6,12 +6,12 @@ A parallelizing compiler that starts from imperative source inherits an ordering
 The pipeline has three stages. Stage one, this section, puts the program in a canonical form: it closes what the source encoded --- unrolled bodies, induction variables, over-shared loop headers --- normalizes loop order, and distributes each nest until every resulting loop carries one concern, so that the dependence questions the next stage asks are answerable at all. Stage two derives parallelism at the three levels of \Cref{sec:recognition,sec:exact,sec:loop-analysis}. Stage three commits to a device (\Cref{sec:specialization}) and renders the result (\Cref{sec:implementation}). Everything before stage three is device-neutral, and \Cref{fig:phases} shows where the target first enters.
 
 Two constraints bound the device-neutral stages. We exclude transformations that change the computed function or increase the work performed, which puts speculative precomputation out of scope; renaming the memory a computation operates on is allowed, and dead-code pruning is the one admitted reduction in work, following Keller's definitions of equivalence and determinacy for parallel program schemata~\cite{keller_parallel_1973-1}. Within that bound we treat increments, bounds, guard placement and iteration order as fully rewritable, since none of them is observable. Tiling is excluded in the other direction: it is legal and changes no value, but the tile size is a memory-hierarchy decision, so a tiled nest is a specialized one. Stage one therefore \emph{un}tiles what the source arrived tiled, and stage three tiles for a target.
-\begin{figure*}[t]
+\begin{figure}[t]
     \centering
-    \resizebox{\textwidth}{!}{\input{figs/phases}}
+    \resizebox{\linewidth}{!}{\input{figs/phases}}
     \caption{The pipeline in three stages. Everything left of the vertical rule is device-neutral: stage~2 emits one \cpf, and each target is reached by specializing it. The three levels of stage~2 are consulted in order and each hands down what it declines; the default answer at every level keeps a loop sequential.}
     \label{fig:phases}
-\end{figure*}
+\end{figure}
 
 \subsection{An Ordered Schedule, Not a Fixed Point}
 \label{ssec:par-framework}

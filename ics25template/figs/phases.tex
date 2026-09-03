@@ -1,42 +1,43 @@
-% The five stages: three device-neutral, one per device, and the consumer they exist for.
+% The three stages. Stage two is the escalation ladder, drawn as three stacked rungs.
 % Stage names are conceptual; no implementation identifiers appear here on purpose.
 % Requires: tikz with positioning, fit, calc, arrows.meta.
 \begin{tikzpicture}[
     font=\small,
     ph/.style={draw, rounded corners=2pt, align=center, minimum height=9mm,
-               text width=22mm, inner sep=2pt, font=\scriptsize},
-    sub/.style={font=\scriptsize, align=center, text width=24mm, inner sep=1pt},
+               text width=23mm, inner sep=2pt, font=\scriptsize},
+    rung/.style={draw, rounded corners=2pt, align=center, minimum height=5.5mm,
+                 text width=30mm, inner sep=2pt, font=\scriptsize},
+    sub/.style={font=\scriptsize, align=center, text width=26mm, inner sep=1pt},
     dev/.style={draw, dashed, rounded corners=2pt, align=center, minimum height=9mm,
-                text width=22mm, inner sep=2pt, font=\scriptsize},
+                text width=23mm, inner sep=2pt, font=\scriptsize},
     ar/.style={-{Stealth[length=2mm]}},
   ]
-  \node[ph] (p1) {\textbf{1.} Canonical\\Program Form};
-  \node[ph, right=7mm of p1] (p2) {\textbf{2.} Semantic\\Lifting};
-  \node[ph, right=7mm of p2] (p3) {\textbf{3.} Parallelization\\and Fusion};
-  \node[ph, right=16mm of p3] (p4) {\textbf{4.} Device\\Specialization};
-  \node[dev, right=9mm of p4] (p5) {\textbf{5.} Optimizing\\Agent};
+  \node[ph] (p1) {\textbf{1.} Canonical\\Form};
+  \node[rung, right=13mm of p1] (r2) {(ii) exact integer sets};
+  \node[rung, above=2mm of r2] (r1) {(i) recognition};
+  \node[rung, below=2mm of r2] (r3) {(iii) \smt\ + runtime contract};
+  \node[draw, rounded corners=3pt, dotted, inner sep=3.5mm, fit=(r1)(r2)(r3)] (p2) {};
+  \node[font=\scriptsize, anchor=south] at (p2.north) {\textbf{2.} Deriving Parallelism};
+  \node[ph, right=13mm of p2] (p3) {\textbf{3.} Device\\Specialization};
+  \node[dev, below=8mm of p3] (ag) {Optimizing\\Agent};
 
-  \foreach \a/\b in {p1/p2, p2/p3, p3/p4} \draw[ar] (\a) -- (\b);
-  \draw[ar, dashed] (p4) -- node[font=\scriptsize, above, inner sep=1pt] {hints} (p5);
+  \draw[ar] (p1) -- (p2);
+  \draw[ar] (p2) -- (p3);
+  \draw[ar, dashed] (p3) -- node[font=\scriptsize, right, inner sep=1pt] {hints} (ag);
 
-  \node[sub, below=1mm of p1] {rerolling\\ induction closure\\ statement and nest split\\ stride permutation};
-  \node[sub, below=1mm of p2] {copies, contractions\\ symmetric and rank-$k$\\ reductions, scans};
-  \node[sub, below=1mm of p3] {subset matching\\ integer sets\\ \smt contracts\\ fusion, collapse};
-  \node[sub, below=1mm of p4] {offload, tiling\\ schedule and layout\\ statement sinking};
+  % Each rung is consulted only where the one above it declines.
+  \draw[ar, dotted] (r1.east) to[out=0, in=0] node[font=\scriptsize, right=1mm, inner sep=0pt] {declines} (r2.east);
+  \draw[ar, dotted] (r2.east) to[out=0, in=0] (r3.east);
 
-  % Everything left of the rule is device-neutral: stage 3 emits one artifact for every target.
-  \coordinate (rtop) at ($(p3.north east)+(8mm,3mm)$);
-  \coordinate (rbot) at ($(p3.south east)+(8mm,-15mm)$);
+  \node[sub, below=1mm of p1] {rerolling, induction closure\\ statement and nest split\\ stride permutation};
+  \node[sub, below=2mm of ag.south] {reads \cpf directly};
+
+  % Everything left of the rule is device-neutral: stage 2 emits one artifact for every target.
+  \coordinate (rtop) at ($(p2.north east)+(6.5mm,2mm)$);
+  \coordinate (rbot) at ($(p2.south east)+(6.5mm,-16mm)$);
   \draw[thick] (rtop) -- (rbot);
   \node[font=\scriptsize, anchor=north east] at ($(rbot)+(-1mm,-1mm)$) {device-neutral};
 
-  % The agent consumes the canonicalized representation directly, not a specialized one.
-  \draw[ar] (p3.north) to[out=55, in=125]
-       node[font=\scriptsize, above, inner sep=1pt] {canonicalized representation} (p5.north);
-
-  % The oracle is consulted by the stages that need a dependence decision.
-  \node[font=\scriptsize, anchor=east] (smt) at ($(p1.west)+(-4mm,10mm)$)
-       {dependence oracle};
-  \draw[ar, dotted] (smt) to[out=0, in=150] (p1.north west);
-  \draw[ar, dotted] (smt) to[out=20, in=140] (p3.north west);
+  % The agent consumes the device-neutral artifact, not a specialized one.
+  \draw[ar] (p2.south) to[out=-60, in=180] (ag.west);
 \end{tikzpicture}
