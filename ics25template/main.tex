@@ -114,7 +114,7 @@
 \setlist[enumerate]{leftmargin=*, labelsep=0.5em}
 \usepackage{tikz}
 \usetikzlibrary{positioning}
-\usetikzlibrary{positioning, fit, shapes, arrows.meta, calc}
+\usetikzlibrary{positioning, fit, shapes, shapes.symbols, arrows.meta, calc}
 \usepackage{svg}
 \usepackage[off]{svg-extract}
 \svgsetup{clean=true}
@@ -122,17 +122,8 @@
 \usepackage{xcolor}
 \usepackage{alltt}
 \usepackage{listings}
-\usepackage{minted}
-\definecolor{lightgraybg}{rgb}{0.98,0.98,0.98}
-% Listing style: light background, line numbers on, sized to fit a column.
-\setminted{
-    bgcolor=lightgraybg,
-    frame=none,
-    framesep=2mm,
-    style=colorful,
-    baselinestretch=1.0,
-    fontsize=\scriptsize
-}
+% ------------------ LISTINGS CONFIGURATION ------------------
+\input{lststyle}
 \usepackage{booktabs}
 \usepackage{ragged2e}
 \usepackage{textcomp}
@@ -169,28 +160,6 @@
 % \usepackage{ragged2e} 
 
 % ------------------ LISTINGS CONFIGURATION ------------------
-\lstset{
-    language=,
-    basicstyle=\ttfamily\scriptsize, 
-    numbers=none,
-    commentstyle=\color{gray!70!black},
-    keywordstyle=\color{blue}\bfseries,
-    identifierstyle=\color{black},
-    stringstyle=\color{red},
-    frame=none,
-    breaklines=true,
-    columns=fullflexible, 
-    captionpos=b,
-    tabsize=2,
-    showstringspaces=false,
-    % Crucial: minimise vertical spacing for table cells
-    aboveskip=0pt,
-    belowskip=0pt,
-    abovecaptionskip=0pt,
-    belowcaptionskip=0pt,
-    gobble=0,
-    mathescape=true
-}
 
 
 \newcommand{\cpf}{\textsc{CPF}\xspace}
@@ -277,33 +246,6 @@
 \newcommand{\strikeblock}[1]{\par\sout{\parbox{\linewidth}{#1}}\par}
 \newenvironment{draftfade}{\par\color{gray!50}}{\par}
 
-\lstdefinelanguage{pseudocode}{
-  basicstyle=\ttfamily\small,
-  keywords={},
-  sensitive=true,
-  comment=[l]{//},
-  morecomment=[s]{/*}{*/},
-  morestring=[b]"
-}
-
-\lstnewenvironment{pseudocode}[1][]
-{
- \leavevmode\vspace{0.5em} % safe vertical space
- \lstset{
-   language=pseudocode,
-   backgroundcolor=\color{gray!10},
-   frame=single,
-   basicstyle=\ttfamily\small,
-   numbers=left,
-   numberstyle=\tiny,
-   stepnumber=1,
-   numbersep=5pt,
-   #1
- }
-}
-{
- \vspace{0.5em} % optional space after
-}
 
 %%
 %% end of the preamble, start of the body of the document source.
@@ -422,7 +364,7 @@
 
 \begin{abstract}
 
-Parallelizing compilers are often hindered by the artificial sequential ordering imposed by imperative source code. We introduce the Canonical Parallel Form (\cpf), a device-neutral state of a program graph in which every ordering constraint our analyses can discharge has been discharged, and every one they cannot is carried forward as an explicit labelled residual. \cpf is reached by \emph{canonicalization}: an ordered schedule of semantics-preserving transformations that first normalizes loop order, distributes statements and closes induction, and then derives parallelism at three escalating levels --- syntactic recognition of known idioms, an exact integer-set oracle over quasi-affine domains, and dependence queries discharged by an \smt solver for the residue neither settles, including predicates a runtime check must confirm. Each level is consulted only where the cheaper one declines, and a level that abstains costs parallelism and nothing else. We demonstrate that:
+Parallelizing compilers are often hindered by the artificial sequential ordering imposed by imperative source code. We introduce the Canonical Parallel Form (\cpf), a device-neutral state of a program graph in which every ordering constraint our analyses can discharge has been discharged, and every one they cannot is carried forward as an explicit labelled residual. \cpf is reached by \emph{canonicalization}: an ordered schedule of semantics-preserving transformations that first normalizes loop order, distributes statements and closes induction, and then derives parallelism at three escalating levels: syntactic recognition of known idioms, an exact integer-set oracle over quasi-affine domains, and dependence queries discharged by an \smt solver for the residue neither of those settles, including predicates a runtime check must confirm. Each level is consulted only where the cheaper one declines, and a level that abstains costs parallelism and nothing else. We demonstrate that:
 \begin{enumerate*}
     \item canonicalization runs once and emits one device-neutral artifact per program, so a target is reached by specializing it rather than by re-deriving its parallelism, and the result renders as a single self-contained C++20 or C23 translation unit;
     \item the derived parallelism is competitive on real scientific kernels, in run time against \dace's own optimizer and against numba, and in the rate at which loops are proven parallel against the auto-parallelizers GCC and LLVM ship \warn{[numbers pending, \Cref{sec:evaluation}]}; and

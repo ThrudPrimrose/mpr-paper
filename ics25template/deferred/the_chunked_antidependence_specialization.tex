@@ -3,32 +3,26 @@
 
 \begin{figure}[!h]
 \centering
-\begin{minted}[
-  linenos,
-  tabsize=2,
-  breaklines,
-  xleftmargin=1.25em,
-  numbersep=6pt
-]{python}
+\begin{lstlisting}[style=codekernel]
 # Specialized: buffer only the K elements each chunk reads
 # from the next one, instead of copying all N.
 
-# phase 1 -- every chunk saves its own seam. This has to
+# phase 1: every chunk saves its own seam. This has to
 # finish before any chunk writes, or a chunk reads a value
 # its neighbour has already overwritten.
-for c in prange(C):
-    hi = min(c * B + B, N - K)
-    seam[c, 0:K] = A[hi:hi + K]
+par ch in [0:nchunk]:
+    hi = min(ch*blk + blk, N-K)
+    seam[ch, 0:K] = A[hi:hi+K]
 
-# phase 2 -- chunks now run independently: the body reads
+# phase 2: chunks now run independently: the body reads
 # inside its own range, the tail reads the saved seam
-for c in prange(C):
-    lo, hi = c * B, min(c * B + B, N - K)
-    for i in range(lo, hi - K):        # reads stay in-chunk
-        A[i] = f(A[i], A[i + K])
-    for i in range(max(lo, hi - K), hi):  # ordered tail
-        A[i] = f(A[i], seam[c, i + K - hi])
-\end{minted}
-\caption{The chunked specialization: extra traffic is $C \cdot K$ rather than $N$, at the cost of a barrier between the two phases and an ordered tail pass per chunk. The barrier is the reason the seam form is not simply cheaper --- it buys traffic and pays synchronization, which is what makes the trade reverse with the device.}
+par ch in [0:nchunk]:
+    lo, hi = ch*blk, min(ch*blk + blk, N-K)
+    for i in [lo:hi-K]:        # reads stay in-chunk
+        A[i] = f(A[i], A[i+K])
+    for i in [max(lo,hi-K):hi]:  # ordered tail
+        A[i] = f(A[i], seam[ch, i+K-hi])
+\end{lstlisting}
+\caption{The chunked specialization: extra traffic is $\mathit{nchunk} \cdot K$ rather than $N$, at the cost of a barrier between the two phases and an ordered tail pass per chunk. The barrier is the reason the seam form is not simply cheaper: it buys traffic and pays synchronization, which is what makes the trade reverse with the device.}
 \label{fig:antidep-seam}
 \end{figure}

@@ -1,0 +1,17 @@
+% Standalone preview of pipeline_main.tex -- compile from this directory:
+%   pdflatex pipeline_main_standalone.tex
+% The figure itself uses absolute pt, so this renders at the same size it will
+% have inside a figure* in main.tex.
+\documentclass[border=4pt,class=extarticle,9pt]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{positioning,fit,calc,arrows.meta,shapes.symbols}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{xspace}
+\newcommand{\cpf}{\textsc{CPF}\xspace}
+\newcommand{\smt}{\textsc{SMT}\xspace}
+\input{../lststyle}
+
+\begin{document}
+\input{pipeline_main}
+\end{document}

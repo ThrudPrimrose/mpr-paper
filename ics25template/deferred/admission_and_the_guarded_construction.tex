@@ -6,28 +6,22 @@
 
 \begin{figure}[!htbp]
 \centering
-\begin{minted}[
-  linenos,
-  tabsize=2,
-  breaklines,
-  xleftmargin=1.25em,
-  numbersep=6pt
-]{python}
-# input, s122 -- k is live across iterations, so the read
+\begin{lstlisting}[style=codekernel]
+# input, s122: k is live across iterations, so the read
 # subscript is a function of the history, not of i
 j, k = 1, 0
-for i in range(n1 - 1, N, n3):
+for i in [n1-1:N:n3]:
     k = k + j                  # k = 1 + (i - n1 + 1) // n3
     a[i] = a[i] + b[N - k]
 
-# canonicalized -- k substituted by its closed form. Every
+# canonicalized: k substituted by its closed form. Every
 # access is now a function of i alone, and the loop is parallel
-for i in prange(n1 - 1, N, n3):
+par i in [n1-1:N:n3]:
     a[i] = a[i] + b[N - 1 - (i - n1 + 1) // n3]
 
-# input, s31111 -- one reduction, hand-unrolled behind a
+# input, s31111: one reduction, hand-unrolled behind a
 # partial accumulator, so no matcher sees a reduction
-for base in range(0, 4 * NBLK, 4):
+for base in [0:4*NBLK:4]:
     partial = 0.0
     partial = partial + a[base + 0]
     partial = partial + a[base + 1]
@@ -35,37 +29,31 @@ for base in range(0, 4 * NBLK, 4):
     partial = partial + a[base + 3]
     total = total + partial
 
-# canonicalized -- rerolled to the reduction the source hid
-for i in prange(4 * NBLK):
+# canonicalized: rerolled to the reduction the source hid
+par i in [0:4*NBLK]:
     total = total + a[i]
-\end{minted}
-\caption{Admission, on two kernels of the loop-level reasoning corpus. Neither obstacle is a dependence. In \texttt{s122} the induction variable \texttt{k} makes the read a function of the program's history, so no query about the loop has an answer until it is closed; the closed form is quasi-affine, which is where the exact integer layer applies. In \texttt{s31111} the reduction is spread across a partial accumulator and four statements, so no matcher sees it. Both loops were always parallel --- what hid the parallelism was the encoding.}
+\end{lstlisting}
+\caption{Admission, on two kernels of the loop-level reasoning corpus. Neither obstacle is a dependence. In \texttt{s122} the induction variable \texttt{k} makes the read a function of the program's history, so no query about the loop has an answer until it is closed; the closed form is quasi-affine, which is where the exact integer layer applies. In \texttt{s31111} the reduction is spread across a partial accumulator and four statements, so no matcher sees it. Both loops were always parallel, and what hid the parallelism was the encoding.}
 \label{fig:admission}
 \end{figure}
 
 \begin{figure}[!htbp]
 \centering
-\begin{minted}[
-  linenos,
-  tabsize=2,
-  breaklines,
-  xleftmargin=1.25em,
-  numbersep=6pt
-]{python}
-# input, s171 -- parallel iff i -> i*inc is injective, which
+\begin{lstlisting}[style=codekernel]
+# input, s171: parallel iff i -> i*inc is injective, which
 # holds for every inc but zero. inc is a runtime value.
-for i in range(N):
+for i in [0:N]:
     a[i * inc] = a[i * inc] + b[i]
 
-# canonicalized -- the same proof, with its one open
+# canonicalized: the same proof, with its one open
 # hypothesis discharged at loop entry instead of at compile time
 if inc != 0:
-    for i in prange(N):        # proved injective under inc != 0
+    par i in [0:N]:        # proved injective under inc != 0
         a[i * inc] = a[i * inc] + b[i]
 else:
-    for i in range(N):         # every iteration hits a[0]
+    for i in [0:N]:         # every iteration hits a[0]
         a[i * inc] = a[i * inc] + b[i]
-\end{minted}
+\end{lstlisting}
 \caption{TSVC \texttt{s171}, parallelized under contract. The write is injective exactly when \texttt{inc} is nonzero, which no compile-time analysis can settle, so both forms are emitted behind the predicate. A violating value computes correctly on the sequential branch: the construction never aborts and never miscompiles.}
 \label{fig:contract}
 \end{figure}

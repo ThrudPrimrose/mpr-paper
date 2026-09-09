@@ -4,39 +4,27 @@
 \begin{figure}[!h]
 \centering
 \begin{subfigure}{\linewidth}
-\begin{minted}[
-  linenos,
-  tabsize=2,
-  breaklines,
-  xleftmargin=1.25em,
-  numbersep=6pt
-]{python}
+\begin{lstlisting}[style=codekernel]
 # Original: A is both the input and the output of one sweep
-for i in range(N - K):
-    A[i] = f(A[i], A[i + K])
-\end{minted}
+for i in [0:N-K]:
+    A[i] = f(A[i], A[i+K])
+\end{lstlisting}
 \caption{An anti-dependence: the write at $i$ kills the value read at $i - K$.}
 \label{sfig:antidep-src}
 \end{subfigure}
 \begin{subfigure}{\linewidth}
-\begin{minted}[
-  linenos,
-  tabsize=2,
-  breaklines,
-  xleftmargin=1.25em,
-  numbersep=6pt
-]{python}
+\begin{lstlisting}[style=codekernel]
 # anti-dependence on A broken by snapshotting the read window.
 # Alternative: buffer only the seam between chunks.
-# CPU: the seam buffer is worth trying -- the full copy is the
+# CPU: the seam buffer is worth trying: the full copy is the
 # expensive half here.
 # GPU: the snapshot is usually the cheaper of the two; a seam
 # costs synchronization.
 # Both are correct. Measure before choosing.
-snap = A.copy()
-for i in prange(N - K):
-    A[i] = f(snap[i], snap[i + K])
-\end{minted}
+snap = copy(A)
+par i in [0:N-K]:
+    A[i] = f(snap[i], snap[i+K])
+\end{lstlisting}
 \caption{The canonical resolution: one full copy buys a loop with no ordering inside it. The comment block is the record of \Cref{ssec:hints} verbatim, attached to the loop the resolution produced and emitted above it when the \cpf is rendered as standalone source.}
 \label{sfig:antidep-snap}
 \end{subfigure}
@@ -44,12 +32,12 @@ for i in prange(N - K):
 \label{fig:antidep}
 \end{figure}
 
-\Cref{sfig:antidep-src} is the shape the choice arises in. The write at iteration $i$ lands on \texttt{A[i]}, which iteration $i - K$ has already read as \texttt{A[(i-K)+K]}; only the sequential order guarantees that read happened first. So the loop is sequential as written --- not because the computation is ordered, but because one array serves as both the input and the output of the same sweep.
+\Cref{sfig:antidep-src} is the shape the choice arises in. The write at iteration $i$ lands on \texttt{A[i]}, which iteration $i - K$ has already read as \texttt{A[(i-K)+K]}; only the sequential order guarantees that read happened first. So the loop is sequential as written, and the reason is storage rather than computation: one array serves as both the input and the output of the same sweep.
 
 Canonicalization takes the snapshot (\Cref{sfig:antidep-snap}). It has to: the snapshot holds for every $K$, every $N$, and every chunking, and it leaves a loop with no carried dependence at all. The seam form (\Cref{fig:antidep-seam}) is parallel only across chunks, and only because the overlap of width $K$ was saved before the chunk that owns it runs.
 
-Which is cheaper reverses with the machine. On a multicore CPU the chunk count is the core count, so $C \cdot K \ll N$ and the snapshot's full streaming pass over an array the loop was already bandwidth-bound reading is the dominant term; the per-chunk ordering costs nothing, being ordering within one thread's own work. On a GPU both terms move: the chunk count is the thread count, $C \cdot K$ stops being small relative to $N$, and the ordering that was free becomes a synchronization per chunk --- while the snapshot is a perfectly coalesced copy on a machine built to do exactly that. No property of the program decides it.
+Which is cheaper reverses with the machine. On a multicore CPU the chunk count is the core count, so $\mathit{nchunk} \cdot K \ll N$ and the snapshot's full streaming pass over an array the loop was already bandwidth-bound reading is the dominant term; the per-chunk ordering costs nothing, being ordering within one thread's own work. On a GPU both terms move: the chunk count is the thread count, $\mathit{nchunk} \cdot K$ stops being small relative to $N$, and the ordering that was free becomes a synchronization per chunk, while the snapshot is a perfectly coalesced copy on a machine built to do exactly that. No property of the program decides it.
 
 This is the case the band exists for. A compiler that resolved the anti-dependence once, at parse time, would commit before it knew which machine it was compiling for. Canonicalization commits to the more parallel form because it must commit to something, and records the other because the choice was never the analysis's to make.
 
-\warn{TODO (E6): measure both forms on the two CPU platforms and on the GPU, sweeping $K$ and $N$ across the point where the chunk-count term overtakes the copy term. Report the crossover, not a single ratio --- the claim is that the ordering reverses, and one number per platform does not show that.}
+\warn{TODO (E6): measure both forms on the two CPU platforms and on the GPU, sweeping $K$ and $N$ across the point where the chunk-count term overtakes the copy term. Report the crossover rather than a single ratio, since the claim is that the ordering reverses and one number per platform does not show that.}
