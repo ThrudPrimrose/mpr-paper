@@ -20,6 +20,6 @@ par i in [0:N]:
     t_i = A[i] * A[i]
     B[i] = t_i + C[i] * t_i
 \end{lstlisting}
-\caption{A refusal names what blocked it, so the next call can repair the named cause. Canonicalization performs this particular privatization itself. The mechanism matters for the cases canonicalization cannot handle, where the repair needs an invariant only the caller knows.}
+\caption{The refused call and the repaired one. The verdict on the first names the scalar \texttt{t}, and the second privatizes it.}
 \label{fig:refusal}
 \end{figure}

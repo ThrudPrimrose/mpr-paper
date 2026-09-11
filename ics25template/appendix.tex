@@ -40,7 +40,7 @@ Soundness rests on three structural assumptions about the input graph.
 
 \subsection{Visual Notation}
 
-Data nodes are ovals, computation nodes rectangles, and structure nodes blocks enclosing a nested graph. Iteration spaces are shown on \texttt{LOOP} and \texttt{MAP} nodes, conditions on \texttt{BRANCH} nodes, and edges are arrows labeled with the accessed subset. Illustrations omit inferrable nodes and edges to emphasize topology; \Cref{fig:ppg-explicit} shows one example in explicit form for comparison with \Cref{fig:normal-ppg-example-simplified}.
+Data nodes are ovals, computation nodes rectangles, and structure nodes blocks enclosing a nested graph. Iteration spaces are shown on \texttt{LOOP} and \texttt{MAP} nodes, conditions on \texttt{BRANCH} nodes, and edges are arrows labeled with the accessed subset. Illustrations omit inferrable nodes and edges to emphasize topology, and \Cref{fig:formal-ppg-example} puts the two conventions side by side.
 
 \begin{figure}[t]
     \centering
@@ -53,22 +53,21 @@ par i in [0:N]:
 \end{pseudocode}
         \caption{The kernel, featuring data-dependent control flow.}
         \label{fig:normal-ppg-example-pseudocode}
-    \end{subfigure}\\[0.2cm]
-    \begin{subfigure}[b]{\linewidth}
+    \end{subfigure}\\[0.25cm]
+    \begin{subfigure}[b]{0.40\linewidth}
         \centering
-        \includegraphics[width=0.6\linewidth,page=2]{figs/ppg-viz.pdf}
-        \caption{Its \ppg, in the simplified convention: implicit data nodes and inferrable subsets are omitted to show the structural hierarchy.}
+        \includegraphics[page=2]{figs/ppg-viz.pdf}
+        \caption{Simplified.}
         \label{fig:normal-ppg-example-simplified}
+    \end{subfigure}\hfill
+    \begin{subfigure}[b]{0.56\linewidth}
+        \centering
+        \includegraphics[page=1]{figs/ppg-viz.pdf}
+        \caption{Explicit.}
+        \label{fig:ppg-explicit}
     \end{subfigure}
-    \caption{Hierarchical \ppg for a data-dependent loop nest.}
+    \caption{Hierarchical \ppg for a data-dependent loop nest, in both conventions. The simplified form drops the implicit data nodes and the inferrable subsets to show the structural hierarchy; the explicit form carries a distinct data node and a subset annotation at all four nesting levels.}
     \label{fig:formal-ppg-example}
-\end{figure}
-
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=0.5\linewidth,page=1]{figs/ppg-viz.pdf}
-    \caption{The explicit formal graph for the kernel of \Cref{fig:formal-ppg-example}, with distinct data nodes and subset annotations at all four nesting levels.}
-    \label{fig:ppg-explicit}
 \end{figure}
 
 \subsection{Termination}
@@ -81,6 +80,6 @@ The schedule (\Cref{ssec:par-framework}) is a flat list applied once, so termina
 
 The schedule terminates, and termination is all that the argument above establishes. Keller's theorems give the ideal. For a \emph{determinate}, \emph{repetition-free} schema, \emph{local completeness} is equivalent to global maximal parallelism~\cite[Corollary 3.3]{keller_parallel_1973-1}. A schema meeting both conditions has a unique \emph{closure} that subsumes the computations of every equivalent schema~\cite[Theorem 3.6]{keller_parallel_1973-1}. The first two conditions hold of a \ppg by construction. A \ppg is conflict-free and commutative, hence determinate~\cite[Corollary 2.2]{keller_parallel_1973-1}, and the parametric SSA form with unique iteration variables makes a \ppg repetition-free.
 
-Local completeness is the condition that can fail, and nothing in the pipeline establishes it. A residual Loop is labeled \emph{declined} when no level settled it. The label records that no level found a counterexample, and whether one exists stays open. The label is also read off the analysis's own refusal, so a conservatively inconclusive test can present as a proof.
+Local completeness is the condition that can fail, and nothing in the pipeline establishes it. A residual Loop is labeled \emph{declined} when no level settled it. The label records that no level found a counterexample, and whether one exists stays open.
 
 Two consequences follow. We do not show the artifact to be the closure, so we do not show the artifact to be unique: two runs agree because the schedule is deterministic and its distributing passes are idempotent, and that determinism says nothing about canonicity in Keller's sense. Where a level declines, the artifact is a conservative under-approximation: equivalent to the input, never less parallel, and possibly less parallel than the ideal. This under-approximation is what makes the process usable inside a compilation, since the alternative is emitting nothing until parallelism is proven maximal.
