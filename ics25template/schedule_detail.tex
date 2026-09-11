@@ -1,12 +1,42 @@
 \section{The Schedule in Detail}
 \label{sec:schedule-detail}
 
-\Cref{fig:phases} draws the pipeline as four phases in sequence, which is how the artifact is meant to be read. The implementation is a single call whose schedule is a flat list of 180 entries under 46 labels, and the phases of that figure are four sets of segments of it rather than four intervals. \Cref{fig:schedule-detail} shows where each phase holds the schedule. Lifting occupies five disjoint segments and brackets normalization, two of them before any statement is split. Deriving parallelism holds one band of twenty entries and fires twice more outside it. Normalization holds the remaining six segments, the last of which is the recomposition tail of \Cref{ssec:stage-parallel}. Twelve segments in all.
+\Cref{fig:phases} draws the pipeline as four phases in sequence, which is how the artifact is meant to be read. The implementation is a single call whose schedule is a flat list of 180 entries under 46 labels, and the phases of that figure are four sets of segments of it rather than four intervals. \Cref{fig:schedule-detail} shows where each phase holds the schedule, numbering each step and saying beside the figure what the entries in it do. Lifting occupies five disjoint segments and brackets normalization, two of them before any statement is split. Deriving parallelism holds one band of twenty entries and fires twice more outside it. Normalization holds the remaining six segments, the last of which is the recomposition tail of \Cref{ssec:stage-parallel}. Twelve segments in all.
 
 \begin{figure*}[t]
     \centering
     \input{figs/pipeline_detail}
-    \caption{One canonicalization call, drawn as the 180 entries of its schedule. A filled block marks a segment the phase holds outright; an outlined block marks a single pass of that phase firing inside another phase's segment. Lifting brackets normalization, and deriving parallelism runs a fourth and a fifth time after the band that names it. Structural cleanup is drawn as a rail with a tick at each of its eight splice points, since the composite preserves both values and the parallelism already derived and no verdict depends on where it runs. Specialization is the second entry point and stands outside the call.}
+
+    \vspace{0.9em}
+    {\footnotesize
+    \begin{minipage}[t]{0.48\linewidth}
+    \begin{tabular}{@{}r@{\hspace{0.5em}}l@{\hspace{0.6em}}p{0.74\linewidth}@{}}
+    1 & 1 & Drop view descriptors, so the matchers that follow read containers. \\
+    2 & 2--5 & Recognize symmetric shapes, lift invariants, privatize scatter reductions, normalize accumulation. \\
+    3 & 6--12 & Regularize casts, modulo, negative strides, iterator names, early exits. \\
+    4 & 13--15 & Recognize \texttt{symm}, \texttt{syrk}, \texttt{syr2k}. \\
+    5 & 16--53 & Split statements, break anti-dependences, lower to dataflow, reroll, substitute induction variables, propagate subsets, distribute. \\
+    6 & 54 & Recognize symmetrization. \\
+    7 & 55--70 & Rotate carried scalars, peel, privatize, move guards inward, perfect the nesting, permute strides. \\
+    8 & 71--81 & Recognize transpose, einsum, reduce, scan, argmax, conditional reduce, stream compaction. \\
+    \end{tabular}
+    \end{minipage}\hfill
+    \begin{minipage}[t]{0.48\linewidth}
+    \begin{tabular}{@{}r@{\hspace{0.5em}}l@{\hspace{0.6em}}p{0.74\linewidth}@{}}
+    9 & 82--83 & Cascade interstate assignments, make iterator names unique. \\
+    10 & 84--86 & Recognize the scans the earlier lift could not reach. \\
+    11 & 87--106 & Derive parallelism, retarget accumulators to write-conflict-resolution maps, derive again, put guarded loops under contract. \\
+    12 & 107--180 & Recompose: coalesce states, fuse loops, interchange, hoist guards, and the terminal fixpoint. \\
+    13 & 123 & Wavefront skew, a tiling pass inside a device-neutral phase (\Cref{ssec:skew-earlier}). \\
+    14 & 125 & Parallelism derived a fourth time, harvesting the skewed axis. \\
+    15 & 154 & Loop-carried reductions lifted after fusion exposes them. \\
+    16 & 156 & Parallelism derived a fifth time, harvesting what fusion left. \\
+    \multicolumn{2}{@{}l@{}}{Cleanup} & Structural cleanup, spliced at entries 28, 86, 102, 113, 121, 136, 143, 162. \\
+    \end{tabular}
+    \end{minipage}
+    }
+
+    \caption{One canonicalization call, drawn as the 180 entries of its schedule, with the legend saying what each numbered step does. A filled block is a segment the phase holds outright; an outlined block is a single pass firing where another phase holds the schedule. Lifting brackets normalization, and deriving parallelism runs a fourth and a fifth time after the band that names it. Step 13 is the one departure drawn inside its own phase: a tiling pass, which \Cref{ssec:stage-canonical} assigns to the device stage, running device-neutrally. Structural cleanup is drawn as a rail with a tick at each of its eight splice points, since the composite preserves both values and the parallelism already derived and no verdict depends on where it runs. Specialization is the second entry point and stands outside the call.}
     \label{fig:schedule-detail}
 \end{figure*}
 
@@ -14,15 +44,16 @@ The detail stops at this granularity deliberately. A box per pass would reproduc
 
 \subsection{Recognition Before Splitting}
 
-Four recognizers run at the head of the list, ahead of every split and every privatization, and three more follow the opening cleanup. \Cref{ssec:schedule-invariants} gives the ordering reason: decomposition consumes the shapes they match, and a symmetric-shape matcher wants the boundary accumulation that reduction normalization rewrites out of its reach. The departure costs the phase story nothing. A lift preserves values and names no target, so an early run changes which idioms are found and leaves what the program computes alone.
+Two recognizers run at the head of the list, ahead of every split and every privatization, together with the two rewrites they need, and three more recognizers follow the opening cleanup (steps 2 and 4). \Cref{ssec:schedule-invariants} gives the ordering reason: decomposition consumes the shapes they match, and a symmetric-shape matcher wants the boundary accumulation that reduction normalization rewrites out of its reach. The departure costs the phase story nothing. A lift preserves values and names no target, so an early run changes which idioms are found and leaves what the program computes alone.
 
 \subsection{Deriving Parallelism More Than Once}
 
 The parallelization pass runs at four points, and the constrained variant at a fifth. Each run asks the same query of \Cref{ssec:analytic-domain}, of a graph the intervening rewrites have changed. Retargeting an accumulator in the reduction band exposes fresh reducible loops, the skew below exposes a parallel axis, and the terminal band harvests what fusion left behind. A sound query re-asked on a rewritten graph can find more parallelism and can lose none, because a loop already lifted to a map stays one and no pass in the list withdraws a verdict. The repeated derivation therefore reaches the artifact a single derivation over a fixed point would reach, at the cost of five sweeps.
 
 \subsection{Wavefront Skewing in an Earlier Phase}
+\label{ssec:skew-earlier}
 
-The skew is the departure worth arguing. It runs at entry 122, inside the recomposition band, sixteen entries after the derivation band closed, and it tiles the skewed nest on both targets. \Cref{ssec:stage-canonical} excludes tiling from the device-neutral stages on the grounds that a tile decides a memory hierarchy, so the skew sits on the wrong side of that exclusion.
+The skew is the departure worth arguing. It runs at entry 123, inside the recomposition band, sixteen entries after the derivation band closed, and it tiles the skewed nest on both targets. \Cref{ssec:stage-canonical} excludes tiling from the device-neutral stages on the grounds that a tile decides a memory hierarchy, so the skew sits on the wrong side of that exclusion.
 
 Two facts make the placement sound. The skew's legality is device-neutral in full, since both the emptiness query that decides it and the projection that gives the skewed bounds are stated over the iteration polyhedron alone (\Cref{ssec:skew-gating}). Only the tile size carries a target, it has a device-neutral default, and stage three resets it against a cache or against a grid (\Cref{ssec:early-specialization-full}). The skewed nest is also unusable in untiled form, since the wavefront is the tiled iteration order and nothing else expresses it.
 

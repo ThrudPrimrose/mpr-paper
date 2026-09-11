@@ -38,3 +38,4 @@ __pycache__/
 
 # Preview build of the standalone figure; the artifact that ships is figs/cpf-pipeline.pdf.
 ics25template/figs/pipeline_main_standalone.pdf
+ics25template/figs/*_standalone.pdf

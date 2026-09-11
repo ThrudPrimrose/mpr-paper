@@ -2,11 +2,14 @@
 % of 180 schedule entries, with one lane per device-neutral phase. The lanes are
 % the point: a phase is a set of segments and not an interval, so the figure shows
 % where each phase actually runs rather than listing what it runs.
-% Positions are read off the implementation's own schedule (46 labels, 180 entries,
-% 12 segments); regenerate them from the pipeline builder if the schedule changes.
+% Every segment carries a number, and the legend beside the figure says what the
+% entries in that segment do. Positions and entry numbers are read off the
+% implementation's own schedule (46 labels, 180 entries, 51 runs, 12 segments);
+% regenerate them from the pipeline builder if the schedule changes.
 % Structural cleanup is drawn once, as a rail with a tick at each of its eight
 % splice points, because eight identical boxes in the flow would say only that it
 % is spliced eight times.
+% Entry numbers are 1-based, matching the axis.
 % Requires: tikz, xcolor, and the cpf* colours of palette.tex.
 
 \begin{tikzpicture}[x=1pt, y=1pt,
@@ -14,9 +17,10 @@
   seg/.style={draw=none, rounded corners=0.8pt},
   outline/.style={draw, line width=0.5pt, rounded corners=0.8pt},
   tick/.style={draw=cpfmuted!70, line width=0.6pt},
-  lead/.style={draw=cpfmuted!30, line width=0.4pt},
   call/.style={font=\sffamily\scriptsize, text=cpfmuted!85, inner sep=0pt, align=center},
   ax/.style={font=\sffamily\scriptsize, text=cpfmuted!70, inner sep=0pt, anchor=north},
+  numin/.style={font=\sffamily\tiny, text=white, inner sep=0pt, anchor=center},
+  numout/.style={font=\sffamily\tiny, text=cpfmuted, inner sep=0pt, anchor=south},
 ]
 
 \def\Left{76}          % left gutter, holds the lane names
@@ -25,15 +29,21 @@
 \def\bxw{37}
 \pgfmathsetmacro{\sx}{\Track/180}   % points per schedule entry
 \def\lh{10}                        % lane height
+\def\lg{9}                         % gap between lanes, holds the out-of-lane numbers
 
 % x of schedule entry #1
 \newcommand{\ex}[1]{\Left+#1*\sx}
+% centre of the segment spanning entries [#1,#2)
+\newcommand{\cx}[2]{\Left+0.5*(#1+#2)*\sx}
+
+\pgfmathsetmacro{\yl}{-(\lh+\lg)}
+\pgfmathsetmacro{\yd}{-2*(\lh+\lg)}
 
 % ---- lanes -----------------------------------------------------------------
 % Each lane carries a pale full-length track, then the segments in which that
 % phase holds the schedule.
 \foreach \i/\name in {0/{Normalize Statements}, 1/{Lift Semantics}, 2/{Derive Parallelism}} {
-  \pgfmathsetmacro{\y}{-\i*(\lh+4)}
+  \pgfmathsetmacro{\y}{-\i*(\lh+\lg)}
   \fill[cpfmuted!8, rounded corners=0.8pt] (\Left, \y) rectangle (\Left+\Track, \y-\lh);
   \node[lane] at (\Left-5, \y-\lh/2) {\name};
 }
@@ -44,23 +54,55 @@
 }
 % Lifting brackets normalization: two runs before any splitting, three after.
 \foreach \a/\b in {1/5, 12/15, 53/54, 70/81, 83/86} {
-  \pgfmathsetmacro{\y}{-(\lh+4)}
-  \fill[cpflight, seg] (\ex{\a}, \y) rectangle (\ex{\b}, \y-\lh);
+  \fill[cpflight, seg] (\ex{\a}, \yl) rectangle (\ex{\b}, \yl-\lh);
 }
 % Deriving holds one band, and fires twice more outside it.
-\pgfmathsetmacro{\yd}{-2*(\lh+4)}
 \fill[cpfdark, seg] (\ex{86}, \yd) rectangle (\ex{106}, \yd-\lh);
 
-% ---- the phases that fire outside their own band ---------------------------
-% Outlined rather than filled: one pass, not a band.
-\pgfmathsetmacro{\yl}{-(\lh+4)}
-\draw[outline, draw=cpflight, fill=white] (\ex{153}, \yl) rectangle (\ex{154}, \yl-\lh);
-\foreach \a/\b in {124/125, 155/156} {
-  \draw[outline, draw=cpfdark, fill=white] (\ex{\a}, \yd) rectangle (\ex{\b}, \yd-\lh);
+% ---- segment numbers -------------------------------------------------------
+% Wide enough to hold the number: set it in the block, in white. Too narrow:
+% set it just above the block, where it still reads against its own lane.
+\pgfmathsetmacro{\ynorm}{-\lh/2}
+\pgfmathsetmacro{\ylift}{\yl-\lh/2}
+\pgfmathsetmacro{\yderiv}{\yd-\lh/2}
+\pgfmathsetmacro{\ygap}{\yl+1}
+\pgfmathsetmacro{\ygapd}{\yd+1}
+
+\foreach \n/\a/\b in {3/5/12, 5/15/53, 7/54/70, 12/106/180} {
+  \pgfmathsetmacro{\xc}{\cx{\a}{\b}}
+  \node[numin] at (\xc, \ynorm) {\n};
 }
+\foreach \n/\a/\b in {2/1/5, 4/12/15, 8/70/81, 10/83/86} {
+  \pgfmathsetmacro{\xc}{\cx{\a}{\b}}
+  \node[numin] at (\xc, \ylift) {\n};
+}
+\pgfmathsetmacro{\xseg}{\cx{86}{106}}
+\node[numin] at (\xseg, \yderiv) {11};
+
+\foreach \n/\a/\b in {1/0/1, 9/81/83} {
+  \pgfmathsetmacro{\xc}{\cx{\a}{\b}}
+  \node[numout] at (\xc, 2) {\n};
+}
+\pgfmathsetmacro{\xsix}{\cx{53}{54}}
+\node[numout] at (\xsix, \ygap) {6};
+
+% ---- the passes that fire outside their own phase's segment -----------------
+% Outlined rather than filled: one pass, not a band.
+\draw[outline, draw=cpfdark, fill=white] (\ex{122}, 0) rectangle (\ex{123}, -\lh);
+\pgfmathsetmacro{\xna}{\cx{122}{123}}
+\node[numout] at (\xna, 2) {13};
+\draw[outline, draw=cpfdark, fill=white] (\ex{124}, \yd) rectangle (\ex{125}, \yd-\lh);
+\pgfmathsetmacro{\xnb}{\cx{124}{125}}
+\node[numout] at (\xnb, \ygapd) {14};
+\draw[outline, draw=cpflight, fill=white] (\ex{153}, \yl) rectangle (\ex{154}, \yl-\lh);
+\pgfmathsetmacro{\xnc}{\cx{153}{154}}
+\node[numout] at (\xnc, \ygap) {15};
+\draw[outline, draw=cpfdark, fill=white] (\ex{155}, \yd) rectangle (\ex{156}, \yd-\lh);
+\pgfmathsetmacro{\xnd}{\cx{155}{156}}
+\node[numout] at (\xnd, \ygapd) {16};
 
 % ---- the cleanup rail ------------------------------------------------------
-\pgfmathsetmacro{\yr}{-3*(\lh+4)-3}
+\pgfmathsetmacro{\yr}{-3*(\lh+\lg)-1}
 \draw[tick, line width=0.4pt] (\Left, \yr) -- (\Left+\Track, \yr);
 \node[lane] at (\Left-5, \yr) {Structural Cleanup};
 \foreach \p in {27, 85, 101, 112, 120, 135, 142, 161} {
@@ -69,7 +111,7 @@
 
 % ---- the second entry point ------------------------------------------------
 \pgfmathsetmacro{\xb}{\Left+\Track+\Gap}
-\pgfmathsetmacro{\yb}{-2*(\lh+4)-\lh}
+\pgfmathsetmacro{\yb}{\yd-\lh}
 \pgfmathsetmacro{\xrule}{\xb-\Gap/2}
 \draw[cpfmuted!35, line width=0.4pt, dash pattern=on 1.2pt off 1.2pt]
   (\xrule, 6) -- (\xrule, \yb-4);
@@ -80,22 +122,14 @@
   at (\xbmid, \ybmid+4) {Specialize};
 \node[call, text=white, text width=\bxw pt-4pt] at (\xbmid, \ybmid-8) {second\\call};
 
-% ---- callouts --------------------------------------------------------------
-% The three departures the appendix argues for, named where they happen.
-\pgfmathsetmacro{\yc}{\yr-9}
-\node[call, anchor=north] at (\ex{122}, \yc-4) {wavefront skew,\\then a fourth derivation};
-\draw[lead] (\ex{123}, \yd-\lh) -- (\ex{123}, \yc-4);
-\node[call, anchor=north east] at (\Left+\Track, \yc-4) {terminal band re-lifts\\and re-derives};
-\draw[lead] (\ex{155}, \yd-\lh) -- (\ex{155}, \yc-4);
-\node[call, anchor=north west] at (\Left, \yc-4) {recognitions that\\splitting would destroy};
-\draw[lead] (\ex{3}, \yl-\lh) -- (\ex{3}, \yc-4);
-
 % ---- the axis --------------------------------------------------------------
-\node[ax, anchor=north west] at (\Left, \yc-30) {entry 1};
-\node[ax, anchor=north east] at (\Left+\Track, \yc-30) {entry 180};
-\draw[tick, line width=0.4pt] (\Left, \yc-28) -- (\Left+\Track, \yc-28);
+\pgfmathsetmacro{\yax}{\yr-9}
+\draw[tick, line width=0.4pt] (\Left, \yax) -- (\Left+\Track, \yax);
+\node[ax, anchor=north west] at (\Left, \yax-1) {entry 1};
+\node[ax, anchor=north east] at (\Left+\Track, \yax-1) {entry 180};
 
 \pgfresetboundingbox
-\useasboundingbox (0, 7) rectangle (\Left+\Track+\bxw+\Gap, \yc-42);
+\pgfmathsetmacro{\ybb}{\yax-11}
+\useasboundingbox (0, 8) rectangle (\Left+\Track+\bxw+\Gap, \ybb);
 
 \end{tikzpicture}%
