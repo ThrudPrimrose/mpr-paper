@@ -1,7 +1,7 @@
 \section{Evaluation}
 \label{sec:evaluation}
 
-The evaluation measures each stage on its own terms.
+Five measurements follow, and they answer different questions. The parallelization rate counts the loops each toolchain \emph{proves} parallel, which is a statement about the analysis and not about any machine. The speedups say what that proof buys on real kernels. The refusal distribution says what the pipeline declines and for which of two reasons. The token cost says what the rendered form saves a model that reads it. Solver time is reported on its own, since analysis cost is not performance.
 
 \subsection{Methodology}
 \label{ssec:methodology}
@@ -46,7 +46,7 @@ Beside the rate we report, per kernel, whether distribution freed a parallel lev
 Two different events are called a refusal and the evaluation keeps them apart. A \emph{dependence} refusal is a level declining to settle a loop: it names the dependence that blocked it and is addressable, and it costs parallelism. A \emph{rendering} refusal is the standalone emitter meeting a construct it has no spelling for: it names the construct, says nothing about parallelism, and costs the artifact rather than its speed.
 \warn{TODO: the verdict distribution for both kinds and the refusal reasons by construct. The rendering sweep exists; the dependence side needs the ablation above.}
 
-\subsection{Usage as an Agentic Skill}
+\subsection{Token Cost and Agentic Use}
 \label{ssec:e4}
 
 Two measurements belong here, and they answer different questions. The first is token cost: how many tokens a model spends to reach a decision about a kernel when it reads \cpf with its verdicts, against the same model reading the original source. The second is optimization quality: whether the model that read \cpf produces faster code under the same budget, with refusal rate and wrong-answer rate reported separately. Token cost is the measurement the interface of \Cref{sec:agentic} was designed to move, and it is the one the abstract claims.

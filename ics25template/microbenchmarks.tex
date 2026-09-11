@@ -1,4 +1,4 @@
-\section{Microbenchmarks: Verifying Irreducibility Beyond the Affine Domain}
+\section{Microbenchmarks: Irreducibility Beyond the Affine Domain}
 \label{sec:examples}
 
 The objective differs from standard dependence testing. Finding \emph{some} loop-carried dependence already stops a vectorizer. We evaluate $\Phi_{\mathrm{FS/B}}$ instead, which asks whether a chain joins \emph{every} adjacent pair $(i, i+1)$ over all valid iteration spaces. \sat exhibits that chain and proves the loop irreducible. \unsat exhibits the iteration where the chain breaks, and that break is the parallelism.

@@ -22,7 +22,7 @@ Deriving the \cpf is only the algorithmic first step; it exposes the logical lim
 \subsubsection*{\textbf{Boundary of Aliasing Analysis}}
 Our framework resolves symbolic aliasing (e.g., \texttt{A[i]} vs \texttt{A[j]}) within the \acd, but relies on the frontend to handle pointer aliasing (e.g., \texttt{A} vs \texttt{B}) prior to \ppg construction. Ambiguous pointers must be conservatively merged into shared Data nodes to ensure soundness. In the general case where pointer aliasing is input-dependent, purely static resolution is impossible without the aid of runtime disambiguation checks.
 
-\subsubsection*{\textbf{The SMT Landscape and Heuristics}}
+\subsubsection*{\textbf{\smt Solvers and Their Heuristics}}
 Since our logic extends into the undecidable fragment of non-linear arithmetic (NIA), practical success relies on solver heuristics rather than guaranteed decision procedures. Different solvers offer distinct strengths: Z3 for standard constraint satisfaction, Spacer~\cite{tsukada_inductive_2024,komuravelli_compositional_2015} for inductive reasoning. Adapting query strategies to specific solver capabilities remains an open engineering challenge.
 
 \subsubsection*{\textbf{Beyond Maximal Parallelism}}

@@ -3,14 +3,14 @@
 
 \cpf is a property of a program representation, so stating it needs a model. We use the Parametric Program Graph (\ppg), the smallest model in which the properties below can be written down, and one that expresses a program at every stage from the sequential input to the canonicalized form. \Cref{sec:ppg-appendix} gives the full definition.
 
-\subsection{What the Model Restricts}
+\subsection{Scope and Normal Form}
 \label{ssec:program-model}
 
 Polyhedral compilers state their model as a static control part: affine bounds, subscripts affine in the enclosing iteration vector, and a schedule dating every statement instance~\cite{feautrier_polyhedron_2011}. \soap keeps that shape and relaxes the arithmetic to statements of the form $A_0[\phi_0(\psi)] \leftarrow f(A_1[\phi_1(\psi)],\dots)$ over an iteration vector $\psi \in \mathcal{D}$, with each $\phi_j$ injective and accesses to one array equal up to a constant translation. That model strictly contains the \polymod~\cite{kwasniewski_pebbles_2021} and inherits the array-reference model of Christ et al.~\cite{christ_communication_2013}.
 
 We keep that shape and fix two things. The normal form is \emph{maximal perfect nesting}: every statement sits in as perfectly nested a loop as its dependences allow. A perfect nest makes $\psi$ a single object a query can quantify over, and distribution is what reaches it. Every later transformation treats a fully sequentially dependent loop as one statement, whose accesses are its own statements' accesses with the inner dimensions projected away. Sequential subnests then become vertices of the same statement graph as ordinary statements, so one operation splits a body into loops and splits a nest over its children (\Cref{ssec:distribution-smt}).
 
-\subsection{Statements, Parameters, Observables}
+\subsection{Statements, Parameters, and Observables}
 \label{ssec:pppg-def}
 
 A \ppg is a directed acyclic graph $G = (V, E, \Sigma, \Omega)$. Nodes are data references, sequential computations, or structure nodes encapsulating a nested graph. A structure node is a Loop, a Branch, a Map, or a Reduce, and carries an iteration space or a predicate. One sequential computation node together with the data it reads and writes forms a \emph{statement}, the unit decomposition works on (\Cref{ssec:statements}). $\Sigma$ is the set of symbolic parameters: immutable inputs fixing container sizes, access patterns, and iteration spaces. $\Omega$ is the set of observable outputs, whose final values define the program's semantics. Edges are dataflow constraints annotated with the symbolic subset of data they access, expressed in first-order logic over $\Sigma$ and the enclosing iteration variables, so that affine (\texttt{A[2*i+1]}) and non-linear (\texttt{A[i*i]}) accesses are equally expressible. Execution order follows from data availability alone: two nodes with no directed path between them are concurrent.

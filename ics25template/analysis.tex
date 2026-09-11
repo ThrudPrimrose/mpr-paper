@@ -10,7 +10,7 @@ The cheapest parallelism needs no dependence proof at all. A loop accumulating i
 
 Recognition earns its place because the sequential and parallel forms of these operations share no control structure. A scan is loop-carried by construction, and no dependence test will certify it parallel, yet labelling the nest makes a work-efficient parallel implementation available. The other two levels ask whether an ordering constraint can be discharged. This one asks what the constraint \emph{means}.
 
-\subsubsection*{\textbf{What matching is.}}
+\subsubsection*{\textbf{Matching Techniques}}
 \label{ssec:recognition-technique}
 
 Four techniques, in ascending order of what they inspect. A \emph{structural} match reads the shape of the graph. A \emph{symbolic-subset} match compares access expressions, which separates a transpose from a copy and a triangular update from a full one. A \emph{dataflow-evaluating} match interprets the body symbolically against the operator's algebraic form, and it is the only one that tells a rank-$k$ update from an unrelated nest with the same access pattern. A \emph{trial-normalization} match rewrites the nest into a candidate form and accepts if the rewrite succeeds. The catalogue is named, finite and closed, so an idiom outside it descends to \Cref{sec:exact}.
@@ -24,7 +24,7 @@ What recognition declines reaches a decision procedure. The second level answers
 
 It offers two operations, emptiness of an integer set and projection of one, and wavefront skewing consumes both. A nest whose dependence distances are all lexicographically backward has no parallel axis in its written order, yet it has a parallel anti-diagonal. Deciding that a given unimodular skew is legal is an emptiness query on the iteration polyhedron, and the skewed bounds are a projection of it (\Cref{ssec:skew-gating}).
 
-\subsubsection*{\textbf{The scope of this level.}}
+\subsubsection*{\textbf{Scope of the Integer-Set Level}}
 \label{ssec:exact-scope}
 
 We compute no affine schedule, derive no dependence relations, and generate no code. Candidates come from a fixed list, not from an integer program, and no cost function trades locality against parallelism as in Pluto~\cite{bondhugula_practical_2008, bondhugula_automatic_2008}. The \polymod is therefore related work and not a component (\Cref{sec:related}). A question outside the quasi-affine fragment is declined, not approximated, and the nest descends to \Cref{sec:loop-analysis}.
@@ -34,24 +34,24 @@ We compute no affine schedule, derive no dependence relations, and generate no c
 
 What the catalogue does not name and the integer-set layer cannot express reaches a solver: polynomial subscripts, indirection through an index array, control flow that depends on data. This is the only level whose cost is a search rather than a lookup.
 
-\subsubsection*{\textbf{A Unified Logical System for Dependence.}}
+\subsubsection*{\textbf{One Logical System for Dependence}}
 \label{ssec:logical-system}
 
 All control and data constraints are expressed in one first-order system, discharged by an \smt solver over three background theories~\cite{bjorner_programming_2019}. Linear integer arithmetic covers the affine constraints, and on its own it would reduce every check to a linear Diophantine equation~\cite{pugh_omega_1991}. Non-linear integer arithmetic covers the polynomial subscripts scientific kernels contain, undecidable in general but well served by solver heuristics. The theory of arrays models data-dependent control and indirect access as uninterpreted functions, which is what makes the \acd analyzable. The combination strictly subsumes affine-only models, and it trades constructive scheduling proofs for a wider verifiable class. That trade is what the escalation pays for, and the reason this level runs last.
 
-\subsubsection*{\textbf{Analyzable Control Domain (\acd).}}
+\subsubsection*{\textbf{The Analyzable Control Domain}}
 \label{ssec:analytic-domain}
 
 The obstacle is control flow or data access depending on data the subgraph itself mutates. A \ppg subgraph, meaning a \texttt{Loop} node together with its body, lies in the Analyzable Control Domain (\acd) when its branch conditions, loop bounds and access functions are written solely over symbolic parameters, the iteration variables of enclosing loops, and containers it does not itself mutate. That local read-only-ness lets every constraint translate, so \texttt{if (B[i] > 0)} stays analyzable exactly as long as \texttt{B} is never written in the subgraph. Outside the domain the framework assumes an irreducible dependence.
 
-\subsubsection*{\textbf{From \ppg to a Query.}}
+\subsubsection*{\textbf{From \ppg to a Query}}
 \label{ssec:p3g-to-smt-mapping}
 
 A dependence question about a loop with iteration variable $i$ becomes a satisfiability query over two domains: a parametric iteration domain $\mathcal{B}$ holding the valid iterations, so that \texttt{for i in [0:N]} gives $\mathcal{B} \equiv \{i \in \mathbb{N} : 0 \leq i < N\}$, and a data domain $\mathcal{D}$ holding the data that influences control flow or dependence structure. The body's disjoint acyclic paths are enumerated with a path predicate each, their read and write sets derived symbolically, and a conflict is a non-empty intersection of a write set with a read set (RAW), a read set with a write set (WAR), or two write sets (WAW). Reduction dependences are the RAW subset matching a monoid pattern the first level recognized (\Cref{ssec:smt-construction,ssec:complexity}).
 
 What the pipeline poses is narrower: whether a write is injective, whether two write ranges are disjoint, whether two access boxes are disjoint, and whether a read at one iteration can observe a write from another. Each is a two-iteration check over one loop's iterator, discharged by asking the solver to refute its negation. The last one classifies in both directions, reporting read-after-write, write-after-read, or neither, since a pair admitting no read-after-write can be renamed rather than kept sequential. No query quantifies over the data domain.
 
-\subsubsection*{\textbf{What the Verdicts Mean.}}
+\subsubsection*{\textbf{What the Verdicts Mean}}
 \label{ssec:loop-class}
 
 Write $\Phi$ for the disjunction of the RAW, WAR, and WAW conflict formulas, and $\Phi^{\oplus}$ for the same formula with reduction-shaped RAW conflicts removed. A loop is fully parallelizable when no ordered pair of iterations satisfies $\Phi$, and reduction-parallelizable when none satisfies $\Phi^{\oplus}$; \Cref{ssec:parallelizability-queries} gives both quantified forms. A loop neither form settles stays sequential, and the artifact records which of the two it is: \emph{carried}, when a conflict was exhibited, and \emph{declined}, when the query returned unknown. The two are separated by the reason the analysis reports (\Cref{ssec:not-claimed}).
@@ -74,7 +74,7 @@ iteration is independent of its predecessor, and a partitioning transformation c
 $\mathcal{B}$ into regions and ask about each. \undecided keeps the loop sequential. One procedure
 over the whole \acd replaces a family of syntactic tests each covering a fragment.
 
-\subsubsection*{\textbf{Parallelism Under a Runtime Contract.}}
+\subsubsection*{\textbf{Parallelism Under a Runtime Contract}}
 \label{ssec:contract}
 
 Some proofs hold only under a predicate the program can evaluate at loop entry, such as a nonzero symbolic stride, an index array injective over the loop range, or a wrap offset below its modulus. We parallelize these under contract, in one of two shapes, and the shape follows from whether a fallback exists.
@@ -83,7 +83,7 @@ Where the sequential form is still available, both forms are emitted and a runti
 
 Every predicate is derived structurally, from the coefficient on the loop variable, from the write being a scatter, or from the rewrite the pass performed, and discharged at runtime rather than posed as a query. A caller therefore cannot turn an arbitrary formula into a premise. It can write the fact as a branch guard, since the conditions dominating a read are conjoined into the query's antecedent. Canonicalization can also be told to assume a recorded relation and drop its guard. That mode is off by default: the two behaviors agree on every input that satisfies the relation, and differ silently on every input that does not.
 
-\subsubsection*{\textbf{Distribution as a Query on the Statement Graph.}}
+\subsubsection*{\textbf{Distribution as a Query on the Statement Graph}}
 \label{ssec:distribution-smt}
 
 Classification asks whether a loop is parallel; the split of \Cref{ssec:statements} asks a finer question with the same formula. Let $S_1,\dots,S_m$ be the body's statements in program order and let $C_{p,q}(j,k)$ be the conflict condition above restricted to the accesses of $S_p$ at iteration $j$ and $S_q$ at iteration $k$. Two existential queries give the edges of a statement dependence graph:
@@ -102,7 +102,7 @@ $S_p$ need not be a single computation. Taking the units to be the immediate chi
 
 Unknown defaults in the opposite direction to \Cref{ssec:loop-class}. An edge is established by refuting the \emph{absence} of a conflict, so an inconclusive solver must add it, and the error stays one-sided: components merge and no recurrence is split apart (\Cref{ssec:distribution-detail}). The shipped grouping approximates this at container granularity, so two accesses a box-disjointness query would separate stay together.
 
-\subsubsection*{\textbf{How the Levels Compose.}}
+\subsubsection*{\textbf{How the Levels Compose}}
 \label{ssec:bag-of-tricks}
 \label{ssec:decision-procedure}
 

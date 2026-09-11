@@ -1,4 +1,4 @@
-\section{Stage One: Reaching Canonical Form}
+\section{Stage One: Canonicalization}
 \label{sec:mpr-intro}
 
 A parallelizing compiler that starts from imperative source inherits an ordering the algorithm never asked for: nests fused for one pass over memory, scalars reused because a register was cheaper than an array, bodies unrolled, invariants hoisted by hand. Each of those is a dependence a scheduler must respect, and none of them belongs to the algorithm. Stage one removes them. It closes what the source encoded, normalizes loop order, and distributes each nest until every loop carries one concern, so that the questions stage two asks have answers at all. \Cref{fig:phases} names the phase by its effect on the program, normalizing statements; we call the schedule as a whole \emph{canonicalization}.
@@ -11,7 +11,7 @@ Two exclusions bound the device-neutral stages. The first runs upward. We exclud
     \label{fig:phases}
 \end{figure*}
 
-\subsection{A Schedule Fixed in Advance}
+\subsection{Why the Schedule Is Fixed}
 \label{ssec:par-framework}
 
 The natural formulation is a fixed point: apply any applicable transformation until none applies. The transformations are not confluent, so we do not use it. Several match the same nest and consume it differently. A loop merged into its neighbour is no longer recognizable as a scan, and a nest strip-mined for locality no longer presents the index expression a reduction matcher needs. Which rewrite fires first therefore decides which parallel form is reachable, and the enabling relation runs one way: privatization enables parallelization, and not the reverse. Canonicalization is a fixed schedule, a flat list applied once, ordered in advance and independent of the program.
@@ -19,7 +19,7 @@ The natural formulation is a fixed point: apply any applicable transformation un
 The same argument constrains what a stage may condition on. A rewrite gated on the parallelism visible when it is applied depends on how much of the schedule has already run, since a scan that \Cref{sec:recognition} has not yet lifted still looks sequential. Where a stage has a choice of granularity we therefore take the extreme and let a later stage come back.
 
 One ordering constraint is not a matter of taste. A live induction variable puts its loop outside the \acd (\Cref{ssec:analytic-domain}), since its value is a function of the program's history rather than of the iteration, so substituting its closed form is what first makes the subgraph analyzable, and every pass whose legality is settled by a query runs after it. Rerolling and undoing strength reduction are the same move.
-\subsection{Closing What the Source Encoded}
+\subsection{Undoing the Source's Choices}
 \label{ssec:stage-canonical}
 \label{ssec:mpr-transformations}
 
@@ -29,7 +29,7 @@ The stage then decomposes until each nest carries one concern. It separates stat
 
 The representation gets worse here by every conventional metric: more loops, more temporaries, more traffic. \Cref{ssec:stage-parallel} pays that back.
 
-\subsection{Statements and the Order Between Them}
+\subsection{Splitting a Nest into Statements}
 \label{ssec:statements}
 
 Decomposition works on the statement (\Cref{ssec:pppg-def}) and not on the loop, because statements share a nest when one pass over memory was cheaper to write, which says something about the source and nothing about the algorithm. Splitting into one loop per group is legal exactly when the groups admit a total order in which every dependence points forward, and each resulting loop is then classified on its own. The split matters because one carried dependence anywhere makes the whole loop sequential, and that dependence usually belongs to a single statement. TSVC \texttt{s3251} is the case. No statement is parallel in the fused loop, two ordering constraints admit one order, and the split leaves two parallel maps (\Cref{fig:distribution}).
@@ -37,7 +37,7 @@ Decomposition works on the statement (\Cref{ssec:pppg-def}) and not on the loop,
 The split may also reorder, since a topological order of the quotient need not extend program order, and reordering is what isolates a partial recurrence. TSVC \texttt{s222} puts a recurrence between two elementwise statements, and nothing runs in parallel until the three come apart. Applied one level up, the same split distributes a loop over its inner nests and wins a level instead of a loop, on the reading of a subnest the model already fixes (\Cref{ssec:program-model}). The graph, the legality condition of \Cref{ssec:distribution-smt}, and the finest legal partition are identical at both depths, so stage one runs it at every depth, unconditionally.
 
 Not every cycle in the order is real. A group pair joined only by storage reuse is separated by giving the read its own copy, not by refusing the split. What remains is a recurrence, and there the order stops being free: a scalar carried across iterations stays with the statement that reads it, and statements writing the same element stay in one loop.
-\subsection{Recomposition, After Stage Two}
+\subsection{Recomposition After Stage Two}
 \label{ssec:stage-parallel}
 
 Decomposition is half of a canonical form. The other half runs after stage two has derived parallelism over the fragments, and we state it here because it is what makes the unconditional split of \Cref{ssec:statements} affordable. Adjacent maps over compatible ranges are fused, perfect nests of parallel levels collapse into one index space, and copy loops are lifted into their consumers. A fusion is admitted when it neither reduces available parallelism nor introduces a dependence between the fused bodies. The wavefront skew of \Cref{sec:exact} also runs here, the one transformation that creates parallelism by changing the iteration basis.
