@@ -1,7 +1,7 @@
 \section{Evaluation}
 \label{sec:evaluation}
 
-Six measurements follow, and they answer different questions. The parallelization rate counts the loops each toolchain \emph{proves} parallel, which is a statement about the analysis and not about any machine. The speedups say what that proof buys on real kernels. The refusal distribution says what the pipeline declines and for which of two reasons. The token cost says what the rendered form saves a model that reads it. Solver time is reported on its own, since analysis cost is not performance.
+Six measurements follow, each answering a different question. The parallelization rate counts the loops each toolchain \emph{proves} parallel, which is a statement about the analysis and not about any machine. The speedups say what that proof buys on real kernels. The refusal distribution says what the pipeline declines and for which of two reasons. The token cost says what the rendered form saves a model that reads it. Solver time is reported on its own, since analysis cost is not performance.
 
 \subsection{Methodology}
 \label{ssec:methodology}
@@ -11,9 +11,9 @@ Two corpora carry the evaluation. The first is a loop-level reasoning track: ker
 \warn{TODO: kernel counts, selection rule and exclusions. The timing sweep ran 265 kernels over TSVC, TSVC-2.5, NPBench and PolyBench; the rate sweep has not been run.}
 
 \subsubsection*{\textbf{Arms}}
-We measure seven configurations, each normalized against a plain \texttt{-O3} sequential build. Two of them, GCC's Graphite and LLVM's Polly, are the auto-parallelizers a production toolchain already ships, so they are what a user gets today without adopting anything. One is \dace's own optimizer, \texttt{auto\_optimize}, which is the internal baseline: the same frontend, the same code generator, a different optimization pipeline. One is numba, as the productivity baseline over the same NumPy source. Three are the proposal: \cpf lowered for the CPU, \cpf specialized for the GPU, and PPCG~\cite{Verdoolaege2013PPCG} as the affine source-to-source reference, which answers a narrower question on a restricted corpus and is reported as such.
+We measure seven configurations, each normalized against a plain \texttt{-O3} sequential build. Two of them, GCC's Graphite and LLVM's Polly, are the auto-parallelizers a production toolchain already ships, so they are what a user gets today without adopting anything. One is \dace's own optimizer, \texttt{auto\_optimize}, which is the internal baseline: the same frontend, the same code generator, a different optimization pipeline. One is Numba, as the productivity baseline over the same NumPy source. Two are the proposal: \cpf lowered for the CPU and \cpf specialized for the GPU. The seventh is PPCG~\cite{Verdoolaege2013PPCG}, the affine source-to-source reference, which answers a narrower question on a restricted corpus and is reported as such.
 
-Every auto-parallelizing arm must \emph{prove} its pass ran: a build without it accepts the flags silently and would be graded as an auto-parallelizer while measuring plain \texttt{-O3}. Floating-point contraction is pinned per vendor and \texttt{-ffast-math} rejected, since associative math lets each compiler reassociate a reduction differently.
+Every auto-parallelizing arm must \emph{prove} its pass ran: a build without the pass accepts the flags silently and would be graded as an auto-parallelizer while measuring plain \texttt{-O3}. Floating-point contraction is pinned per vendor and \texttt{-ffast-math} rejected, since associative math lets each compiler reassociate a reduction differently.
 \warn{TODO: pin each arm's flag string and version.}
 \warn{TODO (arms): the abstract and the introduction name Pluto as a baseline and no arm here runs it. Either add the arm or drop the claim; PPCG is currently the only affine reference.}
 
@@ -44,7 +44,7 @@ Beside the rate we report, per kernel, whether distribution freed a parallel lev
 \subsection{What the Pipeline Refuses}
 \label{ssec:refusal}
 
-Two different events are called a refusal and the evaluation keeps them apart. A \emph{dependence} refusal is a level declining to settle a loop: it names the dependence that blocked it and is addressable, and it costs parallelism. A \emph{rendering} refusal is the standalone emitter meeting a construct it has no spelling for: it names the construct, says nothing about parallelism, and costs the artifact rather than its speed.
+Two different events are called a refusal and the evaluation keeps them apart. A \emph{dependence} refusal is a level declining to settle a loop: the refusal names the dependence that blocked the level, is addressable, and costs parallelism. A \emph{rendering} refusal is the standalone emitter meeting a construct it has no spelling for: it names the construct, says nothing about parallelism, and costs the artifact rather than its speed.
 \warn{TODO: the verdict distribution for both kinds and the refusal reasons by construct. The rendering sweep exists; the dependence side needs the ablation above.}
 
 \subsection{Token Cost and Agentic Use}

@@ -18,7 +18,7 @@ Four recognizers run at the head of the list, ahead of every split and every pri
 
 \subsection{Deriving Parallelism More Than Once}
 
-The parallelization pass runs at four points, and the constrained variant at a fifth. Each run asks the same query of \Cref{ssec:analytic-domain}, of a graph the intervening rewrites have changed. Retargeting an accumulator in the reduction band exposes fresh reducible loops, the skew below exposes a parallel axis, and the terminal band harvests what fusion left behind. A sound query re-asked on a rewritten graph can find more parallelism and can lose none, because a loop already lifted to a map stays one and no pass in the list withdraws a verdict. The repeated derivation therefore reaches the artifact a single derivation over a fixed point would reach, and pays for five sweeps instead.
+The parallelization pass runs at four points, and the constrained variant at a fifth. Each run asks the same query of \Cref{ssec:analytic-domain}, of a graph the intervening rewrites have changed. Retargeting an accumulator in the reduction band exposes fresh reducible loops, the skew below exposes a parallel axis, and the terminal band harvests what fusion left behind. A sound query re-asked on a rewritten graph can find more parallelism and can lose none, because a loop already lifted to a map stays one and no pass in the list withdraws a verdict. The repeated derivation therefore reaches the artifact a single derivation over a fixed point would reach, at the cost of five sweeps.
 
 \subsection{Wavefront Skewing in an Earlier Phase}
 
@@ -30,7 +30,7 @@ The alternative placement costs more than it saves. A skew deferred to stage thr
 
 \subsection{Fusion on Both Sides of the Boundary}
 
-\Cref{fig:phases} lists fusion under the device phase, and recomposition fuses as well. The two runs answer different questions. Recomposition fuses adjacent maps over compatible ranges wherever the fusion neither reduces available parallelism nor introduces a dependence, which is a property of the program. Stage three fuses again under a target's own admission rule, where a region that pays its entry cost on a CPU becomes one kernel launch on a GPU. The device-neutral run is what keeps the unconditional split of \Cref{ssec:statements} affordable, and the second run is a target's decision about how much of that parallelism to keep.
+\Cref{fig:phases} lists fusion under the device phase, and recomposition fuses as well. The two runs answer different questions. Recomposition fuses adjacent maps under the admission rule of \Cref{ssec:stage-parallel}, which is a property of the program alone. Stage three fuses again under a target's own admission rule, where a region that pays its entry cost on a CPU becomes one kernel launch on a GPU. The device-neutral run is what keeps the unconditional split of \Cref{ssec:statements} affordable, and the second run is a target's decision about how much of that parallelism to keep.
 
 \subsection{Cleanup Is Housekeeping}
 

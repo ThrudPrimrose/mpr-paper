@@ -5,7 +5,7 @@ The transformations the stages run fall into three categories, illustrated in \C
 
 The set of dynamic instances has two axes, and the partition may cut along either. Cutting the iteration axis is index-set splitting and peeling, and is what makes a parametric bound tractable, letting the oracle reason about disjoint regions instead of one loop whose behavior differs across its range. Cutting the statement axis is distribution (\Cref{ssec:distribution-smt}), and is what separates a recurrence from the statements that merely share its header. The two cuts are one category, because the legality condition, the finest legal partition and the ordering requirement are the same on both axes. That is why the three categories stay exhaustive with distribution among them.
 
-The categories are exhaustive with respect to the \cpf properties of \Cref{ssec:mpr-def}. A representation on which none applies, and on which the oracle finds nothing left to remove, meets those properties. The categories are not exhaustive with respect to any particular program, which is why the oracle exists.
+A representation on which no category applies, and on which the oracle finds nothing left to remove, meets the \cpf properties of \Cref{ssec:mpr-def}. No category is exhaustive over a particular program, which is why the oracle exists.
 
 \begin{figure*}[t]
     \centering

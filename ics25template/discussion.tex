@@ -3,14 +3,14 @@
 \label{sec:limits}
 
 \begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
-    \item \textbf{No maximality.} The label \emph{declined} is read off the analysis's own refusal (\Cref{ssec:work-depth}), so a conservatively inconclusive test can present as a proof (\Cref{ssec:not-claimed}).
-    \item \textbf{One basis.} Irreducibility is certified in the loop's current coordinate system; we handle the unimodular change of basis and quantify over no other.
+    \item \textbf{No maximality.} The label \emph{declined} is read off the analysis's own refusal (\Cref{ssec:loop-class}), so a conservatively inconclusive test can present as a proof (\Cref{ssec:not-claimed}).
+    \item \textbf{One basis.} Irreducibility is certified in the loop's current coordinate system; we handle unimodular changes of basis and quantify over no others.
     \item \textbf{Each level reaches only as far as it was built to.} Level one knows the idioms someone wrote a recognizer for, and a recognizer that declines looks exactly like one nobody wrote. Level two answers emptiness and projection over quasi-affine sets and nothing else (\Cref{ssec:exact-scope}).
     \item \textbf{No caller-supplied premises.} An invariant the caller knows and the source does not state reaches a level only as a branch guard (\Cref{ssec:contract}).
-    \item \textbf{Solver heuristics past the affine fragment.} Success there depends on solver heuristics and a fixed budget, and every timeout is read as a dependence, indistinguishably from an unsupported term.
+    \item \textbf{Past the affine fragment.} Success depends on solver heuristics and a fixed budget, and a timeout is read as a dependence, exactly as an unsupported term is.
     \item \textbf{Pointer aliasing.} The \acd resolves \texttt{A[i]} against \texttt{A[j]}; \texttt{A} against \texttt{B} falls to the frontend.
     \item \textbf{First-order.} The \acd is bounded by first-order logic, excluding constructs that need structural induction.
     \item \textbf{Host rendering only.} The standalone translation unit carries CPU code (\Cref{ssec:rendering}).
-    \item \textbf{Analysis does not deliver performance.} \cpf says nothing about data placement or scheduling, which the downstream optimizer owns.
+    \item \textbf{Analysis does not deliver performance.} \cpf says nothing about data placement or scheduling; the downstream optimizer owns both.
 \end{itemize}
 \Cref{ssec:limits-full} expands each, with the basis-independent formulation and the solver options.

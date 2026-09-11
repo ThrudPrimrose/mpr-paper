@@ -54,7 +54,7 @@ else:
     for i in [0:N]:         # every iteration hits a[0]
         a[i * inc] = a[i * inc] + b[i]
 \end{lstlisting}
-\caption{TSVC \texttt{s171}, parallelized under contract. The write is injective exactly when \texttt{inc} is nonzero, which no compile-time analysis can settle, so both forms are emitted behind the predicate. A violating value computes correctly on the sequential branch. The construction never aborts and never miscompiles.}
+\caption{TSVC \texttt{s171}, parallelized under contract. The write is injective exactly when \texttt{inc} is nonzero, which no compile-time analysis can settle, so both forms are emitted behind the predicate. A violating value computes correctly on the sequential branch.}
 \label{fig:contract}
 \end{figure}
 

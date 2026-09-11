@@ -23,6 +23,6 @@ par ch in [0:nchunk]:
     for i in [max(lo,hi-K):hi]:  # ordered tail
         A[i] = f(A[i], seam[ch, i+K-hi])
 \end{lstlisting}
-\caption{The chunked specialization. Extra traffic is $\mathit{nchunk} \cdot K$ rather than $N$, at the cost of a barrier between the two phases and an ordered tail pass per chunk. The barrier is why the seam form is not simply cheaper. The seam form buys traffic and pays synchronization, and that is what makes the trade reverse with the device.}
+\caption{The chunked specialization. Extra traffic is $\mathit{nchunk} \cdot K$ rather than $N$, at the cost of a barrier between the two phases and an ordered tail pass per chunk. The seam form buys traffic and pays synchronization for it, which is what makes the trade reverse with the device.}
 \label{fig:antidep-seam}
 \end{figure}

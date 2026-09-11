@@ -18,7 +18,7 @@ For i in [0:N]:
         y[i] = sum + y[i-1]       # [3] recurrence
 \end{pseudocode}
 
-\noindent \textbf{Oracle Verdict ($g_0$): Not \cpf.} Standard analysis identifies a trivial storage conflict. The scalar \texttt{sum} carries a WAW dependence across all iterations. The framework prioritizes standard passes, so Array SSA runs first and disambiguates the memory.
+\noindent \textbf{Oracle Verdict ($g_0$): Not \cpf.} The scalar \texttt{sum} carries a write-after-write dependence across every iteration, induced by storage reuse alone. Array SSA runs ahead of any dependence query and disambiguates it.
 
 \subsubsection*{\textbf{Step 2: Partitioning}}
 Array SSA expands the accumulator, so every \texttt{sum} in $g_0$ becomes \texttt{sum[i]} in $g_1$.
@@ -35,7 +35,7 @@ For i in [0:N]:
         y[i] = sum[i] + y[i-1]       # [3] recurrence
 \end{pseudocode}
 
-\noindent \textbf{Oracle Verdict ($g_1$): Not \cpf.} The scalar conflict is resolved, and the Oracle now checks for full sequentiality ($\Phi_{\mathrm{FS/B}}$). The outer loop is classified as reducible because the dependence $y[i] \leftarrow y[i-1]$ holds only for the \texttt{else} branch, which breaks the sequential chain for $i < K$. The transformation engine partitions the loop at the point $K$.
+\noindent \textbf{Oracle Verdict ($g_1$): Not \cpf.} With the scalar conflict gone, the sequentiality query $\Phi_{\mathrm{FS/B}}$ returns \unsat and the outer loop is reducible: the dependence $y[i] \leftarrow y[i-1]$ holds only on the \texttt{else} branch, so the chain breaks for $i < K$. Index-set splitting partitions the loop at $K$.
 
 \subsubsection*{\textbf{Step 3: Parallelization \& Reduction-Parallelization}}
 The loop is split into two partitions ($g_2$).
@@ -56,7 +56,7 @@ For i in [K:N]:
     y[i] = sum[i] + y[i-1]           # [3] recurrence
 \end{pseudocode}
 
-\noindent \textbf{Oracle Verdict ($g_{\cpf}$).} Partition 1 is classified as reducible; the solver proves the absence of the sequential chain, and Loop Parallelization transforms it into a fully parallel Map. The recurrence in Partition 2 is verified as structurally essential, so it remains a sequential Loop. For both partitions, the framework identifies the inner loops as reduction-parallel and transforms them accordingly.
+\noindent \textbf{Oracle Verdict ($g_{\cpf}$).} The solver refutes a sequential chain in partition 1, which becomes a Map. Partition 2 carries the recurrence at every iteration, so it stays a sequential Loop with a \emph{carried} verdict. In both partitions the inner loop lifts to a reduction.
 
 \subsubsection*{\textbf{Result}}
 The framework separated the structural artifacts from the algorithmic dependences and parallelized the prefix $[0, K)$ despite the opaque indirection. The sequential bottleneck is confined to the outer loop of the second partition, and every other loop in the kernel is a Map or a reduction.
