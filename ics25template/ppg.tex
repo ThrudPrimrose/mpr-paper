@@ -1,49 +1,34 @@
 \section{The Program Model}
 \label{sec:mpr}
 
-\cpf is a property of a program representation, so stating it needs a model. The Parametric Program Graph (\ppg) is an analysis device rather than a new IR: the smallest model in which the properties below can be written down, and one that expresses a program at every stage from the sequential input to the canonicalized form. \Cref{sec:ppg-appendix} gives the full definition; this section states what the paper uses.
+\cpf is a property of a program representation, so stating it needs a model. We use the Parametric Program Graph (\ppg), the smallest model in which the properties below can be written down, and one that expresses a program at every stage from the sequential input to the canonicalized form. \Cref{sec:ppg-appendix} gives the full definition.
 
-\subsection{The Program Model}
+\subsection{What the Model Restricts}
 \label{ssec:program-model}
 
-Polyhedral compilers state their model as a static control part: affine bounds, subscripts affine in
-the enclosing iteration vector, and a schedule dating every statement
-instance~\cite{feautrier_polyhedron_2011}. \soap keeps that shape and relaxes the arithmetic ---
-statements $A_0[\phi_0(\psi)] \leftarrow f(A_1[\phi_1(\psi)],\dots)$ over an iteration vector $\psi
-\in \mathcal{D}$, each $\phi_j$ injective, accesses to one array equal up to a constant translation
---- strictly containing the \polymod~\cite{kwasniewski_pebbles_2021} and inheriting the
-array-reference model of Christ et al.~\cite{christ_communication_2013}.
+Polyhedral compilers state their model as a static control part: affine bounds, subscripts affine in the enclosing iteration vector, and a schedule dating every statement instance~\cite{feautrier_polyhedron_2011}. \soap keeps that shape and relaxes the arithmetic to statements of the form $A_0[\phi_0(\psi)] \leftarrow f(A_1[\phi_1(\psi)],\dots)$ over an iteration vector $\psi \in \mathcal{D}$, with each $\phi_j$ injective and accesses to one array equal up to a constant translation. That model strictly contains the \polymod~\cite{kwasniewski_pebbles_2021} and inherits the array-reference model of Christ et al.~\cite{christ_communication_2013}.
 
-We keep the shape and fix two things. The target normal form is \emph{maximal perfect nesting}: every
-statement sits in as perfectly nested a loop as its dependences allow, since a perfect nest makes
-$\psi$ one object a query can quantify over. Distribution is what reaches it; sinking outer-level
-work into the inner body to perfect a nest distribution cannot separate is a device decision, not
-part of the device-neutral form. And a loop whose iterations are fully sequentially
-dependent is treated by every later transformation as a single statement --- an atomic node in its
-parent's body, its accesses being its own statements' accesses with the inner dimensions projected
-away. Sequential subnests are therefore vertices of the same statement graph as ordinary statements,
-which is what lets one operation split a body into loops and split a nest over its children
-(\Cref{ssec:distribution-smt}).
+We keep that shape and fix two things. The normal form is \emph{maximal perfect nesting}: every statement sits in as perfectly nested a loop as its dependences allow. A perfect nest makes $\psi$ a single object a query can quantify over, and distribution is what reaches it. Every later transformation treats a fully sequentially dependent loop as one statement, whose accesses are its own statements' accesses with the inner dimensions projected away. Sequential subnests then become vertices of the same statement graph as ordinary statements, so one operation splits a body into loops and splits a nest over its children (\Cref{ssec:distribution-smt}).
 
 \subsection{Statements, Parameters, Observables}
 \label{ssec:pppg-def}
 
-A \ppg is a directed acyclic graph $G = (V, E, \Sigma, \Omega)$. Nodes are data references, sequential computations, or structure nodes encapsulating a nested graph --- Loop, Branch, Map, or Reduce --- carrying an iteration space or a predicate. One sequential computation node together with the data it reads and writes is a \emph{statement}, and the statement is the unit decomposition works on (\Cref{ssec:statements}). $\Sigma$ is the set of symbolic parameters: immutable inputs fixing container sizes, access patterns, and iteration spaces. $\Omega$ is the set of observable outputs, whose final values define the program's semantics. Edges are dataflow constraints annotated with the symbolic subset of data they access, expressed in first-order logic over $\Sigma$ and the enclosing iteration variables, so that affine (\texttt{A[2*i+1]}) and non-linear (\texttt{A[i*i]}) accesses are equally expressible. Execution order follows from data availability alone: two nodes with no directed path between them are concurrent.
+A \ppg is a directed acyclic graph $G = (V, E, \Sigma, \Omega)$. Nodes are data references, sequential computations, or structure nodes encapsulating a nested graph. A structure node is a Loop, a Branch, a Map, or a Reduce, and carries an iteration space or a predicate. One sequential computation node together with the data it reads and writes forms a \emph{statement}, the unit decomposition works on (\Cref{ssec:statements}). $\Sigma$ is the set of symbolic parameters: immutable inputs fixing container sizes, access patterns, and iteration spaces. $\Omega$ is the set of observable outputs, whose final values define the program's semantics. Edges are dataflow constraints annotated with the symbolic subset of data they access, expressed in first-order logic over $\Sigma$ and the enclosing iteration variables, so that affine (\texttt{A[2*i+1]}) and non-linear (\texttt{A[i*i]}) accesses are equally expressible. Execution order follows from data availability alone: two nodes with no directed path between them are concurrent.
 
-One modeling decision does the work throughout: a write edge into a data node implies a read of that container's prior state, which makes write-after-write an edge rather than a fact recovered by analysis, and matches the conflict relation of Keller's schemata~\cite{keller_parallel_1973-1, keller_parallel_1973}. A \ppg is therefore a dependence graph, not a dataflow graph, sound under no aliasing between distinct containers, static container structure and explicit control flow (\Cref{sec:ppg-appendix}).
+One modeling decision matters throughout. A write edge into a data node implies a read of that container's prior state, which turns write-after-write into an edge rather than a fact some analysis must recover, and matches the conflict relation of Keller's schemata~\cite{keller_parallel_1973-1, keller_parallel_1973}. A \ppg therefore records dependences, not dataflow, and stays sound under no aliasing between distinct containers, static container structure and explicit control flow (\Cref{sec:ppg-appendix}).
 
 \subsection{Equivalence and Essential Dependences}
 \label{ssec:semantic-equivalence}
 \label{ssec:essential-deps}
 
-Two representations are semantically equivalent when every valid input produces identical observable outputs --- behavioral rather than structural, in the sense of Bernstein's conditions~\cite{bernstein_analysis_1966} --- and $\mathcal{G}(P)$ is the set of \ppg{}s equivalent to a program $P$. Of the three classical dependence kinds only read-after-write is essential; the other two come from storage reuse and are eliminated by renaming, except where the reuse is itself data-dependent. Control flow adds two: a branch predicate precedes both arms, and a Loop is irreducible only when loop-carried read-after-write dependences order every consecutive pair of iterations. Acyclic dependences are already edges, so the three levels are spent only on the cyclic case (\Cref{ssec:equivalence-full}).
+Two representations are semantically equivalent when every valid input produces identical observable outputs. The criterion is behavioral rather than structural, in the sense of Bernstein's conditions~\cite{bernstein_analysis_1966}, and $\mathcal{G}(P)$ collects the \ppg{}s equivalent to a program $P$. Of the three classical dependence kinds only read-after-write is essential. The other two come from storage reuse, and renaming removes them except where the reuse itself depends on data. Control flow adds two more: a branch predicate precedes both arms, and a Loop is irreducible only when loop-carried read-after-write dependences order every consecutive pair of iterations. Acyclic dependences already appear as edges, so the three levels spend themselves only on the cyclic case (\Cref{ssec:equivalence-full}).
 
 \subsection{The Canonical Parallel Form}
 \label{ssec:mpr-def}
 
-A $g \in \mathcal{G}(P)$ is a \cpf when three properties hold. First, it enforces only essential data dependences: all proven read-after-write constraints are retained, and every remaining write-after-read or write-after-write constraint has been certified unsafe to rename. Second, every iterative construct is a Map or a Reduce except those Loops the three levels left sequential, and each such Loop is \emph{minimal}: no partition of its instances into ordered blocks leaves a parallel block --- on the iteration axis, which is the $\forall \mathcal{B}$ quantification of \Cref{ssec:loop-class}, and on the statement axis, where it is the condition of \Cref{ssec:distribution-smt}. Minimality is not decoration: without it the property is satisfied by any loop that bundles a recurrence with independent work (\Cref{ssec:minimality}). Each such Loop carries the verdict that produced it --- proven carried, declined, or never examined --- together with the level that returned it. Third, it contains no dead code: every computation lies on a path to an observable output.
+A $g \in \mathcal{G}(P)$ is a \cpf when three properties hold. First, it enforces only essential data dependences: it keeps every proven read-after-write constraint, and every write-after-read or write-after-write constraint it kept was certified unsafe to rename. Second, every iterative construct is a Map or a Reduce, except those Loops the three levels left sequential, and each such Loop is \emph{minimal}: no partition of its instances into ordered blocks leaves a parallel block. Minimality holds on the iteration axis, where it is the $\forall \mathcal{B}$ quantification of \Cref{ssec:loop-class}, and on the statement axis, where it is the condition of \Cref{ssec:distribution-smt}. Without it, any loop that bundles a recurrence with independent work would satisfy the property (\Cref{ssec:minimality}). Each such Loop carries the verdict that produced it, proven carried, declined, or never examined, together with the level that returned it. Third, it contains no dead code: every computation lies on a path to an observable output.
 
-The second property is deliberately weaker than the one the schema literature offers. Keller's results characterize a \emph{locally complete} schema, which for a determinate repetition-free schema coincides with global maximal parallelism~\cite[Corollary 3.3]{keller_parallel_1973-1}, and that is the ideal an ordered schedule approaches. We do not claim to reach it, and we do not test for it: a residual Loop labelled \emph{declined} is one no level could settle, which is the absence of a counterexample and not a proof that none exists. What the artifact guarantees instead is checkable at every step --- it is equivalent to its input, never less parallel than it, and it says of every sequential loop why that loop is still sequential. \Cref{ssec:termination-uniqueness} carries the termination argument and states what is and is not implied about uniqueness.
+The second property is deliberately weaker than the one the schema literature offers. Keller's results characterize a \emph{locally complete} schema, which for a determinate repetition-free schema coincides with global maximal parallelism~\cite[Corollary 3.3]{keller_parallel_1973-1}, and that is the ideal an ordered schedule approaches. We do not claim to reach it, and we do not test for it. A residual Loop labelled \emph{declined} records that no level could settle it, which shows the absence of a counterexample and not the absence of one to find. The artifact guarantees three checkable things. It stays equivalent to its input, it is no less parallel than its input, and it says of every sequential loop why that loop is still sequential. \Cref{ssec:termination-uniqueness} carries the termination argument and states what is and is not implied about uniqueness.
 
 \subsection{Work, Depth, and Average Parallelism}
 \label{ssec:work-depth}
@@ -51,8 +36,8 @@ The second property is deliberately weaker than the one the schema literature of
 The definition says which constraints survive; the work-depth model says what surviving
 costs~\cite{blumofe_space-efficient_1998, mccool_structured_2012}. Work $W(g)$ and depth $D(g)$ are
 defined recursively over a \ppg: a computation node contributes one of each, a Branch takes the
-maximum over its arms, and the three iterative constructs separate exactly where parallelism does ---
-a Map over $N$ multiplies work and leaves depth alone, a Loop multiplies both, and a Reduce
+maximum over its arms, and the three iterative constructs separate exactly where parallelism does.
+A Map over $N$ multiplies work and leaves depth alone, a Loop multiplies both, and a Reduce
 multiplies work while adding a $\lceil \log_2 N \rceil$ factor to depth (\Cref{tab:work-depth}).
 Average parallelism is their ratio,
 \[
@@ -62,9 +47,9 @@ which is the speedup an ideal machine could obtain by Brent's theorem, and whose
 classifies the algorithm: $\pi_{\mathrm{avg}} \propto N$ is scalable parallelism, $\pi_{\mathrm{avg}}
 \approx 1$ is inherently serial.
 
-That ratio is what the three properties buy, and it is where the claim has to be stated carefully.
+The three properties bound that ratio, and the bound needs stating with care.
 Property three gives $W(g^\ast) \le W(g)$, since every computation in $g^\ast$ reaches an observable
-output. Property one and property two give the depth half: a \cpf enforces only constraints no level
+output. Properties one and two give the depth half: a \cpf enforces only constraints no level
 could discharge, so any equivalent $g$ carrying a further ordering constraint has a critical path at
 least as long. Hence
 \[
@@ -72,8 +57,8 @@ W(g^\ast) \le W(g) \quad\text{and}\quad D(g^\ast) \le D(g)
 \qquad \forall\, g \in \mathcal{G}_{\mathcal{A}}(P),
 \]
 where $\mathcal{G}_{\mathcal{A}}(P)$ is the equivalent graphs the dependence theory $\mathcal{A}$ of
-\Cref{ssec:logical-system} can tell apart. The quantifier is the whole content of the claim. It
-ranges over $\mathcal{G}_{\mathcal{A}}$ and not over $\mathcal{G}$: a constraint no level discharged
-stays in $g^\ast$ whether or not it was essential, so $g^\ast$ is optimal against what the analysis
-can see and a lower bound on what the program admits. \Cref{sec:depth-analysis} carries the
-recursion, the argument in full, and a worked case.
+\Cref{ssec:logical-system} can tell apart. The quantifier carries the claim. It ranges over
+$\mathcal{G}_{\mathcal{A}}$ and not over $\mathcal{G}$, so a constraint no level discharged stays in
+$g^\ast$ whether or not it was essential. The result is optimal against what the analysis can see,
+and a lower bound on what the program admits. \Cref{sec:depth-analysis} carries the recursion, the
+argument in full, and a worked case.

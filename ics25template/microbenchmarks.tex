@@ -1,182 +1,85 @@
 \section{Microbenchmarks: Verifying Irreducibility Beyond the Affine Domain}
 \label{sec:examples}
 
-We begin our evaluation with a series of synthetic microbenchmarks designed to characterize the expressivity of the framework within the \acd. These examples are intentionally artificial, isolating specific non-linear and data-dependent patterns that have historically forced compilers into conservative fallbacks.
+The objective differs from standard dependence testing. Finding \emph{some} loop-carried dependence already stops a vectorizer. We evaluate $\Phi_{\mathrm{FS/B}}$ instead, which asks whether a chain joins \emph{every} adjacent pair $(i, i+1)$ over all valid iteration spaces. \sat exhibits that chain and proves the loop irreducible. \unsat exhibits the iteration where the chain breaks, and that break is the parallelism.
 
-To contextualize these capabilities, we run C equivalents of these kernels through the same baselines the evaluation uses (\Cref{ssec:methodology}): the two production auto-parallelizers, and the polyhedral schedulers Pluto~\cite{bondhugula_practical_2008} and PPCG~\cite{Verdoolaege2013PPCG}, alongside fuzzy array dataflow analysis~\cite{collard_fuzzy_1995,belaoucha_fadalib_2010}. \warn{TODO: report each baseline's verdict per case (\Cref{ssec:case1,ssec:case2,ssec:case3}) from the artifact, one row per tool.} \warn{TODO: discuss where a conservative verdict is forced by the affine restriction rather than by the dependence itself, and where our \smt formulation verifies the condition under which independence holds.}
+Three of the four cases are TSVC kernels~\cite{callahan_vectorizing_1988, maleki_evaluation_2011}, so a tool's verdict on them is a statement about a published benchmark and not about an example of ours. The fourth is synthetic, because no benchmark suite ships the polynomial subscripts the third level exists for. Every guard below reads a container the loop does not write, which is what puts these loops inside the \acd (\Cref{ssec:analytic-domain}).
 
-Crucially, our analysis differs from standard dependence testing in its objective. We do not merely seek the existence of \emph{some} loop-carried dependency (which is sufficient to prevent simple parallelization). Instead, we evaluate the query $\Phi_{FS/B}$ for full sequentiality: ``Does a dependency chain exist between \emph{every} adjacent iteration pair $(i, i+1)$ for all valid iteration spaces?''
+\warn{TODO: one row per tool, giving its verdict on each case from the artifact: the two production auto-parallelizers, Pluto~\cite{bondhugula_practical_2008} and PPCG~\cite{Verdoolaege2013PPCG}, and fuzzy array dataflow analysis~\cite{collard_fuzzy_1995, belaoucha_fadalib_2010}. Separate a conservative verdict forced by the affine restriction from one forced by the dependence itself.}
 
-In the following cases, a \sat result provides a witness for this sequential chain, proving irreducibility. Conversely, an \unsat result is analyzed by solving a ``negated'' query to extract a counter-witness --- a specific iteration gap where the chain breaks, exposing parallelism. Additionally, we demonstrate how logical assertions allow the solver to leverage domain knowledge (e.g., uniqueness constraints) to resolve dependencies that are otherwise undecidable.
-
-\subsection{Case 1: Non-Linear Data-Dependent Control}
+\subsection{Case 1: A Wrap-Around Scalar Under a Guard}
 \label{ssec:case1}
+TSVC \texttt{s258}. The scalar \texttt{s} is assigned only when the guard holds, so on the other path it carries the previous iteration's value.
 \begin{pseudocode}
-for i = 1...N:
-    // Control flow depends on non-linear arithmetic of data
-    if (B[i]*B[i] > B[5]*B[13]):
-        A[i] = A[i-1] + 1 // Sequential Path
+for i in [0:N]:
+    if a[i] > 0:
+        s = d[i]*d[i]     # a taken guard kills the carry
+    b[i] = s*c[i] + d[i]  # otherwise s is iteration i-1's
 \end{pseudocode}
 \subsubsection*{\textbf{Analysis}}
-This loop tests the solver's ability to handle the \acd when predicates involve non-linear arithmetic on mutable data ($B[i]$) and symbolic constant indices ($B[5], B[13]$).
+A taken guard overwrites \texttt{s} before either read, so the value read at $i+1$ comes from iteration $i$ exactly when the guard fails there.
 \begin{itemize}
-    \item \textbf{Formulation.} We want to find a data $\mathcal{D}$ (values for array $B$) such that the sequential branch is taken for all iterations.
-    \[ \exists B : \forall i, (B[i]^2 > B[5] \times B[13]) \land (B[i+1]^2 > B[5] \times B[13]) \]
-    \item \textbf{Witness.} Z3 (NIA + TOA) finds a witness for the \sat result.
-    \[ B[5]=0, B[13]=0, \text{ and } \forall k, B[k]=1 \implies (1^2 > 0 \times 0) \equiv \text{True} \]
-    This data forces the execution of $A[i] = A[i-1]$ for all $i$.
-    \item \textbf{Result.} $\Phi_{FS/B}$ is \sat. The loop is classified as irreducible.
+    \item \textbf{Formulation.} The chain joins every adjacent pair when the guard fails at every iteration after the first.
+    \[ \exists\, a : \forall k,\ a[k+1] \leq 0 \]
+    \item \textbf{Witness.} Z3 (LIA + TOA) returns \sat on $a[k] \leq 0$ for all $k \geq 1$. Nothing in the loop writes \texttt{a}, so the guard is fixed by the input and the witness stands.
+    \item \textbf{Result.} $\Phi_{\mathrm{FS/B}}$ is \sat, and the loop is irreducible. Expansion cannot remove the dependence, since the carried value is the one the guard declined to replace.
 \end{itemize}
 
-% \subsection{Case 2: Conditional Polynomial Lag}
-% \label{ssec:case2}
-% \begin{pseudocode}
-% for i = 0...N:
-%     if (i*i > 10):
-%         A[i*i] = A[i*i - 10] + B[i] // Lagging Chain
-%     else:
-%         A[i*i] = A[0] + B[i]        // Static Read
-% \end{pseudocode}
-% \subsubsection*{\textbf{Analysis}}
-% This loop combines polynomial indexing with explicit control flow constraints to illustrate that the solver can detect when a dependency chain is broken, even with complex access patterns.
-% \begin{itemize}
-%     \item \textbf{Formulation.} The query verifies if the polynomial indexing permits a continuous dependency chain. The static read condition ($i^2 \le 10$) is ignored as it cannot enforce sequentiality for arbitrary $N$, reducing the check to:
-%     \[ \forall k, k^2 = (k+1)^2 - 10 \]
-%     \item \textbf{Witness.} Z3 (NIA) identifies a broken dependency chain at $i=31$, where the write address $31^2=961$ differs from the subsequent read $32^2 - 10 = 1014$.
-%     \item \textbf{Result.} $\Phi_{FS/B}$ is \unsat. The loop is classified as reducible. A Loop Partitioning transformation should split the iteration space (e.g., $\{0\}$, $\{1,2,3\}$ and $\{4,\dots\}$; the last one can be partitioned even further) at $i=4$ into a parallel prefix and a sequential suffix.
-% \end{itemize}
-
-\subsection{Case 2: Guarded Polynomial Indirection}
+\subsection{Case 2: Mutually Exclusive Regions}
 \label{ssec:case2}
+TSVC \texttt{s161}, with its arithmetic \texttt{goto} written as the two-armed branch it implements. One arm writes \texttt{c} one element ahead; the other reads \texttt{c} at the current element.
 \begin{pseudocode}
-for i = 1...N:
-    if (IDX[i] * IDX[i-1] > i):
-        A[i] = A[IDX[i] * IDX[i-1]] + 1
+for i in [0:N-1]:
+    if b[i] < 0:
+        c[i+1] = a[i] + d[i]*d[i]  # write, one ahead
     else:
-        A[i] = 0
+        a[i] = c[i] + d[i]*e[i]    # read, at i
 \end{pseudocode}
 \subsubsection*{\textbf{Analysis}}
-This loop combines the Theory of Arrays (for indirect access), Non-Linear Arithmetic, and control flow. Standard analysis would conservatively assume the complex address could create a dependency.
+The only carried dependence runs through \texttt{c}, and it needs the two arms in a fixed order: the write at $i$ happens on the first arm, the read at $i+1$ on the second.
 \begin{itemize}
-    \item \textbf{Formulation.} The query seeks data (values for \texttt{IDX}) that enforces a dependency between all adjacent iterations $k, k+1$.
-    \[ \forall k, k = \text{IDX}[k+1] \cdot \text{IDX}[k] \]
-    \item \textbf{Witness.} Z3 (NIA + TOA) identifies a broken dependency at $i=4$. A true dependency would require the read address $P = \text{IDX}[5] \cdot \text{IDX}[4]$ to equal the previous write address $4$. However, the path guard requires $P > 5$. Substituting the dependency requirement ($P=4$) into the guard yields $4 > 5$, a contradiction.
-    \item \textbf{Result.} $\Phi_{FS/B}$ is \unsat. The loop is classified as reducible.
+    \item \textbf{Formulation.} Requiring that pair at every $k$ constrains the guard array in both directions at once.
+    \[ \exists\, b : \forall k,\ b[k] < 0\ \land\ b[k+1] \geq 0 \]
+    \item \textbf{Witness.} Z3 (LIA + TOA) returns \unsat with no model to inspect. Taking $k$ and $k+1$ together asks for $b[k+1] \geq 0$ and $b[k+1] < 0$, so any range of three or more iterations refutes the chain.
+    \item \textbf{Result.} $\Phi_{\mathrm{FS/B}}$ is \unsat, and the loop is reducible. A dependence test answering the usual question finds a genuine carried dependence here and stops, which is the distinction this section is about.
 \end{itemize}
 
-\subsection{Case 3: Asserted Unique Scatter}
+\subsection{Case 3: Guarded Polynomial Indirection}
 \label{ssec:case3}
+Synthetic, and deliberately so: the guard and the subscript are the same non-linear term, which is the shape an affine test cannot relate and which no vectorizer benchmark contains.
 \begin{pseudocode}
-! precondition: forall i, j : i < j => IDX[i] != IDX[j]
-for k = 1...N:
-    A[IDX[k]] = A[IDX[k]] + B[k]
+for i in [1:N]:
+    if ip[i]*ip[i-1] > i:        # the guard is the address
+        a[i] = a[ip[i]*ip[i-1]] + 1
+    else:
+        a[i] = 0
 \end{pseudocode}
 \subsubsection*{\textbf{Analysis}}
-This example demonstrates a loop with indirect writes where domain knowledge (uniqueness of indices) is provided via explicit SMT assertions.
+Carrying the dependence from the write at $k$ to the read at $k+1$ fixes the read address, and the guard on the path to that read constrains the same product.
 \begin{itemize}
-    \item \textbf{Formulation.} The query verifies if the index array enforces a continuous dependency chain between adjacent iterations $k, k+1$.
-    \[ \forall k, \text{IDX}[k] = \text{IDX}[k+1] \]
-    \item \textbf{Witness.} Z3 (LIA + TOA) identifies a broken dependency at $k=1$. The uniqueness assertion explicitly forbids $\text{IDX}[k] = \text{IDX}[k+1]$. The model provides valid unique indices $\text{IDX}[1]=3$ and $\text{IDX}[2]=4$, ensuring no collision occurs.
-    \item \textbf{Result.} $\Phi_{FS/B}$ is \unsat. The loop is classified as reducible.
+    \item \textbf{Formulation.} The read at $k+1$ must land on the element written at $k$.
+    \[ \forall k,\ \text{ip}[k+1] \cdot \text{ip}[k] = k \]
+    \item \textbf{Witness.} Z3 (NIA + TOA) returns \unsat at every $k$. The address requires the product to equal $k$ while the guard on that path requires it to exceed $k+1$, so together they demand $k > k+1$.
+    \item \textbf{Result.} $\Phi_{\mathrm{FS/B}}$ is \unsat, and the loop is reducible. The refutation needs the guard and the subscript in one formula, which is what the theory of arrays over non-linear terms buys.
 \end{itemize}
 
-% \subsection{Case 5: Flattened Row-Major Access in Nested Loop}
-% \label{ssec:case5}
-% \begin{pseudocode}
-% for i = 0...(N-1):
-%     for j = 1...(M-1):
-%         // Linearized access A[i*M + j]
-%         A[i*M+j] = A[i*M+(j-1)] + B[j*N+i]
-% \end{pseudocode}
-% \subsubsection*{\textbf{Analysis}}
-% This case addresses linearized multi-dimensional indices, confirming the outer loop's independence despite the inner loop's sequential stencil pattern.
-% \begin{itemize}
-%     \item \textbf{Formulation.} The query verifies if the memory footprint of the outer loop's iteration $i$ overlaps with iteration $i+1$. It checks for the existence of any inner indices $j_0, j_1$ that cause a collision:
-%     \[ \exists j_0, j_1 \in [1, M-1], \quad i \cdot M + j_0 = (i+1) \cdot M + j_1 \]
-%     \item \textbf{Witness.} Z3 (NIA) finds a configuration (e.g., $M=7, i=12$) where the address ranges are strictly disjoint.
-%     The maximum address of iteration $i$ is $12 \cdot 7 + 6 = 90$.
-%     The minimum address of iteration $i+1$ is $13 \cdot 7 + 1 = 92$.
-%     Since $90 < 92$, there is no overlap between the rows.
-%     \item \textbf{Result.} $\Phi_{FS/B}$ is \unsat. The outer loop is classified as reducible.
-% \end{itemize}
-
-\subsection{Case 4: Column-Major Strided Access in Nested Loop}
+\subsection{Case 4: A Scatter, Parallel Under Contract}
 \label{ssec:case4}
+TSVC \texttt{s4113}, the gather-scatter pair through one index array.
 \begin{pseudocode}
-! assert N > 10
-for j = 1...(M-1):
-    for i = 0...(N-1):
-        // Swapped loops: Column-by-column traversal
-        A[i*M+j] = A[i*M+(j-1)] + B[j*N+i]
+for i in [0:N]:
+    a[ip[i]] = b[ip[i]] + c[i]   # parallel iff ip is 1-to-1
 \end{pseudocode}
 \subsubsection*{\textbf{Analysis}}
-This case addresses linearized multi-dimensional indices, featuring a column-major traversal of the row-major layout. This induces a strided memory access pattern (stride $M$) in the inner loop, testing if the framework correctly identifies that the dependency is now carried by the outer loop $j$.
+Two iterations conflict only by writing the same element, so the question is whether the write is injective over the loop range.
 \begin{itemize}
-    \item \textbf{Formulation.} The query verifies if the outer loop $j$ carries a dependency to $j+1$. It checks if any inner index $i$ aligns such that a collision occurs:
-    \[ \forall M, j, \exists i \in [0, N-1], \quad i \cdot M + j = i \cdot M + (j+1) - 1 \]
-    \item \textbf{Witness.} Z3 (NIA) finds a valid parameter $N=11$. The collision logic holds trivially for any row $i$:
-    \[ i \cdot M + j = i \cdot M + j \]
-    Because the traversal matches the dependency direction (column-wise), the outer loop is fully sequential.
-    \item \textbf{Result.} $\Phi_{FS/B}$ is \sat. The outer loop is classified as irreducible.
+    \item \textbf{Formulation.} A carried conflict is a collision in the write set.
+    \[ \exists\, j,k,\ j < k :\ \text{ip}[j] = \text{ip}[k] \]
+    \item \textbf{Verdict.} Unknown as posed, since \texttt{ip} is an input and both answers have models. Injectivity over $[0, N)$ is exactly the predicate of \Cref{ssec:contract}: derived from the write being a scatter, checked once at loop entry, and never handed to the solver as a premise.
+    \item \textbf{Result.} Both forms are emitted and the entry check selects, so a non-injective \texttt{ip} costs a branch. This is the one case here whose verdict is a runtime contract rather than a proof.
 \end{itemize}
 
-\subsection{Walkthrough: Deriving \cpf for a Hybrid Sparse Kernel}
+\subsection{A Hybrid Sparse Kernel, End to End}
 \label{ssec:walkthrough}
 
-This walkthrough follows the schedule to a canonicalized representation. We analyze a synthetic kernel combining non-affine indirect access (SpMV) with a conditional recurrence. It validates: (1) storage disambiguation (Array SSA), (2) independence verification (\smt), and (3) algorithmic bottleneck isolation (Partitioning).
-
-\subsubsection*{\textbf{Step 1: Array SSA}}
-The initial kernel ($g_0$) computes a sparse dot product using a scalar accumulator, followed by a conditional recurrence for $i \ge K$.
-
-\begin{pseudocode}
-// g0: Initial Program
-for i = 0 to (N-1):
-    sum = 0
-    for k = row_ptr[i] to (row_ptr[i+1]-1):
-        sum += val[k] * x[col[k]]      // [1] Indirection
-    if i < K: y[i] = sum               // [2] Independent
-    else:     y[i] = sum + y[i-1]      // [3] Recurrence
-\end{pseudocode}
-
-\noindent \textbf{Oracle Verdict ($g_0$): Not \cpf.} Standard analysis identifies a trivial storage conflict: the scalar \texttt{sum} introduces a WAW dependency across all iterations. The framework prioritizes standard passes, applying Array SSA to disambiguate memory.
-
-\subsubsection*{\textbf{Step 2: Partitioning}}
-Consequently, the code is transformed ($g_1$) to use the expanded array, where every \texttt{sum} in $g_0$ is replaced by \texttt{sum[i]}.
-
-\begin{pseudocode}
-// g1: After Array SSA
-for i = 0 to (N-1):
-    sum[i] = 0  // Explicitly addressed by iteration
-    for k = row_ptr[i] to (row_ptr[i+1]-1):
-        sum[i] += val[k] * x[col[k]]      // [1] Indirection
-    if i < K: y[i] = sum[i]               // [2] Independent
-    else:     y[i] = sum[i] + y[i-1]      // [3] Recurrence
-\end{pseudocode}
-
-\noindent \textbf{Oracle Verdict ($g_1$): Not \cpf.} The scalar conflict is resolved. The Oracle now checks for full sequentiality ($\Phi_{FS/B}$). The outer loop is classified as reducible because the dependency $y[i] \leftarrow y[i-1]$ only holds for the \texttt{else} branch, breaking the sequential chain for $i < K$. The transformation engine partitions the loop at the point $K$.
-
-\subsubsection*{\textbf{Step 3: Parallelization \& Reduction-Parallelization}}
-The loop is split into two partitions ($g_2$).
-
-\begin{pseudocode}
-// g2: After Partitioning
-// Partition 1: Independent Sparse Update
-for i = 0 to (K-1):
-    sum[i] = 0
-    for k = row_ptr[i] to (row_ptr[i+1]-1):
-        sum[i] += val[k] * x[col[k]]      // [1] Indirection
-    y[i] = sum[i]                         // [2] Independent
-// Partition 2: Recurrence Update
-for i = K to (N-1):
-    sum[i] = 0
-    for k = row_ptr[i] to (row_ptr[i+1]-1):
-        sum[i] += val[k] * x[col[k]]      // [1] Indirection
-    y[i] = sum[i] + y[i-1]                // [3] Recurrence
-\end{pseudocode}
-
-\noindent \textbf{Oracle Verdict ($g_{\cpf}$).} Partition 1 is classified as reducible; the solver proves the absence of the sequential chain, and Loop Parallelization transforms it into a fully parallel Map. The recurrence in Partition 2 is verified as structurally essential, so it remains a sequential Loop. Additionally, for both partitions, the framework identifies the inner loops as reduction-parallel and transforms them accordingly.
-
-\subsubsection*{\textbf{Result}}
-The framework successfully disentangled structural artifacts from algorithmic dependencies, parallelizing the prefix $[0, K)$ despite opaque indirection. The analysis isolates the sequential bottleneck strictly to the outer loop of the second partition, maximizing parallelism elsewhere.
-
-
+One kernel exercises all three mechanisms together: a sparse dot product accumulated into a scalar, followed by a recurrence taken only for $i \ge K$. Array SSA disambiguates the scalar, which otherwise carries a write-after-write across every iteration. $\Phi_{\mathrm{FS/B}}$ then returns \unsat, because the chain $y[i] \leftarrow y[i-1]$ holds only on the \texttt{else} branch, and the witness is the iteration where it breaks. The loop is partitioned at $K$ into a parallel prefix and a sequential suffix, and both inner loops are lifted as reductions. The sequential bottleneck ends up confined to one outer loop over $[K, N)$, despite indirection no affine test can see through. \Cref{ssec:walkthrough-full} gives every intermediate program.

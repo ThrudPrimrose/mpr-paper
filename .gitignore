@@ -31,3 +31,10 @@ ics25template/contribution-log.txt
 _minted-*/
 _minted/
 *.pyg
+
+# Python bytecode from the figure generators.
+__pycache__/
+*.pyc
+
+# Preview build of the standalone figure; the artifact that ships is figs/cpf-pipeline.pdf.
+ics25template/figs/pipeline_main_standalone.pdf

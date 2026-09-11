@@ -1,6 +1,6 @@
 \subsection{Other Recorded Alternatives}
 \label{ssec:other-alternatives}
 
-A recognized scan (\Cref{ssec:mpr-transformations}) has the same structure. Canonicalization emits the work-efficient parallel scan, because that is the form with parallelism in it, while a sequential loop over parallel maps stays correct and can be faster on a CPU whose cores the map already saturates --- the scan does asymptotically more work, and spending it buys nothing when no thread is idle. On a GPU the scan almost always wins. Same mechanism, same record.
+A recognized scan (\Cref{ssec:mpr-transformations}) has the same structure. Canonicalization emits the work-efficient parallel scan, because that is the form with parallelism in it, while a sequential loop over parallel maps stays correct and can be faster on a CPU whose cores the map already saturates, since the scan does asymptotically more work and spending it buys nothing when no thread is idle. On a GPU the scan almost always wins. Same mechanism, same record.
 
 \warn{TODO: report the scan pair alongside the anti-dependence pair if the CPU loop-of-maps measures faster on either platform; if it does not, the scan belongs in \Cref{sec:evaluation} as an ordinary result, not here.}

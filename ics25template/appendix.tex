@@ -16,7 +16,7 @@ A Parametric Program Graph is a directed acyclic graph $G = (V, E, \Sigma, \Omeg
         \item Branch,
         \item Map (parallel),
         \item Reduce (parallel).
-    \end{enumerate*} They carry the associated expressions --- predicates for branches, iteration spaces for the rest.
+    \end{enumerate*} They carry the associated expressions: predicates for branches, iteration spaces for the rest.
 \end{itemize}
 
 \noindent\textbf{Symbols.} $\Sigma$ is the set of symbolic parameters: immutable inputs defining container sizes, access patterns, and iteration spaces.
@@ -45,9 +45,13 @@ Data nodes are ovals, computation nodes rectangles, structure nodes blocks enclo
 \begin{figure}[t]
     \centering
     \begin{subfigure}[b]{\linewidth}
-        \centering
-        \includegraphics[width=\linewidth,page=3]{figs/ppg-viz.pdf}
-        \caption{Pseudocode of the kernel, featuring data-dependent control flow.}
+\begin{pseudocode}
+par i in [0:N]:
+    if B[i] > 0:
+        for j in [0:M]:
+            A[i,j] = C[i,j]*2
+\end{pseudocode}
+        \caption{The kernel, featuring data-dependent control flow.}
         \label{fig:normal-ppg-example-pseudocode}
     \end{subfigure}\\[0.2cm]
     \begin{subfigure}[b]{\linewidth}
@@ -70,11 +74,11 @@ Data nodes are ovals, computation nodes rectangles, structure nodes blocks enclo
 \subsection{Termination}
 \label{sssec:convergence}
 
-The schedule (\Cref{ssec:par-framework}) is a flat list applied once, so termination is a property of the individual passes rather than of a global measure. Four composites iterate internally, each under a fixed bound: induction-variable substitution to a fixed point of at most two rounds, perfect-loop-nesting to at most eight, and loop fusion, untiling and re-rolling until no rewrite applies. No global cost tuple decreases across the list --- lowering a Map back to a Loop raises the reducible-loop count deliberately, and distribution raises the loop count --- so the argument is per pass and the schedule terminates because it is finite. \Cref{ssec:termination-uniqueness} treats the distributing passes, whose own measure is the one that needs care.
+The schedule (\Cref{ssec:par-framework}) is a flat list applied once, so termination is a property of the individual passes rather than of a global measure. Four composites iterate internally, each under a fixed bound: induction-variable substitution to a fixed point of at most two rounds, perfect-loop-nesting to at most eight, and loop fusion, untiling and re-rolling until no rewrite applies. No global cost tuple decreases across the list, since lowering a Map back to a Loop raises the reducible-loop count deliberately and distribution raises the loop count. The argument is therefore per pass, and the schedule terminates because it is finite. \Cref{ssec:termination-uniqueness} treats the distributing passes, whose own measure is the one that needs care.
 
 \subsection{What Is Not Claimed}
 \label{ssec:not-claimed}
 
-Termination is not maximality, and we claim no maximality. Keller's theorems give the ideal: for a \emph{determinate}, \emph{repetition-free} schema, \emph{local completeness} is equivalent to global maximal parallelism~\cite[Corollary 3.3]{keller_parallel_1973-1}, and a schema meeting both conditions has a unique \emph{closure} that subsumes the computations of every equivalent schema~\cite[Theorem 3.6]{keller_parallel_1973-1}. The first two conditions hold of a \ppg by construction --- it is conflict-free and commutative, hence determinate~\cite[Corollary 2.2]{keller_parallel_1973-1}, and the parametric SSA form with unique iteration variables makes it repetition-free.
+Termination is not maximality, and we claim no maximality. Keller's theorems give the ideal: for a \emph{determinate}, \emph{repetition-free} schema, \emph{local completeness} is equivalent to global maximal parallelism~\cite[Corollary 3.3]{keller_parallel_1973-1}, and a schema meeting both conditions has a unique \emph{closure} that subsumes the computations of every equivalent schema~\cite[Theorem 3.6]{keller_parallel_1973-1}. The first two conditions hold of a \ppg by construction. It is conflict-free and commutative, hence determinate~\cite[Corollary 2.2]{keller_parallel_1973-1}, and the parametric SSA form with unique iteration variables makes it repetition-free.
 
-Local completeness is the one that can fail, and nothing in the pipeline establishes it. A residual Loop is labelled \emph{declined} when no level settled it, which is the absence of a counterexample rather than a proof that none exists; and the label is read off the analysis's own refusal, so a conservatively inconclusive test can present as a proof. Two consequences follow and we state both. The artifact is not shown to be the closure, so it is not shown to be unique: two runs are identical because the schedule is deterministic and its distributing passes are idempotent, not because the result is canonical in Keller's sense. And where a level declines, the artifact is a conservative under-approximation --- equivalent to the input, never less parallel, possibly less parallel than the ideal. That is what makes the process usable inside a compilation, since the alternative is emitting nothing until parallelism is proven maximal.
+Local completeness is the one that can fail, and nothing in the pipeline establishes it. A residual Loop is labelled \emph{declined} when no level settled it, which is the absence of a counterexample rather than a proof that none exists; and the label is read off the analysis's own refusal, so a conservatively inconclusive test can present as a proof. Two consequences follow and we state both. The artifact is not shown to be the closure, so it is not shown to be unique: two runs are identical because the schedule is deterministic and its distributing passes are idempotent, not because the result is canonical in Keller's sense. And where a level declines, the artifact is a conservative under-approximation: equivalent to the input, never less parallel, and possibly less parallel than the ideal. That is what makes the process usable inside a compilation, since the alternative is emitting nothing until parallelism is proven maximal.

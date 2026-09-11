@@ -1,7 +1,7 @@
 \subsection{Distribution: Soundness Direction and Both Depths}
 \label{ssec:distribution-detail}
 
-The case where the comparison reports no gain is not empty of consequence, only of dependence. Two parallel children cannot be collapsed into one index space while they share a parent, so distributing them raises the available degree from $N$ to $N^2$ without changing any $P$. Whether that is worth the extra pass over the data is a device question --- a GPU needs the flat index space and a CPU generally does not --- so it belongs to the specialization band (\Cref{ssec:early-specialization-full}) on the same grounds as the unit-stride permutation.
+The case where the comparison reports no gain is not empty of consequence, only of dependence. Two parallel children cannot be collapsed into one index space while they share a parent, so distributing them raises the available degree from $N$ to $N^2$ without changing any $P$. Whether that is worth the extra pass over the data is a device question, since a GPU needs the flat index space and a CPU generally does not, so it belongs to the specialization band (\Cref{ssec:early-specialization-full}) on the same grounds as the unit-stride permutation.
 
 The default direction is the opposite of the one in \Cref{ssec:loop-class}, and it has to be. Sequentiality is established by refuting a query, so an inconclusive solver leaves a loop sequential; an edge is established by refuting the \emph{absence} of a conflict, so an inconclusive solver must add the edge. Both read \undecided as ``the dependence is present'', and the error stays one-sided: components merge, the loop is under-distributed, and no recurrence is ever split apart.
 

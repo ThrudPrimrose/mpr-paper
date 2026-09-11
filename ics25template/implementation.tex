@@ -1,37 +1,33 @@
 \section{Implementation}
 \label{sec:implementation}
 
-We implement the pipeline in \dace, leveraging its data-flow-centric \sdfg intermediate representation~\cite{ben-nun_stateful_2020}. Canonicalization is entered through one call, the device commitment through a second, and the standalone rendering through a third.
+We implement the pipeline in \dace, built on its data-flow-centric \sdfg intermediate representation~\cite{ben-nun_stateful_2020}. Canonicalization is entered through one call, the device commitment through a second, and the standalone rendering through a third.
 
 \subsection{The Schedule}
 
-The schedule of \Cref{ssec:par-framework} is a flat list of pass instances in labelled stage runs, applied once in list order. There is no pipeline-level fixed point: four composites iterate internally under fixed bounds and no stage is re-entered, and the three stages are contiguous groups of labels rather than a control structure. The list encodes soundness and matchability requirements, not preferences, and a few labels recur because the dependence between those groups is cyclic (\Cref{ssec:schedule-invariants}).
+The schedule of \Cref{ssec:par-framework} is a flat list of pass instances in labelled stage runs, applied once in list order. No fixed point runs at pipeline level. Four composites iterate internally under fixed bounds, no stage is re-entered, and the three stages name contiguous groups of labels and not a control structure. The list encodes soundness and matchability requirements rather than preferences, and a few labels recur because the dependence between those groups is cyclic (\Cref{ssec:schedule-invariants}).
 
 \subsection{The Three Levels}
 
-Level one is a set of recognizer passes, most inside one block whose internal order is itself an invariant: a matcher that consumes a nest denies it to every matcher after it. They cover library-node idioms and canonical-form idioms with no library node, and the four techniques of \Cref{sec:recognition} are not interchangeable --- the recognizers that check access shape alone are correspondingly narrower than the one that evaluates the body.
+Level one collects recognizer passes, most of them inside one block whose internal order is itself an invariant: a matcher that consumes a nest denies it to every matcher after it. They cover library-node idioms and canonical-form idioms with no library node. The four techniques of \Cref{sec:recognition} differ in reach, so a recognizer that checks access shape alone is narrower than the one that evaluates the body.
 
-Level two is a thin layer over \isl~\cite{verdoolaege_isl_2010}: it constructs no maps, computes no schedules and builds no ASTs (\Cref{sec:exact}).
+Level two is a thin layer over \isl~\cite{verdoolaege_isl_2010}, used for emptiness and projection only (\Cref{ssec:exact-scope}).
 
-Level three encodes the dependence question over the solver's integer theory extended with arrays: bounds and affine indices map directly, polynomial indices expand into products, and \texttt{A[B[i]]} becomes a select on an uninterpreted array, sound precisely when \texttt{B} is not written in the region. The budget is fixed per query, because this runs inside a compilation, and both libraries are declared dependencies rather than optional extras.
-
-A fourth analysis is implemented and unwired: it answers dependences in the value domain (\Cref{ssec:value-domain}) by deciding on bitvectors whether the loop-carried scalar is a $\mathrm{GF}(2)$-affine recurrence with a loop-invariant linear part. No transformation consumes its verdict.
+Level three encodes the dependence question over the solver's integer theory extended with arrays. Bounds and affine indices map directly, polynomial indices expand into products, and \texttt{A[B[i]]} becomes a select on an uninterpreted array, which is sound precisely when \texttt{B} is not written in the region. The budget is fixed per query, because this runs inside a compilation, and both libraries are declared dependencies and not optional extras.
 
 \subsection{Offloading Heuristics}
 \label{ssec:offload-heuristics}
 
-Where stage three has a genuine choice the implementation resolves it by a stated heuristic rather
-than a cost model. A top-level node is device-scheduled and everything below it sequential, which
-offloads the largest workload per launch; where data lives is decided by an explicit device/host set
-analysis run to a fixpoint before any copy is inserted, a hybrid state being resolved onto the device
-rather than copied back; and scalars stay host-resident and are passed by value, with the one edge
-case --- indexing a device array at a single element, which turns a device-to-device copy into a
-device-to-host one --- detected and eliminated after the fact. \Cref{ssec:offload-detail} gives each
-in full.
+Where stage three has a genuine choice, the implementation resolves it with a stated heuristic and
+not a cost model. A top-level node is device-scheduled and everything below it sequential, which
+offloads the largest workload per launch. An explicit device/host set analysis, run to a fixpoint
+before any copy is inserted, decides where data lives and resolves a hybrid state onto the device.
+Scalars stay host-resident and pass by value. Indexing a device array at a single element is the one
+edge case, and we remove it after the fact. \Cref{ssec:offload-detail} gives each heuristic in full.
 
 \subsection{Rendering \cpf}
 \label{ssec:rendering}
 
-The canonicalized program renders as a single self-contained translation unit in either C++20 or C23, which builds with a bare host compiler: no include path, no runtime library, no BLAS. This is not a second code generator but the readable CPU generator run under a dialect flag, changing the spelling of runtime functions, the entry signature and the type names. Read-only arrays are taken as \texttt{const} pointers and marked \texttt{restrict}; a written scalar in the signature is promoted to a length-one array so the ABI is uniform. Each loop carries its verdict, and the records of \Cref{ssec:hints} appear as comments on the construct they describe.
+The canonicalized program renders as a single self-contained translation unit in either C++20 or C23, which builds with a bare host compiler: no include path, no runtime library, no BLAS. The readable CPU generator produces it under a dialect flag, which changes the spelling of runtime functions, the entry signature and the type names. Read-only arrays arrive as \texttt{const} pointers marked \texttt{restrict}, and a written scalar in the signature becomes a length-one array, which keeps the ABI uniform. Each loop carries its verdict, and the records of \Cref{ssec:hints} appear as comments on the construct they describe.
 
-Two limits are worth stating. The rendering is host code: a device storage or schedule is refused rather than approximated, so there is no standalone GPU translation unit. And the emitter has no spelling for the sub-single-precision floating-point types, which it refuses by name. A refusal here says nothing about the parallelism the pipeline found; it says the artifact cannot be written in that dialect.
+Two limits are worth stating. The rendering emits host code, so it refuses a device storage or schedule instead of approximating one, and no standalone GPU translation unit exists. The emitter also has no spelling for the sub-single-precision floating-point types, which it refuses by name. A refusal here reports only that the artifact cannot be written in that dialect.

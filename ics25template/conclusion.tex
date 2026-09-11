@@ -1,14 +1,11 @@
 \section{Conclusion}
 
 We have introduced the Canonical Parallel Form (\cpf) and canonicalization, the ordered schedule that
-produces it: parallelism derived at three levels of increasing generality and cost --- recognition of
-what a nest computes, an exact integer-set oracle, and dependence queries discharged by a solver for
-the residue neither settles --- under one fail-safe contract, which is what buys the non-linear and
-data-dependent control flow affine analysis excludes.
+produces it. The form states a stopping condition. Canonicalization renames, distributes and closes induction
+until none of the three helps again, the levels discharge every ordering constraint they can, and each
+constraint that survives carries the label of the level that gave up on it.
 
-What the form guarantees is stated against the dependence theory, not the program: the artifact is
-work- and depth-optimal over $\mathcal{G}_{\mathcal{A}}(P)$ and therefore maximizes average
-parallelism among the graphs that theory can tell apart (\Cref{ssec:work-depth}), while a constraint
-no level discharged survives whether or not it was essential. Being device-neutral, it leaves
-specialization only the question of what to keep parallel, and it renders back to ordinary source ---
-which is what lets an optimizing model call the pipeline rather than be embedded in it.
+The guarantee is stated against the dependence theory and not against the program: the artifact
+reaches work- and depth-optimality over $\mathcal{G}_{\mathcal{A}}(P)$ (\Cref{ssec:work-depth}). Because
+the form names no device, it renders back to ordinary source, so an optimizing model can call the
+pipeline instead of embedding it.
