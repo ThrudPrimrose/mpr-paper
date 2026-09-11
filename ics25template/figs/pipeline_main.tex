@@ -9,18 +9,8 @@
 % \lstset verbatim; this file adds only the language and the line numbers, taken
 % from the numbered pseudocode template.
 
-% Alternating shades of one blue for the device-neutral phases; the given input is
-% purple and the per-target phase red, the two that are not part of that sequence.
-% The two targets take two shades of that red, so the split inside the last panel
-% reads at the same glance as the split between phases.
-\definecolor{cpfin}{HTML}{5B2C87}%
-\definecolor{cpfdark}{HTML}{1B4F8A}%
-\definecolor{cpflight}{HTML}{3E7CC0}%
-\definecolor{cpfend}{HTML}{B3261E}%
-\definecolor{cpfendb}{HTML}{E2725B}%
-\definecolor{cpfmuted}{HTML}{3F3F46}%
-\definecolor{cpfgray}{HTML}{ECEDEF}%
-
+% The cpf* colours are registered in palette.yaml and defined by palette.tex,
+% which lststyle.tex's loader pulls in before this file is read.
 % The kernels use the shared codekernel style of lststyle.tex, so the figure and
 % the body listings cannot drift apart.
 

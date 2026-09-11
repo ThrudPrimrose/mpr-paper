@@ -15,14 +15,7 @@
 % a macro: keyval splits the option list before expanding it.
 % Include after xcolor and listings.
 % ---------------------------------------------------------------------------
-\definecolor{codekw}{HTML}{CF222E}    % control and Python keywords
-\definecolor{codeann}{HTML}{0550AE}   % scan/reduce annotations
-\definecolor{codearr}{HTML}{953800}   % array names
-\definecolor{codenum}{HTML}{098658}   % numeric literals
-\definecolor{codestr}{HTML}{0A3069}   % strings
-\definecolor{codecom}{HTML}{8250DF}   % comments
-\definecolor{codetxt}{HTML}{1F2328}   % scalars and punctuation
-\definecolor{codeln}{HTML}{8C959F}    % line numbers
+% Colours come from palette.tex, generated from palette.yaml. Load it first.
 
 \newcommand{\codedigit}[1]{{\color{codenum}#1}}
 
@@ -80,3 +73,29 @@
 \lstnewenvironment{pseudocode}[1][]
 {\leavevmode\vspace{0.5em}\lstset{style=codekernel,#1}}
 {\vspace{0.5em}}
+
+% Submitted C, quoted in a figure column: same palette, C keywords, no line numbers.
+% The classes and literate list are repeated because `language=` reinitialises both.
+\lstdefinestyle{codec}{
+    language=[ANSI]C,
+    alsoletter={@_},
+    keepspaces=true,
+    columns=flexible,
+    literate={int64_t}{{{\color{codekw}\bfseries int64\_t}}}7
+             {int32_t}{{{\color{codekw}\bfseries int32\_t}}}7
+             {size_t}{{{\color{codekw}\bfseries size\_t}}}6
+             {__m512d}{{{\color{codekw}\bfseries \_\_m512d}}}7,
+    morekeywords={int64_t,size_t,int32_t,uint64_t,bool,restrict,__restrict__,inline},
+    morekeywords=[2]{@scan,@dot,@reduce,scan,dot,reduce,pragma,omp,parallel,simd,num_threads,reduction,collapse,schedule},
+    morekeywords=[3]{A,B,C,a,a_next,acc,b,c,col,d,e,ip,row_ptr,seam,snap,sum,val,x,y,z,
+                     ap,bp,out_index,out_value,va,vb,vc,vd,ve},
+    directivestyle=\color{codekw}\bfseries,
+    emph={_mm512_mul_pd,_mm512_fmadd_pd,_mm512_stream_pd,_mm512_storeu_pd,_mm512_loadu_pd},
+    emphstyle=\color{codeann},
+    basicstyle=\ttfamily\footnotesize\color{codetxt},
+    numbers=left,
+    numberstyle=\tiny\color{codeln},
+    stepnumber=1,
+    numbersep=4pt,
+    xleftmargin=1.4em,
+}

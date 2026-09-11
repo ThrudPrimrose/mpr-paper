@@ -1,148 +1,148 @@
-<mxfile host="Drawpyo" modified="2026-09-09T17:12:30" agent="Python 3.12, Drawpyo 0.23" version="21.6.5" type="device">
-  <diagram name="Page-1" id="130712497203696">
+<mxfile host="Drawpyo" modified="2026-09-11T13:34:28" agent="Python 3.12, Drawpyo 0.23" version="21.6.5" type="device">
+  <diagram name="Page-1" id="125660133370640">
     <mxGraphModel dx="2037" dy="830" grid="1" gridSize="10" guides="1" toolTips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="130712495916288" value="" style="rounded=1;arcSize=4;fillColor=#5B2C87;fillOpacity=7;strokeColor=none;" vertex="1" parent="1">
+        <mxCell id="125660133375104" value="" style="rounded=1;arcSize=4;fillColor=#5B2C87;fillOpacity=7;strokeColor=none;" vertex="1" parent="1">
   <mxGeometry x="0" y="0" width="240" height="372" as="geometry" />
 </mxCell>
-        <mxCell id="130712501729040" value="&lt;b&gt;Input Program&lt;/b&gt;" style="shape=step;perimeter=stepPerimeter;fixedSize=1;size=14;fillColor=#5B2C87;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;html=1;whiteSpace=wrap;" vertex="1" parent="1">
+        <mxCell id="125660134572736" value="&lt;b&gt;Input Program&lt;/b&gt;" style="shape=step;perimeter=stepPerimeter;fixedSize=1;size=14;fillColor=#5B2C87;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;html=1;whiteSpace=wrap;" vertex="1" parent="1">
   <mxGeometry x="0" y="0" width="252" height="40" as="geometry" />
 </mxCell>
-        <mxCell id="130712496098432" value="" style="rounded=1;arcSize=6;fillColor=#ECEDEF;strokeColor=#DDDDDD;" vertex="1" parent="1">
+        <mxCell id="125660133375392" value="" style="rounded=1;arcSize=6;fillColor=#ECEDEF;strokeColor=#DDDDDD;" vertex="1" parent="1">
   <mxGeometry x="8" y="50" width="224" height="92" as="geometry" />
 </mxCell>
-        <mxCell id="130712496098624" value="&lt;font face=&quot;Courier New&quot;&gt;One Loop, Tiled by Two&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
+        <mxCell id="125660133375296" value="&lt;font face=&quot;Courier New&quot;&gt;One Loop, Tiled by Two&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
   <mxGeometry x="33" y="58" width="190" height="13" as="geometry" />
 </mxCell>
-        <mxCell id="130712496098768" value="&lt;font face=&quot;Courier New&quot;&gt;Three Statements&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
+        <mxCell id="125660133374480" value="&lt;font face=&quot;Courier New&quot;&gt;Three Statements&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
   <mxGeometry x="33" y="75" width="190" height="13" as="geometry" />
 </mxCell>
-        <mxCell id="130712496098912" value="&lt;font face=&quot;Courier New&quot;&gt;No Annotations&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
+        <mxCell id="125660133375776" value="&lt;font face=&quot;Courier New&quot;&gt;No Annotations&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
   <mxGeometry x="33" y="92" width="190" height="13" as="geometry" />
 </mxCell>
-        <mxCell id="130712496098576" value="&lt;div style=&quot;font-family:Courier New;font-size:11px;text-align:left&quot;&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;1&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#0000FF&quot;&gt;&lt;b&gt;for&lt;/b&gt;&lt;/font&gt;&amp;nbsp;t&amp;nbsp;&lt;font color=&quot;#0000FF&quot;&gt;&lt;b&gt;in&lt;/b&gt;&lt;/font&gt;&amp;nbsp;[1:N:2]:&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;2&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#0000FF&quot;&gt;&lt;b&gt;for&lt;/b&gt;&lt;/font&gt;&amp;nbsp;i&amp;nbsp;&lt;font color=&quot;#0000FF&quot;&gt;&lt;b&gt;in&lt;/b&gt;&lt;/font&gt;&amp;nbsp;[t:t+2]:&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;3&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;acc[i]+=acc[i-1]&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;4&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;tot+=a[i]*x[i]&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;5&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;z[i]=z[i-1]%b[i]&lt;/div&gt;" style="text;html=1;align=left;verticalAlign=top;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+        <mxCell id="125660133375440" value="&lt;div style=&quot;font-family:Courier New;font-size:11px;text-align:left&quot;&gt;&lt;font color=&quot;#8C959F&quot;&gt;1&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#CF222E&quot;&gt;&lt;b&gt;for&lt;/b&gt;&lt;/font&gt;&amp;nbsp;t&amp;nbsp;&lt;font color=&quot;#CF222E&quot;&gt;&lt;b&gt;in&lt;/b&gt;&lt;/font&gt;&amp;nbsp;[1:N:2]:&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;2&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#CF222E&quot;&gt;&lt;b&gt;for&lt;/b&gt;&lt;/font&gt;&amp;nbsp;i&amp;nbsp;&lt;font color=&quot;#CF222E&quot;&gt;&lt;b&gt;in&lt;/b&gt;&lt;/font&gt;&amp;nbsp;[t:t+2]:&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;3&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;acc[i]+=acc[i-1]&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;4&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;tot+=a[i]*x[i]&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;5&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;z[i]=z[i-1]%b[i]&lt;/div&gt;" style="text;html=1;align=left;verticalAlign=top;strokeColor=none;fillColor=none;" vertex="1" parent="1">
   <mxGeometry x="12" y="150" width="216" height="75" as="geometry" />
 </mxCell>
-        <mxCell id="130712496099536" value="" style="rounded=1;arcSize=4;fillColor=#1B4F8A;fillOpacity=7;strokeColor=none;" vertex="1" parent="1">
+        <mxCell id="125660133370736" value="" style="rounded=1;arcSize=4;fillColor=#1B4F8A;fillOpacity=7;strokeColor=none;" vertex="1" parent="1">
   <mxGeometry x="254" y="0" width="240" height="372" as="geometry" />
 </mxCell>
-        <mxCell id="130712496099296" value="&lt;b&gt;Normalize Statements&lt;/b&gt;" style="shape=step;perimeter=stepPerimeter;fixedSize=1;size=14;fillColor=#1B4F8A;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;html=1;whiteSpace=wrap;" vertex="1" parent="1">
+        <mxCell id="125660133586608" value="&lt;b&gt;Normalize Statements&lt;/b&gt;" style="shape=step;perimeter=stepPerimeter;fixedSize=1;size=14;fillColor=#1B4F8A;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;html=1;whiteSpace=wrap;" vertex="1" parent="1">
   <mxGeometry x="254" y="0" width="252" height="40" as="geometry" />
 </mxCell>
-        <mxCell id="130712496099152" value="" style="rounded=1;arcSize=6;fillColor=#ECEDEF;strokeColor=#DDDDDD;" vertex="1" parent="1">
+        <mxCell id="125660133585552" value="" style="rounded=1;arcSize=6;fillColor=#ECEDEF;strokeColor=#DDDDDD;" vertex="1" parent="1">
   <mxGeometry x="262" y="50" width="224" height="92" as="geometry" />
 </mxCell>
-        <mxCell id="130712496099632" value="&lt;font color=&quot;#FFFFFF&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/font&gt;" style="ellipse;fillColor=#000000;strokeColor=none;fontSize=9;html=1;" vertex="1" parent="1">
+        <mxCell id="125660133584592" value="&lt;font color=&quot;#FFFFFF&quot;&gt;&lt;b&gt;1&lt;/b&gt;&lt;/font&gt;" style="ellipse;fillColor=#000000;strokeColor=none;fontSize=9;html=1;" vertex="1" parent="1">
   <mxGeometry x="270" y="58" width="13" height="13" as="geometry" />
 </mxCell>
-        <mxCell id="130712496099776" value="&lt;font face=&quot;Courier New&quot;&gt;Undo Premature Optimizations&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
+        <mxCell id="125660133583536" value="&lt;font face=&quot;Courier New&quot;&gt;Undo Premature Optimizations&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
   <mxGeometry x="287" y="58" width="190" height="13" as="geometry" />
 </mxCell>
-        <mxCell id="130712496099920" value="&lt;font color=&quot;#FFFFFF&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/font&gt;" style="ellipse;fillColor=#000000;strokeColor=none;fontSize=9;html=1;" vertex="1" parent="1">
+        <mxCell id="125660133582480" value="&lt;font color=&quot;#FFFFFF&quot;&gt;&lt;b&gt;2&lt;/b&gt;&lt;/font&gt;" style="ellipse;fillColor=#000000;strokeColor=none;fontSize=9;html=1;" vertex="1" parent="1">
   <mxGeometry x="270" y="75" width="13" height="13" as="geometry" />
 </mxCell>
-        <mxCell id="130712496100064" value="&lt;font face=&quot;Courier New&quot;&gt;Hoist Invariant Code&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
+        <mxCell id="125660133581472" value="&lt;font face=&quot;Courier New&quot;&gt;Hoist Invariant Code&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
   <mxGeometry x="287" y="75" width="190" height="13" as="geometry" />
 </mxCell>
-        <mxCell id="130712496100208" value="&lt;font color=&quot;#FFFFFF&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/font&gt;" style="ellipse;fillColor=#000000;strokeColor=none;fontSize=9;html=1;" vertex="1" parent="1">
+        <mxCell id="125660133580416" value="&lt;font color=&quot;#FFFFFF&quot;&gt;&lt;b&gt;3&lt;/b&gt;&lt;/font&gt;" style="ellipse;fillColor=#000000;strokeColor=none;fontSize=9;html=1;" vertex="1" parent="1">
   <mxGeometry x="270" y="92" width="13" height="13" as="geometry" />
 </mxCell>
-        <mxCell id="130712496100352" value="&lt;font face=&quot;Courier New&quot;&gt;Distribute Statements&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
+        <mxCell id="125660133578976" value="&lt;font face=&quot;Courier New&quot;&gt;Distribute Statements&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
   <mxGeometry x="287" y="92" width="190" height="13" as="geometry" />
 </mxCell>
-        <mxCell id="130712496099584" value="&lt;div style=&quot;font-family:Courier New;font-size:11px;text-align:left&quot;&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;1&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#0000FF&quot;&gt;&lt;b&gt;for&lt;/b&gt;&lt;/font&gt;&amp;nbsp;i&amp;nbsp;&lt;font color=&quot;#0000FF&quot;&gt;&lt;b&gt;in&lt;/b&gt;&lt;/font&gt;&amp;nbsp;[1:N]:&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;2&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;acc[i]+=acc[i-1]&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;3&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#0000FF&quot;&gt;&lt;b&gt;for&lt;/b&gt;&lt;/font&gt;&amp;nbsp;i&amp;nbsp;&lt;font color=&quot;#0000FF&quot;&gt;&lt;b&gt;in&lt;/b&gt;&lt;/font&gt;&amp;nbsp;[1:N]:&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;4&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;tot+=a[i]*x[i]&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;5&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#0000FF&quot;&gt;&lt;b&gt;for&lt;/b&gt;&lt;/font&gt;&amp;nbsp;i&amp;nbsp;&lt;font color=&quot;#0000FF&quot;&gt;&lt;b&gt;in&lt;/b&gt;&lt;/font&gt;&amp;nbsp;[1:N]:&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;6&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;z[i]=z[i-1]%b[i]&lt;/div&gt;" style="text;html=1;align=left;verticalAlign=top;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+        <mxCell id="125660133584544" value="&lt;div style=&quot;font-family:Courier New;font-size:11px;text-align:left&quot;&gt;&lt;font color=&quot;#8C959F&quot;&gt;1&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#CF222E&quot;&gt;&lt;b&gt;for&lt;/b&gt;&lt;/font&gt;&amp;nbsp;i&amp;nbsp;&lt;font color=&quot;#CF222E&quot;&gt;&lt;b&gt;in&lt;/b&gt;&lt;/font&gt;&amp;nbsp;[1:N]:&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;2&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;acc[i]+=acc[i-1]&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;3&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#CF222E&quot;&gt;&lt;b&gt;for&lt;/b&gt;&lt;/font&gt;&amp;nbsp;i&amp;nbsp;&lt;font color=&quot;#CF222E&quot;&gt;&lt;b&gt;in&lt;/b&gt;&lt;/font&gt;&amp;nbsp;[1:N]:&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;4&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;tot+=a[i]*x[i]&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;5&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#CF222E&quot;&gt;&lt;b&gt;for&lt;/b&gt;&lt;/font&gt;&amp;nbsp;i&amp;nbsp;&lt;font color=&quot;#CF222E&quot;&gt;&lt;b&gt;in&lt;/b&gt;&lt;/font&gt;&amp;nbsp;[1:N]:&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;6&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;z[i]=z[i-1]%b[i]&lt;/div&gt;" style="text;html=1;align=left;verticalAlign=top;strokeColor=none;fillColor=none;" vertex="1" parent="1">
   <mxGeometry x="266" y="150" width="216" height="90" as="geometry" />
 </mxCell>
-        <mxCell id="130712496100592" value="" style="rounded=1;arcSize=4;fillColor=#3E7CC0;fillOpacity=7;strokeColor=none;" vertex="1" parent="1">
+        <mxCell id="125660133577824" value="" style="rounded=1;arcSize=4;fillColor=#3E7CC0;fillOpacity=7;strokeColor=none;" vertex="1" parent="1">
   <mxGeometry x="508" y="0" width="240" height="372" as="geometry" />
 </mxCell>
-        <mxCell id="130712496100736" value="&lt;b&gt;Lift Semantics&lt;/b&gt;" style="shape=step;perimeter=stepPerimeter;fixedSize=1;size=14;fillColor=#3E7CC0;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;html=1;whiteSpace=wrap;" vertex="1" parent="1">
+        <mxCell id="125660133576768" value="&lt;b&gt;Lift Semantics&lt;/b&gt;" style="shape=step;perimeter=stepPerimeter;fixedSize=1;size=14;fillColor=#3E7CC0;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;html=1;whiteSpace=wrap;" vertex="1" parent="1">
   <mxGeometry x="508" y="0" width="252" height="40" as="geometry" />
 </mxCell>
-        <mxCell id="130712496100880" value="" style="rounded=1;arcSize=6;fillColor=#ECEDEF;strokeColor=#DDDDDD;" vertex="1" parent="1">
+        <mxCell id="125660133575808" value="" style="rounded=1;arcSize=6;fillColor=#ECEDEF;strokeColor=#DDDDDD;" vertex="1" parent="1">
   <mxGeometry x="516" y="50" width="224" height="92" as="geometry" />
 </mxCell>
-        <mxCell id="130712496101072" value="&lt;font color=&quot;#FFFFFF&quot;&gt;&lt;b&gt;4&lt;/b&gt;&lt;/font&gt;" style="ellipse;fillColor=#000000;strokeColor=none;fontSize=9;html=1;" vertex="1" parent="1">
+        <mxCell id="125660133574608" value="&lt;font color=&quot;#FFFFFF&quot;&gt;&lt;b&gt;4&lt;/b&gt;&lt;/font&gt;" style="ellipse;fillColor=#000000;strokeColor=none;fontSize=9;html=1;" vertex="1" parent="1">
   <mxGeometry x="524" y="58" width="13" height="13" as="geometry" />
 </mxCell>
-        <mxCell id="130712496101216" value="&lt;font face=&quot;Courier New&quot;&gt;Scans&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
+        <mxCell id="125660133572688" value="&lt;font face=&quot;Courier New&quot;&gt;Scans&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
   <mxGeometry x="541" y="58" width="190" height="13" as="geometry" />
 </mxCell>
-        <mxCell id="130712496101360" value="&lt;font color=&quot;#FFFFFF&quot;&gt;&lt;b&gt;5&lt;/b&gt;&lt;/font&gt;" style="ellipse;fillColor=#000000;strokeColor=none;fontSize=9;html=1;" vertex="1" parent="1">
+        <mxCell id="125660133573072" value="&lt;font color=&quot;#FFFFFF&quot;&gt;&lt;b&gt;5&lt;/b&gt;&lt;/font&gt;" style="ellipse;fillColor=#000000;strokeColor=none;fontSize=9;html=1;" vertex="1" parent="1">
   <mxGeometry x="524" y="75" width="13" height="13" as="geometry" />
 </mxCell>
-        <mxCell id="130712496101504" value="&lt;font face=&quot;Courier New&quot;&gt;Reductions&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
+        <mxCell id="125660133572832" value="&lt;font face=&quot;Courier New&quot;&gt;Reductions&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
   <mxGeometry x="541" y="75" width="190" height="13" as="geometry" />
 </mxCell>
-        <mxCell id="130712496101648" value="&lt;font color=&quot;#FFFFFF&quot;&gt;&lt;b&gt;6&lt;/b&gt;&lt;/font&gt;" style="ellipse;fillColor=#000000;strokeColor=none;fontSize=9;html=1;" vertex="1" parent="1">
+        <mxCell id="125660133572784" value="&lt;font color=&quot;#FFFFFF&quot;&gt;&lt;b&gt;6&lt;/b&gt;&lt;/font&gt;" style="ellipse;fillColor=#000000;strokeColor=none;fontSize=9;html=1;" vertex="1" parent="1">
   <mxGeometry x="524" y="92" width="13" height="13" as="geometry" />
 </mxCell>
-        <mxCell id="130712496101792" value="&lt;font face=&quot;Courier New&quot;&gt;BLAS Operations&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
+        <mxCell id="125660133573408" value="&lt;font face=&quot;Courier New&quot;&gt;BLAS Operations&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
   <mxGeometry x="541" y="92" width="190" height="13" as="geometry" />
 </mxCell>
-        <mxCell id="130712496101936" value="&lt;font color=&quot;#FFFFFF&quot;&gt;&lt;b&gt;7&lt;/b&gt;&lt;/font&gt;" style="ellipse;fillColor=#000000;strokeColor=none;fontSize=9;html=1;" vertex="1" parent="1">
+        <mxCell id="125660133573600" value="&lt;font color=&quot;#FFFFFF&quot;&gt;&lt;b&gt;7&lt;/b&gt;&lt;/font&gt;" style="ellipse;fillColor=#000000;strokeColor=none;fontSize=9;html=1;" vertex="1" parent="1">
   <mxGeometry x="524" y="109" width="13" height="13" as="geometry" />
 </mxCell>
-        <mxCell id="130712496102080" value="&lt;font face=&quot;Courier New&quot;&gt;Tensor Contractions&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
+        <mxCell id="125660133573360" value="&lt;font face=&quot;Courier New&quot;&gt;Tensor Contractions&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
   <mxGeometry x="541" y="109" width="190" height="13" as="geometry" />
 </mxCell>
-        <mxCell id="130712496101024" value="&lt;div style=&quot;font-family:Courier New;font-size:11px;text-align:left&quot;&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;1&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#4D4D4D&quot;&gt;@scan(+,&amp;nbsp;acc[1:N])&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;2&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#0000FF&quot;&gt;&lt;b&gt;for&lt;/b&gt;&lt;/font&gt;&amp;nbsp;i&amp;nbsp;&lt;font color=&quot;#0000FF&quot;&gt;&lt;b&gt;in&lt;/b&gt;&lt;/font&gt;&amp;nbsp;[1:N]:&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;3&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;acc[i]+=acc[i-1]&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;4&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#4D4D4D&quot;&gt;@dot(a[1:N],&amp;nbsp;x[1:N],&amp;nbsp;tot)&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;5&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#0000FF&quot;&gt;&lt;b&gt;for&lt;/b&gt;&lt;/font&gt;&amp;nbsp;i&amp;nbsp;&lt;font color=&quot;#0000FF&quot;&gt;&lt;b&gt;in&lt;/b&gt;&lt;/font&gt;&amp;nbsp;[1:N]:&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;6&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;tot+=a[i]*x[i]&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;7&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#0000FF&quot;&gt;&lt;b&gt;for&lt;/b&gt;&lt;/font&gt;&amp;nbsp;i&amp;nbsp;&lt;font color=&quot;#0000FF&quot;&gt;&lt;b&gt;in&lt;/b&gt;&lt;/font&gt;&amp;nbsp;[1:N]:&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;8&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;z[i]=z[i-1]%b[i]&lt;/div&gt;" style="text;html=1;align=left;verticalAlign=top;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+        <mxCell id="125660133574752" value="&lt;div style=&quot;font-family:Courier New;font-size:11px;text-align:left&quot;&gt;&lt;font color=&quot;#8C959F&quot;&gt;1&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#8250DF&quot;&gt;@scan(+,&amp;nbsp;acc[1:N])&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;2&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#CF222E&quot;&gt;&lt;b&gt;for&lt;/b&gt;&lt;/font&gt;&amp;nbsp;i&amp;nbsp;&lt;font color=&quot;#CF222E&quot;&gt;&lt;b&gt;in&lt;/b&gt;&lt;/font&gt;&amp;nbsp;[1:N]:&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;3&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;acc[i]+=acc[i-1]&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;4&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#8250DF&quot;&gt;@dot(a[1:N],&amp;nbsp;x[1:N],&amp;nbsp;tot)&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;5&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#CF222E&quot;&gt;&lt;b&gt;for&lt;/b&gt;&lt;/font&gt;&amp;nbsp;i&amp;nbsp;&lt;font color=&quot;#CF222E&quot;&gt;&lt;b&gt;in&lt;/b&gt;&lt;/font&gt;&amp;nbsp;[1:N]:&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;6&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;tot+=a[i]*x[i]&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;7&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#CF222E&quot;&gt;&lt;b&gt;for&lt;/b&gt;&lt;/font&gt;&amp;nbsp;i&amp;nbsp;&lt;font color=&quot;#CF222E&quot;&gt;&lt;b&gt;in&lt;/b&gt;&lt;/font&gt;&amp;nbsp;[1:N]:&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;8&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;z[i]=z[i-1]%b[i]&lt;/div&gt;" style="text;html=1;align=left;verticalAlign=top;strokeColor=none;fillColor=none;" vertex="1" parent="1">
   <mxGeometry x="520" y="150" width="216" height="120" as="geometry" />
 </mxCell>
-        <mxCell id="130712496102416" value="" style="rounded=1;arcSize=4;fillColor=#1B4F8A;fillOpacity=7;strokeColor=none;" vertex="1" parent="1">
+        <mxCell id="125660133574224" value="" style="rounded=1;arcSize=4;fillColor=#1B4F8A;fillOpacity=7;strokeColor=none;" vertex="1" parent="1">
   <mxGeometry x="762" y="0" width="240" height="372" as="geometry" />
 </mxCell>
-        <mxCell id="130712496102224" value="&lt;b&gt;Derive Parallelism&lt;/b&gt;" style="shape=step;perimeter=stepPerimeter;fixedSize=1;size=14;fillColor=#1B4F8A;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;html=1;whiteSpace=wrap;" vertex="1" parent="1">
+        <mxCell id="125660133574032" value="&lt;b&gt;Derive Parallelism&lt;/b&gt;" style="shape=step;perimeter=stepPerimeter;fixedSize=1;size=14;fillColor=#1B4F8A;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;html=1;whiteSpace=wrap;" vertex="1" parent="1">
   <mxGeometry x="762" y="0" width="252" height="40" as="geometry" />
 </mxCell>
-        <mxCell id="130712496102608" value="" style="rounded=1;arcSize=6;fillColor=#ECEDEF;strokeColor=#DDDDDD;" vertex="1" parent="1">
+        <mxCell id="125660133574272" value="" style="rounded=1;arcSize=6;fillColor=#ECEDEF;strokeColor=#DDDDDD;" vertex="1" parent="1">
   <mxGeometry x="770" y="50" width="224" height="92" as="geometry" />
 </mxCell>
-        <mxCell id="130712496102800" value="&lt;font color=&quot;#FFFFFF&quot;&gt;&lt;b&gt;8&lt;/b&gt;&lt;/font&gt;" style="ellipse;fillColor=#000000;strokeColor=none;fontSize=9;html=1;" vertex="1" parent="1">
+        <mxCell id="125660133573984" value="&lt;font color=&quot;#FFFFFF&quot;&gt;&lt;b&gt;8&lt;/b&gt;&lt;/font&gt;" style="ellipse;fillColor=#000000;strokeColor=none;fontSize=9;html=1;" vertex="1" parent="1">
   <mxGeometry x="778" y="58" width="13" height="13" as="geometry" />
 </mxCell>
-        <mxCell id="130712496102944" value="&lt;font face=&quot;Courier New&quot;&gt;Detect Parallelism via:&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
+        <mxCell id="125660133574896" value="&lt;font face=&quot;Courier New&quot;&gt;Detect Parallelism via:&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
   <mxGeometry x="795" y="58" width="190" height="13" as="geometry" />
 </mxCell>
-        <mxCell id="130712496103088" value="&lt;font face=&quot;Courier New&quot;&gt;i. Idiom Recognition&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
+        <mxCell id="125660133575088" value="&lt;font face=&quot;Courier New&quot;&gt;i. Idiom Recognition&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
   <mxGeometry x="810" y="75" width="175" height="13" as="geometry" />
 </mxCell>
-        <mxCell id="130712496103232" value="&lt;font face=&quot;Courier New&quot;&gt;ii. ISL Analysis&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
+        <mxCell id="125660133575232" value="&lt;font face=&quot;Courier New&quot;&gt;ii. ISL Analysis&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
   <mxGeometry x="810" y="92" width="175" height="13" as="geometry" />
 </mxCell>
-        <mxCell id="130712496103376" value="&lt;font face=&quot;Courier New&quot;&gt;iii. Solver Queries&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
+        <mxCell id="125660133575376" value="&lt;font face=&quot;Courier New&quot;&gt;iii. Solver Queries&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
   <mxGeometry x="810" y="109" width="175" height="13" as="geometry" />
 </mxCell>
-        <mxCell id="130712496102752" value="&lt;div style=&quot;font-family:Courier New;font-size:11px;text-align:left&quot;&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;1&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#4D4D4D&quot;&gt;@scan(+,&amp;nbsp;acc[1:N])&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;2&lt;/font&gt;&amp;nbsp;&amp;nbsp;forall&amp;nbsp;i&amp;nbsp;&lt;font color=&quot;#0000FF&quot;&gt;&lt;b&gt;in&lt;/b&gt;&lt;/font&gt;&amp;nbsp;[1:N]:&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;3&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;acc[i]+=acc[i-1]&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;4&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#4D4D4D&quot;&gt;@dot(a[1:N],&amp;nbsp;x[1:N],&amp;nbsp;tot)&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;5&lt;/font&gt;&amp;nbsp;&amp;nbsp;forall&amp;nbsp;i&amp;nbsp;&lt;font color=&quot;#0000FF&quot;&gt;&lt;b&gt;in&lt;/b&gt;&lt;/font&gt;&amp;nbsp;[1:N]:&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;6&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;tot+=a[i]*x[i]&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;7&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#4D4D4D&quot;&gt;#&amp;nbsp;proven&amp;nbsp;carried&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;8&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#0000FF&quot;&gt;&lt;b&gt;for&lt;/b&gt;&lt;/font&gt;&amp;nbsp;i&amp;nbsp;&lt;font color=&quot;#0000FF&quot;&gt;&lt;b&gt;in&lt;/b&gt;&lt;/font&gt;&amp;nbsp;[1:N]:&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;9&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;z[i]=z[i-1]%b[i]&lt;/div&gt;" style="text;html=1;align=left;verticalAlign=top;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+        <mxCell id="125660133573264" value="&lt;div style=&quot;font-family:Courier New;font-size:11px;text-align:left&quot;&gt;&lt;font color=&quot;#8C959F&quot;&gt;1&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#8250DF&quot;&gt;@scan(+,&amp;nbsp;acc[1:N])&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;2&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#CF222E&quot;&gt;&lt;b&gt;forall&lt;/b&gt;&lt;/font&gt;&amp;nbsp;i&amp;nbsp;&lt;font color=&quot;#CF222E&quot;&gt;&lt;b&gt;in&lt;/b&gt;&lt;/font&gt;&amp;nbsp;[1:N]:&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;3&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;acc[i]+=acc[i-1]&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;4&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#8250DF&quot;&gt;@dot(a[1:N],&amp;nbsp;x[1:N],&amp;nbsp;tot)&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;5&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#CF222E&quot;&gt;&lt;b&gt;forall&lt;/b&gt;&lt;/font&gt;&amp;nbsp;i&amp;nbsp;&lt;font color=&quot;#CF222E&quot;&gt;&lt;b&gt;in&lt;/b&gt;&lt;/font&gt;&amp;nbsp;[1:N]:&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;6&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;tot+=a[i]*x[i]&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;7&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#8250DF&quot;&gt;#&amp;nbsp;proven&amp;nbsp;carried&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;8&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#CF222E&quot;&gt;&lt;b&gt;for&lt;/b&gt;&lt;/font&gt;&amp;nbsp;i&amp;nbsp;&lt;font color=&quot;#CF222E&quot;&gt;&lt;b&gt;in&lt;/b&gt;&lt;/font&gt;&amp;nbsp;[1:N]:&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;9&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;z[i]=z[i-1]%b[i]&lt;/div&gt;" style="text;html=1;align=left;verticalAlign=top;strokeColor=none;fillColor=none;" vertex="1" parent="1">
   <mxGeometry x="774" y="150" width="216" height="135" as="geometry" />
 </mxCell>
-        <mxCell id="130712496103616" value="" style="rounded=1;arcSize=4;fillColor=#B3261E;fillOpacity=7;strokeColor=none;" vertex="1" parent="1">
+        <mxCell id="125660133573456" value="" style="rounded=1;arcSize=4;fillColor=#B3261E;fillOpacity=7;strokeColor=none;" vertex="1" parent="1">
   <mxGeometry x="1016" y="0" width="240" height="372" as="geometry" />
 </mxCell>
-        <mxCell id="130712496103760" value="&lt;b&gt;Specialize&lt;/b&gt;" style="shape=step;perimeter=stepPerimeter;fixedSize=1;size=14;fillColor=#B3261E;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;html=1;whiteSpace=wrap;" vertex="1" parent="1">
+        <mxCell id="125660133575616" value="&lt;b&gt;Specialize&lt;/b&gt;" style="shape=step;perimeter=stepPerimeter;fixedSize=1;size=14;fillColor=#B3261E;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;html=1;whiteSpace=wrap;" vertex="1" parent="1">
   <mxGeometry x="1016" y="0" width="252" height="40" as="geometry" />
 </mxCell>
-        <mxCell id="130712496103904" value="" style="rounded=1;arcSize=6;fillColor=#ECEDEF;strokeColor=#DDDDDD;" vertex="1" parent="1">
+        <mxCell id="125660133575424" value="" style="rounded=1;arcSize=6;fillColor=#ECEDEF;strokeColor=#DDDDDD;" vertex="1" parent="1">
   <mxGeometry x="1024" y="50" width="224" height="92" as="geometry" />
 </mxCell>
-        <mxCell id="130712496104096" value="&lt;font color=&quot;#FFFFFF&quot;&gt;&lt;b&gt;9&lt;/b&gt;&lt;/font&gt;" style="ellipse;fillColor=#000000;strokeColor=none;fontSize=9;html=1;" vertex="1" parent="1">
+        <mxCell id="125660133576288" value="&lt;font color=&quot;#FFFFFF&quot;&gt;&lt;b&gt;9&lt;/b&gt;&lt;/font&gt;" style="ellipse;fillColor=#000000;strokeColor=none;fontSize=9;html=1;" vertex="1" parent="1">
   <mxGeometry x="1032" y="58" width="13" height="13" as="geometry" />
 </mxCell>
-        <mxCell id="130712496104240" value="&lt;font face=&quot;Courier New&quot;&gt;Tile, Fuse, Flatten, Offload&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
+        <mxCell id="125660133576480" value="&lt;font face=&quot;Courier New&quot;&gt;Tile, Fuse, Flatten, Offload&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontSize=11;fontColor=#3F3F46;" vertex="1" parent="1">
   <mxGeometry x="1049" y="58" width="190" height="13" as="geometry" />
 </mxCell>
-        <mxCell id="130712496104384" value="&lt;b&gt;CPU&lt;/b&gt;" style="rounded=1;arcSize=20;fillColor=#B3261E;strokeColor=none;fontColor=#FFFFFF;fontSize=11;html=1;align=left;spacingLeft=6;" vertex="1" parent="1">
+        <mxCell id="125660133576624" value="&lt;b&gt;CPU&lt;/b&gt;" style="rounded=1;arcSize=20;fillColor=#B3261E;strokeColor=none;fontColor=#FFFFFF;fontSize=11;html=1;align=left;spacingLeft=6;" vertex="1" parent="1">
   <mxGeometry x="1026" y="150" width="220" height="16" as="geometry" />
 </mxCell>
-        <mxCell id="130712496104528" value="&lt;div style=&quot;font-family:Courier New;font-size:11px;text-align:left&quot;&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;1&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#4D4D4D&quot;&gt;@scan(+,&amp;nbsp;acc[1:N])&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;2&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#4D4D4D&quot;&gt;@reduce(+,&amp;nbsp;tot)&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;3&lt;/font&gt;&amp;nbsp;&amp;nbsp;doall&amp;nbsp;i&amp;nbsp;&lt;font color=&quot;#0000FF&quot;&gt;&lt;b&gt;in&lt;/b&gt;&lt;/font&gt;&amp;nbsp;[1:N]:&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;4&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;acc[i]+=acc[i-1]&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;5&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;tot+=a[i]*x[i]&lt;/div&gt;" style="text;html=1;align=left;verticalAlign=top;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+        <mxCell id="125660133576432" value="&lt;div style=&quot;font-family:Courier New;font-size:11px;text-align:left&quot;&gt;&lt;font color=&quot;#8C959F&quot;&gt;1&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#8250DF&quot;&gt;@scan(+,&amp;nbsp;acc[1:N])&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;2&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#8250DF&quot;&gt;@reduce(+,&amp;nbsp;tot)&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;3&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#CF222E&quot;&gt;&lt;b&gt;doall&lt;/b&gt;&lt;/font&gt;&amp;nbsp;i&amp;nbsp;&lt;font color=&quot;#CF222E&quot;&gt;&lt;b&gt;in&lt;/b&gt;&lt;/font&gt;&amp;nbsp;[1:N]:&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;4&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;acc[i]+=acc[i-1]&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;5&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;tot+=a[i]*x[i]&lt;/div&gt;" style="text;html=1;align=left;verticalAlign=top;strokeColor=none;fillColor=none;" vertex="1" parent="1">
   <mxGeometry x="1028" y="170" width="216" height="75" as="geometry" />
 </mxCell>
-        <mxCell id="130712496104672" value="&lt;b&gt;GPU&lt;/b&gt;" style="rounded=1;arcSize=20;fillColor=#E2725B;strokeColor=none;fontColor=#FFFFFF;fontSize=11;html=1;align=left;spacingLeft=6;" vertex="1" parent="1">
+        <mxCell id="125660133577056" value="&lt;b&gt;GPU&lt;/b&gt;" style="rounded=1;arcSize=20;fillColor=#E2725B;strokeColor=none;fontColor=#FFFFFF;fontSize=11;html=1;align=left;spacingLeft=6;" vertex="1" parent="1">
   <mxGeometry x="1026" y="251" width="220" height="16" as="geometry" />
 </mxCell>
-        <mxCell id="130712496104816" value="&lt;div style=&quot;font-family:Courier New;font-size:11px;text-align:left&quot;&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;1&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#0000FF&quot;&gt;&lt;b&gt;kernel&lt;/b&gt;&lt;/font&gt;&amp;lt;&amp;lt;&amp;lt;nb,nt&amp;gt;&amp;gt;&amp;gt;:&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;2&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#0000FF&quot;&gt;&lt;b&gt;block_scan&lt;/b&gt;&lt;/font&gt;(acc)&lt;br&gt;&lt;font color=&quot;#A6A6A6&quot;&gt;3&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;block_dot(a,&amp;nbsp;x,&amp;nbsp;tot)&lt;/div&gt;" style="text;html=1;align=left;verticalAlign=top;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+        <mxCell id="125660133577248" value="&lt;div style=&quot;font-family:Courier New;font-size:11px;text-align:left&quot;&gt;&lt;font color=&quot;#8C959F&quot;&gt;1&lt;/font&gt;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#CF222E&quot;&gt;&lt;b&gt;kernel&lt;/b&gt;&lt;/font&gt;&amp;lt;&amp;lt;&amp;lt;nb,nt&amp;gt;&amp;gt;&amp;gt;:&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;2&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#CF222E&quot;&gt;&lt;b&gt;block_scan&lt;/b&gt;&lt;/font&gt;(acc)&lt;br&gt;&lt;font color=&quot;#8C959F&quot;&gt;3&lt;/font&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&lt;font color=&quot;#CF222E&quot;&gt;&lt;b&gt;block_dot&lt;/b&gt;&lt;/font&gt;(a,&amp;nbsp;x,&amp;nbsp;tot)&lt;/div&gt;" style="text;html=1;align=left;verticalAlign=top;strokeColor=none;fillColor=none;" vertex="1" parent="1">
   <mxGeometry x="1028" y="271" width="216" height="45" as="geometry" />
 </mxCell>
       </root>
