@@ -198,6 +198,114 @@
 \newabbreviation{smt}{\textsc{SMT}}{Satisfiability Modulo Theories}
 \newabbreviation{toa}{\textsc{ToA}}{Theory of Arrays}
 % Usage: \gls{key} for first use, \gls{key} subsequently
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{TODO:} #1}}
+\usepackage{listings}
+\usepackage{overpic}
+
+% ---------------------------------------------------------------------------
+% Listing style. Colours are VS Code "Light 2026", read off its own token rules:
+% keyword/storage #cf222e, string #0a3069, comment #6e7781, variable #953800,
+% constant.numeric #098658, entity.name.function #8250df, support #0550ae.
+% Three deliberate departures from the theme:
+%   comments take the theme's purple rather than its gray;
+%   array names take the variable brown, so a container is distinguishable from a
+%     scalar at a glance (load-bearing in the wrap-around-scalar case, where the
+%     carried value is the only scalar in the loop);
+%   annotations take the support blue, to keep them off the comment purple.
+% Numeric literals are coloured through literate, which listings does not apply
+% inside comments or strings, so a digit in a comment stays comment-coloured.
+% The keyword classes and the literate list are repeated in every style that names
+% a language, because `language=` reinitialises both. They cannot be factored into
+% a macro: keyval splits the option list before expanding it.
+% Include after xcolor and listings.
+% ---------------------------------------------------------------------------
+\definecolor{codekw}{HTML}{CF222E}    % control and Python keywords
+\definecolor{codeann}{HTML}{0550AE}   % scan/reduce annotations
+\definecolor{codearr}{HTML}{953800}   % array names
+\definecolor{codenum}{HTML}{098658}   % numeric literals
+\definecolor{codestr}{HTML}{0A3069}   % strings
+\definecolor{codecom}{HTML}{8250DF}   % comments
+\definecolor{codetxt}{HTML}{1F2328}   % scalars and punctuation
+\definecolor{codeln}{HTML}{8C959F}   % line numbers
+
+\newcommand{\codedigit}[1]{{\color{codenum}#1}}
+
+\lstset{
+    language=,
+    alsoletter={@_},
+    morekeywords=[2]{@scan,@dot,@reduce,scan,dot,reduce},
+    morekeywords=[3]{A,B,C,a,a_next,acc,b,c,col,d,e,ip,row_ptr,seam,snap,sum,val,x,y,z},
+    literate={0}{{\codedigit{0}}}1 {1}{{\codedigit{1}}}1 {2}{{\codedigit{2}}}1
+             {3}{{\codedigit{3}}}1 {4}{{\codedigit{4}}}1 {5}{{\codedigit{5}}}1
+             {6}{{\codedigit{6}}}1 {7}{{\codedigit{7}}}1 {8}{{\codedigit{8}}}1
+             {9}{{\codedigit{9}}}1,
+    basicstyle=\ttfamily\scriptsize\color{codetxt},
+    numbers=none,
+    numberstyle=\tiny\color{codeln},
+    commentstyle=\color{codecom}\itshape,
+    keywordstyle=\color{codekw}\bfseries,
+    keywordstyle=[2]\color{codeann}\bfseries,
+    keywordstyle=[3]\color{codearr},
+    identifierstyle=\color{codetxt},
+    stringstyle=\color{codestr},
+    frame=none,
+    breaklines=true,
+    columns=fullflexible,
+    captionpos=b,
+    tabsize=2,
+    showstringspaces=false,
+    % Crucial: minimize vertical spacing for table cells
+    aboveskip=0pt,
+    belowskip=0pt,
+    abovecaptionskip=0pt,
+    belowcaptionskip=0pt,
+    gobble=0,
+    mathescape=true
+}
+
+% Kernels: the style above plus a language and the numbered template's line numbers.
+\lstdefinestyle{codekernel}{
+    language=Python,
+    morekeywords={forall,doall,par},
+    alsoletter={@_},
+    morekeywords=[2]{@scan,@dot,@reduce,scan,dot,reduce},
+    morekeywords=[3]{A,B,C,a,a_next,acc,b,c,col,d,e,ip,row_ptr,seam,snap,sum,val,x,y,z},
+    literate={0}{{\codedigit{0}}}1 {1}{{\codedigit{1}}}1 {2}{{\codedigit{2}}}1
+             {3}{{\codedigit{3}}}1 {4}{{\codedigit{4}}}1 {5}{{\codedigit{5}}}1
+             {6}{{\codedigit{6}}}1 {7}{{\codedigit{7}}}1 {8}{{\codedigit{8}}}1
+             {9}{{\codedigit{9}}}1,
+    numbers=left,
+    numberstyle=\tiny\color{codeln},
+    stepnumber=1,
+    numbersep=5pt,
+    xleftmargin=1.5em,
+}
+
+% Submitted C, quoted in a figure column: same palette, C keywords, no line numbers.
+% The classes and literate list are repeated because `language=` reinitialises both.
+\lstdefinestyle{codec}{
+    language=[ANSI]C,
+    alsoletter={@_},
+    keepspaces=true,
+    columns=flexible,
+    literate={int64_t}{{{\color{codekw}\bfseries int64\_t}}}7
+             {int32_t}{{{\color{codekw}\bfseries int32\_t}}}7
+             {size_t}{{{\color{codekw}\bfseries size\_t}}}6
+             {__m512d}{{{\color{codekw}\bfseries \_\_m512d}}}7,
+    morekeywords={int64_t,size_t,int32_t,uint64_t,bool,restrict,__restrict__,inline},
+    morekeywords=[2]{@scan,@dot,@reduce,scan,dot,reduce,pragma,omp,parallel,simd,num_threads,reduction,collapse,schedule},
+    morekeywords=[3]{A,B,C,a,a_next,acc,b,c,col,d,e,ip,row_ptr,seam,snap,sum,val,x,y,z,
+                     ap,bp,out_index,out_value,va,vb,vc,vd,ve},
+    directivestyle=\color{codekw}\bfseries,
+    emph={_mm512_mul_pd,_mm512_fmadd_pd,_mm512_stream_pd,_mm512_storeu_pd,_mm512_loadu_pd},
+    emphstyle=\color{codeann},
+    basicstyle=\ttfamily\footnotesize\color{codetxt},
+    numbers=left,
+    numberstyle=\tiny\color{codeln},
+    stepnumber=1,
+    numbersep=4pt,
+    xleftmargin=1.4em,
+}
 
 % Define custom styles based on the book's notation
 \tikzset{
@@ -364,12 +472,12 @@
 
 \begin{abstract}
 
-Parallelizing compilers are often hindered by the artificial sequential ordering imposed by imperative source code. We introduce the Canonical Parallel Form (\cpf), a device-neutral state of a program graph in which every ordering constraint our analyses can discharge has been discharged, and every one they cannot is carried forward as an explicit labelled residual. \cpf is reached by \emph{canonicalization}: an ordered schedule of semantics-preserving transformations that first normalizes loop order, distributes statements and closes induction, and then derives parallelism at three escalating levels: syntactic recognition of known idioms, an exact integer-set oracle over quasi-affine domains, and dependence queries discharged by an \smt solver for the residue neither of those settles, including predicates a runtime check must confirm. Each level is consulted only where the cheaper one declines, and a level that abstains costs parallelism and nothing else. We demonstrate that:
+Parallelizing compilers are often hindered by the artificial sequential ordering of imperative code. We introduce the Canonical Parallel Form (\cpf), a device-neutral program graph in which all ordering constraints that can be resolved by our analyses have been discharged. \cpf is reached through \emph{canonicalization}, a sequence of semantics-preserving transformations that normalize loop order, distribute statements, and normalize expressions, such as substituting induction variables, and detecting algorithmic intent, such BLAS-operators. We then derive parallelism at three levels: syntactic recognition of known idioms, exact integer-set queries over quasi-affine domains, and SMT-based dependence resolution for the remaining cases, including predicates that require runtime checks. After parallelization, we emit device-specialized code using established heuristics to provide a performance baseline. We demonstrate that:
 \begin{enumerate*}
-    \item canonicalization runs once and emits one device-neutral artifact per program, so a target is reached by specializing it rather than by re-deriving its parallelism, and the result renders as a single self-contained C++20 or C23 translation unit;
-    \item the derived parallelism is competitive on real scientific kernels, in run time against \dace's own optimizer and against numba, and in the rate at which loops are proven parallel against the auto-parallelizers GCC and LLVM ship \warn{[numbers pending, \Cref{sec:evaluation}]}; and
-    \item the artifact is callable by an optimizing model rather than embedded in a compiler: verdicts are three-valued and fail safe, and a refusal names the dependence that blocked it.
+\item the resulting parallelism improves performance on real scientific kernels compared with frameworks such as Pluto, Numba, and DaCe \todo{update numbers, e.g., up to 10x median speedup}; and
+\item the resulting representation makes parallelism detection easier for agentic code optimizers to reason about, reducing token usage per kernel by roughly 50\% \todo{update with final numbers}, while allowing them to achieve higher speedups.
 \end{enumerate*}
+
 
 \end{abstract}
 
