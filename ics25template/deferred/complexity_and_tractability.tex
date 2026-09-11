@@ -1,7 +1,7 @@
 \subsection{Complexity and Tractability}
 \label{ssec:complexity}
 
-Three sources of complexity:
+The analysis has three sources of complexity:
 \begin{enumerate}
     \item \textbf{Path explosion.} $x$ branches admit $2^x$ paths. $x$ is small in scientific kernels, but pruning statically-false paths does not remove the worst case.
     \item \textbf{Quadratic constraints.} Every path pair interacts, giving $O(M^2)$ constraints, less the pairs statically shown false or conflict-free.

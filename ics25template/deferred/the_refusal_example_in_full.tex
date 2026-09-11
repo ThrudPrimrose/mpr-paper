@@ -1,7 +1,7 @@
 \subsection{The Refusal Example in Full}
 \label{ssec:refusal-example}
 
-\Cref{fig:refusal} shows the smallest addressable refusal. One location serves every iteration, so iteration $i+1$ overwrites the scalar iteration $i$ still reads: a loop-carried write-after-read, and the verdict is sequential. The refusal names the scalar, and privatizing it is the repair. Canonicalization performs this particular privatization itself; the mechanism matters for the cases it cannot, where the repair needs an invariant only the caller knows.
+\Cref{fig:refusal} shows the smallest addressable refusal. One location serves every iteration, so iteration $i+1$ overwrites the scalar iteration $i$ still reads. That is a loop-carried write-after-read, and the verdict is sequential. The refusal names the scalar, and privatizing it is the repair. Canonicalization performs this particular privatization itself. The mechanism matters for the cases canonicalization cannot handle, where the repair needs an invariant only the caller knows.
 
 \begin{figure}[!h]
 \centering
@@ -20,6 +20,6 @@ par i in [0:N]:
     t_i = A[i] * A[i]
     B[i] = t_i + C[i] * t_i
 \end{lstlisting}
-\caption{A refusal names what blocked it, which is what makes the next call a repair rather than a retry. Canonicalization performs this particular privatization itself; the mechanism matters for the cases it cannot, where the repair needs an invariant only the caller knows.}
+\caption{A refusal names what blocked it, so the next call can repair the named cause. Canonicalization performs this particular privatization itself. The mechanism matters for the cases canonicalization cannot handle, where the repair needs an invariant only the caller knows.}
 \label{fig:refusal}
 \end{figure}

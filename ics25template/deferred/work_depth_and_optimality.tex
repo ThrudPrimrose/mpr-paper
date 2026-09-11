@@ -1,12 +1,12 @@
 \subsection{Work, Depth, and Optimality}
 \label{sec:depth-analysis}
 
-To quantify the efficiency of the \cpf, we ground our analysis in the standard work-depth model of parallel computation~\cite{blumofe_space-efficient_1998, mccool_structured_2012}. This model characterizes a computation graph by two key metrics:
+To quantify the efficiency of the \cpf, we use the standard work-depth model of parallel computation~\cite{blumofe_space-efficient_1998, mccool_structured_2012}. The model characterizes a computation graph by two metrics:
 \begin{itemize}
     \item \textbf{Work ($W$)}: The total number of operations.
     \item \textbf{Depth ($D$)}: The length of the critical path (longest chain of dependent operations).
 \end{itemize}
-While determining exact depth for general programs with input-dependent control flow is undecidable~\cite{conway_unpredictable_1972}, the \ppg's structural restrictions allow us to derive tight, parametric bounds. By expressing $W$ and $D$ as functions of symbolic parameters ($\Sigma$) and control-flow governing data ($\subseteq V_D$), we can compute closed-form bounds for countable loops and establish worst-case depth estimates for data-dependent branches.
+Determining the exact depth of a general program with input-dependent control flow is undecidable~\cite{conway_unpredictable_1972}. The \ppg's structural restrictions still let us derive tight parametric bounds. We express $W$ and $D$ as functions of symbolic parameters ($\Sigma$) and control-flow governing data ($\subseteq V_D$), which gives closed-form bounds for countable loops and worst-case depth estimates for data-dependent branches.
 
 \subsection{A Parametric Work-Depth Model for \ppg}
 \label{ssec:work-depth-model}
@@ -53,7 +53,7 @@ The optimality of the \cpf follows directly from its formal properties (\Cref{ss
 \cpf Property (3) mandates the removal of dead code. By definition, every computation in $g^*$ contributes to an observable output. Any equivalent graph $g$ containing non-essential computations satisfies $W(g) \geq W(g^*)$. Thus, the \cpf represents the minimal set of computations required by the algorithm.
 
 \subsubsection*{\textbf{Depth Optimality: $D(g^*) \leq D(g)$}}
-The critical path of $g^*$ is constrained \emph{only} by true data dependencies and irreducible control flow (\Cref{ssec:essential-deps}). Any equivalent $g$ must also respect these constraints. If $g$ is not an \cpf, it must contain at least one additional, non-essential ordering constraint (e.g., a WAR dependency or a reducible loop). Since adding dependencies can never decrease the critical path, the depth of $g$ must be greater than or equal to $g^*$.
+The critical path of $g^*$ is constrained \emph{only} by true data dependences and irreducible control flow (\Cref{ssec:essential-deps}). Any equivalent $g$ must also respect these constraints. If $g$ is not an \cpf, it must contain at least one additional, non-essential ordering constraint (e.g., a WAR dependence or a reducible loop). Since adding dependences can never decrease the critical path, the depth of $g$ must be greater than or equal to the depth of $g^*$.
 
 The \cpf is provably optimal with respect to both work and depth across the space of work-preserving semantically-equivalent program representations analyzable under the theory $\mathcal{A}$ (\Cref{ssec:logical-system}):
 \[
@@ -67,7 +67,7 @@ Using these recursive definitions, we can derive the average parallelism of an \
 \[
 \pi_{avg}(g) = \frac{W(g)}{D(g)}
 \]
-This metric represents the maximum theoretical speedup on an ideal machine (Brent's Theorem~\cite{mccool_structured_2012}). Since the \cpf minimizes depth ($D(g^*) \le D(g)$) among all work-optimal representations, it inherently maximizes the average parallelism exposed to the runtime system.
+This metric represents the maximum theoretical speedup on an ideal machine (Brent's Theorem~\cite{mccool_structured_2012}). Since the \cpf minimizes depth ($D(g^*) \le D(g)$) among all work-optimal representations, the \cpf maximizes the average parallelism exposed to the runtime system.
 
 The parametric nature of $\pi_{avg}$ allows us to classify algorithmic scalability with respect to input size $N$:
 \begin{itemize}
@@ -76,18 +76,18 @@ The parametric nature of $\pi_{avg}$ allows us to classify algorithmic scalabili
 \end{itemize}
 
 \subsubsection*{\textbf{The Hybrid Sparse Kernel of \Cref{ssec:walkthrough}}}
-We now revisit the example from \Cref{ssec:walkthrough} to quantify the benefit of achieving \cpf using the parametric work and depth metrics defined in \Cref{tab:work-depth}. Let $M$ be the average number of non-zero elements per row. The total work is invariant, ignoring the control overheads: $W(g_0) \approx W(g_{\cpf}) \approx N \times (2 + M)$. However, the critical path (Depth, $D$) differs significantly when we rigorously sum the computation nodes ($D=1$):
+We revisit the example from \Cref{ssec:walkthrough} and quantify what reaching \cpf buys, using the parametric work and depth metrics of \Cref{tab:work-depth}. Let $M$ be the average number of non-zero elements per row. The total work is invariant, ignoring the control overheads: $W(g_0) \approx W(g_{\cpf}) \approx N \times (2 + M)$. The critical path (Depth, $D$) differs once we sum the computation nodes ($D=1$):
 
 \begin{itemize}
     \item \textbf{Input ($g_0$).} The outer loop is serialized. Inside, we have initialization ($1$), the sequential inner loop ($M$ iterations $\times$ ($1$ op) $\approx M$), and the branch/assignment ($2$). Including outer loop overhead ($1$):
     \[ D(g_0) \approx N \times (2 + M) \]
-    Consequently, the depth scales as $\mathcal{O}(N \times M)$, yielding effectively serial execution ($\pi_{avg} \approx \mathcal{O}(1)$).
+    The depth then scales as $\mathcal{O}(N \times M)$, yielding effectively serial execution ($\pi_{avg} \approx \mathcal{O}(1)$).
 
     \item \textbf{\cpf ($g_{\cpf}$).} The critical path is split. Partition 1 ($i < K$) is a Map with depth determined by its body (Init + Reduce + Assign). Partition 2 ($i \ge K$) is a Loop where each iteration adds the body depth plus loop overhead:
     \[ D(g_{\cpf}) \approx \underbrace{(1 + \log M)}_{\text{Partition 1}} + \underbrace{(N-K)(2 + \log M)}_{\text{Partition 2}} \]
 \end{itemize}
 
-\noindent The resulting average parallelism demonstrates the recovery of scalability:
+\noindent The average parallelism of the \cpf recovers scalability:
 \[
 \pi_{avg}(g_{\cpf}) = \frac{W}{D} \approx \frac{N \times (2 + M)}{(1 + \log M) + (N-K)(2 + \log M)}
 \]

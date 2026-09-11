@@ -1,7 +1,7 @@
-\subsection{Walkthrough: Deriving \cpf for a Hybrid Sparse Kernel}
+\subsection{Deriving \cpf for a Hybrid Sparse Kernel}
 \label{ssec:walkthrough-full}
 
-This walkthrough follows the schedule to a canonicalized representation. We analyze a synthetic kernel combining non-affine indirect access (SpMV) with a conditional recurrence. It validates: (1) storage disambiguation (Array SSA), (2) independence verification (\smt), and (3) algorithmic bottleneck isolation (Partitioning).
+This walkthrough follows the schedule from the program as given to a canonicalized representation. The kernel is synthetic and combines non-affine indirect access (SpMV) with a conditional recurrence, so it exercises three parts of the pipeline: storage disambiguation (Array SSA), independence verification (\smt), and isolation of the algorithmic bottleneck (partitioning).
 
 \subsubsection*{\textbf{Step 1: Array SSA}}
 The initial kernel ($g_0$) computes a sparse dot product using a scalar accumulator, followed by a conditional recurrence for $i \ge K$.
@@ -18,10 +18,10 @@ For i in [0:N]:
         y[i] = sum + y[i-1]       # [3] recurrence
 \end{pseudocode}
 
-\noindent \textbf{Oracle Verdict ($g_0$): Not \cpf.} Standard analysis identifies a trivial storage conflict: the scalar \texttt{sum} introduces a WAW dependency across all iterations. The framework prioritizes standard passes, applying Array SSA to disambiguate memory.
+\noindent \textbf{Oracle Verdict ($g_0$): Not \cpf.} Standard analysis identifies a trivial storage conflict. The scalar \texttt{sum} carries a WAW dependence across all iterations. The framework prioritizes standard passes, so Array SSA runs first and disambiguates the memory.
 
 \subsubsection*{\textbf{Step 2: Partitioning}}
-The code is transformed ($g_1$) to use the expanded array, where every \texttt{sum} in $g_0$ is replaced by \texttt{sum[i]}.
+Array SSA expands the accumulator, so every \texttt{sum} in $g_0$ becomes \texttt{sum[i]} in $g_1$.
 
 \begin{pseudocode}
 # g1: after Array SSA, the accumulator is addressed by iteration
@@ -35,7 +35,7 @@ For i in [0:N]:
         y[i] = sum[i] + y[i-1]       # [3] recurrence
 \end{pseudocode}
 
-\noindent \textbf{Oracle Verdict ($g_1$): Not \cpf.} The scalar conflict is resolved. The Oracle now checks for full sequentiality ($\Phi_{\mathrm{FS/B}}$). The outer loop is classified as reducible because the dependency $y[i] \leftarrow y[i-1]$ only holds for the \texttt{else} branch, breaking the sequential chain for $i < K$. The transformation engine partitions the loop at the point $K$.
+\noindent \textbf{Oracle Verdict ($g_1$): Not \cpf.} The scalar conflict is resolved, and the Oracle now checks for full sequentiality ($\Phi_{\mathrm{FS/B}}$). The outer loop is classified as reducible because the dependence $y[i] \leftarrow y[i-1]$ holds only for the \texttt{else} branch, which breaks the sequential chain for $i < K$. The transformation engine partitions the loop at the point $K$.
 
 \subsubsection*{\textbf{Step 3: Parallelization \& Reduction-Parallelization}}
 The loop is split into two partitions ($g_2$).
@@ -59,6 +59,6 @@ For i in [K:N]:
 \noindent \textbf{Oracle Verdict ($g_{\cpf}$).} Partition 1 is classified as reducible; the solver proves the absence of the sequential chain, and Loop Parallelization transforms it into a fully parallel Map. The recurrence in Partition 2 is verified as structurally essential, so it remains a sequential Loop. For both partitions, the framework identifies the inner loops as reduction-parallel and transforms them accordingly.
 
 \subsubsection*{\textbf{Result}}
-The framework successfully disentangled structural artifacts from algorithmic dependencies, parallelizing the prefix $[0, K)$ despite opaque indirection. The analysis isolates the sequential bottleneck strictly to the outer loop of the second partition, maximizing parallelism elsewhere.
+The framework separated the structural artifacts from the algorithmic dependences and parallelized the prefix $[0, K)$ despite the opaque indirection. The sequential bottleneck is confined to the outer loop of the second partition, and every other loop in the kernel is a Map or a reduction.
 
 

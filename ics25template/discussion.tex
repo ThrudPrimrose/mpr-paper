@@ -3,10 +3,10 @@
 \label{sec:limits}
 
 \begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
-    \item \textbf{No maximality.} Optimality is over $\mathcal{G}_{\mathcal{A}}(P)$, not $\mathcal{G}(P)$ (\Cref{ssec:work-depth}). A loop is labelled \emph{declined} when no level settled it, which records the absence of a counterexample. The label is read off the analysis's own refusal, so a conservatively inconclusive test can present as a proof (\Cref{ssec:not-claimed}).
+    \item \textbf{No maximality.} The label \emph{declined} is read off the analysis's own refusal (\Cref{ssec:work-depth}), so a conservatively inconclusive test can present as a proof (\Cref{ssec:not-claimed}).
     \item \textbf{One basis.} Irreducibility is certified in the loop's current coordinate system; we handle the unimodular change of basis and quantify over no other.
     \item \textbf{Each level reaches only as far as it was built to.} Level one knows the idioms someone wrote a recognizer for, and a recognizer that declines looks exactly like one nobody wrote. Level two answers emptiness and projection over quasi-affine sets and nothing else (\Cref{ssec:exact-scope}).
-    \item \textbf{No caller-supplied premises.} The pipeline derives and discharges its own contracts, in both shapes of \Cref{ssec:contract}, but an arbitrary invariant the caller knows and the source does not state reaches a level only as a branch guard. It never becomes a hypothesis the solver discharges.
+    \item \textbf{No caller-supplied premises.} An invariant the caller knows and the source does not state reaches a level only as a branch guard (\Cref{ssec:contract}).
     \item \textbf{Solver heuristics past the affine fragment.} Success there depends on solver heuristics and a fixed budget, and every timeout is read as a dependence, indistinguishably from an unsupported term.
     \item \textbf{Pointer aliasing.} The \acd resolves \texttt{A[i]} against \texttt{A[j]}; \texttt{A} against \texttt{B} falls to the frontend.
     \item \textbf{First-order.} The \acd is bounded by first-order logic, excluding constructs that need structural induction.

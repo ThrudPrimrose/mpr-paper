@@ -46,7 +46,7 @@ The only carried dependence runs through \texttt{c}, and it needs the two arms i
 
 \subsection{Case 3: Guarded Polynomial Indirection}
 \label{ssec:case3}
-Synthetic, and deliberately so: the guard and the subscript are the same non-linear term, which is the shape an affine test cannot relate and which no vectorizer benchmark contains.
+Synthetic, and deliberately so. The guard and the subscript are the same non-linear term, a shape an affine test cannot relate and no vectorizer benchmark contains.
 \begin{pseudocode}
 for i in [1:N]:
     if ip[i]*ip[i-1] > i:        # the guard is the address

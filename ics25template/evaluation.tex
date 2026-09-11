@@ -1,7 +1,7 @@
 \section{Evaluation}
 \label{sec:evaluation}
 
-Five measurements follow, and they answer different questions. The parallelization rate counts the loops each toolchain \emph{proves} parallel, which is a statement about the analysis and not about any machine. The speedups say what that proof buys on real kernels. The refusal distribution says what the pipeline declines and for which of two reasons. The token cost says what the rendered form saves a model that reads it. Solver time is reported on its own, since analysis cost is not performance.
+Six measurements follow, and they answer different questions. The parallelization rate counts the loops each toolchain \emph{proves} parallel, which is a statement about the analysis and not about any machine. The speedups say what that proof buys on real kernels. The refusal distribution says what the pipeline declines and for which of two reasons. The token cost says what the rendered form saves a model that reads it. Solver time is reported on its own, since analysis cost is not performance.
 
 \subsection{Methodology}
 \label{ssec:methodology}
@@ -15,6 +15,7 @@ We measure seven configurations, each normalized against a plain \texttt{-O3} se
 
 Every auto-parallelizing arm must \emph{prove} its pass ran: a build without it accepts the flags silently and would be graded as an auto-parallelizer while measuring plain \texttt{-O3}. Floating-point contraction is pinned per vendor and \texttt{-ffast-math} rejected, since associative math lets each compiler reassociate a reduction differently.
 \warn{TODO: pin each arm's flag string and version.}
+\warn{TODO (arms): the abstract and the introduction name Pluto as a baseline and no arm here runs it. Either add the arm or drop the claim; PPCG is currently the only affine reference.}
 
 \subsubsection*{\textbf{Level Ablation}}
 The three levels are separated by three cumulative arms: recognizers only, with the other two levels answering unknown to everything; plus the exact integer-set layer; and the full pipeline. Without this no rate and no speedup can be attributed to the level that earned it, and the escalation is unfalsifiable rather than merely unmeasured.
@@ -27,7 +28,7 @@ Both compiler families are present on every target, so no CPU arm is missing on 
 \subsection{Parallelization Rate}
 \label{ssec:rate}
 
-The rate is a static count over the representation, taken once per kernel independently of any device preset. We count the loop-level constructs the input contains and how many the pipeline leaves sequential, reporting the pair rather than the ratio so a kernel with two loops and one with forty do not weigh equally. The same count is taken for each auto-parallelizing arm from the vendor's own report, making the comparison a count of loops each toolchain \emph{proves} parallel rather than one it happened to speed up. Every loop lands in exactly one bucket: parallel map, reduction, parallel under contract, map body, recognized sequential operator, time-stepping loop, or unexplained residual. We report those counts beside the rate, since which of them count as parallelized is a definition and not a measurement.
+The rate is a static count over the representation, taken once per kernel independently of any device preset. We count the loop-level constructs the input contains and how many the pipeline leaves sequential, reporting the pair rather than the ratio so a kernel with two loops and one with forty do not weigh equally. The same count is taken for each auto-parallelizing arm from the vendor's own report. Every loop lands in exactly one bucket: parallel map, reduction, parallel under contract, map body, recognized sequential operator, time-stepping loop, or unexplained residual. We report those counts beside the rate, since which of them count as parallelized is a definition and not a measurement.
 
 \warn{TODO: the rate table, one row per arm, numerator and denominator beside every percentage. NO NUMBER IS QUOTED UNTIL THIS RUNS. Blocked by: no per-arm total-loop denominator, no missed-remark reporting in the LLVM arm, and the rate sweep never executed.}
 
@@ -49,7 +50,7 @@ Two different events are called a refusal and the evaluation keeps them apart. A
 \subsection{Token Cost and Agentic Use}
 \label{ssec:e4}
 
-Two measurements belong here, and they answer different questions. The first is token cost: how many tokens a model spends to reach a decision about a kernel when it reads \cpf with its verdicts, against the same model reading the original source. The second is optimization quality: whether the model that read \cpf produces faster code under the same budget, with refusal rate and wrong-answer rate reported separately. Token cost is the measurement the interface of \Cref{sec:agentic} was designed to move, and it is the one the abstract claims.
+Token cost is how many tokens a model spends to reach a decision about a kernel when it reads \cpf with its verdicts, against the same model reading the original source. Optimization quality is the second half of the same question: whether the model that read \cpf produces faster code under the same budget, with refusal rate and wrong-answer rate reported separately. Token cost is the measurement the interface of \Cref{sec:agentic} was designed to move, and it is the one the abstract claims.
 \warn{TODO (E4): neither arm has run. The artifact directory the judge serves from is set by nothing, and the two campaign arms are undefined. The token-cost arm is the cheaper of the two and needs only the rendered corpus plus a fixed prompt.}
 
 \subsection{Analysis Cost}

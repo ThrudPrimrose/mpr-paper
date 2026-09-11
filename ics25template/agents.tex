@@ -6,7 +6,7 @@ A model asked to optimize a kernel proposes a parallel decomposition well and es
 
 \subsection{The Call Surface}
 
-One recipe covers every call, and there is nothing to search. A caller hands over a program and receives \cpf with a verdict on every loop. There is no stage ordering to select and no pass list to choose from (\Cref{ssec:par-framework}). A model handed a pass list spends its budget on a choice the fixed schedule has already made. The three verdicts and their default (\Cref{ssec:decision-procedure}) keep a speculative call from being handed a wrong ``yes'', and a tool that fails safe is one an agent may call in a loop.
+One recipe covers every call, and there is nothing to search. A caller hands the library a program and receives \cpf with a verdict on every loop. There is no stage ordering to select and no pass list to choose from (\Cref{ssec:par-framework}). A model handed a pass list spends its budget on a choice the fixed schedule has already made. The three verdicts and their default (\Cref{ssec:decision-procedure}) keep a speculative call from being handed a wrong ``yes'', and a tool that fails safe is one an agent may call in a loop.
 
 \subsection{What a Refusal Names}
 

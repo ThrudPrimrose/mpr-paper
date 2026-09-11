@@ -5,7 +5,7 @@ We implement the pipeline in \dace, built on its data-flow-centric \sdfg interme
 
 \subsection{The Schedule}
 
-The schedule of \Cref{ssec:par-framework} is a flat list of pass instances in labelled stage runs, applied once in list order. No fixed point runs at pipeline level. Four composites iterate internally under fixed bounds, no stage is re-entered, and the three stages name contiguous groups of labels and not a control structure. The list encodes soundness and matchability requirements rather than preferences, and a few labels recur because the dependence between those groups is cyclic (\Cref{ssec:schedule-invariants}).
+The schedule of \Cref{ssec:par-framework} ships as labeled stage runs. Four composites iterate internally under fixed bounds, no stage is re-entered, and the three stages name contiguous groups of labels and not a control structure. The list encodes soundness and matchability requirements rather than preferences, and a few labels recur because the dependence between those groups is cyclic (\Cref{ssec:schedule-invariants}).
 
 \subsection{The Three Levels}
 

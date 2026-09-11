@@ -1,4 +1,4 @@
-\subsection{Solver Engineering}
+\subsection{Solvers and Decision Procedures}
 \label{ssec:solver-engineering}
 
 The queries are discharged by CDCL(T)~\cite{nieuwenhuis_solving_2006} with a simplex core for linear arithmetic~\cite{dutertre_fast_2006}, as implemented in Z3~\cite{de_moura_z3_2008} and cvc5~\cite{barbosa_cvc5_2022}. Quantified queries are handled by E-matching~\cite{detlefs_simplify_2005}, model-based instantiation~\cite{ge_complete_2009}, and conflict-driven instantiation~\cite{reynolds_finding_2014}.

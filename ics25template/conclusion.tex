@@ -1,9 +1,8 @@
 \section{Conclusion}
 
 We have introduced the Canonical Parallel Form (\cpf) and canonicalization, the ordered schedule that
-produces it. The form states a stopping condition. Canonicalization renames, distributes and closes induction
-until none of the three helps again, the levels discharge every ordering constraint they can, and each
-constraint that survives carries the label of the level that gave up on it.
+produces it. The form states a stopping condition. Every ordering constraint the levels can discharge is gone,
+and each one that survives carries the label of the level that gave up on it.
 
 The guarantee is stated against the dependence theory and not against the program: the artifact
 reaches work- and depth-optimality over $\mathcal{G}_{\mathcal{A}}(P)$ (\Cref{ssec:work-depth}). Because

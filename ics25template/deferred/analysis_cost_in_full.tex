@@ -8,9 +8,9 @@ Having established theoretical expressivity on synthetic microbenchmarks, we eva
     \item CLOUDSC~\cite{noauthor_ecmwf-ifsdwarf-p-cloudsc_2025}, a production-grade microphysics scheme from the ECMWF IFS weather model.
 \end{enumerate*}
 
-Most NPBench kernels exhibit affine control flow, a domain well served by polyhedral compilers, so verifying them establishes a necessary baseline for overhead. Specific kernels involving indirect memory access (e.g., SpMV) necessitate our broader logical reach. In these experiments, the challenge shifts from logical complexity to search space magnitude, involving SMT formulae with hundreds of quantifiers. Our objectives are:
+Most NPBench kernels exhibit affine control flow, a domain well served by polyhedral compilers, so verifying them establishes a necessary baseline for overhead. Kernels with indirect memory access, such as SpMV, need the broader logical reach of our analysis. In these experiments the challenge shifts from logical complexity to the size of the search space, with \smt formulae carrying hundreds of quantifiers. Our objectives are:
 \begin{enumerate*}
     \item Robustness: Reaching definitive \sat or \unsat verdicts without defaulting to conservative fallbacks due to timeouts, and
     \item Tractability: Ensuring solving time remains practical.
 \end{enumerate*}
-The {\ppg}s capturing the dependency structure for these computations were manually constructed, and then analyzed through an automated process.
+We constructed the {\ppg}s capturing the dependence structure of these computations by hand, then analyzed them automatically.
