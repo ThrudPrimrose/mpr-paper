@@ -1,12 +1,12 @@
 \section{Stage Three: Committing to a Device}
 \label{sec:specialization}
 
-Stages one and two name no thread count, memory space or execution model. Stage three commits, once per device, and most of that work is ordinary lowering. The part worth stating is the situation the earlier stages create. Reaching \cpf sometimes forces a choice between two correct forms of different parallelism, and the rule that keeps the schedule well defined (always take the more parallel form) decides some of those choices wrongly for some devices.
+Stages one and two name no thread count, memory space or execution model. Stage three commits, once per device, and most of that work is ordinary lowering. The earlier stages leave one situation that ordinary lowering does not cover. Reaching \cpf sometimes forces a choice between two correct forms of different parallelism, and the rule that keeps the schedule well defined (always take the more parallel form) decides some of those choices wrongly for some devices.
 
 \subsection{Recording the Declined Alternative}
 \label{ssec:hints}
 
-A pass that resolves such a choice knows two things the specializer cannot recover: that a choice existed, and what the alternative was. Applying the rewrite destroys the evidence, since a snapshotted anti-dependence leaves a copy loop and a temporary that look like any other. Each such pass therefore records the alternative on the construct it produced. The record stays inert. No pass reads it, no code generator dispatches on it, and the emitted code is identical without it. It exists to be read, and \Cref{sec:agentic} reads it.
+A pass that resolves such a choice knows what the specializer cannot recover: that a choice existed, and what the alternative was. Applying the rewrite destroys the evidence, since a snapshotted anti-dependence leaves a copy loop and a temporary that look like any other. Each such pass therefore records the alternative on the construct it produced. The record stays inert. No pass reads it, no code generator dispatches on it, and the emitted code is identical without it. It exists to be read, and \Cref{sec:agentic} reads it.
 
 A second record says what the construct \emph{is}: the verdict \Cref{sec:loop-analysis} returned, and the level that returned it. Nothing else recovers the distinction, since a loop that lost its parallelism to a declined query looks exactly like one that had none to begin with. The record turns the artifact into a report on itself.
 

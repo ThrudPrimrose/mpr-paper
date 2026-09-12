@@ -1,7 +1,7 @@
 \section{Implementation}
 \label{sec:implementation}
 
-We implement the pipeline in \dace, built on its data-flow-centric \sdfg intermediate representation~\cite{ben-nun_stateful_2020}. Canonicalization is entered through one call, the device commitment through a second, and the standalone rendering through a third.
+We implement the pipeline in \dace, built on its data-flow-centric \sdfg intermediate representation~\cite{ben-nun_stateful_2020}. Canonicalization, device commitment, and standalone rendering are each entered through a single call.
 
 \subsection{The Schedule}
 
@@ -29,6 +29,6 @@ each heuristic in full.
 \subsection{Rendering \cpf}
 \label{ssec:rendering}
 
-The canonicalized program renders as a single self-contained translation unit in either C++20 or C23, which builds with a bare host compiler: no include path, no runtime library, no BLAS. The readable CPU generator produces the unit under a dialect flag, which changes the spelling of runtime functions, the entry signature and the type names. Read-only arrays arrive as \texttt{const} pointers marked \texttt{restrict}, and a written scalar in the signature becomes a length-one array, which keeps the ABI uniform. Each loop carries its verdict, and the records of \Cref{ssec:hints} appear as comments on the construct they describe.
+The canonicalized program renders as a single self-contained translation unit in either C++20 or C23, which builds with a bare host compiler and needs no include path or runtime library. The readable CPU generator produces the unit under a dialect flag, which changes the spelling of runtime functions, the entry signature and the type names. Read-only arrays arrive as \texttt{const} pointers marked \texttt{restrict}, and a written scalar in the signature becomes a length-one array, which keeps the ABI uniform. Each loop carries its verdict, and the records of \Cref{ssec:hints} appear as comments on the construct they describe.
 
-Two limits are worth stating. The rendering emits host code, so it refuses a device storage or schedule outright, and no standalone GPU translation unit exists. The emitter also has no spelling for the sub-single-precision floating-point types, which it refuses by name. A refusal here reports only that the artifact cannot be written in that dialect.
+The rendering emits host code, so it refuses a device storage or schedule outright, and no standalone GPU translation unit exists. The emitter also has no spelling for the sub-single-precision floating-point types, which it refuses by name. A refusal here reports only that the artifact cannot be written in that dialect.

@@ -1,13 +1,13 @@
 \section{Evaluation}
 \label{sec:evaluation}
 
-Six measurements follow, each answering a different question. The parallelization rate counts the loops each toolchain \emph{proves} parallel, which is a statement about the analysis and not about any machine. The speedups say what that proof buys on real kernels. The refusal distribution says what the pipeline declines and for which of two reasons. The token cost says what the rendered form saves a model that reads it. Solver time is reported on its own, since analysis cost is not performance.
+Each measurement below answers a different question. The parallelization rate counts the loops each toolchain \emph{proves} parallel, which is a statement about the analysis and not about any machine. The speedups say what that proof buys on real kernels. The refusal distribution says what the pipeline declines and for which of two reasons. The token cost says what the rendered form saves a model that reads it. Solver time is reported on its own, since analysis cost is not performance.
 
 \subsection{Methodology}
 \label{ssec:methodology}
 
 \subsubsection*{\textbf{Corpora}}
-Two corpora carry the evaluation. The first is a loop-level reasoning track: kernels selected for having a loop nest whose parallelizability is decidable but not syntactically evident, which is the case the third level exists for and the case a production auto-parallelizer declines most often. The second is a kernel track over NPBench~\cite{ziogas_npbench_2021} and PolyBench, which gives standard HPC kernels with an independent statement of what should have been found.
+The evaluation runs on two corpora. A loop-level reasoning track holds kernels selected for having a loop nest whose parallelizability is decidable but not syntactically evident, which is the case the third level exists for and the case a production auto-parallelizer declines most often. A kernel track over NPBench~\cite{ziogas_npbench_2021} and PolyBench gives standard HPC kernels with an independent statement of what should have been found.
 \warn{TODO: kernel counts, selection rule and exclusions. The timing sweep ran 265 kernels over TSVC, TSVC-2.5, NPBench and PolyBench; the rate sweep has not been run.}
 
 \subsubsection*{\textbf{Arms}}
@@ -32,7 +32,7 @@ The rate is a static count over the representation, taken once per kernel indepe
 
 \warn{TODO: the rate table, one row per arm, numerator and denominator beside every percentage. NO NUMBER IS QUOTED UNTIL THIS RUNS. Blocked by: no per-arm total-loop denominator, no missed-remark reporting in the LLVM arm, and the rate sweep never executed.}
 
-Beside the rate we report, per kernel, whether distribution freed a parallel level the fused nest did not have, and whether fusion put back what the split separated. The first says what the partition of \Cref{ssec:distribution-smt} bought, and the second measures the recomposition the unconditional split relies on, since a kernel that ends with more passes over its data than it started with is fusion failing rather than distribution succeeding.
+Beside the rate we report, per kernel, whether distribution freed a parallel level the fused nest did not have, and whether fusion put back what the split separated. The first says what the partition of \Cref{ssec:distribution-smt} bought, and the second measures the recomposition the unconditional split relies on, since a kernel that ends with more passes over its data than it started with means fusion did not recompose what distribution split.
 
 \subsection{Speedup}
 \label{ssec:speedup}
