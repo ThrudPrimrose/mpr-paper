@@ -1,6 +1,12 @@
 \subsection{Equivalence and Essential Dependences in Full}
 \label{ssec:equivalence-full}
 
-Two representations $g$ and $g'$ are semantically equivalent ($g \equiv g'$) if every valid input produces identical observable outputs. The definition is behavioral, in the sense of Bernstein's conditions~\cite{bernstein_analysis_1966}, and says nothing about structure. Any transformation that preserves the input-output mapping is admitted, whatever it does internally. We write $\mathcal{G}(P)$ for the set of all \ppg{}s equivalent to a program $P$.
+\Cref{ssec:semantic-equivalence} states the criterion and fixes $\mathcal{G}(P)$; we write
+$g \equiv g'$ for two representations that meet it. Admission turns on the input-output mapping alone,
+so an admitted transformation may do anything internally.
 
-Dependences are the ordering constraints that equivalence forces on accesses to shared data~\cite{aho_compilers_2006}. Of the three classical kinds, only read-after-write is essential. Write-after-read and write-after-write arise from storage reuse and are removed by renaming, except where the reuse is data-dependent. In \texttt{A[IDX[0]] = X; A[IDX[1]] = Y}, nothing static rules out \texttt{IDX[0] == IDX[1]}, and the constraint is essential after all. Control flow contributes two more constraints. A branch predicate must be evaluated before either arm, and a Loop node is irreducible only if loop-carried read-after-write dependences enforce a unique order between every consecutive pair of iterations. Acyclic dependences are already the graph's edges and need no analysis, so the \smt reasoning of \Cref{sec:loop-analysis} is reserved for the cyclic case.
+The exception \Cref{ssec:essential-deps} sets aside is worth seeing. Renaming removes a write-after-write
+edge by giving the two writes separate storage, which needs both targets known. In
+\texttt{A[IDX[0]] = X; A[IDX[1]] = Y} nothing static rules out \texttt{IDX[0] == IDX[1]}, so the two
+writes may reach one element, no renaming applies, and the ordering constraint is essential after
+all~\cite{aho_compilers_2006}.
