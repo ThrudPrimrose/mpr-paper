@@ -3,7 +3,7 @@
 
 The objective differs from standard dependence testing. Finding \emph{some} loop-carried dependence already stops a vectorizer. We evaluate $\Phi_{\mathrm{FS/B}}$ instead, which asks whether a chain joins \emph{every} adjacent pair $(i, i+1)$ over all valid iteration spaces. \sat exhibits that chain and proves the loop irreducible. \unsat exhibits the iteration where the chain breaks, and that break is the parallelism.
 
-Three of the four cases are TSVC kernels~\cite{callahan_vectorizing_1988, maleki_evaluation_2011}, so a tool's verdict on them is a statement about a published benchmark and not about an example of ours. The fourth is synthetic, because no benchmark suite ships the polynomial subscripts the solver level was built to handle. Every guard below reads a container the loop does not write, which is what puts these loops inside the \acd (\Cref{ssec:analytic-domain}).
+Three of the four cases are TSVC kernels~\cite{callahan_vectorizing_1988, maleki_evaluation_2011}, so a tool's verdict on them is a statement about a published benchmark and not about an example of ours. The fourth is synthetic, because no benchmark suite ships the polynomial subscripts the solver level was built to handle. Every guard below reads a container the loop does not write, so these loops lie inside the \acd (\Cref{ssec:analytic-domain}).
 
 \warn{TODO: one row per tool, giving its verdict on each case from the artifact: the two production auto-parallelizers, Pluto~\cite{bondhugula_practical_2008} and PPCG~\cite{Verdoolaege2013PPCG}, and fuzzy array dataflow analysis~\cite{collard_fuzzy_1995, belaoucha_fadalib_2010}. Separate a conservative verdict forced by the affine restriction from one forced by the dependence itself.}
 
@@ -41,7 +41,7 @@ The only carried dependence runs through \texttt{c}, and it needs the two arms i
     \item \textbf{Formulation.} Requiring that pair at every $k$ constrains the guard array in both directions at once.
     \[ \exists\, b : \forall k,\ b[k] < 0\ \land\ b[k+1] \geq 0 \]
     \item \textbf{Witness.} Z3 (LIA + TOA) returns \unsat with no model to inspect. Taking $k$ and $k+1$ together asks for $b[k+1] \geq 0$ and $b[k+1] < 0$, so any range of three or more iterations refutes the chain.
-    \item \textbf{Result.} $\Phi_{\mathrm{FS/B}}$ is \unsat, and the loop is reducible. A dependence test answering the usual question finds a genuine carried dependence here and stops, which is the distinction this section is about.
+    \item \textbf{Result.} $\Phi_{\mathrm{FS/B}}$ is \unsat, and the loop is reducible. A dependence test answering the usual question finds a genuine carried dependence here and stops.
 \end{itemize}
 
 \subsection{Case 3: Guarded Polynomial Indirection}
@@ -60,7 +60,7 @@ Carrying the dependence from the write at $k$ to the read at $k+1$ fixes the rea
     \item \textbf{Formulation.} The read at $k+1$ must land on the element written at $k$.
     \[ \forall k,\ \text{ip}[k+1] \cdot \text{ip}[k] = k \]
     \item \textbf{Witness.} Z3 (NIA + TOA) returns \unsat at every $k$. The address requires the product to equal $k$ while the guard on that path requires it to exceed $k+1$, so together they demand $k > k+1$.
-    \item \textbf{Result.} $\Phi_{\mathrm{FS/B}}$ is \unsat, and the loop is reducible. The refutation needs the guard and the subscript in one formula, which is what the theory of arrays over non-linear terms buys.
+    \item \textbf{Result.} $\Phi_{\mathrm{FS/B}}$ is \unsat, and the loop is reducible. The refutation needs the guard and the subscript in one formula, and only the theory of arrays over non-linear terms supplies both at once.
 \end{itemize}
 
 \subsection{Case 4: A Scatter, Parallel Under Contract}
@@ -75,7 +75,7 @@ Two iterations conflict only by writing the same element, so the question is whe
 \begin{itemize}
     \item \textbf{Formulation.} A carried conflict is a collision in the write set.
     \[ \exists\, j,k,\ j < k :\ \text{ip}[j] = \text{ip}[k] \]
-    \item \textbf{Verdict.} Unknown as posed, since \texttt{ip} is an input and both answers have models. Injectivity over $[0, N)$ is exactly the predicate of \Cref{ssec:contract}: derived from the write being a scatter, checked once at loop entry, and never handed to the solver as a premise.
+    \item \textbf{Verdict.} Unknown as posed, since \texttt{ip} is an input and both answers have models. Injectivity over $[0, N)$ is exactly the predicate of \Cref{ssec:contract}: it comes from the write being a scatter, it is checked once at loop entry, and the solver never sees it as a premise.
     \item \textbf{Result.} Both forms are emitted and the entry check selects, so a non-injective \texttt{ip} costs a branch. This is the one case here whose verdict is a runtime contract rather than a proof.
 \end{itemize}
 

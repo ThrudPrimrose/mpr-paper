@@ -1,7 +1,7 @@
 \section{The Schedule in Detail}
 \label{sec:schedule-detail}
 
-\Cref{fig:phases} draws the pipeline as four phases in sequence, which is how the artifact is meant to be read. The implementation is a single call whose schedule is a flat list of 180 entries under 46 labels, and the phases of that figure are four sets of segments of it rather than four intervals. \Cref{fig:schedule-detail} shows where each phase holds the schedule, numbering each step and saying beside the figure what the entries in it do. Lifting occupies five disjoint segments and brackets normalization, two of them before any statement is split. Deriving parallelism holds one band of twenty entries and fires twice more outside it. Normalization holds the remaining six segments, the last of which is the recomposition tail of \Cref{ssec:stage-parallel}. Twelve segments in all.
+\Cref{fig:phases} draws the pipeline as four phases in sequence, which is how the artifact is meant to be read. The implementation is a single call whose schedule is a flat list of 180 entries under 46 labels, and the phases of that figure are four sets of segments of it rather than four intervals. \Cref{fig:schedule-detail} shows where each phase holds the schedule, numbering each step and saying beside the figure what the entries in it do. Lifting occupies five disjoint segments and brackets normalization, two of them before any statement is split. Deriving parallelism holds one band of twenty entries and fires twice more outside it, and normalization holds the remaining six segments, the last of which is the recomposition tail of \Cref{ssec:stage-parallel}, for twelve segments in all.
 
 \begin{figure*}[t]
     \centering
@@ -61,10 +61,10 @@ The alternative placement costs more than it saves. A skew deferred to stage thr
 
 \subsection{Fusion on Both Sides of the Boundary}
 
-\Cref{fig:phases} lists fusion under the device phase, and recomposition fuses as well. The two runs answer different questions. Recomposition fuses adjacent maps under the admission rule of \Cref{ssec:stage-parallel}, which is a property of the program alone. Stage three fuses again under a target's own admission rule, where a region that pays its entry cost on a CPU becomes one kernel launch on a GPU. The device-neutral run is what keeps the unconditional split of \Cref{ssec:statements} affordable, and the second run is a target's decision about how much of that parallelism to keep.
+\Cref{fig:phases} lists fusion under the device phase, and recomposition fuses as well. The two runs answer different questions. Recomposition fuses adjacent maps under the admission rule of \Cref{ssec:stage-parallel}, which is a property of the program alone. Stage three fuses again under a target's own admission rule, where a region that pays its entry cost on a CPU becomes one kernel launch on a GPU. The device-neutral run keeps the unconditional split of \Cref{ssec:statements} affordable, and the second run is a target's decision about how much of that parallelism to keep.
 
 \subsection{Cleanup Is Housekeeping}
 
 The structural cleanup composite is spliced at eight boundaries. It deduplicates interstate symbols, folds and prunes what folding leaves unreferenced, fuses states, and drops ordering edges the merged dataflow implies. Every member preserves values and the parallelism already derived, which is why the figure gives it a rail instead of eight boxes.
 
-Placement still matters, for a reason that is about the consumers and not about the graph. A pass that compares two subsets syntactically reads two names for one address as two locations and declines, and the cleanup runs wherever the next band reads the graph differently from the one before it. The four recurring labels of \Cref{ssec:schedule-invariants} are placed on the same grounds.
+Placement still matters, because of what the consumers do with the graph rather than what the graph holds. A pass that compares two subsets syntactically reads two names for one address as two locations and declines, and the cleanup runs wherever the next band reads the graph differently from the one before it. The four recurring labels of \Cref{ssec:schedule-invariants} are placed on the same grounds.

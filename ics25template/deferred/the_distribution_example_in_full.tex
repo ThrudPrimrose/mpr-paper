@@ -1,7 +1,7 @@
 \subsection{The Distribution Example in Full}
 \label{ssec:distribution-example}
 
-\Cref{fig:distribution} shows TSVC \texttt{s3251}. The kernel has three statements in one sequential loop, none of them parallel on its own, and two ordering constraints that admit exactly one order. Finding that order is a topological sort over the groups rather than a decision about which of two statements goes first, which is why the pass is stated over an arbitrary number of groups.
+\Cref{fig:distribution} shows TSVC \texttt{s3251}. The kernel has three statements in one sequential loop, none of them parallel on its own, and two ordering constraints that admit exactly one order. Finding that order is a topological sort over the groups, and a two-statement swap is only its smallest case, which is why the pass is stated over an arbitrary number of groups.
 
 \begin{figure}[t]
 \centering

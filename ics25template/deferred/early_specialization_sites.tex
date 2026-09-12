@@ -1,7 +1,7 @@
 \subsection{Where the Target Enters Canonicalization}
 \label{ssec:early-specialization-full}
 
-The target knob is read at eight points in the schedule, each with a device-neutral default, and the presets that supply the defaults live in one place. Three of the eight are worth stating, because each one is a rewrite that a later stage consumes and does not preserve.
+The target knob is read at eight points in the schedule, each with a device-neutral default, and the presets that supply the defaults live in one place. Three of the eight matter here, because each one is a rewrite that a later stage consumes and does not preserve.
 
 Wavefront skewing tiles the skewed nest on both targets, and only the tile size differs. A CPU tile is sized against a cache, a GPU tile trades grid width against the work each thread does inside it, and the GPU additionally skews within a tile. A recognized scan places its carry either inside the per-column map or outside it. Inside is right on a CPU, where the carry rides one thread's own work, and wrong on a GPU, where it serializes a warp. A data-dependent scatter reduction is privatized into an OpenMP array-section reduction on a CPU and left alone on a GPU, where that clause has no counterpart.
 

@@ -59,11 +59,11 @@ Yes & 159 & Analyses agree. \\
     \centering
     \includegraphics[page=1]{figs/dace_fail.pdf}
     %\includegraphics[width=0.49\linewidth]{figs/manualpar.png}
-    \caption{The nested loop structure has full parallelism at all levels. The outer two loops define a triangular iteration space where every iteration $(i, j)$ reads from $(i, i)$ and $(j, i)$ to update $(j, i)$. The constraint $i < j$ keeps every write in the lower triangle, so the diagonal elements $(i, i)$, which are shared read dependences, stay invariant and read-only throughout the parallel execution.}
+    \caption{The nested loop structure is parallel at every level. The outer two loops define a triangular iteration space where every iteration $(i, j)$ reads from $(i, i)$ and $(j, i)$ to update $(j, i)$. The constraint $i < j$ keeps every write in the lower triangle, so the diagonal elements $(i, i)$, which are shared read dependences, stay invariant and read-only throughout the parallel execution.}
     \label{fig:dace-fail}
 \end{figure}
 
 \subsubsection*{\textbf{Scalability and Solver Robustness}}
 CLOUDSC stresses the analysis with loop nests up to depth 4 and dense, data-dependent conditional branching. The analysis stayed efficient at that size. Solving time peaked at 7.9 seconds with a median of 0.32 seconds, and the \smt formulae stayed tractable at up to 2823 quantifiers and 278 variables.
 
-The tactic composition strategy of \Cref{ssec:bag-of-tricks} is what keeps the solving times at that scale. Default strategies and single tactics timed out on these queries, while our prioritized portfolio returned a decision. The 6 reducible loops that \dace missed are parallelism a production pipeline left behind in a large scientific code.
+The tactic composition strategy of \Cref{ssec:bag-of-tricks} keeps the solving times at that scale. Default strategies and single tactics timed out on these queries, while our prioritized portfolio returned a decision. \dace left those 6 reducible loops unparallelized in a large scientific code.
