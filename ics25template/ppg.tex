@@ -1,7 +1,7 @@
 \section{The Program Model}
 \label{sec:mpr}
 
-\cpf is a property of a program representation, so stating it needs a model. We use the Parametric Program Graph (\ppg), the smallest model in which the properties below can be written down, and one expressing a program at every stage from the sequential input to the canonicalized form. \Cref{sec:ppg-appendix} gives the full definition.
+\cpf is a property of a program representation, so stating it needs a model. We use the Parametric Program Graph (\ppg), the smallest model in which the properties below can be written down, and one expressing a program at every stage from the sequential input to the canonicalized form. \Cref{sec:ppg-appendix} gives the full definition, with the worked example of \Cref{fig:formal-ppg-example} showing both drawing conventions.
 
 \subsection{Scope and Normal Form}
 \label{ssec:program-model}
@@ -28,7 +28,7 @@ Two representations are semantically equivalent when every valid input produces 
 
 A $g \in \mathcal{G}(P)$ is a \cpf when three properties hold. First, it enforces only essential data dependences: it keeps every proven read-after-write constraint, and every write-after-read or write-after-write constraint it kept was one no level could discharge. Second, every iterative construct is a Map or a Reduce, except those Loops the three levels left sequential, and each such Loop is \emph{minimal}: no partition of its instances into ordered blocks leaves a parallel block. Minimality holds on the iteration axis, where it is the $\forall \mathcal{B}$ quantification of \Cref{ssec:loop-class}, and on the statement axis, where it is the condition of \Cref{ssec:distribution-smt}. Without it, any loop that bundles a recurrence with independent work would satisfy the property (\Cref{ssec:minimality}). Each such Loop carries the verdict that produced it, \emph{carried}, \emph{declined}, or never examined, together with the level that returned it. Third, it contains no dead code: every computation lies on a path to an observable output.
 
-The second property is deliberately weaker than the one the schema literature offers. Keller's results characterize a \emph{locally complete} schema, which for a determinate repetition-free schema coincides with global maximal parallelism~\cite[Corollary 3.3]{keller_parallel_1973-1}, and that is the ideal an ordered schedule approaches. We do not claim to reach it, and we do not test for it. A residual Loop labeled \emph{declined} records that no level could settle it: no counterexample was found, and whether one exists stays open. The artifact guarantees less, and guarantees it checkably: it stays equivalent to its input, it is no less parallel than its input, and it says of every sequential loop why that loop is still sequential. \Cref{sssec:convergence} gives the termination argument, and \Cref{ssec:not-claimed} states what is and is not implied about uniqueness.
+The second property is deliberately weaker than the one the schema literature offers. Keller's results characterize a \emph{locally complete} schema, which for a determinate repetition-free schema coincides with global maximal parallelism~\cite[Corollary 3.3]{keller_parallel_1973-1}, and that is the ideal an ordered schedule approaches. We do not claim to reach it, and we do not test for it. A residual Loop labeled \emph{declined} records that no level could settle it: no counterexample was found, and whether one exists stays open. The artifact guarantees less, and guarantees it checkably: it stays equivalent to its input, it is no less parallel than its input, and it says of every sequential loop why that loop is still sequential. \Cref{sssec:convergence} gives the termination argument, with \Cref{ssec:termination-uniqueness} treating distribution specifically, and \Cref{ssec:not-claimed} states what is and is not implied about uniqueness.
 
 \subsection{Work, Depth, and Average Parallelism}
 \label{ssec:work-depth}
@@ -61,4 +61,4 @@ $\mathcal{A}$ of \Cref{ssec:logical-system} can tell apart. The quantifier carri
 $\mathcal{G}_{\mathcal{A}}$, so a constraint no level discharged stays in
 $g^\ast$ whether or not it was essential. The result is optimal against what the analysis can see,
 and a lower bound on what the program admits. \Cref{sec:depth-analysis} carries the recursion, the
-argument in full, and a worked case.
+argument in full, and a worked case, the hybrid sparse kernel of \Cref{ssec:walkthrough}.

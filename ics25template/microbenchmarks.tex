@@ -1,7 +1,7 @@
 \section{Microbenchmarks: Irreducibility Beyond the Affine Domain}
 \label{sec:examples}
 
-The objective differs from standard dependence testing. Finding \emph{some} loop-carried dependence already stops a vectorizer. We evaluate $\Phi_{\mathrm{FS/B}}$ instead, which asks whether a chain joins \emph{every} adjacent pair $(i, i+1)$ over all valid iteration spaces. \sat exhibits that chain and proves the loop irreducible. \unsat exhibits the iteration where the chain breaks, and that break is the parallelism.
+This appendix continues \Cref{sec:loop-analysis}, working four of its queries by hand. The objective differs from standard dependence testing. Finding \emph{some} loop-carried dependence already stops a vectorizer. We evaluate $\Phi_{\mathrm{FS/B}}$ instead, which asks whether a chain joins \emph{every} adjacent pair $(i, i+1)$ over all valid iteration spaces. \sat exhibits that chain and proves the loop irreducible. \unsat exhibits the iteration where the chain breaks, and that break is the parallelism.
 
 Three of the four cases are TSVC kernels~\cite{callahan_vectorizing_1988, maleki_evaluation_2011}, so a tool's verdict on them is a statement about a published benchmark and not about an example of ours. The fourth is synthetic, because no benchmark suite ships the polynomial subscripts the solver level was built to handle. Every guard below reads a container the loop does not write, so these loops lie inside the \acd (\Cref{ssec:analytic-domain}).
 
