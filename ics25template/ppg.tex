@@ -1,19 +1,19 @@
 \section{The Program Model}
 \label{sec:mpr}
 
-\cpf is a property of a program representation, so stating it needs a model. We use the Parametric Program Graph (\ppg), the smallest model in which the properties below can be written down, and one expressing a program at every stage from the sequential input to the canonicalized form. \Cref{sec:ppg-appendix} gives the full definition, with the worked example of \Cref{fig:formal-ppg-example} showing both drawing conventions.
+\cpf is a property of a program representation, so stating it needs a model. We use the Parametric Program Graph (\ppg). \Cref{sec:ppg-appendix} gives the full definition.
 
 \subsection{Scope and Normal Form}
 \label{ssec:program-model}
 
 Polyhedral compilers state their model as a static control part: affine bounds, subscripts affine in the enclosing iteration vector, and a schedule timestamping every statement instance~\cite{feautrier_polyhedron_2011}. \soap keeps that shape and relaxes the arithmetic to statements of the form $A_0[\phi_0(\psi)] \leftarrow f(A_1[\phi_1(\psi)],\dots)$ over an iteration vector $\psi \in \mathcal{D}$, with each $\phi_j$ injective and accesses to one array equal up to a constant translation. That model strictly contains the \polymod~\cite{kwasniewski_pebbles_2021} and inherits the array-reference model of Christ et al.~\cite{christ_communication_2013}.
 
-We adopt that model with two fixes. The normal form is \emph{maximal perfect nesting}: every statement sits in as perfectly nested a loop as its dependences allow. A perfect nest makes $\psi$ a single object a query can quantify over, and distribution is what produces it. The second fix is that every later transformation treats a fully sequentially dependent loop as one statement, whose accesses are those of its body with the inner dimensions projected away. Sequential subnests then become vertices of the same statement graph as ordinary statements, so one operation splits a body into loops and splits a nest over its children (\Cref{ssec:distribution-smt}).
+We adopt that model with two extensions: First, the normal form is \emph{maximal perfect nesting}: every statement sits in as perfectly nested a loop as its dependences allow; second,  every transformation treats a fully sequentially dependent loop as one statement, whose accesses are those of its body with the inner dimensions projected away. Sequential subnests then become vertices of the same statement graph as ordinary statements (\Cref{ssec:distribution-smt}).
 
 \subsection{Statements, Parameters, and Observables}
 \label{ssec:pppg-def}
 
-A \ppg is a directed acyclic graph $G = (V, E, \Sigma, \Omega)$. Nodes are data references, sequential computations, or structure nodes encapsulating a nested graph. A structure node is a Loop, a Branch, a Map, or a Reduce, and carries an iteration space or a predicate. One sequential computation node together with the data it reads and writes forms a \emph{statement}, the unit decomposition works on (\Cref{ssec:statements}). $\Sigma$ is the set of symbolic parameters: immutable inputs fixing container sizes, access patterns, and iteration spaces. $\Omega$ is the set of observable outputs, whose final values define the program's semantics. Edges are dataflow constraints annotated with the symbolic subset of data they access, expressed in first-order logic over $\Sigma$ and the enclosing iteration variables, so that affine (\texttt{A[2*i+1]}) and non-linear (\texttt{A[i*i]}) accesses are equally expressible. Execution order follows from data availability alone: two nodes with no directed path between them are concurrent.
+A \ppg is a directed acyclic graph $G = (V, E, \Sigma, \Omega)$. Nodes are data references, sequential computations, or structure nodes encapsulating a nested graph. A structure node is a Sequential Loop, a Branch, a Parallel Do-All Loop, Scan, or a Reduce, and carries an iteration space or a predicate. One sequential computation node together with the data it reads and writes forms a \emph{statement}, the unit decomposition works on (\Cref{ssec:statements}). $\Sigma$ is the set of symbolic parameters: immutable inputs fixing container sizes, access patterns, and iteration spaces. $\Omega$ is the set of observable outputs, whose final values define the program's semantics. Edges are dataflow or control-flow constraints annotated with the symbolic subset of data they access, expressed in first-order logic over $\Sigma$ and the enclosing iteration variables, so that affine (\texttt{A[2*i+1]}) and non-linear (\texttt{A[i*i]}) accesses are equally expressible. Execution order follows from topological ordering: two nodes with no directed path between them are concurrent.
 
 One modeling decision matters throughout. A write edge into a data node implies a read of that container's prior state. Write-after-write is then an edge in the graph that no analysis has to recover, which matches the conflict relation of Keller's schemata~\cite{keller_parallel_1973-1, keller_parallel_1973}. A \ppg therefore records the dependence relation, which subsumes dataflow, and stays sound under no aliasing between distinct containers, static container structure, and explicit control flow (\Cref{sec:ppg-appendix}).
 
@@ -26,10 +26,11 @@ Two representations are semantically equivalent when every valid input produces 
 \subsection{The Canonical Parallel Form}
 \label{ssec:mpr-def}
 
-A $g \in \mathcal{G}(P)$ is a \cpf when three properties hold. First, it enforces only essential data dependences: it keeps every proven read-after-write constraint, and every write-after-read or write-after-write constraint it kept was one no level could discharge. Second, every iterative construct is a Map or a Reduce, except those Loops the three levels left sequential, and each such Loop is \emph{minimal}: no partition of its instances into ordered blocks leaves a parallel block. Minimality holds on the iteration axis, where it is the $\forall \mathcal{B}$ quantification of \Cref{ssec:loop-class}, and on the statement axis, where it is the condition of \Cref{ssec:distribution-smt}. Without it, any loop that bundles a recurrence with independent work would satisfy the property (\Cref{ssec:minimality}). Each such Loop carries the verdict that produced it, \emph{carried}, \emph{declined}, or never examined, together with the level that returned it. Third, it contains no dead code: every computation lies on a path to an observable output.
+A $g \in \mathcal{G}(P)$ is a \cpf when three properties hold. First, it enforces only essential data dependences: it keeps every proven read-after-write constraint, and every write-after-read or write-after-write constraint it kept was one no level could discharge. Second, every iterative construct is a Parallel Do-All, Scan or a Reduce, except those Loops the three levels left sequential, and each such Loop is \emph{minimal}: no partition of its instances into ordered blocks leaves a parallel block. Minimality holds on the iteration axis, where it is the $\forall \mathcal{B}$ quantification of \Cref{ssec:loop-class}, and on the statement axis, where it is the condition of \Cref{ssec:distribution-smt}. Without it, any loop that bundles a recurrence with independent work would satisfy the property (\Cref{ssec:minimality}). Each such Loop carries the verdict that produced it, \emph{carried}, \emph{declined}, or never examined, together with the level that returned it. Third, it contains no dead code: every computation lies on a path to an observable output.
 
 The second property is deliberately weaker than the one the schema literature offers. Keller's results characterize a \emph{locally complete} schema, which for a determinate repetition-free schema coincides with global maximal parallelism~\cite[Corollary 3.3]{keller_parallel_1973-1}, and that is the ideal an ordered schedule approaches. We do not claim to reach it, and we do not test for it. A residual Loop labeled \emph{declined} records that no level could settle it: no counterexample was found, and whether one exists stays open. The artifact guarantees less, and guarantees it checkably: it stays equivalent to its input, it is no less parallel than its input, and it says of every sequential loop why that loop is still sequential. \Cref{sssec:convergence} gives the termination argument, with \Cref{ssec:termination-uniqueness} treating distribution specifically, and \Cref{ssec:not-claimed} states what is and is not implied about uniqueness.
 
+\begin{comment}
 \subsection{Work, Depth, and Average Parallelism}
 \label{ssec:work-depth}
 
@@ -37,7 +38,7 @@ The definition says which constraints survive; the work-depth model says what su
 costs~\cite{blumofe_space-efficient_1998, mccool_structured_2012}. Work $W(g)$ and depth $D(g)$ are
 defined recursively over a \ppg: a computation node contributes one of each, a Branch takes the
 maximum over its arms, and the three iterative constructs separate exactly where parallelism does.
-A Map over $N$ multiplies work and leaves depth alone, a Loop multiplies both, and a Reduce
+A do-all Loop over $N$ multiplies work and leaves depth alone, a Loop multiplies both, and a Scan/Reduce
 multiplies work while adding a $\lceil \log_2 N \rceil$ factor to depth (\Cref{tab:work-depth}).
 Average parallelism is their ratio,
 \[
@@ -62,3 +63,4 @@ $\mathcal{G}_{\mathcal{A}}$, so a constraint no level discharged stays in
 $g^\ast$ whether or not it was essential. The result is optimal against what the analysis can see,
 and a lower bound on what the program admits. \Cref{sec:depth-analysis} carries the recursion, the
 argument in full, and a worked case, the hybrid sparse kernel of \Cref{ssec:walkthrough}.
+\end{comment}
