@@ -27,7 +27,7 @@ par i in [0:N-1]:
     d[i] = a[i] * e[i]       # S3, now reads a finished a
 \end{lstlisting}
 
-\caption{TSVC \texttt{s3251}. A loop with no parallel statement in it becomes two parallel maps, and only the grouping and the order between groups change.}
+\caption{TSVC \texttt{s3251}. A loop with no parallel statement in it becomes two do-all loops, and only the grouping and the order between groups change.}
 \label{fig:distribution}
 \end{figure}
 

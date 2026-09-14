@@ -7,7 +7,7 @@ We first define a helper formula $\Phi$ as any of the three types of dependences
 \[
 \Phi \equiv \Phi_{\text{RAW}} ~\lor~ \Phi_{\text{WAR}} ~\lor~ \Phi_{\text{WAW}}
 \]
-We write $\Phi(i, j)$ for the formula restricted to the specific iterations $i$ and $j$. The following two formulae identify loops that we can immediately transform (as discussed in \Cref{ssec:mpr-transformations}).
+We write $\Phi(i, j)$ for the formula restricted to the specific iterations $i$ and $j$. The following two formulae identify loops that we can immediately transform (\Cref{sec:loop-analysis}).
 \begin{itemize}
     \item \textbf{Full Parallelizability:} A loop is fully parallelizable if no loop-carried dependences of any kind exist.
     \[

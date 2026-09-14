@@ -11,10 +11,11 @@ A Parametric Program Graph is a directed acyclic graph $G = (V, E, \Sigma, \Omeg
 \begin{itemize}
     \item \textbf{Data Reference Nodes ($V_D$).} A reference to a data container. Several nodes may refer to the same container.
     \item \textbf{Computation Nodes ($V_C$).} A sequential computation. For the analysis it suffices to know which memory the node accesses; the computation itself is opaque.
-    \item \textbf{Structure Nodes ($V_S$).} Hierarchical nodes encapsulating a nested \ppg $g'$, of four kinds: \begin{enumerate*}
-        \item Loop (sequential),
+    \item \textbf{Structure Nodes ($V_S$).} Hierarchical nodes encapsulating a nested \ppg $g'$, of five kinds: \begin{enumerate*}
+        \item Sequential Loop,
         \item Branch,
-        \item Map (parallel),
+        \item Parallel Do-All Loop,
+        \item Scan (parallel),
         \item Reduce (parallel).
     \end{enumerate*} They carry the associated expressions: predicates for branches, iteration spaces for the rest.
 \end{itemize}
@@ -73,7 +74,7 @@ par i in [0:N]:
 \subsection{Termination}
 \label{sssec:convergence}
 
-The schedule (\Cref{ssec:par-framework}) is a flat list applied once, so termination is a property of the individual passes rather than of a global measure. Six composites iterate internally, under three different disciplines. Three carry a fixed round count: induction-variable substitution alternated with statement fission runs at most two rounds, the second of which is an idempotence check; the propagate-and-prune composite runs exactly two; and perfect-loop-nesting runs at most eight, a safety cap rather than a proven depth. Two bound their sweeps by the graph instead of a constant, since untiling and re-rolling each stop one sweep after the loop count, and earlier once a sweep rewrites nothing. The rest run to a fixpoint with no bound, including simplification, the terminal dead-code pipeline, and the two loop-fusion passes. Roughly fifteen single-transformation passes in the same list sweep to a fixpoint as well. No global cost tuple decreases across the list, since lowering a Map back to a Loop raises the reducible-loop count deliberately and distribution raises the loop count. The argument is therefore per pass. Termination of the unbounded passes rests on each rewrite strictly reducing a structural quantity, the number of loops, states or write-conflict sites, which the implementation relies on without an explicit ranking argument. \Cref{ssec:termination-uniqueness} treats the distributing passes, whose own measure is the one that needs care.
+The schedule (\Cref{sec:schedule-detail}) is a flat list applied once, so termination is a property of the individual passes rather than of a global measure. Six composites iterate internally, under three different disciplines. Three carry a fixed round count: induction-variable substitution alternated with statement fission runs at most two rounds, the second of which is an idempotence check; the propagate-and-prune composite runs exactly two; and perfect-loop-nesting runs at most eight, a safety cap rather than a proven depth. Two bound their sweeps by the graph instead of a constant, since untiling and re-rolling each stop one sweep after the loop count, and earlier once a sweep rewrites nothing. The rest run to a fixpoint with no bound, including simplification, the terminal dead-code pipeline, and the two loop-fusion passes. Roughly fifteen single-transformation passes in the same list sweep to a fixpoint as well. No global cost tuple decreases across the list, since lowering a Parallel Do-All Loop back to a Sequential Loop raises the reducible-loop count deliberately and distribution raises the loop count. The argument is therefore per pass. Termination of the unbounded passes rests on each rewrite strictly reducing a structural quantity, the number of loops, states or write-conflict sites, which the implementation relies on without an explicit ranking argument. \Cref{ssec:termination-uniqueness} treats the distributing passes, whose own measure is the one that needs care.
 
 \subsection{Maximality and Uniqueness Are Not Claimed}
 \label{ssec:not-claimed}

@@ -1,34 +1,24 @@
 \section{Implementation}
 \label{sec:implementation}
 
-We implement the pipeline in \dace, built on its data-flow-centric \sdfg intermediate representation~\cite{ben-nun_stateful_2020}. Canonicalization, device commitment, and standalone rendering are each entered through a single call.
+We implement the pipeline in \dace, built on its data-flow-centric \sdfg intermediate representation~\cite{ben-nun_stateful_2020}. Canonicalization, device commitment, and standalone rendering are each entered through a single call. This section describes how the three stages are laid out as one schedule, what backs each of the three levels, how stage three resolves the choices the analysis leaves open, and what the standalone rendering emits.
 
 \subsection{The Schedule}
 
-The schedule of \Cref{ssec:par-framework} ships as one flat list of labeled stage runs. Six composites iterate internally, three under a fixed round count and the rest until a sweep rewrites nothing, so termination is argued per pass (\Cref{sssec:convergence}). No stage is re-entered, and the three stages are names for groups of labels in that list, with no control structure around them. Every entry sits where a soundness or matchability requirement puts it, and a few labels recur because the dependence between those groups is cyclic (\Cref{ssec:schedule-invariants}). \Cref{sec:schedule-detail} gives the schedule entry by entry.
+The schedule ships as one flat list of labeled stage runs, which \Cref{sec:schedule-detail} gives entry by entry. The list runs once. The three stages are names for groups of labels in it, which interleave with no control structure around them, so termination is argued per pass (\Cref{sssec:convergence}). Every entry sits where a soundness or matchability requirement puts it, and a few labels recur because the dependence between those groups is cyclic (\Cref{ssec:schedule-invariants}).
 
 \subsection{The Three Levels}
 
-Level one collects recognizer passes, most of them inside one block whose internal order is itself an invariant: a matcher that consumes a nest denies it to every matcher after it. The recognizers cover library-node idioms and canonical-form idioms with no library node. The four techniques of \Cref{sec:recognition} differ in reach, so a recognizer that checks access shape alone is narrower than one that evaluates the body.
-
-Level two calls \isl~\cite{verdoolaege_isl_2010} for emptiness and projection only (\Cref{ssec:exact-scope}).
-
-Level three encodes the dependence question over the solver's integer theory extended with arrays. Bounds and affine indices map directly, polynomial indices expand into products, and \texttt{A[B[i]]} becomes a select on an uninterpreted array, which is sound precisely when \texttt{B} is not written in the region. The budget is fixed per query, because the query runs inside a compilation, and both libraries are required dependencies of the implementation.
+Level one is a set of recognizer passes, level two calls \isl~\cite{verdoolaege_isl_2010} within the scope of \Cref{ssec:exact-scope}, and level three calls an \smt solver; both libraries are required dependencies of the implementation. Most recognizers sit inside one block whose internal order is itself an invariant: a matcher that consumes a nest denies it to every matcher after it. The recognizers cover idioms with a \dace library node and canonical-form idioms with no library node. Level three encodes the dependence question over the solver's integer theory extended with arrays. Bounds and affine indices map directly, polynomial indices expand into products, and \texttt{A[B[i]]} becomes a select on an uninterpreted array, which is sound precisely when \texttt{B} is not written in the region.
 
 \subsection{Offloading Heuristics}
 \label{ssec:offload-heuristics}
 
-Where stage three has a genuine choice, the implementation resolves it with a stated heuristic; no
-cost model is consulted. A top-level node is device-scheduled and everything below it sequential,
-which offloads the largest workload per launch. An explicit device/host set analysis, run to a
-fixpoint before any copy is inserted, decides where data lives and resolves a hybrid state onto the
-device. Scalars stay host-resident and pass by value. Indexing a device array at a single element is
-the one edge case, and we eliminate that pattern after the fact. \Cref{ssec:offload-detail} gives
-each heuristic in full.
+Where stage three has a genuine choice, the implementation resolves it with a stated heuristic; no cost model is consulted. A top-level node is device-scheduled and everything below it sequential, which offloads the largest workload per launch. An explicit device/host set analysis decides where data lives, and scalars stay host-resident. \Cref{ssec:offload-detail} gives each heuristic in full.
 
 \subsection{Rendering \cpf}
 \label{ssec:rendering}
 
-The canonicalized program renders as a single self-contained translation unit in either C++20 or C23, which builds with a bare host compiler and needs no include path or runtime library. The readable CPU generator produces the unit under a dialect flag, which changes the spelling of runtime functions, the entry signature and the type names. Read-only arrays arrive as \texttt{const} pointers marked \texttt{restrict}, and a written scalar in the signature becomes a length-one array, which keeps the ABI uniform. Each loop carries its verdict, and the records of \Cref{ssec:hints} appear as comments on the construct they describe.
+The canonicalized program renders as a single self-contained translation unit in either C++20 or C23, which builds with a bare host compiler and needs no include path or runtime library. Each loop carries its verdict, and the records of \Cref{ssec:hints} appear as comments on the construct they describe. \Cref{ssec:rendering-detail} gives the dialect switch and the calling convention of the unit.
 
 The rendering emits host code, so it refuses a device storage or schedule outright, and no standalone GPU translation unit exists. The emitter also has no spelling for the sub-single-precision floating-point types, which it refuses by name. A refusal here reports only that the artifact cannot be written in that dialect.

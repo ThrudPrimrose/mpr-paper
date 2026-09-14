@@ -10,12 +10,12 @@ We exclude transformations that change the computed function or increase work; s
     \centering
     \includegraphics[width=\linewidth]{figs/cpf-pipeline}
         \caption{
-        The pipeline transforms an imperative kernel from source form to a target-specific parallel form. The pipeline first normalizes the input; recognizes semantic operations; derives parallelism; and the finally specializes the canonical parallel form to the target. The example also illustrates a residual sequential loop when no parallel idiom applies.
+        The pipeline transforms an imperative kernel from source form to a target-specific parallel form. The pipeline first normalizes the input; recognizes semantic operations; derives parallelism; and finally specializes the canonical parallel form to the target. The example also illustrates a residual sequential loop when no parallel idiom applies.
         }
     \label{fig:phases}
 \end{figure*}
 
-\subsection{Why the Schedule Is Fixed}
+\subsection{Decompose, Then Recompose}
 \label{ssec:par-framework}
 
 \textbf{Canonicalization makes the computation explicit.} It recovers obscured structure and decomposes nests into single concerns. \Cref{fig:admission} illustrates two representative cases.
