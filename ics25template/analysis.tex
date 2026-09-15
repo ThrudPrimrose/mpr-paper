@@ -13,6 +13,8 @@ Many loops are parallel for a reason visible in their access expressions. In \te
 \subsection{Level Two: An Exact Integer-Set Oracle}
 \label{sec:exact}
 
+Level two decides one transformation exactly: wavefront skewing. In \texttt{seidel-2d} (\Cref{sfig:seidel-input}) both loops carry a dependence, so neither is parallel as written, yet the points of one line $2i + j = t$ are independent. The skew $(i, j) \mapsto (2i + j, i)$ makes $t$ the sequential loop and leaves $i$ parallel (\Cref{sfig:seidel-skew}). A candidate skew is legal when it makes every dependence strictly forward along $t$, which is an emptiness query on the iteration polyhedron, and the skewed bounds, with their floors and ceilings, are a projection of it (\Cref{ssec:skew-gating}). \isl~\cite{verdoolaege_isl_2010} answers both exactly over affine constraints, with floor division and modulo by constants, so no conservative approximation enters. Candidate skews come from a fixed list.
+
 \begin{figure}[!htbp]
 \centering
 \begin{subfigure}{\linewidth}
@@ -51,12 +53,23 @@ for t in [3:3*N-5]:        # t = 2i + j, in order
 \subsection{Level Three: Dependence Under a Solver}
 \label{sec:loop-analysis}
 
-Idiom matching recognizes known computational patterns, and integer-set analysis captures affine constraints. The solver layer extends the analysis beyond these cases to polynomial subscripts, indirection through index arrays, and control flow whose conditions depend on data. In \texttt{s171} (\Cref{fig:s171}) the write \texttt{a[i*inc]} multiplies the iterator by a symbol, so no integer-set query applies.
+Idiom matching recognizes known computational patterns, and integer-set analysis captures affine constraints. The solver layer extends the analysis beyond these cases to polynomial subscripts, indirection through index arrays, and control flow whose conditions depend on data. In \texttt{s171} (\Cref{sfig:s171-input}) the write \texttt{a[i*inc]} multiplies the iterator by a symbol, so no integer-set query applies.
 
 \begin{figure}[htbp]
 \centering
+\begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
-if inc != 0:               # s171: injective, by Z3
+for i in [0:N]:
+    a[i*inc] += b[i]
+\end{lstlisting}
+\caption{Before: the write index multiplies the iterator by the symbol $\mathit{inc}$.}
+\label{sfig:s171-input}
+\end{subfigure}
+
+\vspace{0.4em}
+\begin{subfigure}{\linewidth}
+\begin{lstlisting}[style=codekernel]
+if inc != 0:               # injective, by Z3
     doall i in [0:N]:
         a[i*inc] += b[i]
 else:                      # every write hits a[0]
@@ -64,7 +77,10 @@ else:                      # every write hits a[0]
     doall i in [0:N]:
         a[0] += b[i]
 \end{lstlisting}
-\caption{Level three: TSVC \texttt{s171}. The solver proves the write injective exactly when $\mathit{inc} \neq 0$, which is checked at loop entry; for $\mathit{inc} = 0$ the loop is a reduction into \texttt{a[0]}.}
+\caption{After: both forms behind a check at loop entry.}
+\label{sfig:s171-guarded}
+\end{subfigure}
+\caption{Level three: TSVC \texttt{s171}. The solver proves the write injective exactly when $\mathit{inc} \neq 0$; for $\mathit{inc} = 0$ the loop is a reduction into \texttt{a[0]}.}
 \label{fig:s171}
 \end{figure}
 
@@ -74,6 +90,6 @@ else:                      # every write hits a[0]
 
 \textbf{Every loop ends parallel, reduction-parallel, or sequential with a reason.}\label{ssec:loop-class} A loop is fully parallel when no two iterations conflict, and reduction-parallel when every conflict is a recognized reduction, as in the $\mathit{inc} = 0$ branch of \texttt{s171}, where every iteration updates \texttt{a[0]}. A loop with an exhibited conflict stays sequential, labeled \emph{carried}, and one whose query returned unknown is labeled \emph{declined} (\Cref{ssec:not-claimed}). \Cref{ssec:parallelizability-queries} states every query as a formula, including the dual query that certifies a fully sequential loop, and \Cref{sec:examples} works four of them through by hand.
 
-\textbf{Some proofs hold only under a predicate the program can evaluate at loop entry.}\label{ssec:contract} \texttt{s171} is one: both branches are emitted behind the check $\mathit{inc} \neq 0$, so a failing predicate costs a branch and cannot miscompile (\Cref{ssec:admission}). Other predicates state that an index array is injective over the loop range or that a wrap offset is below its modulus; where no fallback survives a rewrite, one guard state dominating the program traps on any violation. Predicates are derived structurally, from the coefficient on the loop variable, the write being a scatter, or the rewrite itself; the one standing premise is that integer parameters are nonnegative, and the same guard enforces it (\Cref{ssec:contract-full}).
+\textbf{Some proofs hold only under a predicate the program can evaluate at loop entry.}\label{ssec:contract} \texttt{s171} is one: both branches are emitted behind the check $\mathit{inc} \neq 0$ (\Cref{sfig:s171-guarded}), so a failing predicate costs a branch and cannot miscompile (\Cref{ssec:admission}). Other predicates state that an index array is injective over the loop range or that a wrap offset is below its modulus; where no fallback survives a rewrite, one guard state dominating the program traps on any violation. Predicates are derived structurally, from the coefficient on the loop variable, the write being a scatter, or the rewrite itself; the one standing premise is that integer parameters are nonnegative, and the same guard enforces it (\Cref{ssec:contract-full}).
 
 \textbf{Distribution is a query on the statement graph.}\label{ssec:distribution-smt} Restricted to the accesses of two statements, the conflict condition gives a loop-independent and a loop-carried edge between them, and the strongly connected components of the resulting graph are the finest legal distribution~\cite{wolfe_optimizing_1990, padua_advanced_1986}. Because an edge is a satisfiability query, an indirect or data-dependent access yields an edge on the same terms as an affine one (\Cref{ssec:distribution-detail}).
