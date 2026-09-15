@@ -20,9 +20,9 @@ for i in [0:N-1]:
 # the order S1, then S2 and S3
 
 # canonicalized: S1 alone, then S2 and S3, both parallel
-par i in [0:N-1]:
+doall i in [0:N-1]:
     a[i + 1] = b[i] + c[i]   # S1
-par i in [0:N-1]:
+doall i in [0:N-1]:
     b[i] = c[i] * e[i]       # S2, now reads a finished b
     d[i] = a[i] * e[i]       # S3, now reads a finished a
 \end{lstlisting}
@@ -46,11 +46,11 @@ for i in [0:N-1]:
 
 # canonicalized: the anti edge is discharged by giving the
 # read its own storage, and the cycle it closed goes with it
-par i in [0:N-1]:
+doall i in [0:N-1]:
     a_next[i] = a[i + 1]             # the snapshot node split adds
-par i in [0:N-1]:
+doall i in [0:N-1]:
     a[i] = b[i] * c[i] * d[i]        # S1
-par i in [0:N-1]:
+doall i in [0:N-1]:
     b[i] = a[i] * a_next[i] * d[i]   # S2, reading the snapshot
 \end{lstlisting}
 \caption{TSVC \texttt{s241}. A write-after-read edge closes the cycle, and storage reuse induces that edge where a value flow does not. Taking components over the flow edges alone and discharging that edge by a snapshot leaves three parallel loops.}

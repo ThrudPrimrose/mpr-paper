@@ -16,7 +16,7 @@ for i in [n1-1:N:n3]:
 
 # canonicalized: k substituted by its closed form. Every
 # access is now a function of i alone, and the loop is parallel
-par i in [n1-1:N:n3]:
+doall i in [n1-1:N:n3]:
     a[i] = a[i] + b[N - 1 - (i - n1 + 1) // n3]
 
 # input, s31111: one reduction, hand-unrolled behind a
@@ -30,7 +30,7 @@ for base in [0:4*NBLK:4]:
     total = total + partial
 
 # canonicalized: rerolled to the reduction the source hid
-par i in [0:4*NBLK]:
+doall i in [0:4*NBLK]:
     total = total + a[i]
 \end{lstlisting}
 \caption{Admission, on two kernels of the loop-level reasoning corpus. Neither obstacle is a dependence. In \texttt{s122} the induction variable \texttt{k} makes the read a function of the program's history, so no query about the loop has an answer until \texttt{k} is closed. The closed form is quasi-affine, which is where the exact integer layer applies. In \texttt{s31111} the reduction is spread across a partial accumulator and four statements, so no matcher sees it. Both loops are parallel in the program as given, and the encoding hid that parallelism.}
@@ -48,7 +48,7 @@ for i in [0:N]:
 # canonicalized: the same proof, with its one open
 # hypothesis discharged at loop entry instead of at compile time
 if inc != 0:
-    par i in [0:N]:        # proved injective under inc != 0
+    doall i in [0:N]:       # proved injective under inc != 0
         a[i * inc] = a[i * inc] + b[i]
 else:
     for i in [0:N]:         # every iteration hits a[0]

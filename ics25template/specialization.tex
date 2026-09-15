@@ -17,10 +17,10 @@ for i in [0:N-K]:
 \vspace{0.4em}
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
-par c in [0:T]:            # save every seam first
+doall c in [0:T]:          # save every seam first
     hi = (c+1)*C
     seam[c, 0:K] = A[hi:hi+K]
-par c in [0:T]:
+doall c in [0:T]:
     lo, hi = c*C, (c+1)*C
     for i in [lo:hi]:      # in order inside a chunk
         r = A[i+K] if i+K < hi else seam[c, i+K-hi]
@@ -34,7 +34,7 @@ par c in [0:T]:
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
 snap = copy(A)
-par i in [0:N-K]:
+doall i in [0:N-K]:
     A[i] = f(snap[i], snap[i+K])
 \end{lstlisting}
 \caption{GPU, and the \cpf default: one full copy leaves no ordering inside the loop.}

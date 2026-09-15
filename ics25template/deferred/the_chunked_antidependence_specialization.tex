@@ -10,13 +10,13 @@
 # phase 1: every chunk saves its own seam. This has to
 # finish before any chunk writes, or a chunk reads a value
 # its neighbour has already overwritten.
-par ch in [0:nchunk]:
+doall ch in [0:nchunk]:
     hi = min(ch*blk + blk, N-K)
     seam[ch, 0:K] = A[hi:hi+K]
 
 # phase 2: chunks now run independently: the body reads
 # inside its own range, the tail reads the saved seam
-par ch in [0:nchunk]:
+doall ch in [0:nchunk]:
     lo, hi = ch*blk, min(ch*blk + blk, N-K)
     for i in [lo:hi-K]:        # reads stay in-chunk
         A[i] = f(A[i], A[i+K])

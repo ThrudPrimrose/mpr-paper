@@ -22,7 +22,7 @@ for i in [0:N-K]:
 # costs synchronization.
 # Both are correct. Measure before choosing.
 snap = copy(A)
-par i in [0:N-K]:
+doall i in [0:N-K]:
     A[i] = f(snap[i], snap[i+K])
 \end{lstlisting}
 \caption{The canonical resolution. One full copy buys a loop with no ordering inside it. The comment block is the record of \Cref{ssec:hints} verbatim, attached to the loop the resolution produced and emitted above it when the \cpf is rendered as standalone source.}

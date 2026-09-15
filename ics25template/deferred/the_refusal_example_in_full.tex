@@ -16,7 +16,7 @@ for i in [0:N]:
 # second call: proved parallel. The scalar the refusal named
 # is privatized, giving each iteration its own location, and
 # nothing is carried between iterations any more
-par i in [0:N]:
+doall i in [0:N]:
     t_i = A[i] * A[i]
     B[i] = t_i + C[i] * t_i
 \end{lstlisting}
