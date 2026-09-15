@@ -13,7 +13,7 @@ Many loops are parallel for a reason visible in their access expressions. In \te
 \subsection{Level Two: An Exact Integer-Set Oracle}
 \label{sec:exact}
 
-\begin{figure}[t]
+\begin{figure}[!htbp]
 \centering
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
@@ -36,7 +36,7 @@ for t in [3:3*N-5]:        # t = 2i + j, in order
         j = t - 2*i
         A[i,j] = ...       # same body
 \end{lstlisting}
-\caption{Level two: the skewed nest. Each line $2i + j = t$ is a Parallel Do-All Loop, with bounds projected by \isl.}
+\caption{\texttt{seidel-2d} after wavefront skewing. Each line $2i + j = t$ is a Parallel Do-All Loop, with bounds projected by \isl.}
 \label{sfig:seidel-skew}
 \end{subfigure}
 
