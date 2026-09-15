@@ -1,7 +1,7 @@
 \subsection{The Chunked Anti-Dependence Specialization}
 \label{ssec:chunked-antidep}
 
-\begin{figure}[!h]
+\begin{figure}[htbp]
 \centering
 \begin{lstlisting}[style=codekernel]
 # Specialized: buffer only the K elements each chunk reads
@@ -9,7 +9,7 @@
 
 # phase 1: every chunk saves its own seam. This has to
 # finish before any chunk writes, or a chunk reads a value
-# its neighbour has already overwritten.
+# its neighbor has already overwritten.
 doall ch in [0:nchunk]:
     hi = min(ch*blk + blk, N-K)
     seam[ch, 0:K] = A[hi:hi+K]

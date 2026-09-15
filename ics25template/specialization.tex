@@ -1,9 +1,9 @@
 \section{Specializing to a Device}
 \label{sec:specialization}
 
-Normalization and parallelization name no thread count, memory space or execution model. Specialization lowers \cpf once per device, and most of that work is ordinary lowering. Where two correct forms of different parallelism exist, canonicalization takes the more parallel one, which keeps the schedule well defined but is not necessarily the fastest form for a device. The anti-dependence of \Cref{fig:specialize-antidep} is the clearest case.
+Normalization and parallelization name no thread count, memory space or execution model. Specialization lowers \cpf once per device, and most of that work is ordinary lowering. Where two correct forms with different degrees of parallelism exist, canonicalization takes the more parallel one, which keeps the schedule well defined but is not necessarily the fastest form for a device. The anti-dependence of \Cref{fig:specialize-antidep} is the clearest case.
 
-\begin{figure}[t]
+\begin{figure}[htbp]
 \centering
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
@@ -17,8 +17,8 @@ for i in [0:N-K]:
 \vspace{0.4em}
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
-doall c in [0:T]:          # save every seam first
-    hi = (c+1)*C
+doall c in [0:T]:          # seam of c: first K cells
+    hi = (c+1)*C           # of chunk c+1, saved first
     seam[c, 0:K] = A[hi:hi+K]
 doall c in [0:T]:
     lo, hi = c*C, (c+1)*C
@@ -26,7 +26,7 @@ doall c in [0:T]:
         r = A[i+K] if i+K < hi else seam[c, i+K-hi]
         A[i] = f(A[i], r)
 \end{lstlisting}
-\caption{CPU: chunks run in parallel and each chunk runs in order, so only $T \cdot K$ seam elements are buffered.}
+\caption{CPU: chunks run in parallel, and each chunk runs in order, so only the $T \cdot K$ seam cells are buffered.}
 \label{sfig:spec-cpu}
 \end{subfigure}
 
@@ -44,7 +44,7 @@ doall i in [0:N-K]:
 \label{fig:specialize-antidep}
 \end{figure}
 
-Canonicalization resolves the anti-dependence by snapshotting the read window (\Cref{sfig:spec-gpu}). The snapshot is valid for every stride and extent and leaves a loop with no carried dependence. The chunked form (\Cref{sfig:spec-cpu}) instead buffers only the seams. It is expected to perform better on a CPU, where each chunk is processed in order by its own thread, and worse on a GPU, where preserving the same inter-chunk ordering requires synchronization between threads. \Cref{ssec:antidep-full,ssec:chunked-antidep} give the full cost argument. The specialization uses performance heuristics, but only for choices whose behavior is sufficiently predictable across the target machines we consider; cases without such a robust rule are left to the optimizer.
+Canonicalization resolves the anti-dependence by snapshotting the read window (\Cref{sfig:spec-gpu}). The snapshot is valid for every stride and extent and leaves a loop with no carried dependence. The chunked form (\Cref{sfig:spec-cpu}) instead buffers only the seams. The last $K$ iterations of a chunk read the first $K$ cells of the next chunk, its seam, which that chunk overwrites concurrently, so every seam is copied before the chunks run. The chunked form is expected to perform better on a CPU, where each chunk is processed in order by its own thread, and worse on a GPU, where preserving the same inter-chunk ordering requires synchronization between threads. \Cref{ssec:antidep-full,ssec:chunked-antidep} give the full cost argument. The specialization uses performance heuristics, but only for choices whose behavior is sufficiently predictable across the target machines we consider; cases without such a robust rule are left to the optimizer.
 
 For the previous anti-dependence case, on a CPU, the chunked form replaces the snapshot, and a fork/join cost model, with thresholds calibrated to the host's core count, falls back to sequential execution whenever the work cannot amortize the cost of a parallel region. On a GPU, the top-level parallel node becomes the kernel, which offloads the largest workload per launch; a host/device set analysis decides where data resides, and scalars stay on the host (\Cref{ssec:offload-detail}).
 
