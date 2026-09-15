@@ -27,7 +27,7 @@ The schedule is fixed because the transformations are not confluent. The natural
     \begin{tabular}{@{}r@{\hspace{0.5em}}l@{\hspace{0.6em}}p{0.74\linewidth}@{}}
     9 & 82--83 & Cascade interstate assignments, make iterator names unique. \\
     10 & 84--86 & Recognize the scans the earlier lift could not reach. \\
-    11 & 87--106 & Derive parallelism, retarget accumulators to write-conflict-resolution do-all loops, derive again, put guarded loops under contract. \\
+    11 & 87--106 & Derive parallelism, retarget accumulators to write-conflict-resolution Parallel Do-All Loops, derive again, put guarded loops under contract. \\
     12 & 107--180 & Recompose: coalesce states, fuse loops, interchange, hoist guards, and the terminal fixpoint. \\
     13 & 123 & Wavefront skew, a tiling pass inside a device-neutral phase (\Cref{ssec:skew-earlier}). \\
     14 & 125 & Parallelism derived a fourth time, harvesting the skewed axis. \\
@@ -50,20 +50,20 @@ Two recognizers run at the head of the list, ahead of every split and every priv
 
 \subsection{Deriving Parallelism More Than Once}
 
-The parallelization pass runs at four points, and the constrained variant at a fifth. Each run asks the same query of \Cref{ssec:analytic-domain}, of a graph the intervening rewrites have changed. Retargeting an accumulator in the reduction band exposes fresh reducible loops, the skew below exposes a parallel axis, and the terminal band harvests what fusion left behind. A sound query re-asked on a rewritten graph can find more parallelism and can lose none, because a loop already lifted to a do-all loop stays one and no pass in the list withdraws a verdict. The repeated derivation therefore reaches the artifact a single derivation over a fixed point would reach, at the cost of five sweeps.
+The parallelization pass runs at four points, and the constrained variant at a fifth. Each run asks the same query of \Cref{ssec:analytic-domain}, of a graph the intervening rewrites have changed. Retargeting an accumulator in the reduction band exposes fresh reducible loops; the skew below exposes a parallel axis; and the terminal band harvests what fusion left behind. A sound query re-asked on a rewritten graph can find more parallelism and can lose none, because a loop already lifted to a Parallel Do-All Loop stays one and no pass in the list withdraws a verdict. The repeated derivation therefore reaches the artifact a single derivation over a fixed point would reach, at the cost of five sweeps.
 
 \subsection{Wavefront Skewing in an Earlier Phase}
 \label{ssec:skew-earlier}
 
 The skew is the departure worth arguing. It runs at entry 123, inside the recomposition band, sixteen entries after the derivation band closed, and it tiles the skewed nest on both targets. \Cref{sec:mpr-intro} excludes tiling from the device-neutral stages on the grounds that a tile decides a memory hierarchy, so the skew sits on the wrong side of that exclusion.
 
-The skew's legality is device-neutral in full, since both the emptiness query that decides it and the projection that gives the skewed bounds are stated over the iteration polyhedron alone. Only the tile size carries a target, it has a device-neutral default, and stage three resets it against a cache or against a grid (\Cref{ssec:early-specialization-full}). The skewed nest is also unusable in untiled form, since the wavefront is the tiled iteration order and nothing else expresses it.
+The skew's legality is device-neutral in full, since both the emptiness query that decides it and the projection that gives the skewed bounds are stated over the iteration polyhedron alone. Only the tile size carries a target; it has a device-neutral default, and stage three resets it against a cache or against a grid (\Cref{ssec:early-specialization-full}). The skewed nest is also unusable in untiled form, since the wavefront is the tiled iteration order and nothing else expresses it.
 
 The alternative placement costs more than it saves. A skew deferred to stage three needs its own derivation inside the per-target phase, and each target then specializes a different parallel structure. Running it here lets the derivation two entries later harvest the new axis, and keeps one device-neutral artifact for every target to start from.
 
 \subsection{Fusion on Both Sides of the Boundary}
 
-\Cref{fig:phases} lists fusion under the device phase, and recomposition fuses as well. The two runs answer different questions. Recomposition fuses adjacent do-all loops under the admission rule of \Cref{ssec:par-framework}, which is a property of the program alone. Stage three fuses again under a target's own admission rule, where a region that pays its entry cost on a CPU becomes one kernel launch on a GPU. The device-neutral run keeps the unconditional split of stage one affordable, and the second run is a target's decision about how much of that parallelism to keep.
+\Cref{fig:phases} lists fusion under the device phase, and recomposition fuses as well. The two runs answer different questions. Recomposition fuses adjacent Parallel Do-All Loops under the admission rule of \Cref{ssec:par-framework}, which is a property of the program alone. Stage three fuses again under a target's own admission rule, where a region that pays its entry cost on a CPU becomes one kernel launch on a GPU. The device-neutral run keeps the unconditional split of stage one affordable, and the second run is a target's decision about how much of that parallelism to keep.
 
 \subsection{Cleanup Is Housekeeping}
 

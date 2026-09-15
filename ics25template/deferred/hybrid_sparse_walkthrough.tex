@@ -59,6 +59,6 @@ For i in [K:N]:
 \noindent \textbf{Oracle Verdict ($g_{\cpf}$).} The solver refutes a sequential chain in partition 1, which becomes a Parallel Do-All Loop. Partition 2 carries the recurrence at every iteration, so it stays a Sequential Loop with a \emph{carried} verdict. In both partitions the inner loop lifts to a reduction.
 
 \subsubsection*{\textbf{Result}}
-The framework separated the structural artifacts from the algorithmic dependences and parallelized the prefix $[0, K)$ despite the opaque indirection. The sequential bottleneck is confined to the outer loop of the second partition, and every other loop in the kernel is a do-all loop or a reduction.
+The framework separated the structural artifacts from the algorithmic dependences and parallelized the prefix $[0, K)$ despite the opaque indirection. The sequential bottleneck is confined to the outer loop of the second partition, and every other loop in the kernel is a Parallel Do-All Loop or a reduction.
 
 

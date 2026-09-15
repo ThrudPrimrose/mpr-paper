@@ -1,6 +1,6 @@
 \subsection{Other Recorded Alternatives}
 \label{ssec:other-alternatives}
 
-A recognized scan (\Cref{sec:recognition}) has the same structure. Canonicalization emits the work-efficient parallel scan, because that is the form with parallelism in it. A sequential loop over do-all loops stays correct and can be faster on a CPU whose cores the do-all loop already saturates, since the scan does asymptotically more work and that extra work buys nothing when no thread is idle. On a GPU the scan usually wins. The mechanism and the record are the same as for the anti-dependence pair.
+A recognized scan (\Cref{sec:recognition}) has the same structure. Canonicalization emits the work-efficient parallel scan, because that is the form with parallelism in it. A sequential loop over Parallel Do-All Loops stays correct and can be faster on a CPU whose cores the Parallel Do-All Loop already saturates, since the scan does asymptotically more work and that extra work buys nothing when no thread is idle. On a GPU the scan usually wins. The mechanism and the record are the same as for the anti-dependence pair.
 
-\warn{TODO: report the scan pair alongside the anti-dependence pair if the CPU loop of do-all loops measures faster on either platform; if it does not, the scan belongs in \Cref{sec:evaluation} as an ordinary result, not here.}
+\warn{TODO: report the scan pair alongside the anti-dependence pair if the CPU loop of Parallel Do-All Loops measures faster on either platform; if it does not, the scan belongs in \Cref{sec:evaluation} as an ordinary result, not here.}
