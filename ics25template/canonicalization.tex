@@ -26,3 +26,5 @@ where $a$ is a positive integer constant, $x$ is a one-element accumulator disti
 {\setlength{\abovedisplayskip}{0.5em}
  \setlength{\belowdisplayskip}{0.5em} \begin{equation} x \leftarrow x \oplus \bigoplus_{i \in \mathcal{B}} A[a\,i + b]. \end{equation}}%
 \Cref{ssec:lifting-full} gives the match conditions for scans, conditional reductions, argmax, stream compaction, \texttt{syrk}, \texttt{syr2k}, \texttt{symm}, einsum, and transposition.
+
+Each lifting rule pairs a syntactic pattern with side conditions: the accumulator is read nowhere else, the scanned array is not written, and the body equals the operator's algebraic form. Our matchers check these conditions by symbolic simplification. The conditions are first-order formulas over the loop's accesses, so the solver of \Cref{sec:loop-analysis} can decide them as well, as solver-backed synthesis already does for divide-and-conquer parallelism~\cite{farzan_synthesis_2017, fedyukovich_gradual_2017}; we leave this extension to future work.
