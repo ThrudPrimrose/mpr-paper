@@ -1,9 +1,5 @@
-\section{Stage One: Canonicalization}
+\section{Statement Normalization and Semantic Lifting}
 \label{sec:mpr-intro}
-
-A parallelizing compiler that starts from imperative source inherits an ordering and representation that the parallelization algorithm never requires. The first stage therefore rewrites the input into a canonical form aligned with the programming model. It normalizes statements and expressions, substitutes induction variables, distributes statements where dependencies permit, and constructs perfect loop nests when possible, so that each computation has a single, idiomatic representation. \Cref{fig:phases} gives an overview of this progression: canonicalization first establishes the representation on which semantic recognition and dependence analysis can operate, after which parallelism is derived and mapped to a target.
-
-We exclude transformations that change the computed function or increase work; speculative pre-computation is therefore out of scope. Renaming is allowed, and dead-code elimination is the only permitted reduction in work, consistent with Keller's equivalence and determinacy~\cite{keller_parallel_1973-1}. Loop structure is otherwise normalized into the canonical representation without committing to a target architecture. Conversely, tiling, while semantics-preserving, commits the representation to a particular memory hierarchy. Canonicalization therefore removes target-specific structures such as tiling and unrolling, leaving target-specific transformation to the final stage.
 
 
 \begin{figure*}[!t]
@@ -15,11 +11,14 @@ We exclude transformations that change the computed function or increase work; s
     \label{fig:phases}
 \end{figure*}
 
-\subsection{Decompose, Then Recompose}
-\label{ssec:par-framework}
+
+A parallelizing compiler that starts from imperative source inherits an ordering and representation that the parallelization algorithm never requires. The first stage therefore rewrites the input into a canonical form aligned with the programming model to ensure each computation has a single, idiomatic representation. \Cref{fig:phases} gives an overview of this progression.
+
+We exclude transformations that change the computed function or increase work; speculative pre-computation is therefore out of scope. Renaming is allowed, and dead-code elimination is the only permitted reduction in work, consistent with Keller's equivalence and determinacy~\cite{keller_parallel_1973-1}. Loop structure is otherwise normalized into the canonical representation without committing to a target architecture. Conversely, tiling and loop unrolling, while semantics-preserving, commits the representation to a particular memory hierarchy. Canonicalization therefore removes target-specific structures such as tiling and unrolling.
 
 \textbf{Canonicalization makes the computation explicit.} It recovers obscured structure and decomposes nests into single concerns. \Cref{fig:admission} illustrates two representative cases.
 
 \textbf{Distribution removes unnecessary coupling between statements.} A nest is split when its statements admit a legal dependence order, allowing each resulting loop to be analyzed independently (\Cref{ssec:pppg-def}). This can expose parallelism hidden by fusion; \Cref{fig:distribution} and \Cref{ssec:distribution-example} give examples. The same transformation applies at any nest depth (\Cref{ssec:program-model}), with legality determined by the dependence constraints of \Cref{ssec:distribution-smt}. Apparent ordering caused only by storage reuse is removed by privatization; true recurrences remain.
 
-\textbf{Recomposition restores useful structure after parallelism is derived.} Compatible parallel loops are fused, parallel nest levels are collapsed, and producer copies are lifted into consumers, provided that available parallelism is preserved and no new dependence is introduced. The wavefront skew of \Cref{sec:exact} is also applied here (\Cref{ssec:skew-earlier}). Stage one can therefore decompose aggressively without anticipating which separations will prove useful. The remaining normalization is described in \Cref{ssec:xform-categories}, with examples in \Cref{fig:xforms-full}.
+\textbf{Recomposition restores useful structure after parallelism is derived.} Compatible parallel loops are fused, parallel nest levels are collapsed, producer copies are lifted into consumers, provided that available parallelism is preserved and no new dependence is introduced, and semantic operations are detected. For example: an accumulation into a scalar is a reduction, an accumulation into an array the loop also reads at the previous index is a scan, a loop that tracks a value together with the index where it occurred is an argmax.
+

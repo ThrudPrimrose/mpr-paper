@@ -1,35 +1,30 @@
-\section{Stage Two: Deriving Parallelism}
+\section{Deriving Parallelism}
 \label{sec:stage-two}
 \label{ssec:decision-procedure}
 
-Stage two derives parallelism in three levels that run as one ordered pipeline of increasing generality and cost. Recognition names what a nest computes (\Cref{sec:recognition}), an exact integer-set oracle answers quasi-affine questions (\Cref{sec:exact}), and an \smt solver decides dependence inside the Analyzable Control Domain (\Cref{sec:loop-analysis}). Each level receives only what the cheaper levels before it declined, which keeps the cost low. A loop leaves the pipeline as a Parallel Do-All Loop, a Scan, a Reduce, or a Sequential Loop labeled with the reason it stays sequential.
-
-The three levels share one contract, and that contract is what makes their ordering safe. A level answers \emph{proved}, \emph{refuted with a witness}, or \emph{unknown}. Every caller reads unknown as a present dependence, so a level that abstains costs parallelism and nothing else. Unknown covers a timeout, a term outside the solver's theories, and a region outside the \acd alike. Undecidability of non-linear arithmetic therefore bounds what the analysis finds, and correctness of the emitted program does not depend on that bound.
+Parallelism is derived in three levels that run as one ordered pipeline of increasing generality and cost. Recognition names what a nest computes (\Cref{sec:recognition}), an exact integer-set oracle answers quasi-affine questions (\Cref{sec:exact}), and an \smt solver decides dependence inside the Analyzable Control Domain (\Cref{sec:loop-analysis}). Each level receives only what the cheaper levels before it declined, which keeps the cost low. A loop leaves the pipeline as a Parallel Do-All Loop, or a Sequential Loop labeled with the reason it stays sequential. Semantic lifting to scans, reductions or other registered operators such as BLAS nodes are handled before this stage.
 
 \subsection{Level One: Recognizing What a Nest Computes}
 \label{sec:recognition}
 
-The cheapest parallelism needs no dependence proof at all. Accumulation into a scalar is a reduction, and accumulation into an array the loop also reads at the previous index is a scan. A guarded append compacts a stream, a permutation of accesses transposes, and a copy loop copies. A loop that tracks a value together with the index where it occurred is an argmax. Contractions expressible as an einsum are matched here, as are the symmetric and rank-$k$ updates. Those last ones are taken before decomposition, since splitting a symmetric update into its triangular halves leaves two nests and neither one is recognizable as the operation the program performs. \Cref{ssec:value-domain} treats the value-domain case a subset test cannot see.
-
-Recognition earns its place because the sequential and parallel forms of these operations share no control structure. A scan is loop-carried by construction, and no dependence test will certify it parallel, yet labeling the nest makes a work-efficient parallel implementation available. The other two levels ask whether an ordering constraint can be discharged. This one asks what the constraint \emph{means}.
+The cheapest parallelism needs no dependence proof at all.
 
 \textbf{The matching techniques escalate in what they inspect.}\label{ssec:recognition-technique} A \emph{structural} match reads the shape of the graph. A \emph{symbolic-subset} match compares access expressions, which separates a transpose from a copy and a triangular update from a full one. Interpreting the body symbolically against the operator's algebraic form reaches further still, and a \emph{dataflow-evaluating} match is the only one that tells a rank-$k$ update from an unrelated nest with the same access pattern. Last, a \emph{trial-normalization} match rewrites the nest into a candidate form and accepts if the rewrite succeeds. The catalog is named, finite and closed, so an idiom outside it descends to \Cref{sec:exact}.
 
-\warn{TODO: the shipped catalog as a table, giving recognizers, what each lifts to, what makes a match fail, and the count each settles per corpus. Name the gated ones: those needing $0$-based unit stride, and the carried-reduction lift, inert on symbolic extents.}
 
 \subsection{Level Two: An Exact Integer-Set Oracle}
 \label{sec:exact}
 
-What recognition declines reaches a decision procedure. The second level answers quasi-affine questions exactly over the integers, with no sufficient condition standing in for a proof. Quasi-affine here means bounds and subscripts built from the iteration variables and the symbolic parameters using addition, multiplication by a constant, and integer division. The level is a thin layer over \isl~\cite{verdoolaege_isl_2010}, standard polyhedral machinery used as a library.
+What recognition declines reaches a decision procedure. The second level answers quasi-affine questions exactly over the integers, with no sufficient condition standing in for a proof. The level is a thin layer over \isl~\cite{verdoolaege_isl_2010}, standard polyhedral machinery used as a library.
 
 Only emptiness of an integer set and projection of one are used, and wavefront skewing consumes both. A nest whose dependence distances are all lexicographically backward has no parallel axis in its written order, yet it has a parallel anti-diagonal. Deciding that a given unimodular skew is legal is an emptiness query on the iteration polyhedron, and the skewed bounds are a projection of it (\Cref{ssec:skew-gating}).
 
-\textbf{We compute no affine schedule, derive no dependence relations, and generate no code.}\label{ssec:exact-scope} Candidates come from a fixed list; no integer program chooses them, and no cost function trades locality against parallelism as in Pluto~\cite{bondhugula_practical_2008, bondhugula_automatic_2008}. We therefore place the \polymod in related work (\Cref{sec:related}). The level answers or declines; it does not approximate, and a declined nest descends to \Cref{sec:loop-analysis}.
+\textbf{We compute no affine schedule, derive no dependence relations, and generate no code.}\label{ssec:exact-scope} Candidates come from a fixed list; no integer program chooses them, and no cost function trades locality against parallelism as in Pluto~\cite{bondhugula_practical_2008, bondhugula_automatic_2008}. The level answers or declines; it does not approximate, and a declined nest descends to \Cref{sec:loop-analysis}.
 
 \subsection{Level Three: Dependence Under a Solver}
 \label{sec:loop-analysis}
 
-What the catalog does not name and the integer-set layer cannot express reaches a solver: polynomial subscripts, indirection through an index array, control flow that depends on data. The cheaper levels look an answer up; this one searches for it.
+What the catalog does not name and the integer-set layer cannot express reaches a solver: polynomial subscripts, indirection through an index array, control flow that depends on data.
 
 \textbf{All control and data constraints are expressed in one first-order system.}\label{ssec:logical-system} An \smt solver discharges it over three background theories~\cite{bjorner_programming_2019}. Linear integer arithmetic covers the affine constraints, and on its own it would reduce every check to a linear Diophantine equation~\cite{pugh_omega_1991}. Non-linear integer arithmetic covers the polynomial subscripts scientific kernels contain, undecidable in general but well served by solver heuristics. The theory of arrays models data-dependent control and indirect access as uninterpreted functions, which is what makes the \acd analyzable. The combination strictly subsumes affine-only models, and it trades constructive scheduling proofs for a wider verifiable class, which is why this level runs last. \Cref{ssec:solver-engineering} names the decision procedures behind the solver call.
 
