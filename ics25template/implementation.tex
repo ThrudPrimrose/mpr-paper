@@ -1,24 +1,10 @@
 \section{Implementation}
 \label{sec:implementation}
 
-We implement the pipeline in \dace, built on its data-flow-centric \sdfg intermediate representation~\cite{ben-nun_stateful_2020}. Canonicalization, device commitment, and standalone rendering are each entered through a single call. This section describes how the three stages are laid out as one schedule, what backs each of the three levels, how stage three resolves the choices the analysis leaves open, and what the standalone rendering emits.
+We implement \cpf in \dace as a sequence of passes over its data-centric \sdfg representation~\cite{ben-nun_stateful_2020}. Canonicalization and device specialization are each entered through a single call, and \Cref{sec:schedule-detail} gives the full pipeline entry by entry. Level one is a set of recognizer passes, level two calls \isl~\cite{verdoolaege_isl_2010}, and level three calls an \smt solver.
 
-\subsection{The Schedule}
+\textbf{\cpf renders as ordinary source.}\label{ssec:rendering} The result is emitted as a single self-contained translation unit in C23 or C++20, or as a CUDA or HIP unit for a GPU, and each loop carries its verdict as a comment. The host unit builds with a bare compiler and needs no include path or runtime library (\Cref{ssec:rendering-detail}).
 
-The schedule ships as one flat list of labeled stage runs, which \Cref{sec:schedule-detail} gives entry by entry. The list runs once. The three stages are names for groups of labels in it, which interleave with no control structure around them, so termination is argued per pass (\Cref{sssec:convergence}). Every entry sits where a soundness or matchability requirement puts it, and a few labels recur because the dependence between those groups is cyclic (\Cref{ssec:schedule-invariants}).
+\textbf{We provide \cpf as a tool and a skill for agentic code optimizers, so they need not reason about parallelism.}\label{sec:agentic}\label{ssec:agentic} A model asked to optimize a kernel proposes a parallel decomposition well and establishes its legality badly~\cite{nichols_can_2024}. The three levels supply the legality half. An agent receives \cpf either as its starting source or from a tool it calls per kernel. The schedule is fixed, so there is no pass list to choose from, and an unknown verdict keeps a loop sequential, so a speculative call cannot return a wrong ``yes''.
 
-\subsection{The Three Levels}
-
-Level one is a set of recognizer passes, level two calls \isl~\cite{verdoolaege_isl_2010} within the scope of \Cref{ssec:exact-scope}, and level three calls an \smt solver; both libraries are required dependencies of the implementation. Most recognizers sit inside one block whose internal order is itself an invariant: a matcher that consumes a nest denies it to every matcher after it. The recognizers cover idioms with a \dace library node and canonical-form idioms with no library node. Level three encodes the dependence question over the solver's integer theory extended with arrays. Bounds and affine indices map directly, polynomial indices expand into products, and \texttt{A[B[i]]} becomes a select on an uninterpreted array, which is sound precisely when \texttt{B} is not written in the region.
-
-\subsection{Offloading Heuristics}
-\label{ssec:offload-heuristics}
-
-Where stage three has a genuine choice, the implementation resolves it with a stated heuristic; no cost model is consulted. A top-level node is device-scheduled and everything below it sequential, which offloads the largest workload per launch. An explicit device/host set analysis decides where data lives, and scalars stay host-resident. \Cref{ssec:offload-detail} gives each heuristic in full.
-
-\subsection{Rendering \cpf}
-\label{ssec:rendering}
-
-The canonicalized program renders as a single self-contained translation unit in either C++20 or C23, which builds with a bare host compiler and needs no include path or runtime library. Each loop carries its verdict, and the records of \Cref{ssec:hints} appear as comments on the construct they describe. \Cref{ssec:rendering-detail} gives the dialect switch and the calling convention of the unit.
-
-The rendering emits host code, so it refuses a device storage or schedule outright, and no standalone GPU translation unit exists. The emitter also has no spelling for the sub-single-precision floating-point types, which it refuses by name. A refusal here reports only that the artifact cannot be written in that dialect.
+\textbf{The rendering marks what is left to the agent.}\label{ssec:hints} A \emph{carried} verdict names the dependence that blocked the loop, and naming it is already the repair: privatize this scalar, split this accumulation (\Cref{fig:refusal}). Where canonicalization chose the more parallel of two correct forms, a comment on the loop records the declined alternative (\Cref{sfig:antidep-snap}). These comments mark where a device may prefer the other form, and an agent that can measure settles them.

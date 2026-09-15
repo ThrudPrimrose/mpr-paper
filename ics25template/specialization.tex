@@ -1,8 +1,51 @@
 \section{Specializing to a Device}
 \label{sec:specialization}
 
-Stages one and two name no thread count, memory space or execution model. Stage three specializes, once per device, and most of that work is ordinary lowering. Reaching \cpf sometimes forces a choice between two correct forms of different parallelism, and the rule that keeps the schedule well defined (always take the more parallel form), not necessarily the fastest implementation for a device. This section shows how each such choice is recorded on the construct it produced (\Cref{ssec:hints}) and works through two choices that only the device settles (\Cref{ssec:freed-level}).
+Normalization and parallelization name no thread count, memory space or execution model. Specialization lowers \cpf once per device, and most of that work is ordinary lowering. Where two correct forms of different parallelism exist, canonicalization takes the more parallel one, which keeps the schedule well defined but is not necessarily the fastest form for a device. The anti-dependence of \Cref{fig:specialize-antidep} is the clearest case.
 
-Two examples carry the argument. In both, no property of the program picks the winner. Canonicalization resolves an \emph{anti-dependence} (\Cref{fig:antidep}) by snapshotting the read window. The snapshot holds for every stride and extent, and it leaves a loop carrying no dependence at all. The declined alternative buffers only the seam between chunks. The seam form is expected to win on a CPU, where each chunk's ordering falls inside one thread's own work, and to lose on a GPU, where that ordering becomes a synchronization. \Cref{ssec:antidep-full,ssec:chunked-antidep} give both forms and the full cost argument.
+\begin{figure}[t]
+\centering
+\begin{subfigure}{\linewidth}
+\begin{lstlisting}[style=codekernel]
+for i in [0:N-K]:
+    A[i] = f(A[i], A[i+K])
+\end{lstlisting}
+\caption{Input: the write at $i$ kills the value read at $i-K$.}
+\label{sfig:spec-input}
+\end{subfigure}
 
-The pattern generalizes, and a caller can reconsider each record with a machine in view. \Cref{ssec:triangular-full,ssec:other-alternatives} treat load imbalance in a triangular nest and the recognized scan, and \Cref{ssec:early-specialization-full} lists where each target-dependent choice is read out of the schedule.
+\vspace{0.4em}
+\begin{subfigure}{\linewidth}
+\begin{lstlisting}[style=codekernel]
+par c in [0:T]:            # save every seam first
+    hi = (c+1)*C
+    seam[c, 0:K] = A[hi:hi+K]
+par c in [0:T]:
+    lo, hi = c*C, (c+1)*C
+    for i in [lo:hi]:      # in order inside a chunk
+        r = A[i+K] if i+K < hi else seam[c, i+K-hi]
+        A[i] = f(A[i], r)
+\end{lstlisting}
+\caption{CPU: chunks run in parallel and each chunk runs in order, so only $T \cdot K$ seam elements are buffered.}
+\label{sfig:spec-cpu}
+\end{subfigure}
+
+\vspace{0.4em}
+\begin{subfigure}{\linewidth}
+\begin{lstlisting}[style=codekernel]
+snap = copy(A)
+par i in [0:N-K]:
+    A[i] = f(snap[i], snap[i+K])
+\end{lstlisting}
+\caption{GPU, and the \cpf default: one full copy leaves no ordering inside the loop.}
+\label{sfig:spec-gpu}
+\end{subfigure}
+\caption{Specializing an anti-dependence with chunk size $C$ and $T = (N-K)/C$ chunks. \cpf keeps the snapshot (c), and the CPU specialization rewrites it into chunks (b).}
+\label{fig:specialize-antidep}
+\end{figure}
+
+Canonicalization resolves the anti-dependence by snapshotting the read window (\Cref{sfig:spec-gpu}). The snapshot holds for every stride and extent and leaves a loop carrying no dependence. The chunked form (\Cref{sfig:spec-cpu}) buffers only the seams. It is expected to win on a CPU, where each chunk's ordering falls inside one thread's own work, and to lose on a GPU, where the chunk count is the thread count and that ordering becomes a synchronization. \Cref{ssec:antidep-full,ssec:chunked-antidep} give the full cost argument.
+
+\textbf{We implement only specializations that almost surely pay off.} On a CPU, the chunked form replaces the snapshot, and a fork/join cost model, with thresholds calibrated to the host's core count, returns to sequential any parallel scope whose work cannot pay for a parallel region. On a GPU, the top-level parallel node becomes the kernel, which offloads the largest workload per launch, a host/device set analysis decides where data lives, and scalars stay on the host (\Cref{ssec:offload-detail}).
+
+\textbf{Further specialization is left to agentic optimizers.} The same kind of choice recurs in potential extensions we do not implement: balancing the load of a triangular nest (\Cref{ssec:triangular-full}), placing the carry of a recognized scan (\Cref{ssec:other-alternatives}), ordering a freed nest level (\Cref{ssec:freed-level}), and the other target-dependent sites of \Cref{ssec:early-specialization-full}. Which form wins depends on the machine, so we leave these choices to an optimizer that can measure, and \cpf is offered to such optimizers as a tool (\Cref{sec:agentic}).

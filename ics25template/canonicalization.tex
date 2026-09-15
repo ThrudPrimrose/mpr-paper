@@ -1,24 +1,35 @@
 \section{Statement Normalization and Semantic Lifting}
 \label{sec:mpr-intro}
+\label{ssec:par-framework}
 
 
 \begin{figure*}[!t]
     \centering
     \includegraphics[width=\linewidth]{figs/cpf-pipeline}
         \caption{
-        The pipeline transforms an imperative kernel from source form to a target-specific parallel form. The pipeline first normalizes the input; recognizes semantic operations; derives parallelism; and finally specializes the canonical parallel form to the target. The example also illustrates a residual sequential loop when no parallel idiom applies.
+        The pipeline transforms an imperative kernel from source form to a target-specific parallel form. It first normalizes the input, then recognizes semantic operations, derives parallelism, and finally specializes the canonical parallel form to the target. The example also shows the residual sequential loop left when no parallel idiom applies.
         }
     \label{fig:phases}
 \end{figure*}
 
 
-A parallelizing compiler that starts from imperative source inherits an ordering and representation that the parallelization algorithm never requires. The first stage therefore rewrites the input into a canonical form aligned with the programming model to ensure each computation has a single, idiomatic representation. \Cref{fig:phases} gives an overview of this progression.
+A parallelizing compiler that starts from imperative source inherits an ordering and representation that the parallelization algorithm never requires. The first stage therefore rewrites the input into a canonical form aligned with the programming model, so that each computation has a single, idiomatic representation. \Cref{fig:phases} gives an overview of this progression.
 
-We exclude transformations that change the computed function or increase work; speculative pre-computation is therefore out of scope. Renaming is allowed, and dead-code elimination is the only permitted reduction in work, consistent with Keller's equivalence and determinacy~\cite{keller_parallel_1973-1}. Loop structure is otherwise normalized into the canonical representation without committing to a target architecture. Conversely, tiling and loop unrolling, while semantics-preserving, commits the representation to a particular memory hierarchy. Canonicalization therefore removes target-specific structures such as tiling and unrolling.
+We exclude transformations that change the computed function or increase work; speculative pre-computation is therefore out of scope. Renaming is allowed, and dead-code elimination is the only permitted reduction in work, consistent with Keller's equivalence and determinacy~\cite{keller_parallel_1973-1}. Loop structure is otherwise normalized without committing to a target architecture. Tiling and loop unrolling preserve semantics but commit the representation to a particular memory hierarchy, so canonicalization removes such target-specific structures.
 
 \textbf{Canonicalization makes the computation explicit.} It recovers obscured structure and decomposes nests into single concerns. \Cref{fig:admission} illustrates two representative cases.
 
-\textbf{Distribution removes unnecessary coupling between statements.} A nest is split when its statements admit a legal dependence order, allowing each resulting loop to be analyzed independently (\Cref{ssec:pppg-def}). This can expose parallelism hidden by fusion; \Cref{fig:distribution} and \Cref{ssec:distribution-example} give examples. The same transformation applies at any nest depth (\Cref{ssec:program-model}), with legality determined by the dependence constraints of \Cref{ssec:distribution-smt}. Apparent ordering caused only by storage reuse is removed by privatization; true recurrences remain.
+\textbf{Distribution removes unnecessary coupling between statements.} A nest is split when its statements admit a legal dependence order, allowing each resulting loop to be analyzed independently (\Cref{ssec:pppg-def}). This can expose parallelism hidden by fusion; \Cref{fig:distribution,ssec:distribution-example} give examples. The same transformation applies at any nest depth (\Cref{ssec:program-model}), with legality determined by the dependence constraints of \Cref{ssec:distribution-smt}. Apparent ordering caused only by storage reuse is removed by privatization; true recurrences remain.
 
-\textbf{Recomposition restores useful structure after parallelism is derived.} Compatible parallel loops are fused, parallel nest levels are collapsed, producer copies are lifted into consumers, provided that available parallelism is preserved and no new dependence is introduced, and semantic operations are detected. For example: an accumulation into a scalar is a reduction, an accumulation into an array the loop also reads at the previous index is a scan, a loop that tracks a value together with the index where it occurred is an argmax.
+\textbf{Semantic lifting recognizes operators before parallelism is derived.} It is a special case of idiom recognition: an accumulation into a scalar is a reduction, an accumulation into an array the loop also reads at the previous index is a scan, and a loop that tracks a value together with the index where it occurred is an argmax. For a reduction, take a loop over $i \in \mathcal{B} = \{s, s+t, \dots, e\}$ with a positive constant stride $t$ whose only write is
+\[
+x \leftarrow x \oplus A[a\,i + b],
+\]
+where $a$ is a positive integer constant, $x$ is a one-element accumulator distinct from $A$, and $\oplus$ comes from a fixed table of associative, commutative operators: $+$, $\times$, $\min$, $\max$, bitwise or logical conjunction and disjunction, and bitwise exclusive or. The loop is replaced by a Reduce over the strided slice $A[a s + b : a e + b : a t]$, seeded with the value $x$ holds before the loop:
+\[
+x \leftarrow x \oplus \textstyle\bigoplus_{i \in \mathcal{B}} A[a\,i + b].
+\]
+\Cref{ssec:lifting-full} gives the match conditions for scans, conditional reductions, argmax, stream compaction, \texttt{syrk}, \texttt{syr2k}, \texttt{symm}, einsum and transposition.
+
+\textbf{Recomposition restores useful structure after parallelism is derived.} Compatible parallel loops are fused, parallel nest levels are collapsed, and producer copies are lifted into consumers, provided that available parallelism is preserved and no new dependence is introduced.
 

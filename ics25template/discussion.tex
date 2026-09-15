@@ -12,6 +12,5 @@ The guarantees of \Cref{ssec:mpr-def} stop in three places: what \cpf claims abo
     \item \textbf{Past the affine fragment.} Success depends on solver heuristics and a fixed budget, and a timeout is read as a dependence, exactly as an unsupported term is (\Cref{ssec:decision-procedure}).
     \item \textbf{Pointer aliasing.} The \acd resolves \texttt{A[i]} against \texttt{A[j]}; \texttt{A} against \texttt{B} falls to the frontend.
     \item \textbf{First-order.} The \acd is bounded by first-order logic, excluding constructs that need structural induction.
-    \item \textbf{Host rendering only.} The standalone translation unit carries CPU code (\Cref{ssec:rendering}).
     \item \textbf{Analysis does not deliver performance.} \cpf says nothing about data placement or scheduling; the downstream optimizer owns both.
 \end{itemize}

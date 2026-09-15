@@ -1,7 +1,7 @@
 \section{Related Work}
 \label{sec:related}
 
-We compare with prior work in the order of the pipeline: representations and renaming, which correspond to the program model and canonicalization; the techniques behind the three levels; and the schedule languages and learned optimizers downstream of \cpf.
+We compare with prior work in the order of the pipeline: representations and renaming, which correspond to the program model and canonicalization; the techniques behind the three levels; and the schedule languages downstream of \cpf.
 
 \subsubsection*{\textbf{Representations That Express Parallelism}}
 Representations that express parallelism take it as given or let it fall out of scheduling, and none defines a state in which the parallelism available under a stated dependence theory has been exhausted. The Program Dependence Graph~\cite{pdg} records the dependences present in the source; extensions express parallelism already known: parallel and synchronization semantics~\cite{sarkar_parallel_1994}, nested granularities~\cite{girkar_hierarchical_1994}, programmer-supplied reducibility no analysis can infer~\cite{su_parallel-semantics_2026}, fork-join in LLVM's IR~\cite{schardl_tapir_2017}, and a sequential IR lifted into a parallel one~\cite{khaldi_spire_2013}. Value-centric graphs expose fine-grained parallelism and give up statement structure~\cite{click_simple_1995, click_global_1995, demange_semantic_2018, reissmann_rvsdg_2020}, and data-centric substrates such as \sdfg~\cite{ben-nun_stateful_2020} decouple movement from computation.
@@ -26,6 +26,3 @@ Level three places the \smt solver~\cite{monniaux_survey_2016} before a transfor
 
 \subsubsection*{\textbf{Separating the Algorithm from Its Schedule}}
 \cpf keeps the split between algorithm and schedule that Halide~\cite{ragan-kelley_halide_2013} made explicit, after earlier transformation recipes~\cite{10.1007/978-3-642-13374-9_4}, and moves the boundary: the three levels derive the parallel structure, and the schedule decides only how much of it a device keeps. Tiramisu~\cite{baghdadi_tiramisu_2019} carries the scheduling language to accelerators, and PPCG~\cite{Verdoolaege2013PPCG} derives a CUDA mapping from a polyhedral schedule. \Cref{ssec:rewrite-search} relates the canonical form to equality saturation and verified rewriting.
-
-\subsubsection*{\textbf{Automated and Agentic Optimization}}
-Learned optimizers are the intended callers of \cpf. Foundation models trained on compiler IR select optimization sequences~\cite{cummins_llm_2025}, models tuned on parallel code write OpenMP and MPI~\cite{nichols_hpc-coder_2024}, and benchmarks measure how well~\cite{nichols_can_2024}; \Cref{sec:agentic} builds on what those benchmarks find. The evaluation compares against array-level JIT compilation of the same NumPy source~\cite{lam_numba_2015}, \dace's \texttt{auto\_optimize}~\cite{ben-nun_stateful_2020}, and Graphite and Polly, and \Cref{sec:evaluation} states the question each baseline answers.

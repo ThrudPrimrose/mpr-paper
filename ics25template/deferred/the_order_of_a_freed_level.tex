@@ -1,0 +1,4 @@
+\subsection{The Order of a Freed Level}
+\label{ssec:freed-level}
+
+A \emph{freed level} poses the same kind of choice as the anti-dependence, in the order of a nest's levels. Distribution and permutation leave a nest whose levels carry a parallel or carried label (\Cref{ssec:distribution-smt}), and specialization decides which level goes where, because the two targets want opposite things from the same labels. In the first child of TSVC \texttt{s2233}, a CPU wants the carried index outermost and the free index innermost, so each parallel iteration walks its contiguous axis and vectorizes. A GPU wants the free index as the grid, so consecutive threads touch consecutive elements, and the carried index runs sequentially \emph{inside} each thread. Both orders are legal, and only the memory system separates them.

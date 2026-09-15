@@ -1,60 +1,40 @@
 \section{Evaluation}
 \label{sec:evaluation}
 
-Each measurement below answers a different question. The parallelization rate counts the loops each toolchain \emph{proves} parallel, which is a statement about the analysis and not about any machine. The speedups say what that proof buys on real kernels. The refusal distribution says what the pipeline declines and for which of two reasons. The token cost says what the rendered form saves a model that reads it. Solver time is reported on its own, since analysis cost is not performance.
+The evaluation asks four questions: what speedup the parallelism in \cpf buys, how much of each kernel a compiler can vectorize, how much of it runs in parallel, and whether \cpf makes agentic optimizers faster and cheaper.
 
 \subsection{Methodology}
 \label{ssec:methodology}
 
 \subsubsection*{\textbf{Corpora}}
-The evaluation runs on two corpora. A loop-level reasoning track holds kernels selected for having a loop nest whose parallelizability is decidable but not syntactically evident, which is the case the third level exists for and the case a production auto-parallelizer declines most often. A kernel track over NPBench~\cite{ziogas_npbench_2021} and PolyBench gives standard HPC kernels with an independent statement of what should have been found (\Cref{ssec:npbench}).
-\warn{TODO: kernel counts, selection rule and exclusions. The timing sweep ran 265 kernels over TSVC, TSVC-2.5, NPBench and PolyBench; the rate sweep has not been run.}
+The deterministic pipeline runs on 250 loop-level reasoning kernels, mainly adapted from TSVC-2, and on 40 scientific kernels adapted from NPBench~\cite{ziogas_npbench_2021} \todo{update once finalized}. The agentic study uses 40 of the loop-level kernels and all 40 scientific kernels.
 
 \subsubsection*{\textbf{Arms}}
-We measure seven configurations, each normalized against a plain \texttt{-O3} sequential build. Two of them, GCC's Graphite and LLVM's Polly, are the auto-parallelizers a production toolchain already ships, so they are what a user gets today without adopting anything. One is \dace's own optimizer, \texttt{auto\_optimize}, which is the internal baseline: the same frontend, the same code generator, a different optimization pipeline. One is Numba, as the productivity baseline over the same NumPy source. Two are the proposal: \cpf lowered for the CPU and \cpf specialized for the GPU. The seventh is PPCG~\cite{Verdoolaege2013PPCG}, the affine source-to-source reference, which answers a narrower question on a restricted corpus and is reported as such.
+We compare sequential C, Numba~\cite{lam_numba_2015} over the same NumPy source, \dace's own parallelization, and \cpf lowered through \dace. GCC and LLVM compile every C and C++ arm with associative math enabled, so both compilers may reassociate a reduction.
 
-Every auto-parallelizing arm must \emph{prove} its pass ran: a build without the pass accepts the flags silently and would be graded as an auto-parallelizer while measuring plain \texttt{-O3}. Floating-point contraction is pinned per vendor and \texttt{-ffast-math} rejected, since associative math lets each compiler reassociate a reduction differently.
-\warn{TODO: pin each arm's flag string and version.}
-\warn{TODO (arms): the abstract and the introduction name Pluto as a baseline and no arm here runs it. Either add the arm or drop the claim; PPCG is currently the only affine reference.}
-
-\subsubsection*{\textbf{Level Ablation}}
-The three levels are separated by three cumulative arms: recognizers only, with the other two levels answering unknown to everything; plus the exact integer-set layer; and the full pipeline. Without this no rate and no speedup can be attributed to the level that earned it, and the escalation is unfalsifiable rather than merely unmeasured.
-\warn{TODO: the ablation arms are defined and not yet built; running them is what turns the three levels into three measurements.}
-
-\subsubsection*{\textbf{Platforms and Reporting}}
-Both compiler families are present on every target, so no CPU arm is missing on either machine and the rate and the timings come from the same hardware.
-\warn{TODO: pin the machines, images and compiler majors, say which machine produced each number, and state the repetition count, the statistic (best-of-N after warm-up) and the null-control margin below which no difference is reported.}
-
-\subsection{Parallelization Rate}
-\label{ssec:rate}
-
-The rate is a static count over the representation, taken once per kernel independently of any device preset. We count the loop-level constructs the input contains and how many the pipeline leaves sequential, reporting the pair rather than the ratio so a kernel with two loops and one with forty do not weigh equally. The same count is taken for each auto-parallelizing arm from the vendor's own report. Every loop lands in exactly one bucket: do-all loop, reduction, parallel under contract, do-all body, recognized sequential operator, time-stepping loop, or unexplained residual. We report those counts beside the rate, since which of them count as parallelized is a definition and not a measurement.
-
-\warn{TODO: the rate table, one row per arm, numerator and denominator beside every percentage. NO NUMBER IS QUOTED UNTIL THIS RUNS. Blocked by: no per-arm total-loop denominator, no missed-remark reporting in the LLVM arm, and the rate sweep never executed.}
-
-Beside the rate we report, per kernel, whether distribution freed a parallel level the fused nest did not have, and whether fusion put back what the split separated. The first says what the partition of \Cref{ssec:distribution-smt} bought, and the second measures the recomposition the unconditional split relies on, since a kernel that ends with more passes over its data than it started with means fusion did not recompose what distribution split.
+\subsubsection*{\textbf{Platform and Statistics}}
+All runs use the CPU of a single node \todo{name the machine and compiler versions}. A speedup is the ratio of median run times, reported only when a Mann-Whitney U test separates the two samples, and overall figures are geometric means.
 
 \subsection{Speedup}
 \label{ssec:speedup}
 
-\warn{TODO: the speedup table, giving \cpf against \texttt{auto\_optimize} on both corpora, over a sequential C++ baseline and a threaded NumPy baseline, with the shipped auto-parallelizers alongside. An unquoted sweep of this shape exists; it must be re-run against the committed harness. Two caveats travel with every figure: the fast arm is compiled through \dace's backend, not the standalone unit of \Cref{ssec:rendering}, and each number carries its machine.}
+Speedup is measured per kernel against sequential C for Numba, \dace's parallelization and \cpf.
+\todo{speedup table; update once finalized}
 
-\warn{TODO (numba): the numba and \cpf arms share a harness but have never run in one sweep, so no comparison may be stated. Cheapest missing result.}
+\subsection{Vectorization Rate}
+\label{ssec:autovec}
 
-\subsection{What the Pipeline Refuses}
-\label{ssec:refusal}
+The auto-vectorization rate approximates how parallel the emitted loops are. We compile with the vectorizer's cost model disabled, so its report shows what can vectorize rather than what the model expects to pay off, while the vector width still follows the target. Four pipelines are compared under GCC and LLVM: the baseline C and C++, the standalone \cpf units, \dace's canonicalized output, and \dace's parallelization. Per kernel we count loops, vectorized, missed and unreported loops, innermost loops, nests and SLP groups. LLVM reports only on innermost loops, so innermost loops are the like-for-like count across the two compilers.
+\todo{vectorization table; update once finalized}
 
-Two different events are called a refusal and the evaluation keeps them apart. A \emph{dependence} refusal is a level declining to settle a loop: the refusal names the dependence that blocked the level, is addressable, and costs parallelism. A \emph{rendering} refusal is the standalone emitter meeting a construct it has no spelling for: it names the construct, says nothing about parallelism, and costs the artifact rather than its speed.
-\warn{TODO: the verdict distribution for both kinds and the refusal reasons by construct. The rendering sweep exists; the dependence side needs the ablation above.}
+\subsection{Parallelization Rate}
+\label{ssec:rate}
 
-\subsection{Token Cost and Agentic Use}
+The parallelization rate is a static count on the \sdfg each arm builds. Every loop construct falls into one bucket. A Parallel Do-All Loop, a Reduce, the inner loop of a Parallel Do-All Loop and a loop parallel under contract count as parallel. A Scan counts as neither. A time-stepping loop and a remaining Sequential Loop count as sequential. Which buckets count is a matter of definition, so we print four rate definitions side by side, with library nodes counted as parallel by default. Per kernel we report whether it is \emph{parallelized}, with at least one parallel construct, and \emph{fully parallelized}, with no remaining Sequential Loop. A pragma-level count on the emitted C, of parallel, guarded, SIMD-only and sequential nests, cross-checks the rate.
+\todo{rate table; update once finalized}
+
+\subsection{Agentic Optimization}
 \label{ssec:e4}
 
-Token cost is how many tokens a model spends to reach a decision about a kernel when it reads \cpf with its verdicts, against the same model reading the original source. Optimization quality is the second half of the same question: whether the model that read \cpf produces faster code under the same budget, with refusal rate and wrong-answer rate reported separately. Token cost is the measurement the interface of \Cref{sec:agentic} was designed to move, and it is the one the abstract claims.
-\warn{TODO (E4): neither arm has run. The artifact directory the judge serves from is set by nothing, and the two campaign arms are undefined. The token-cost arm is the cheaper of the two and needs only the rendered corpus plus a fixed prompt.}
-
-\subsection{Analysis Cost}
-\label{ssec:cost}
-
-Solver cost is not performance, and we report it separately. \Cref{ssec:dace-integration} carries the per-kernel formula sizes, verdicts and solving times, together with a comparison against \dace's syntactic heuristics. That study asks whether the classifications agree, which is a different question from the run time above and does not substitute for it.
-\warn{TODO: those figures came from hand-constructed graphs on a standalone harness. The pipeline carries no counters, so either instrument it or scope the numbers to the harness.}
+Three agents, Qwen3.8, GPT-OSS-120B and Kimi-K2.7, optimize the 80 kernels of the agentic study in three arms: without \cpf, with a tool that returns the \cpf of a kernel, and with \cpf as the starting source (\Cref{sec:agentic}). We compare speedup and token cost before and after \cpf is available, as per-arm geometric means and as paired per-kernel contrasts.
+\todo{agent table; update once finalized}
