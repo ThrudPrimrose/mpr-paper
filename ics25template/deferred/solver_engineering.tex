@@ -1,4 +1,8 @@
 \subsection{Solvers and Decision Procedures}
 \label{ssec:solver-engineering}
 
+Each background theory of \Cref{ssec:logical-system} covers one kind of constraint. Linear integer arithmetic covers the affine constraints, and on its own it would reduce every check to a linear Diophantine equation~\cite{pugh_omega_1991}. Non-linear integer arithmetic covers the polynomial subscripts scientific kernels contain; it is undecidable in general but well served by solver heuristics.
+
+\label{ssec:bag-of-tricks}The pipeline poses four two-iteration checks over one loop's iterator, each discharged by refuting its negation: write injectivity, disjointness of two write ranges, disjointness of two access boxes, and whether a read at one iteration observes a write from another. No check quantifies over the data domain $\mathcal{D}$; only the sequential certificate of \Cref{ssec:parallelizability-queries} does. Within one check, an affine write matcher, a per-dimension disjointness test, and an affine collision certificate run before the \smt encoding, and each query runs under a fixed budget because the analysis happens inside a compilation.
+
 The queries are discharged by CDCL(T)~\cite{nieuwenhuis_solving_2006} with a simplex core for linear arithmetic~\cite{dutertre_fast_2006}, as implemented in Z3~\cite{de_moura_z3_2008} and cvc5~\cite{barbosa_cvc5_2022}. Quantified queries are handled by E-matching~\cite{detlefs_simplify_2005}, model-based instantiation~\cite{ge_complete_2009}, and conflict-driven instantiation~\cite{reynolds_finding_2014}.

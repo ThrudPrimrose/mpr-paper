@@ -3,4 +3,6 @@
 
 The runtime contract of \Cref{ssec:contract} takes one of two shapes, depending on whether the sequential form survives the rewrite. Where the rewrite left no fallback, the pass that relied on the relation records it, and one guard state dominating the program traps on any violation, with a separate check per relation so a fault names the relation that failed. Splitting a modular-wrap write \texttt{a[(i+K) \% N]} into two affine halves is the second shape: the far segment's index folds to \texttt{i+K-N}, which lands in range only while $K < N$. Canonicalization reasons about offset signs throughout, so one contract covers every program with no per-rewrite derivation. Every signed integer parameter is assumed nonnegative, and the same guard enforces it.
 
+Every predicate is derived structurally, from the coefficient on the loop variable, from the write being a scatter, or from the rewrite itself, and never arrives as a query, so a caller cannot turn an arbitrary formula into a premise. A branch guard in the source still counts, since the conditions dominating a read join the query's antecedent.
+
 Canonicalization can also be told to assume a recorded relation and drop its guard. That mode is off by default: the two behaviors agree on every input that satisfies the relation, and differ silently on every input that does not.

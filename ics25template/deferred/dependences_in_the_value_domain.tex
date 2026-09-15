@@ -2,9 +2,9 @@
 \label{ssec:value-domain}
 
 Everything above reasons about the \emph{index} domain, meaning which elements an iteration touches. Not every loop-carried dependence lives there. A loop chaining through one scalar,
-\[
+\begin{equation}
 s_{k+1} = f(s_k, d_k)
-\]
+\end{equation}
 is sequential by construction and invisible to any subset test. The dependence is on the \emph{value}, and the access is one scalar that the analysis correctly reports as aliasing itself. \Cref{tab:npbench_results} reports \emph{crc16} irreducible for this reason, which is a correct verdict about the index domain and the wrong answer about the program.
 
 Such a loop is still parallel when $f$ is a monoid action, since composing transitions is associative and a chain of them is a scan. That holds only when composing two transitions is cheaper than running the iterations they stand for, which is untrue in general. One case makes it hold, and a static test decides that case. The case is $f$ affine over $\mathrm{GF}(2)$, $s_{k+1} = A s_k \oplus c(d_k)$, with the linear part $A$ \emph{loop-invariant}. Invariance makes the lift free. $A^{\ell}$ is then a compile-time constant, and a block of $\ell$ iterations needs only its own $c$, obtained by running from the zero state at the sequential per-element cost. Total work is $N + P \cdot \mathit{compose}$ on a $P$-way split. When $A$ instead reads the loop's data, each block's matrix costs a full matrix per element and the lift loses before it starts. CRC and LFSR feedback networks are fixed with only the injected word varying, which is the shape that wins.

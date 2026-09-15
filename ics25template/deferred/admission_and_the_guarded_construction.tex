@@ -2,7 +2,7 @@
 \label{ssec:admission-figures}
 \label{ssec:admission}
 
-\Cref{fig:admission} shows the two obstacles stage one removes, and \Cref{fig:contract} shows the guarded construction of \Cref{ssec:contract} in source form.
+\Cref{fig:admission} shows the two obstacles stage one removes, and \Cref{sfig:s171} shows the guarded construction of \Cref{ssec:contract} in source form.
 
 \begin{figure}[!htbp]
 \centering
@@ -37,25 +37,5 @@ doall i in [0:4*NBLK]:
 \label{fig:admission}
 \end{figure}
 
-\begin{figure}[!htbp]
-\centering
-\begin{lstlisting}[style=codekernel]
-# input, s171: parallel iff i -> i*inc is injective, which
-# holds for every inc but zero. inc is a runtime value.
-for i in [0:N]:
-    a[i * inc] = a[i * inc] + b[i]
-
-# canonicalized: the same proof, with its one open
-# hypothesis discharged at loop entry instead of at compile time
-if inc != 0:
-    doall i in [0:N]:       # proved injective under inc != 0
-        a[i * inc] = a[i * inc] + b[i]
-else:
-    for i in [0:N]:         # every iteration hits a[0]
-        a[i * inc] = a[i * inc] + b[i]
-\end{lstlisting}
-\caption{TSVC \texttt{s171}, parallelized under contract. The write is injective exactly when \texttt{inc} is nonzero, which no compile-time analysis can settle, so both forms are emitted behind the predicate. A violating value computes correctly on the sequential branch.}
-\label{fig:contract}
-\end{figure}
 
 \clearpage

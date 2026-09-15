@@ -20,7 +20,7 @@ for i in [0:N]:
 A taken guard overwrites \texttt{s} before either read, so the value read at $i+1$ comes from iteration $i$ exactly when the guard fails there.
 \begin{itemize}
     \item \textbf{Formulation.} The chain joins every adjacent pair when the guard fails at every iteration after the first.
-    \[ \exists\, a : \forall k,\ a[k+1] \leq 0 \]
+    \begin{equation} \exists\, a : \forall k,\ a[k+1] \leq 0 \end{equation}
     \item \textbf{Witness.} Z3 (LIA + TOA) returns \sat on $a[k] \leq 0$ for all $k \geq 1$. Nothing in the loop writes \texttt{a}, so the guard is fixed by the input and the witness stands.
     \item \textbf{Result.} $\Phi_{\mathrm{FS/B}}$ is \sat, and the loop is irreducible. Expansion cannot remove the dependence, since the carried value is the one the guard declined to replace.
 \end{itemize}
@@ -39,7 +39,7 @@ for i in [0:N-1]:
 The only carried dependence runs through \texttt{c}, and it needs the two arms in a fixed order: the write at $i$ happens on the first arm, the read at $i+1$ on the second.
 \begin{itemize}
     \item \textbf{Formulation.} Requiring that pair at every $k$ constrains the guard array in both directions at once.
-    \[ \exists\, b : \forall k,\ b[k] < 0\ \land\ b[k+1] \geq 0 \]
+    \begin{equation} \exists\, b : \forall k,\ b[k] < 0\ \land\ b[k+1] \geq 0 \end{equation}
     \item \textbf{Witness.} Z3 (LIA + TOA) returns \unsat with no model to inspect. Taking $k$ and $k+1$ together asks for $b[k+1] \geq 0$ and $b[k+1] < 0$, so any range of three or more iterations refutes the chain.
     \item \textbf{Result.} $\Phi_{\mathrm{FS/B}}$ is \unsat, and the loop is reducible. A dependence test answering the usual question finds a genuine carried dependence here and stops.
 \end{itemize}
@@ -58,7 +58,7 @@ for i in [1:N]:
 Carrying the dependence from the write at $k$ to the read at $k+1$ fixes the read address, and the guard on the path to that read constrains the same product.
 \begin{itemize}
     \item \textbf{Formulation.} The read at $k+1$ must land on the element written at $k$.
-    \[ \forall k,\ \text{ip}[k+1] \cdot \text{ip}[k] = k \]
+    \begin{equation} \forall k,\ \text{ip}[k+1] \cdot \text{ip}[k] = k \end{equation}
     \item \textbf{Witness.} Z3 (NIA + TOA) returns \unsat at every $k$. The address requires the product to equal $k$ while the guard on that path requires it to exceed $k+1$, so together they demand $k > k+1$.
     \item \textbf{Result.} $\Phi_{\mathrm{FS/B}}$ is \unsat, and the loop is reducible. The refutation needs the guard and the subscript in one formula, and only the theory of arrays over non-linear terms supplies both at once.
 \end{itemize}
@@ -74,7 +74,7 @@ for i in [0:N]:
 Two iterations conflict only by writing the same element, so the question is whether the write is injective over the loop range.
 \begin{itemize}
     \item \textbf{Formulation.} A carried conflict is a collision in the write set.
-    \[ \exists\, j,k,\ j < k :\ \text{ip}[j] = \text{ip}[k] \]
+    \begin{equation} \exists\, j,k,\ j < k :\ \text{ip}[j] = \text{ip}[k] \end{equation}
     \item \textbf{Verdict.} Unknown as posed, since \texttt{ip} is an input and both answers have models. Injectivity over $[0, N)$ is exactly the predicate of \Cref{ssec:contract}: it comes from the write being a scatter, it is checked once at loop entry, and the solver never sees it as a premise.
     \item \textbf{Result.} Both forms are emitted and the entry check selects, so a non-injective \texttt{ip} costs a branch. This is the one case here whose verdict is a runtime contract rather than a proof.
 \end{itemize}

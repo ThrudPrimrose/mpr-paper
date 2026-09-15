@@ -21,8 +21,8 @@ Canonicalization makes the computation explicit. It recovers obscured structure 
 
 Semantic lifting recognizes operators before parallelism is derived. It is a special case of idiom recognition: an accumulation into a scalar is a reduction, an accumulation into an array the loop also reads at the previous index is a scan, and a loop that tracks a value together with the index where it occurred is an argmax. For a reduction, take a loop over $i \in \mathcal{B} = \{s, s+t, \dots, e\}$ with a positive constant stride $t$ whose only write is
 {\setlength{\abovedisplayskip}{0.5em}
- \setlength{\belowdisplayskip}{0.5em} \[ x \leftarrow x \oplus A[a\,i + b], \] }
-where $a$ is a positive integer constant, $x$ is a one-element accumulator distinct from $A$, and $\oplus$ comes from a fixed table of associative, commutative operators: $+$, $\times$, $\min$, $\max$, bitwise or logical conjunction and disjunction, and bitwise exclusive or. The loop is replaced by a Reduce over the strided slice $A[a s + b : a e + b : a t]$, seeded with the value $x$ holds before the loop:
+ \setlength{\belowdisplayskip}{0.5em} \begin{equation} x \leftarrow x \oplus A[a\,i + b], \end{equation} }
+where $a$ is a positive integer constant, $x$ is a one-element accumulator distinct from $A$, and $\oplus$ comes from a fixed table of associative, commutative operators: $+$, $\times$, $\min$, $\max$, bitwise or logical conjunction and disjunction, and bitwise exclusive or. The loop is replaced by a Reduce over the strided slice, seeded with the value $x$ holds before the loop:
 {\setlength{\abovedisplayskip}{0.5em}
- \setlength{\belowdisplayskip}{0.5em}  \[ x \leftarrow x \oplus \textstyle\bigoplus_{i \in \mathcal{B}} A[a\,i + b]. \] }
+ \setlength{\belowdisplayskip}{0.5em}  \begin{equation} x \leftarrow \mathrm{Reduce}_{\oplus}\bigl(x,\ A[a s + b : a e + b : a t]\bigr). \end{equation} }
 \Cref{ssec:lifting-full} gives the match conditions for scans, conditional reductions, argmax, stream compaction, \texttt{syrk}, \texttt{syr2k}, \texttt{symm}, einsum and transposition.

@@ -6,7 +6,7 @@
 \paragraph{\textbf{Step 2: Access Sets per Path.}} Derive each path's Read Set $\mathcal{R}_m(i)$ and Write Set $\mathcal{W}_m(i)$ symbolically, as tuples of a container $A$ and an access expression $f(i)$, e.g.\ $f(i) = 2i+1$.
 
 \paragraph{\textbf{Step 3: The Dependence Query.}} Loop-carried dependences partition disjointly into RAW, WAR, and WAW, and the query checks every pair of paths:
-\[
+\begin{equation}
 \exists j, k, p_a, p_b:
 \;
 j, k\in\mathcal{B}
@@ -16,9 +16,9 @@ j<_{\mathrm{lex}}k
 \pi_a(j) \wedge \pi_b(k)
 \;\wedge\;
 \Phi_{\text{?}}
-\]
+\end{equation}
 where $\Phi_{\text{?}}$ is the conflict condition according to the following table:
-\[
+\begin{equation}
 \setlength{\arraycolsep}{8pt}
 \begin{array}{c|c}
 \text{Type} & \text{Conflict Condition}~(\Phi_{?}) \\ \hline
@@ -26,9 +26,9 @@ where $\Phi_{\text{?}}$ is the conflict condition according to the following tab
 \text{WAR} & \mathcal{R}_a(j) \cap \mathcal{W}_b(k) \neq \emptyset \\[4pt]
 \text{WAW} & \mathcal{W}_a(j) \cap \mathcal{W}_b(k) \neq \emptyset
 \end{array}
-\]
+\end{equation}
 Finally, for reduction dependences (a subset of RAW), the query adds the constraint:
-\[
+\begin{equation}
 \forall (A, f) \in \mathcal{W}_A(j), (A, g) \in \mathcal{R}_b(k): IsReduction(p_a, p_b, A, f, g)
-\]
+\end{equation}
 where $IsReduction$ is true if the accesses on the given paths syntactically match a known reduction pattern (e.g., a monoid operator). We denote the non-reduction RAW dependence predicate as $\Phi_{\text{RAW}/\oplus}$.

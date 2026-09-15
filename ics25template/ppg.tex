@@ -41,9 +41,9 @@ maximum over its arms, and the three iterative constructs separate exactly where
 A do-all Loop over $N$ multiplies work and leaves depth alone, a Loop multiplies both, and a Scan/Reduce
 multiplies work while adding a $\lceil \log_2 N \rceil$ factor to depth (\Cref{tab:work-depth}).
 Average parallelism is their ratio,
-\[
+\begin{equation}
 \pi_{\mathrm{avg}}(g) = \frac{W(g)}{D(g)},
-\]
+\end{equation}
 which is the speedup an ideal machine could obtain by Brent's theorem, and whose growth in $N$
 classifies the algorithm: $\pi_{\mathrm{avg}} \propto N$ is scalable parallelism, $\pi_{\mathrm{avg}}
 \approx 1$ is inherently serial.
@@ -53,10 +53,10 @@ Property three gives $W(g^\ast) \le W(g)$, since every computation in $g^\ast$ r
 output. Properties one and two give the depth half: a \cpf enforces only constraints no level
 could discharge, so any equivalent $g$ carrying a further ordering constraint has a critical path at
 least as long. Hence
-\[
+\begin{equation}
 W(g^\ast) \le W(g) \quad\text{and}\quad D(g^\ast) \le D(g)
 \qquad \forall\, g \in \mathcal{G}_{\mathcal{A}}(P),
-\]
+\end{equation}
 where $\mathcal{G}_{\mathcal{A}}(P)$ is the set of equivalent graphs the dependence theory
 $\mathcal{A}$ of \Cref{ssec:logical-system} can tell apart. The quantifier carries the claim. It ranges only over
 $\mathcal{G}_{\mathcal{A}}$, so a constraint no level discharged stays in

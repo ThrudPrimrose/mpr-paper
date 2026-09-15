@@ -4,13 +4,13 @@
 \subsubsection*{\textbf{Basis-Independent Irreducibility}}
 
 The verification defined in \Cref{ssec:loop-class} certifies irreducibility within the current coordinate system. A loop can look sequential in its current basis and still carry parallelism that an affine change of basis exposes. We use an iteration vector $\vec{u}$ for the indices of a $d$-deep loop nest, and ask whether the loop is strictly irreducible across all valid affine transformations. The loop-nest is irreducible in all bases of the set of valid integer transformation matrices $\mathbb{M}$ if:
-\[
+\begin{equation}
 \Phi_{\text{FS/B/Basis}} \equiv \forall M \in \mathbb{M} : \Phi_{\text{FS/B}}^{M}
-\]
+\end{equation}
 Here $\Phi_{\text{FS/B}}^{M}$ asserts that for every iteration $\vec{u}$, its immediate successor $\vec{v}$ in the new basis $M$ depends on $\vec{u}$:
-\[
+\begin{equation}
 \Phi_{\text{FS/B}}^{M} \equiv \forall \vec{u} \in \mathcal{B} : \text{Succ}_M(\vec{u}) \in \mathcal{B} \implies \Phi(\vec{u}, \text{Succ}_M(\vec{u}))
-\]
+\end{equation}
 Solving this query directly is intractable, because a symbolic basis puts the constraints in NIA. Restricting $\mathbb{M}$ to unimodular transformations, which excludes tiling and strip-mining, lets us use the fact that uniform distance vectors guarantee a fully permutable canonical form~\cite{wolf_loop_1991}. The universal quantifier over $M$ then reduces to a tractable check for dependence uniformity.
 
 \subsubsection*{\textbf{From Analysis to Performance}}
