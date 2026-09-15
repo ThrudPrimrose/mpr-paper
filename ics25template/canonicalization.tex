@@ -20,14 +20,9 @@ We exclude transformations that change the computed function or increase work; s
 Canonicalization makes the computation explicit. It recovers obscured structure and decomposes nests into single concerns. \Cref{fig:admission} illustrates two representative cases. Distribution removes unnecessary coupling between statements. A nest is split when its statements admit a legal dependence order, allowing each resulting loop to be analyzed independently (\Cref{ssec:pppg-def}). This can expose parallelism hidden by fusion; \Cref{fig:distribution,ssec:distribution-example} give examples. The same transformation applies at any nest depth (\Cref{ssec:program-model}), with legality determined by the dependence constraints of \Cref{ssec:distribution-smt}. Apparent ordering caused only by storage reuse is removed by privatization; true recurrences remain.
 
 Semantic lifting recognizes operators before parallelism is derived. It is a special case of idiom recognition: an accumulation into a scalar is a reduction, an accumulation into an array the loop also reads at the previous index is a scan, and a loop that tracks a value together with the index where it occurred is an argmax. For a reduction, take a loop over $i \in \mathcal{B} = \{s, s+t, \dots, e\}$ with a positive constant stride $t$ whose only write is
-\[
-x \leftarrow x \oplus A[a\,i + b],
-\]
+{\setlength{\abovedisplayskip}{0.5em}
+ \setlength{\belowdisplayskip}{0.5em} \[ x \leftarrow x \oplus A[a\,i + b], \] }
 where $a$ is a positive integer constant, $x$ is a one-element accumulator distinct from $A$, and $\oplus$ comes from a fixed table of associative, commutative operators: $+$, $\times$, $\min$, $\max$, bitwise or logical conjunction and disjunction, and bitwise exclusive or. The loop is replaced by a Reduce over the strided slice $A[a s + b : a e + b : a t]$, seeded with the value $x$ holds before the loop:
-\[
-x \leftarrow x \oplus \textstyle\bigoplus_{i \in \mathcal{B}} A[a\,i + b].
-\]
+{\setlength{\abovedisplayskip}{0.5em}
+ \setlength{\belowdisplayskip}{0.5em}  \[ x \leftarrow x \oplus \textstyle\bigoplus_{i \in \mathcal{B}} A[a\,i + b]. \] }
 \Cref{ssec:lifting-full} gives the match conditions for scans, conditional reductions, argmax, stream compaction, \texttt{syrk}, \texttt{syr2k}, \texttt{symm}, einsum and transposition.
-
-\textbf{Recomposition restores useful structure after parallelism is derived.} Compatible parallel loops are fused, parallel nest levels are collapsed, and producer copies are lifted into consumers, provided that available parallelism is preserved and no new dependence is introduced.
-

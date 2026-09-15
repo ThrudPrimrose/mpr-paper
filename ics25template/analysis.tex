@@ -7,9 +7,7 @@ Parallelism is derived in three levels that run as one ordered pipeline of incre
 \subsection{Level One: Recognizing What a Nest Computes}
 \label{sec:recognition}
 
-The cheapest parallelism needs no dependence proof at all.
-
-\textbf{The matching techniques escalate in what they inspect.}\label{ssec:recognition-technique} A \emph{structural} match reads the shape of the graph. A \emph{symbolic-subset} match compares access expressions, which separates a transpose from a copy and a triangular update from a full one. A \emph{dataflow-evaluating} match interprets the body symbolically against the operator's algebraic form and is the only one that tells a rank-$k$ update from an unrelated nest with the same access pattern. Last, a \emph{trial-normalization} match rewrites the nest into a candidate form and accepts if the rewrite succeeds. The catalog is named, finite and closed, so an idiom outside it descends to \Cref{sec:exact}.
+The cheapest parallelism needs no dependence proof at all. \textbf{The matching techniques escalate in what they inspect.}\label{ssec:recognition-technique} A \emph{structural} match reads the shape of the graph. A \emph{symbolic-subset} match compares access expressions, which separates a transpose from a copy and a triangular update from a full one. A \emph{dataflow-evaluating} match interprets the body symbolically against the operator's algebraic form and is the only one that tells a rank-$k$ update from an unrelated nest with the same access pattern. Last, a \emph{trial-normalization} match rewrites the nest into a candidate form and accepts if the rewrite succeeds. The catalog is named, finite and closed, so an idiom outside it descends to \Cref{sec:exact}.
 
 
 \subsection{Level Two: An Exact Integer-Set Oracle}
@@ -17,12 +15,15 @@ The cheapest parallelism needs no dependence proof at all.
 
 What recognition declines reaches a decision procedure. The second level answers quasi-affine questions exactly over the integers, with no sufficient condition standing in for a proof. The level is a thin layer over \isl~\cite{verdoolaege_isl_2010}, standard polyhedral machinery used as a library, and uses only emptiness and projection of an integer set, both of which wavefront skewing consumes. A nest whose dependence distances are all lexicographically backward has no parallel axis in its written order, yet it has a parallel anti-diagonal. Deciding that a given unimodular skew is legal is an emptiness query on the iteration polyhedron, and the skewed bounds are a projection of it (\Cref{ssec:skew-gating}).
 
-\textbf{We compute no affine schedule, derive no dependence relations, and generate no code.}\label{ssec:exact-scope} Candidates come from a fixed list; no integer program chooses them, and no cost function trades locality against parallelism as in Pluto~\cite{bondhugula_practical_2008, bondhugula_automatic_2008}. The level answers or declines; it does not approximate, and a declined nest descends to \Cref{sec:loop-analysis}.
+\begin{comment}
+\textbf{We compute no affine schedule, derive no dependence relations, and generate no code.}\label{ssec:exact-scope} Candidates come from a fixed list; no integer program chooses them, and no cost function trades locality against parallelism as in Pluto~\cite{bondhugula_practical_2008, bondhugula_automatic_2008}. The level answers or declines; it does not approximate, and a declined nest descends to \Cref{sec:loop-analysis}.  
+\end{comment}
+
 
 \subsection{Level Three: Dependence Under a Solver}
 \label{sec:loop-analysis}
 
-What the catalog does not name and the integer-set layer cannot express reaches a solver: polynomial subscripts, indirection through an index array, and control flow that depends on data.
+Idiom matching recognizes known computational patterns, and integer-set analysis captures affine constraints. The solver layer extends the analysis beyond these cases to polynomial subscripts, indirection through index arrays, and control flow whose conditions depend on data.
 
 \textbf{All control and data constraints are expressed in one first-order system.}\label{ssec:logical-system} An \smt solver discharges it over three background theories~\cite{bjorner_programming_2019}. Linear integer arithmetic covers the affine constraints, and on its own it would reduce every check to a linear Diophantine equation~\cite{pugh_omega_1991}. Non-linear integer arithmetic covers the polynomial subscripts scientific kernels contain, undecidable in general but well served by solver heuristics. The theory of arrays models data-dependent control and indirect access as uninterpreted functions, which is what makes the \acd analyzable. The combination strictly subsumes affine-only models, and it trades constructive scheduling proofs for a wider verifiable class, which is why this level runs last. \Cref{ssec:solver-engineering} names the decision procedures behind the solver call.
 
