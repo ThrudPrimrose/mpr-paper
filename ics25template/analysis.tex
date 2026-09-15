@@ -23,7 +23,7 @@ for i in [1:N-1]:
                 + A[i,j-1] + A[i,j] + A[i,j+1]
                 + A[i+1,j-1] + A[i+1,j] + A[i+1,j+1]) / 9
 \end{lstlisting}
-\caption{Input: one sweep of PolyBench \texttt{seidel-2d}. Both loops carry a dependence.}
+\caption{Before: one sweep of the input. Both loops carry a dependence.}
 \label{sfig:seidel-input}
 \end{subfigure}
 
@@ -39,9 +39,22 @@ for t in [3:3*N-5]:        # t = 2i + j, in order
 \caption{\texttt{seidel-2d} after wavefront skewing. Each line $2i + j = t$ is a Parallel Do-All Loop, with bounds projected by \isl.}
 \label{sfig:seidel-skew}
 \end{subfigure}
+\caption{Level two: wavefront skewing of PolyBench \texttt{seidel-2d}. The skew is legal because every dependence of (a) points forward along $t$.}
+\label{fig:seidel}
+\end{figure}
 
-\vspace{0.4em}
-\begin{subfigure}{\linewidth}
+\begin{comment}
+\textbf{We compute no affine schedule, derive no dependence relations, and generate no code.}\label{ssec:exact-scope} Candidates come from a fixed list; no integer program chooses them, and no cost function trades locality against parallelism as in Pluto~\cite{bondhugula_practical_2008, bondhugula_automatic_2008}. The level answers or declines; it does not approximate, and a declined nest descends to \Cref{sec:loop-analysis}.
+\end{comment}
+
+
+\subsection{Level Three: Dependence Under a Solver}
+\label{sec:loop-analysis}
+
+Idiom matching recognizes known computational patterns, and integer-set analysis captures affine constraints. The solver layer extends the analysis beyond these cases to polynomial subscripts, indirection through index arrays, and control flow whose conditions depend on data. In \texttt{s171} (\Cref{fig:s171}) the write \texttt{a[i*inc]} multiplies the iterator by a symbol, so no integer-set query applies.
+
+\begin{figure}[htbp]
+\centering
 \begin{lstlisting}[style=codekernel]
 if inc != 0:               # s171: injective, by Z3
     doall i in [0:N]:
@@ -52,23 +65,8 @@ else:                      # every write hits a[0]
         a[0] += b[i]
 \end{lstlisting}
 \caption{Level three: TSVC \texttt{s171}. The solver proves the write injective exactly when $\mathit{inc} \neq 0$, which is checked at loop entry; for $\mathit{inc} = 0$ the loop is a reduction into \texttt{a[0]}.}
-\label{sfig:s171}
-\end{subfigure}
-\caption{Code produced by the analysis levels. The skew in (b) is legal because every dependence of (a) points forward along $t$.}
-\label{fig:analysis-examples}
+\label{fig:s171}
 \end{figure}
-
-Level two decides one transformation exactly: wavefront skewing. In \texttt{seidel-2d} (\Cref{sfig:seidel-input}) both loops carry a dependence, so neither is parallel as written, yet the points of one line $2i + j = t$ are independent. The skew $(i, j) \mapsto (2i + j, i)$ makes $t$ the sequential loop and leaves $i$ parallel (\Cref{sfig:seidel-skew}). A candidate skew is legal when it makes every dependence strictly forward along $t$, which is an emptiness query on the iteration polyhedron, and the skewed bounds, with their floors and ceilings, are a projection of it (\Cref{ssec:skew-gating}). \isl~\cite{verdoolaege_isl_2010} answers both exactly over affine constraints, with floor division and modulo by constants, so no conservative approximation enters. Candidate skews come from a fixed list.
-
-\begin{comment}
-\textbf{We compute no affine schedule, derive no dependence relations, and generate no code.}\label{ssec:exact-scope} Candidates come from a fixed list; no integer program chooses them, and no cost function trades locality against parallelism as in Pluto~\cite{bondhugula_practical_2008, bondhugula_automatic_2008}. The level answers or declines; it does not approximate, and a declined nest descends to \Cref{sec:loop-analysis}.
-\end{comment}
-
-
-\subsection{Level Three: Dependence Under a Solver}
-\label{sec:loop-analysis}
-
-Idiom matching recognizes known computational patterns, and integer-set analysis captures affine constraints. The solver layer extends the analysis beyond these cases to polynomial subscripts, indirection through index arrays, and control flow whose conditions depend on data. In \texttt{s171} (\Cref{sfig:s171}) the write \texttt{a[i*inc]} multiplies the iterator by a symbol, so no integer-set query applies.
 
 \textbf{A dependence question becomes a satisfiability query.}\label{ssec:logical-system} Two iterations conflict when a write of one meets an access of the other. For \texttt{s171} the solver looks for iterations $j \neq k$ in the loop range with $j \cdot \mathit{inc} = k \cdot \mathit{inc}$ and finds them exactly when $\mathit{inc} = 0$. The solver works in linear and non-linear integer arithmetic with the theory of arrays~\cite{bjorner_programming_2019}, which models indirect access and data-dependent guards as uninterpreted functions (\Cref{ssec:smt-construction,ssec:solver-engineering}). The idiom checks of level one run first inside each query, and each query runs under a fixed budget (\Cref{ssec:bag-of-tricks}).
 
@@ -76,6 +74,6 @@ Idiom matching recognizes known computational patterns, and integer-set analysis
 
 \textbf{Every loop ends parallel, reduction-parallel, or sequential with a reason.}\label{ssec:loop-class} A loop is fully parallel when no two iterations conflict, and reduction-parallel when every conflict is a recognized reduction, as in the $\mathit{inc} = 0$ branch of \texttt{s171}, where every iteration updates \texttt{a[0]}. A loop with an exhibited conflict stays sequential, labeled \emph{carried}, and one whose query returned unknown is labeled \emph{declined} (\Cref{ssec:not-claimed}). \Cref{ssec:parallelizability-queries} states every query as a formula, including the dual query that certifies a fully sequential loop, and \Cref{sec:examples} works four of them through by hand.
 
-\textbf{Some proofs hold only under a predicate the program can evaluate at loop entry.}\label{ssec:contract} \texttt{s171} is one: both branches are emitted behind the check $\mathit{inc} \neq 0$, so a failing predicate costs a branch and cannot miscompile (\Cref{ssec:admission}). Other predicates are an index array injective over the loop range and a wrap offset below its modulus; where no fallback survives a rewrite, one guard state dominating the program traps on any violation. Predicates are derived structurally, from the coefficient on the loop variable, the write being a scatter, or the rewrite itself; the one standing premise is that integer parameters are nonnegative, and the same guard enforces it (\Cref{ssec:contract-full}).
+\textbf{Some proofs hold only under a predicate the program can evaluate at loop entry.}\label{ssec:contract} \texttt{s171} is one: both branches are emitted behind the check $\mathit{inc} \neq 0$, so a failing predicate costs a branch and cannot miscompile (\Cref{ssec:admission}). Other predicates state that an index array is injective over the loop range or that a wrap offset is below its modulus; where no fallback survives a rewrite, one guard state dominating the program traps on any violation. Predicates are derived structurally, from the coefficient on the loop variable, the write being a scatter, or the rewrite itself; the one standing premise is that integer parameters are nonnegative, and the same guard enforces it (\Cref{ssec:contract-full}).
 
 \textbf{Distribution is a query on the statement graph.}\label{ssec:distribution-smt} Restricted to the accesses of two statements, the conflict condition gives a loop-independent and a loop-carried edge between them, and the strongly connected components of the resulting graph are the finest legal distribution~\cite{wolfe_optimizing_1990, padua_advanced_1986}. Because an edge is a satisfiability query, an indirect or data-dependent access yields an edge on the same terms as an affine one (\Cref{ssec:distribution-detail}).

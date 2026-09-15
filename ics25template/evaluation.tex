@@ -18,23 +18,23 @@ All runs use the CPU of a single node \todo{name the machine and compiler versio
 \subsection{Speedup}
 \label{ssec:speedup}
 
-Speedup is measured per kernel against sequential C for Numba, \dace's parallelization and \cpf.
+Speedup is measured per kernel against sequential C for Numba, \dace's parallelization, and \cpf.
 \todo{speedup table; update once finalized}
 
 \subsection{Vectorization Rate}
 \label{ssec:autovec}
 
-The auto-vectorization rate approximates how parallel the emitted loops are. We compile with the vectorizer's cost model disabled, so its report shows what can vectorize rather than what the model expects to pay off, while the vector width still follows the target. Four pipelines are compared under GCC and LLVM: the baseline C and C++, the standalone \cpf units, \dace's canonicalized output, and \dace's parallelization. Per kernel we count loops, vectorized, missed and unreported loops, innermost loops, nests and SLP groups. LLVM reports only on innermost loops, so innermost loops are the like-for-like count across the two compilers.
+The auto-vectorization rate approximates how parallel the emitted loops are. We compile with the vectorizer's cost model disabled, so its report shows what can vectorize rather than what the model expects to pay off, while the vector width still follows the target. Four pipelines are compared under GCC and LLVM: the baseline C and C++, the standalone \cpf units, \dace's canonicalized output, and \dace's parallelization. Per kernel we count all loops; vectorized, missed, and unreported loops; innermost loops; nests; and SLP groups. LLVM reports only on innermost loops, so innermost loops are the like-for-like count across the two compilers.
 \todo{vectorization table; update once finalized}
 
 \subsection{Parallelization Rate}
 \label{ssec:rate}
 
-The parallelization rate is a static count on the \sdfg each arm builds. Every loop construct falls into one bucket. A Parallel Do-All Loop, a Reduce, the inner loop of a Parallel Do-All Loop and a loop parallel under contract count as parallel. A Scan counts as neither. A time-stepping loop and a remaining Sequential Loop count as sequential. Which buckets count is a matter of definition, so we print four rate definitions side by side, with library nodes counted as parallel by default. Per kernel we report whether it is \emph{parallelized}, with at least one parallel construct, and \emph{fully parallelized}, with no remaining Sequential Loop. A pragma-level count on the emitted C, of parallel, guarded, SIMD-only and sequential nests, cross-checks the rate.
+The parallelization rate is a static count on the \sdfg each arm builds. Every loop construct falls into one bucket. A Parallel Do-All Loop, a Reduce, the inner loop of a Parallel Do-All Loop, and a loop parallel under contract count as parallel. A Scan counts as neither. A time-stepping loop and a remaining Sequential Loop count as sequential. Which buckets count is a matter of definition, so we print four rate definitions side by side, with library nodes counted as parallel by default. Per kernel we report whether it is \emph{parallelized}, with at least one parallel construct, and \emph{fully parallelized}, with no remaining Sequential Loop. A pragma-level count on the emitted C, of parallel, guarded, SIMD-only, and sequential nests, cross-checks the rate.
 \todo{rate table; update once finalized}
 
 \subsection{Agentic Optimization}
 \label{ssec:e4}
 
-Three agents, Qwen3.8, GPT-OSS-120B and Kimi-K2.7, optimize the 80 kernels of the agentic study in three arms: without \cpf, with a tool that returns the \cpf of a kernel, and with \cpf as the starting source (\Cref{sec:agentic}). We compare speedup and token cost before and after \cpf is available, as per-arm geometric means and as paired per-kernel contrasts.
+Three agents, Qwen3.8, GPT-OSS-120B, and Kimi-K2.7, optimize the 80 kernels of the agentic study in three arms: without \cpf, with a tool that returns the \cpf of a kernel, and with \cpf as the starting source (\Cref{sec:agentic}). We compare speedup and token cost before and after \cpf is available, as per-arm geometric means and as paired per-kernel contrasts.
 \todo{agent table; update once finalized}

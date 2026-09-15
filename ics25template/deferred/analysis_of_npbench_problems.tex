@@ -2,7 +2,7 @@
 \label{ssec:npbench}
 We analyzed the computational kernels of several programs from NPBench~\cite{ziogas_npbench_2021}. To keep the analysis on the control flow that matters, we converted only the main outer loops, which subsume their strictly nested inner loops, into the \smt formula of \Cref{sec:loop-analysis} and solved it with Z3~\cite{de_moura_z3_2008}.
 
-\begin{table}[t]
+\begin{table}[htbp]
     \centering
     \small
     \setlength{\tabcolsep}{2pt}

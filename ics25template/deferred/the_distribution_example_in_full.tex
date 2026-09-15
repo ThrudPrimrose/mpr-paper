@@ -3,7 +3,7 @@
 
 \Cref{fig:distribution} shows TSVC \texttt{s3251}. The kernel has three statements in one sequential loop, none of them parallel on its own, and two ordering constraints that admit exactly one order. Finding that order is a topological sort over the groups, and a two-statement swap is only its smallest case, which is why the pass is stated over an arbitrary number of groups.
 
-\begin{figure}[t]
+\begin{figure}[htbp]
 \centering
 \begin{lstlisting}[style=codekernel]
 # input, s3251: one sequential loop, three statements.
@@ -31,7 +31,7 @@ doall i in [0:N-1]:
 \label{fig:distribution}
 \end{figure}
 
-\begin{figure}[t]
+\begin{figure}[htbp]
 \centering
 \begin{lstlisting}[style=codekernel]
 # input, s241: two statements, one cycle
