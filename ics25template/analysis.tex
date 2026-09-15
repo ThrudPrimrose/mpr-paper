@@ -13,7 +13,7 @@ Many loops are parallel for a reason visible in their access expressions. In \te
 \subsection{Level Two: An Exact Integer-Set Oracle}
 \label{sec:exact}
 
-Level two decides one transformation exactly: wavefront skewing. In \texttt{seidel-2d} (\Cref{sfig:seidel-input}) both loops carry a dependence, so neither is parallel as written, yet the points of one line $2i + j = t$ are independent. The skew $(i, j) \mapsto (2i + j, i)$ makes $t$ the sequential loop and leaves $i$ parallel (\Cref{sfig:seidel-skew}). A candidate skew is legal when it makes every dependence strictly forward along $t$, which is an emptiness query on the iteration polyhedron, and the skewed bounds, with their floors and ceilings, are a projection of it (\Cref{ssec:skew-gating}). \isl~\cite{verdoolaege_isl_2010} answers both exactly over affine constraints, with floor division and modulo by constants, so no conservative approximation enters. Candidate skews come from a fixed list.
+Level two decides one transformation exactly: wavefront skewing. In \texttt{seidel-2d} (\Cref{sfig:seidel-input}) both loops carry a dependence, so neither is parallel as written, yet the points of one line $2i + j = t$ are independent. The skew $(i, j) \mapsto (2i + j, i)$ makes $t$ the sequential loop and leaves $i$ parallel (\Cref{sfig:seidel-skew}). A candidate skew $T$ is accepted when, for every dependence distance vector $d$ (the later of two conflicting iterations minus the earlier one in the written loop order), the first component of $T d$ is strictly positive. Every $d$ is lexicographically positive by definition; $T d$ then stays lexicographically positive, so the skew is legal, and $t$ carries every dependence, so $i$ is parallel. The test is an emptiness query on the iteration polyhedron, and the skewed bounds, with their floors and ceilings, are a projection of it (\Cref{ssec:skew-gating}). \isl~\cite{verdoolaege_isl_2010} answers both exactly over affine constraints, with floor division and modulo by constants, so no conservative approximation enters. Candidate skews come from a fixed list.
 
 \begin{figure}[!htbp]
 \centering
@@ -41,7 +41,7 @@ for t in [3:3*N-5]:        # t = 2i + j, in order
 \caption{\texttt{seidel-2d} after wavefront skewing. Each line $2i + j = t$ is a Parallel Do-All Loop, with bounds projected by \isl.}
 \label{sfig:seidel-skew}
 \end{subfigure}
-\caption{Level two: wavefront skewing of PolyBench \texttt{seidel-2d}. The skew is legal because every dependence of (a) points forward along $t$.}
+\caption{Level two: wavefront skewing of PolyBench \texttt{seidel-2d}. The skew is legal because every dependence distance vector of (a) has a strictly positive $t$ component after the skew.}
 \label{fig:seidel}
 \end{figure}
 
