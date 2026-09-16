@@ -24,17 +24,17 @@ A per-kernel speed-up is the ratio of median run times against one fixed denomin
 \subsubsection*{\textbf{Figures}}
 Every figure shares one palette, matplotlib tab20: color names the compiler column or the packet, shape names the model.
 
-\subsection{Speed-Up}
+\subsection{Canonical Parallel Form Compared Against \dace and Numba}
 \label{ssec:speedup}
 
 \Cref{fig:llr40-compilers} measures the 40 loop-level reasoning kernels against Numba. \dace's own CPU parallelization reaches 1.09$\times$ (95\% CI 0.82--1.44, $n=39$): it beats Numba on 25 of the 39 kernels it answered, doubles it on 5, and loses on 14. Canonicalizing first reaches 6.27$\times$ (95\% CI 4.32--9.10, $n=40$), beats Numba on 37 of the 40 kernels and doubles it on 32. Canonicalization is at least as fast as \dace's own parallelization on 36 of the 39 kernels both answered.
 
-The two arms separate on kernels whose written order hides the parallelism. TSVC s1232 runs 75.8$\times$ faster than Numba after canonicalization and 0.85$\times$ without it, and TSVC s2275 moves from 0.04$\times$ to 2.6$\times$. Where the written order is already close to the parallel one, the two agree: the segmented reduction over a ragged structure reaches 12.9$\times$ and 13.1$\times$. Three kernels stay slower than Numba after canonicalization, the worst of them TSVC s2710 at 0.79$\times$. TSVC fuse\_diamond is the one kernel \dace's own CPU parallelization returns no verified answer for; it carries the hollow cross and leaves that arm at $n=39$.
+The two arms separate on kernels whose written order hides the parallelism. TSVC s1232 runs 75.8$\times$ faster than Numba after canonicalization and 0.85$\times$ without it, and TSVC s2275 moves from 0.04$\times$ to 2.6$\times$. Where the written order is already close to the parallel one, the two agree: the segmented reduction over a ragged structure reaches 12.9$\times$ and 13.1$\times$. Three kernels stay slower than Numba after canonicalization, the worst of them TSVC s2710 at 0.79$\times$. Diamond Fusion is the one kernel \dace's own CPU parallelization returns no verified answer for; it carries the hollow cross and leaves that arm at $n=39$.
 
 \begin{figure*}[!htbp]
 \centering
-\includegraphics{figs/llr40_compilers}
-\caption{Speed-up against Numba on the 40 loop-level reasoning kernels, for \dace's parallel CPU backend and for the same backend after canonicalization, on a log2 axis labeled back in ratios. Each point is a single deterministic timing, so the per-kernel intervals have width zero; the geometric mean at the right carries the interval over the kernels.}
+\includegraphics[width=\textwidth]{figs/llr40_compilers}
+\caption{Speed-up over Numba on the 40 loop-level reasoning kernels, on the 24 Zen4 cores of one AMD MI300A: \dace's parallel CPU backend alone (\dace) and after canonicalization (\cpf). The axis is log2, labeled in ratios, and the Numba line marks 1$\times$. Each point is one deterministic timing; the column at the right prints each arm's geometric mean with its 95\% interval over the kernels. The hollow cross marks the kernel \dace returns no verified answer for.}
 \label{fig:llr40-compilers}
 \end{figure*}
 
