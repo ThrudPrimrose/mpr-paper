@@ -1,47 +1,67 @@
 \section{Evaluation}
 \label{sec:evaluation}
 
-The evaluation asks four questions: what speedup the parallelism in \cpf buys, how much of each kernel a compiler can vectorize, how much of it runs in parallel, and whether \cpf makes agentic optimizers faster and cheaper.
+The evaluation asks four questions: what speed-up the parallelism in \cpf buys, how much of each kernel a compiler can vectorize, how much of it runs in parallel, and whether \cpf makes agentic optimizers faster and cheaper.
 
 \subsection{Methodology}
 \label{ssec:methodology}
 
 \subsubsection*{\textbf{Corpora}}
-The deterministic pipeline runs on 250 loop-level reasoning kernels, mainly adapted from TSVC-2, and on 40 scientific kernels adapted from NPBench~\cite{ziogas_npbench_2021} \todo{update once finalized}. The agentic study uses 40 of the loop-level kernels and all 40 scientific kernels.
+The deterministic pipeline runs on 250 loop-level reasoning kernels, mainly adapted from TSVC-2, and on 40 scientific kernels adapted from NPBench~\cite{ziogas_npbench_2021} \todo{update once finalized}. The compiler comparison reported here covers the 40 loop-level kernels of the committed sweep. The agentic study uses those 40 kernels and all 40 scientific kernels.
 
 \subsubsection*{\textbf{Arms}}
 We compare sequential C, Numba~\cite{lam_numba_2015} over the same NumPy source, \dace's own parallelization, and \cpf lowered through \dace. GCC and LLVM compile every C and C++ arm with associative math enabled, so both compilers may reassociate a reduction.
 
-\subsubsection*{\textbf{Platform and Statistics}}
-All runs use the CPU of a single node \todo{name the machine and compiler versions}. A speedup is the ratio of median run times, reported only when a Mann-Whitney U test separates the two samples, and overall figures are geometric means.
+\subsubsection*{\textbf{Platform}}
+Every measurement runs on the 24 Zen4 cores of one AMD MI300A APU, one kernel at a time \todo{compiler, runtime and library versions}.
 
-\subsection{Speedup}
+\subsubsection*{\textbf{Speed-up}}
+A per-kernel speed-up is the ratio of median run times against one fixed denominator, and \emph{speed-up} without further qualification is the geometric mean of those per-kernel ratios with a 95\% confidence interval from the t distribution in log space, as Hoefler and Belli prescribe~\cite{hoefler_scientific_2015}. Every figure draws each kernel's own ratio on a log2 axis labeled back in ratios, so a kernel at 64$\times$ and a kernel at 1/64$\times$ sit the same distance from parity, and puts the geometric mean with its interval in its own column at the right. No two summaries are joined by a line. The table beside each figure carries the raw median milliseconds. A kernel for which an arm returns no verified answer is drawn as a hollow cross and is excluded from that arm's speed-up, so the kernel count $n$ differs between arms.
+
+\subsubsection*{\textbf{Token cost}}
+\emph{Token cost} is the geometric mean over kernels of the tokens one agent spent on one kernel, with the same interval. We count the final attempt, and report what a crashed attempt spent beside that number rather than inside it. Reasoning tokens count as output. Every context token is charged once, when it first enters the context, and a cache read is charged zero: a cached token costs no forward pass, so charging it again on every turn measures the number of turns instead of the work the model was made to do. A compaction rebuilds the prompt and shares no prefix with its predecessor, so the rebuilt prompt is charged in full and the number of compactions is reported with the cost. We report the billed meter beside that reading, every prompt in full on every turn, because that is the meter agent benchmarks publish: Terminal-Bench~\cite{merrill_terminal_bench_2026} sums input and output per agent and model, while SWE-agent~\cite{yang_swe_agent_2024}, OpenHands~\cite{wang_openhands_2025}, Kapoor et al.~\cite{kapoor_ai_agents_2024} and Cost-of-Pass~\cite{erol_cost_of_pass_2025} price the same meter in dollars. \todo{bib entries for the remaining sources of the cost survey: arXiv:2510.11977, arXiv:2606.24530, arXiv:2606.12344, arXiv:2605.09018, arXiv:2606.17930}
+
+\subsubsection*{\textbf{Figures}}
+Every figure shares one palette: color names the compiler column or the packet, shape names the model, and the hues are colorblind-safe. \todo{the paper convention is matplotlib tab20; the committed figures use the Okabe-Ito hues with Paul Tol muted extensions that \texttt{hpcagent\_bench} registers. Pick one and redraw.}
+
+\subsection{Speed-Up}
 \label{ssec:speedup}
 
-Speedup is measured per kernel against sequential C for Numba, \dace's parallelization, and \cpf.
+\Cref{fig:llr40-compilers} measures the 40 loop-level reasoning kernels against Numba. \dace's own CPU parallelization reaches 1.09$\times$ (95\% CI 0.82--1.44, $n=39$): it beats Numba on 25 of the 39 kernels it answered, doubles it on 5, and loses on 14. Canonicalizing first reaches 6.27$\times$ (95\% CI 4.32--9.10, $n=40$), beats Numba on 37 of the 40 kernels and doubles it on 32. Canonicalization is at least as fast as \dace's own parallelization on 36 of the 39 kernels both answered.
+
+The two arms separate on kernels whose written order hides the parallelism. TSVC s1232 runs 75.8$\times$ faster than Numba after canonicalization and 0.85$\times$ without it, and TSVC s2275 moves from 0.04$\times$ to 2.6$\times$. Where the written order is already close to the parallel one, the two agree: the segmented reduction over a ragged structure reaches 12.9$\times$ and 13.1$\times$. Three kernels stay slower than Numba after canonicalization, the worst of them TSVC s2710 at 0.79$\times$. TSVC fuse\_diamond is the one kernel \dace's own CPU parallelization returns no verified answer for; it carries the hollow cross and leaves that arm at $n=39$.
 
 \begin{figure*}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{figs/llr40_compilers}
-\caption{Speedup versus Numba on the 40 loop-level reasoning kernels, for \dace's parallel CPU backend and its canonicalized CPU backend, on a log2 axis labelled back in ratios so a 75x outlier does not swamp the others. Each canon-sweep point is a single deterministic timing (n=1 per kernel); the geomean at right carries its own 95\% interval. Agent arms (\cpf page and \cpf as source, per model), each with a 95\% confidence interval over its own repetitions, and a tokens-spent panel, join once the campaign database used in \Cref{ssec:e4} is attached to this figure.}
+\includegraphics{figs/llr40_compilers}
+\caption{Speed-up against Numba on the 40 loop-level reasoning kernels, for \dace's parallel CPU backend and for the same backend after canonicalization, on a log2 axis labeled back in ratios. Each point is a single deterministic timing, so the per-kernel intervals have width zero; the geometric mean at the right carries the interval over the kernels.}
 \label{fig:llr40-compilers}
 \end{figure*}
-\todo{speedup table; update once finalized}
+
+\todo{the 40 scientific kernels and the GPU columns of the same sweep are not drawn here.}
 
 \subsection{Vectorization Rate}
 \label{ssec:autovec}
 
 The auto-vectorization rate approximates how parallel the emitted loops are. We compile with the vectorizer's cost model disabled, so its report shows what can vectorize rather than what the model expects to pay off, while the vector width still follows the target. Four pipelines are compared under GCC and LLVM: the baseline C and C++, the standalone \cpf units, \dace's canonicalized output, and \dace's parallelization. Per kernel we count all loops; vectorized, missed, and unreported loops; innermost loops; nests; and SLP groups. LLVM reports only on innermost loops, so innermost loops are the like-for-like count across the two compilers.
-\todo{vectorization table; update once finalized}
+\todo{vectorization table: waits on a sweep that keeps the GCC and LLVM reports. The committed sweep records run times only.}
 
 \subsection{Parallelization Rate}
 \label{ssec:rate}
 
 The parallelization rate is a static count on the \sdfg each arm builds. Every loop construct falls into one bucket. A Parallel Do-All Loop, a Reduce, the inner loop of a Parallel Do-All Loop, and a loop parallel under contract count as parallel. A Scan counts as neither. A time-stepping loop and a remaining Sequential Loop count as sequential. Which buckets count is a matter of definition, so we print four rate definitions side by side, with library nodes counted as parallel by default. Per kernel we report whether it is \emph{parallelized}, with at least one parallel construct, and \emph{fully parallelized}, with no remaining Sequential Loop. A pragma-level count on the emitted C, of parallel, guarded, SIMD-only, and sequential nests, cross-checks the rate.
-\todo{rate table; update once finalized}
+\todo{parallelization-rate table: waits on a static count over the graphs each arm builds. No committed run records it.}
 
 \subsection{Agentic Optimization}
 \label{ssec:e4}
 
-Three agents, Qwen3.8, GPT-OSS-120B, and Kimi-K2.7, optimize the 80 kernels of the agentic study in three arms: without \cpf, with a tool that returns the \cpf of a kernel, and with \cpf as the starting source (\Cref{sec:agentic}). We compare speedup and token cost before and after \cpf is available, as per-arm geometric means and as paired per-kernel contrasts.
-\todo{agent table; update once finalized}
+Three agents, Qwen3.8, GPT-OSS-120B, and Kimi-K2.7, optimize the 80 kernels of the agentic study in three arms: without \cpf, with a tool that returns the \cpf of a kernel, and with \cpf as the starting source (\Cref{sec:agentic}). We compare speed-up and token cost before and after \cpf is available, per arm and as paired per-kernel contrasts.
+
+\begin{figure*}[!htbp]
+\centering
+% \includegraphics{figs/llr40_agents}
+\caption{Speed-up against Numba and token cost per kernel for the \cpf page and \cpf as source, one shape per model, beside the two compiler columns of \Cref{fig:llr40-compilers}. The geometric mean of each row with its 95\% interval sits in its own column at the right.}
+\label{fig:llr40-agents}
+\end{figure*}
+
+\todo{\Cref{fig:llr40-agents} and the agent table wait on the llr-focus40-cpu database of the reproducibility artifact, which is not on this machine. It is the observations argument of the script that already draws \Cref{fig:llr40-compilers}.}

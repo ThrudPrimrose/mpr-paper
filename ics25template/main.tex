@@ -372,8 +372,8 @@
 
 Imperative code fixes an execution order that the computation does not require, and a parallelizing compiler must prove which parts of that order it can remove. We introduce the Canonical Parallel Form (\cpf), a device-neutral state of the program graph from which every ordering constraint our analyses prove unnecessary has been removed. \cpf is reached through semantics-preserving transformations that normalize loop nests, distribute statements, privatize storage, and lift recognized operators such as reductions, scans, and BLAS routines. We then derive parallelism in three levels ordered by decidability: syntactic subscript tests, exact affine dependence tests over integer sets, and \smt-based dependence tests over non-linear integer arithmetic, which also cover loops that are parallel only under a predicate checked at runtime. After parallelization, we emit device-specialized code using a small set of stated heuristics to provide a performance baseline. We demonstrate that:
 \begin{enumerate*}
-\item the resulting parallelism improves performance on real scientific kernels compared with Numba and \dace's automatic parallelization, yielding a geomean speedup of 10x over the tested benchmarks; and
-\item agentic code optimizers given the same representation cut token usage per kernel by roughly 50\% while they reach higher speedups.
+\item the resulting parallelism improves performance compared with Numba and \dace's automatic parallelization, reaching a speed-up of 6.3x against Numba on 40 loop-level reasoning kernels where \dace's own parallelization reaches 1.1x \todo{the 40 scientific kernels are not measured here yet}; and
+\item agentic code optimizers given the same representation reach higher speed-ups at lower token cost \todo{both numbers wait on the \texttt{llr-focus40-cpu} database}.
 \end{enumerate*}
 
 

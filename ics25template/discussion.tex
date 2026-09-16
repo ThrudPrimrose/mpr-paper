@@ -9,3 +9,5 @@
     \item \emph{Fixed skews.} Level two tries skews only from a fixed list of 2-D skews, so a loop proven sequential in its written coordinates may still be parallel under another change of basis.
     \item \emph{First-order queries.} The \smt queries are first-order formulas over iterations of a loop, so properties that need induction over the iteration order, such as the value a recurrence computes, are outside what they can prove.
 \end{itemize}
+
+The measurements have a fourth limit of their own: the committed compiler comparison times each kernel once on one CPU, so its per-kernel points carry no interval and only the summary over kernels does.

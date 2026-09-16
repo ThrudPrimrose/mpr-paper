@@ -157,5 +157,6 @@ dace repository, not here.
 ## Numbers
 
 Every number comes from [mpr-artifacts](https://github.com/ThrudPrimrose/mpr-artifacts), which
-pins the exact dace commit and the container images the measurements ran in. Nothing is retyped
-into the tex by hand: the tables and figures regenerate from committed result files.
+pins the exact dace commit and the container images the measurements ran in. The figures and the
+CSVs beside them regenerate from committed result files. Three tables are typed by hand from run
+output: the vectorization table, the parallelization-rate table and the agent table.
