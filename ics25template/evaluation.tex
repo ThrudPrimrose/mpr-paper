@@ -19,6 +19,13 @@ All runs use the CPU of a single node \todo{name the machine and compiler versio
 \label{ssec:speedup}
 
 Speedup is measured per kernel against sequential C for Numba, \dace's parallelization, and \cpf.
+
+\begin{figure*}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figs/llr40_compilers}
+\caption{Signed log2 speedup versus Numba on the 40 loop-level reasoning kernels, for \dace's parallel CPU backend and its canonicalized CPU backend, with a 95\% confidence interval per kernel over its repetitions and a geometric mean with its own 95\% interval at right. Agent arms (\cpf page and \cpf as source, per model) join once the campaign database used in \Cref{ssec:e4} is attached to this figure.}
+\label{fig:llr40-compilers}
+\end{figure*}
 \todo{speedup table; update once finalized}
 
 \subsection{Vectorization Rate}
