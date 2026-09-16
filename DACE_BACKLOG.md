@@ -35,12 +35,8 @@ yet do. Implement after the arXiv submission. Checked against dace extended 8660
 7. **Fig 4b, TSVC s171.** Paper: the guard `inc != 0` comes from a Z3 injectivity proof and the
    `inc == 0` arm is a `@reduce(+, a[0])`. Today `parallelize_under_constraint.py` derives the guard
    from the symbolic coefficient (no Z3) and keeps the else arm as the SEQUENTIAL loop.
-8. **Guarded min/max scan identity.** Paper assumes the correct identity (+inf / -inf); the guarded
-   path used 0.0 (`loop_to_scan.py`).
 9. **Stride in reduction paths.** Interstate and conditional reduction lifts must honor a non-unit
    stride (`canonicalize/loop_to_conditional_reduce.py` and the interstate reduction path).
-10. **symm checked symbolically.** Map-form `symm` lift checked shape only; paper says the lift is
-   checked symbolically (`canonicalize/loop_to_symmetrize.py`).
 11. **ChunkAntiDependence general offset K.** Paper Sec 5 figure shows read-ahead offset K; shipped
     `cpu_specialization/chunk_anti_dependence.py` handles offset 1 only.
 
