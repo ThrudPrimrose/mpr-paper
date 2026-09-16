@@ -1,14 +1,14 @@
 \subsection{Deriving \cpf for a Hybrid Sparse Kernel}
 \label{ssec:walkthrough-full}
 
-This walkthrough follows the schedule from the program as given to a canonicalized representation. The kernel is synthetic and combines non-affine indirect access (SpMV) with a conditional recurrence, so it exercises three parts of the pipeline: storage disambiguation (Array SSA), independence verification (\smt), and isolation of the algorithmic bottleneck (partitioning).
+This walkthrough follows the schedule from the program as given to its \cpf. The kernel is synthetic: a sparse dot product through indirect access (SpMV) followed by a recurrence taken only for $i \ge K$, with $K \ge 2$. It uses scalar expansion, index-set splitting, the subscript tests of level one, and the sequentiality query of level three.
 
-\subsubsection*{\textbf{Step 1: Array SSA}}
+\subsubsection*{\textbf{Step 1: The Program as Given}}
 The initial kernel ($g_0$) computes a sparse dot product using a scalar accumulator, followed by a conditional recurrence for $i \ge K$.
 
 \begin{pseudocode}
 # g0: the program as given
-For i in [0:N]:
+for i in [0:N]:
     sum = 0
     for k in [row_ptr[i]:row_ptr[i+1]]:
         sum += val[k]*x[col[k]]   # [1] indirection
@@ -18,14 +18,14 @@ For i in [0:N]:
         y[i] = sum + y[i-1]       # [3] recurrence
 \end{pseudocode}
 
-\noindent \textbf{Oracle Verdict ($g_0$): Not \cpf.} The scalar \texttt{sum} carries a write-after-write dependence across every iteration, induced by storage reuse alone. Array SSA runs ahead of any dependence query and disambiguates it.
+\noindent \textbf{Result for $g_0$.} $g_0$ is not in \cpf. The scalar \texttt{sum} creates loop-carried write-after-write and write-after-read dependences caused only by storage reuse. Scalar expansion runs during normalization, before any dependence test, and removes them.
 
-\subsubsection*{\textbf{Step 2: Partitioning}}
-Array SSA expands the accumulator, so every \texttt{sum} in $g_0$ becomes \texttt{sum[i]} in $g_1$.
+\subsubsection*{\textbf{Step 2: Scalar Expansion}}
+Scalar expansion gives each iteration its own accumulator, so every \texttt{sum} in $g_0$ becomes \texttt{sum[i]} in $g_1$.
 
 \begin{pseudocode}
-# g1: after Array SSA, the accumulator is addressed by iteration
-For i in [0:N]:
+# g1: after scalar expansion, the accumulator is addressed by iteration
+for i in [0:N]:
     sum[i] = 0
     for k in [row_ptr[i]:row_ptr[i+1]]:
         sum[i] += val[k]*x[col[k]]   # [1] indirection
@@ -35,30 +35,45 @@ For i in [0:N]:
         y[i] = sum[i] + y[i-1]       # [3] recurrence
 \end{pseudocode}
 
-\noindent \textbf{Oracle Verdict ($g_1$): Not \cpf.} With the scalar conflict gone, the sequentiality query $\Phi_{\mathrm{FS/B}}$ returns \unsat and the outer loop is reducible: the dependence $y[i] \leftarrow y[i-1]$ holds only on the \texttt{else} branch, so the chain breaks for $i < K$. Index-set splitting partitions the loop at $K$.
+\noindent \textbf{Result for $g_1$.} $g_1$ is not in \cpf. The inner bounds read \texttt{row\_ptr}, so the nest is not affine and passes to level three. With the scalar conflict gone, the sequentiality query $\Phi_{\mathrm{FS/B}}$ returns \unsat: the dependence $y[i] \leftarrow y[i-1]$ holds only on the \texttt{else} branch, so for $K \ge 2$ iterations $0$ and $1$ are independent and the loop is partitionable. Index-set splitting partitions it at $K$.
 
-\subsubsection*{\textbf{Step 3: Parallelization \& Reduction-Parallelization}}
-The loop is split into two partitions ($g_2$).
+\subsubsection*{\textbf{Step 3: Index-Set Splitting}}
+Splitting at $K$ gives two loops ($g_2$).
 
 \begin{pseudocode}
 # g2: after partitioning at K
 # partition 1: independent sparse update
-For i in [0:K]:
+for i in [0:K]:
     sum[i] = 0
     for k in [row_ptr[i]:row_ptr[i+1]]:
         sum[i] += val[k]*x[col[k]]   # [1] indirection
     y[i] = sum[i]                    # [2] independent
 # partition 2: recurrence update
-For i in [K:N]:
+for i in [K:N]:
     sum[i] = 0
     for k in [row_ptr[i]:row_ptr[i+1]]:
         sum[i] += val[k]*x[col[k]]   # [1] indirection
     y[i] = sum[i] + y[i-1]           # [3] recurrence
 \end{pseudocode}
 
-\noindent \textbf{Oracle Verdict ($g_{\cpf}$).} The solver refutes a sequential chain in partition 1, which becomes a Parallel Do-All Loop. Partition 2 carries the recurrence at every iteration, so it stays a Sequential Loop with a \emph{carried} verdict. In both partitions the inner loop lifts to a reduction.
+\subsubsection*{\textbf{Step 4: Parallelism Derivation}}
+\noindent \textbf{Result for $g_2$.} In partition 1 every write is indexed by \texttt{i} and \texttt{val}, \texttt{x}, \texttt{col} and \texttt{row\_ptr} are only read, so the subscript tests of level one prove the outer loop parallel. Partition 2 reads \texttt{y[i-1]} at every iteration, so the sequentiality query holds on $[K, N)$ and its outer loop is proven sequential. In both partitions the inner loop accumulates an arbitrary increment into \texttt{sum[i]}, so by the reduction rule of \Cref{ssec:lifting-full} it keeps its loop, the accumulator becomes a reduction variable, and the loop is reduction-parallel. The result is $g_{\cpf}$.
+
+\begin{pseudocode}
+# g_cpf: the canonical parallel form
+doall i in [0:K]:
+    sum[i] = 0
+    @reduce(+, sum[i])
+    doall k in [row_ptr[i]:row_ptr[i+1]]:
+        sum[i] += val[k]*x[col[k]]
+    y[i] = sum[i]
+for i in [K:N]:                      # proven sequential
+    sum[i] = 0
+    @reduce(+, sum[i])
+    doall k in [row_ptr[i]:row_ptr[i+1]]:
+        sum[i] += val[k]*x[col[k]]
+    y[i] = sum[i] + y[i-1]
+\end{pseudocode}
 
 \subsubsection*{\textbf{Result}}
-The framework separated the structural artifacts from the algorithmic dependences and parallelized the prefix $[0, K)$ despite the opaque indirection. The sequential bottleneck is confined to the outer loop of the second partition, and every other loop in the kernel is a Parallel Do-All Loop or a reduction.
-
-
+The only Sequential Loop in $g_{\cpf}$ is the outer loop over $[K, N)$, and every other loop is a Parallel Do-All Loop. The indirection \texttt{x[col[k]]} creates no dependence, because \texttt{x} and \texttt{col} are only read.

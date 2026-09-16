@@ -1,9 +1,9 @@
 \section{The Schedule in Detail}
 \label{sec:schedule-detail}
 
-This appendix expands the schedule behind the pipeline of \Cref{sec:mpr-intro}. \Cref{fig:phases} draws the pipeline as four phases in sequence, which is how the artifact is meant to be read. The implementation is a single call whose schedule is a flat list of 180 entries under 46 labels, and the phases of that figure are four sets of segments of it rather than four intervals. \Cref{fig:schedule-detail} shows where each phase holds the schedule, numbering each step and saying beside the figure what the entries in it do. Lifting occupies five disjoint segments and brackets normalization, two of them before any statement is split. Deriving parallelism holds one band of twenty entries and fires twice more outside it, and normalization holds the remaining six segments, the last of which is the recomposition tail of \Cref{ssec:par-framework}, for twelve segments in all.
+This appendix expands the schedule behind the pipeline of \Cref{sec:mpr-intro}. \Cref{fig:phases} draws the pipeline as four phases in sequence, which is how the artifact is meant to be read. Canonicalization is a single call whose schedule is a flat list of passes, and each of its three phases is a set of segments of that list. \Cref{fig:schedule-detail} marks the segments of each phase and numbers the steps, and its legend lists what each step does. Semantic lifting occupies five disjoint segments and brackets normalization, two of them before any statement is split. Parallelism derivation holds one segment and runs once more near the end of the list. Normalization holds the remaining six segments. The last of them is recomposition, which fuses, interchanges and hoists guards to rebuild nests after distribution.
 
-The schedule is fixed because the transformations are not confluent. The natural formulation would apply any applicable transformation until none applies, but several transformations match the same nest and consume it differently: a loop merged into its neighbor is no longer recognizable as a scan, and a nest strip-mined for locality no longer presents the index expression a reduction matcher needs. Which rewrite fires first therefore decides which parallel form is reachable, and the enabling relation runs one way, since privatization enables parallelization. Canonicalization is therefore a flat list applied once, ordered in advance and independent of the program. The same argument keeps a rewrite from being gated on the parallelism visible when it runs, since a scan that \Cref{sec:recognition} has not yet lifted still looks sequential; where a stage has a choice of granularity it takes the extreme and lets a later stage come back. One ordering is forced. A live induction variable puts its loop outside the \acd (\Cref{ssec:analytic-domain}), because its value depends on how far the program has run, so substituting the closed form, like rerolling and undoing strength reduction, precedes every pass whose legality a query settles.
+The schedule is fixed because the transformations are not confluent. Several transformations match the same nest and consume it differently: a loop merged into its neighbor is no longer recognizable as a scan, and a nest strip-mined for locality no longer presents the index expression a reduction matcher needs. Applying any applicable transformation until none applies would therefore make the reachable parallel form depend on which rewrite fires first. Some rewrites also enable others but not the reverse; privatization, for example, enables parallelization. Canonicalization is therefore a flat list applied once, ordered in advance and independent of the program. For the same reason no rewrite is gated on the parallelism visible when it runs, since a scan that semantic lifting (\Cref{ssec:lifting-full}) has not yet recognized still looks sequential. Where a pass can choose its granularity, it takes the finest one, and a later pass merges again. One ordering is forced. A live induction variable puts its loop outside the \acd (\Cref{ssec:analytic-domain}), because the loop body writes the variable, so substituting the closed form, like rerolling and undoing strength reduction, precedes every pass whose legality depends on a dependence test.
 
 \begin{figure*}[htbp]
     \centering
@@ -12,61 +12,56 @@ The schedule is fixed because the transformations are not confluent. The natural
     \vspace{0.9em}
     {\footnotesize
     \begin{minipage}[t]{0.48\linewidth}
-    \begin{tabular}{@{}r@{\hspace{0.5em}}l@{\hspace{0.6em}}p{0.74\linewidth}@{}}
-    1 & 1 & Drop view descriptors, so the matchers that follow read containers. \\
-    2 & 2--5 & Recognize symmetric shapes, lift invariants, privatize scatter reductions, normalize accumulation. \\
-    3 & 6--12 & Regularize casts, modulo, negative strides, iterator names, early exits. \\
-    4 & 13--15 & Recognize \texttt{symm}, \texttt{syrk}, \texttt{syr2k}. \\
-    5 & 16--53 & Split statements, break anti-dependences, lower to dataflow, reroll, substitute induction variables, propagate subsets, distribute. \\
-    6 & 54 & Recognize symmetrization. \\
-    7 & 55--70 & Rotate carried scalars, peel, privatize, move guards inward, perfect the nesting, permute strides. \\
-    8 & 71--81 & Recognize transpose, einsum, reduce, scan, argmax, conditional reduce, stream compaction. \\
+    \begin{tabular}{@{}r@{\hspace{0.6em}}p{0.88\linewidth}@{}}
+    1 & Drop view descriptors, so the matchers that follow read containers. \\
+    2 & Recognize symmetric shapes, lift invariants, privatize scatter reductions, normalize accumulation. \\
+    3 & Regularize casts, modulo, negative strides, iterator names, early exits. \\
+    4 & Recognize \texttt{symm}, \texttt{syrk}, \texttt{syr2k}. \\
+    5 & Split statements, break anti-dependences, lower to dataflow, reroll, substitute induction variables, propagate subsets, distribute. \\
+    6 & Recognize symmetrization. \\
+    7 & Rotate carried scalars, peel, privatize, move guards inward, perfect the nesting, permute strides. \\
     \end{tabular}
     \end{minipage}\hfill
     \begin{minipage}[t]{0.48\linewidth}
-    \begin{tabular}{@{}r@{\hspace{0.5em}}l@{\hspace{0.6em}}p{0.74\linewidth}@{}}
-    9 & 82--83 & Cascade interstate assignments, make iterator names unique. \\
-    10 & 84--86 & Recognize the scans the earlier lift could not reach. \\
-    11 & 87--106 & Derive parallelism, retarget accumulators to write-conflict-resolution Parallel Do-All Loops, derive again, put guarded loops under contract. \\
-    12 & 107--180 & Recompose: coalesce states, fuse loops, interchange, hoist guards, and the terminal fixpoint. \\
-    13 & 123 & Wavefront skew, a tiling pass inside a device-neutral phase (\Cref{ssec:skew-earlier}). \\
-    14 & 125 & Parallelism derived a fourth time, harvesting the skewed axis. \\
-    15 & 154 & Loop-carried reductions lifted after fusion exposes them. \\
-    16 & 156 & Parallelism derived a fifth time, harvesting what fusion left. \\
-    \multicolumn{2}{@{}l@{}}{Cleanup} & Structural cleanup, spliced at entries 28, 86, 102, 113, 121, 136, 143, 162. \\
+    \begin{tabular}{@{}r@{\hspace{0.6em}}p{0.88\linewidth}@{}}
+    8 & Recognize transpose, einsum, reduce, scan, argmax, conditional reduce, stream compaction. \\
+    9 & Forward-substitute assignments between states, make iterator names unique. \\
+    10 & Recognize the scans the earlier lifting could not reach. \\
+    11 & Derive parallelism in three levels: subscript tests; exact affine dependence tests with \isl, with wavefront skewing where every loop of a nest carries a dependence; \smt-based dependence tests. Turn accumulators into reduction Parallel Do-All Loops, derive again, and emit guarded loops. \\
+    12 & Recompose: coalesce states, fuse loops, interchange, hoist guards, and run the final simplification and dead-code passes to a fixed point. \\
+    13 & Lift the loop-carried reductions that fusion exposes. \\
+    14 & Derive parallelism again, on the loops fusion produced. \\
     \end{tabular}
     \end{minipage}
     }
 
-    \caption{One canonicalization call, drawn as the 180 entries of its schedule, with the legend saying what each numbered step does. A filled block is a segment the phase holds outright; an outlined block is a single pass firing where another phase holds the schedule. Lifting brackets normalization, and deriving parallelism runs a fourth and a fifth time after the band that names it. Step 13 is the one departure drawn inside its own phase: a tiling pass, which \Cref{sec:mpr-intro} assigns to the device stage, running device-neutrally. Structural cleanup is drawn as a rail with a tick at each of its eight splice points, since the composite preserves both values and the parallelism already derived and no verdict depends on where it runs. Specialization is the second entry point and stands outside the call.}
+    \caption{One canonicalization call, drawn as the segments of its schedule in order, with the legend saying what each numbered step does. A filled block is a segment the phase holds; an outlined block is a single pass that runs inside another phase's segment. Structural cleanup is drawn as a rail with a tick at each point where it runs, because it preserves values and every loop outcome already derived. Specialization is a separate call.}
     \label{fig:schedule-detail}
 \end{figure*}
 
-The detail stops at this granularity deliberately. A box per pass would reproduce the list, and would draw structural cleanup into the flow eight times over to report that a semantics-preserving composite is spliced eight times. This appendix covers the places where the implementation departs from the phase order, and argues that each departure leaves the artifact the phase order describes.
+The figure groups passes into segments and draws structural cleanup once, as a rail. The subsections below cover the passes that run outside the segments of their phase, and argue that each one leaves the artifact the phase order describes.
 
 \subsection{Recognition Before Splitting}
 
-Two recognizers run at the head of the list, ahead of every split and every privatization, together with the two rewrites they need, and three more recognizers follow the opening cleanup (steps 2 and 4). \Cref{ssec:schedule-invariants} gives the ordering reason: decomposition consumes the shapes they match, and a symmetric-shape matcher wants the boundary accumulation that reduction normalization rewrites out of its reach. The departure costs the phase story nothing. A lift preserves values and names no target, so an early run changes which idioms are found and leaves what the program computes alone.
+Two recognizers run at the head of the list, ahead of every statement split, together with the two rewrites they need, and three more recognizers follow the first normalization segment (steps 2 and 4). \Cref{ssec:schedule-invariants} gives the ordering reason: decomposition consumes the shapes they match, and a symmetric-shape matcher needs the boundary accumulation that reduction normalization rewrites out of its reach. A lift preserves values and names no target, so running it early changes which idioms are found but not what the program computes.
 
 \subsection{Deriving Parallelism More Than Once}
 
-The parallelization pass runs at four points, and the constrained variant at a fifth. Each run asks the same query of \Cref{ssec:analytic-domain}, of a graph the intervening rewrites have changed. Retargeting an accumulator in the reduction band exposes fresh reducible loops; the skew below exposes a parallel axis; and the terminal band harvests what fusion left behind. A sound query re-asked on a rewritten graph can find more parallelism and can lose none, because a loop already lifted to a Parallel Do-All Loop stays one and no pass in the list withdraws a verdict. The repeated derivation therefore reaches the artifact a single derivation over a fixed point would reach, at the cost of five sweeps.
+The derivation pass runs twice in step 11 and once in step 14, and the guarded derivation runs once in step 11. Each run applies the same three levels of \Cref{sec:stage-two} to a graph that the rewrites in between have changed. Turning an accumulator into a reduction exposes new reduction-parallel loops, and the run in step 14 derives parallelism for the loops fusion produced. A sound test repeated on a rewritten graph can find more parallelism and can lose none, because no pass after normalization turns a Parallel Do-All Loop back into a Sequential Loop; normalization itself lowers the parallel loops of the input, so that every loop is derived. The repeated derivation therefore reaches the artifact a single derivation over a fixed point would reach.
 
-\subsection{Wavefront Skewing in an Earlier Phase}
+\subsection{Wavefront Skewing Inside Derivation}
 \label{ssec:skew-earlier}
 
-The skew is the departure worth arguing. It runs at entry 123, inside the recomposition band, sixteen entries after the derivation band closed, and it tiles the skewed nest on both targets. \Cref{sec:mpr-intro} excludes tiling from the device-neutral stages on the grounds that a tile decides a memory hierarchy, so the skew sits on the wrong side of that exclusion.
+Wavefront skewing is part of level two of the derivation. The subscript tests of level one run first. For an affine nest they leave open, \isl computes the dependence relation exactly, and when every loop of the nest carries a dependence, the same iteration polyhedron gives a skew from a fixed list together with its bounds (\Cref{ssec:skew-gating}). The loops that both levels leave open pass to the \smt-based tests of level three, so level three tests the nest after the skew.
 
-The skew's legality is device-neutral in full, since both the emptiness query that decides it and the projection that gives the skewed bounds are stated over the iteration polyhedron alone. Only the tile size carries a target; it has a device-neutral default, and stage three resets it against a cache or against a grid (\Cref{ssec:early-specialization-full}). The skewed nest is also unusable in untiled form, since the wavefront is the tiled iteration order and nothing else expresses it.
-
-The alternative placement costs more than it saves. A skew deferred to stage three needs its own derivation inside the per-target phase, and each target then specializes a different parallel structure. Running it here lets the derivation two entries later harvest the new axis, and keeps one device-neutral artifact for every target to start from.
+The skew is device-neutral. Its legality test and the projection that gives the skewed bounds both depend on the iteration polyhedron alone, and the skewed nest stays untiled. Tiling commits the nest to a memory hierarchy, so it belongs to specialization (\Cref{ssec:early-specialization-full}), which tiles the skewed nest per target. Every target thus starts from one device-neutral artifact with the same parallel structure.
 
 \subsection{Fusion on Both Sides of the Boundary}
 
-\Cref{fig:phases} lists fusion under the device phase, and recomposition fuses as well. The two runs answer different questions. Recomposition fuses adjacent Parallel Do-All Loops under the admission rule of \Cref{ssec:par-framework}, which is a property of the program alone. Stage three fuses again under a target's own admission rule, where a region that pays its entry cost on a CPU becomes one kernel launch on a GPU. The device-neutral run keeps the unconditional split of stage one affordable, and the second run is a target's decision about how much of that parallelism to keep.
+\Cref{fig:phases} lists fusion under specialization, and recomposition fuses as well. The two fusion runs use different conditions. Recomposition fuses adjacent Parallel Do-All Loops whenever the dependence tests of \Cref{ssec:distribution-smt} allow it, which is a property of the program alone. Specialization fuses again under a target's cost condition, where a region that pays its entry cost on a CPU becomes one kernel launch on a GPU. The device-neutral run keeps the unconditional split of normalization affordable, and the second run chooses, per target, how much of that parallelism to keep.
 
-\subsection{Cleanup Is Housekeeping}
+\subsection{Structural Cleanup}
 
-The structural cleanup composite is spliced at eight boundaries. It deduplicates interstate symbols, folds and prunes what folding leaves unreferenced, fuses states, and drops ordering edges the merged dataflow implies. Every member preserves values and the parallelism already derived, which is why the figure gives it a rail instead of eight boxes.
+The structural cleanup composite runs at eight points. It deduplicates interstate symbols, folds constants and prunes what folding leaves unreferenced, fuses states, and drops ordering edges the merged dataflow implies. Every member preserves values and the parallelism already derived, which is why the figure gives it a rail instead of eight boxes.
 
-Placement still matters, because of what the consumers do with the graph rather than what the graph holds. A pass that compares two subsets syntactically reads two names for one address as two locations and declines, and the cleanup runs wherever the next band reads the graph differently from the one before it. The four recurring labels of \Cref{ssec:schedule-invariants} are placed on the same grounds.
+Placement still matters, because some later passes compare subsets syntactically. Such a pass reads two names for one address as two locations and reports a possible conflict, so the cleanup runs wherever the next segment reads the graph differently from the one before it. The four recurring passes of \Cref{ssec:schedule-invariants} are placed on the same grounds.

@@ -1,13 +1,13 @@
 \subsection{The Distribution Example in Full}
 \label{ssec:distribution-example}
 
-\Cref{fig:distribution} shows TSVC \texttt{s3251}. The kernel has three statements in one sequential loop, none of them parallel on its own, and two ordering constraints that admit exactly one order. Finding that order is a topological sort over the groups, and a two-statement swap is only its smallest case, which is why the pass is stated over an arbitrary number of groups.
+\Cref{fig:distribution} shows TSVC \texttt{s3251}. Its three statements share one loop that is not parallel as written, and two ordering constraints both require S1 to run before S2 and S3. The pass finds an order by a topological sort over the groups, so it handles any number of groups.
 
 \begin{figure}[htbp]
 \centering
 \begin{lstlisting}[style=codekernel]
-# input, s3251: one sequential loop, three statements.
-# No statement in it is parallel on its own.
+# input, s3251: one loop, three statements,
+# not parallel as written
 for i in [0:N-1]:
     a[i + 1] = b[i] + c[i]   # S1
     b[i] = c[i] * e[i]       # S2 overwrites the b that S1 reads
@@ -16,18 +16,18 @@ for i in [0:N-1]:
 # statement graph
 #   S1 -> S2  anti, same iteration: S2 kills the b S1 reads
 #   S1 -> S3  flow, distance 1: S3 reads the a S1 wrote
-# components {S1} {S2} {S3}; both edges point forward under
-# the order S1, then S2 and S3
+# components {S1} {S2} {S3}; both edges point forward
+# when S1 runs first
 
 # canonicalized: S1 alone, then S2 and S3, both parallel
 doall i in [0:N-1]:
     a[i + 1] = b[i] + c[i]   # S1
 doall i in [0:N-1]:
-    b[i] = c[i] * e[i]       # S2, now reads a finished b
-    d[i] = a[i] * e[i]       # S3, now reads a finished a
+    b[i] = c[i] * e[i]       # S2, writes b after S1 read it
+    d[i] = a[i] * e[i]       # S3, reads a after S1 wrote it
 \end{lstlisting}
 
-\caption{TSVC \texttt{s3251}. A loop with no parallel statement in it becomes two Parallel Do-All Loops, and only the grouping and the order between groups change.}
+\caption{TSVC \texttt{s3251}. Distribution turns a loop that is not parallel into two Parallel Do-All Loops. Only the grouping changes, and the statement order is kept.}
 \label{fig:distribution}
 \end{figure}
 
@@ -41,18 +41,19 @@ for i in [0:N-1]:
 
 # statement graph
 #   S1 -> S2  flow, same iteration, on a[i]      ESSENTIAL
+#   S1 -> S2  anti, same iteration, on b[i]      STORAGE ONLY
 #   S2 -> S1  anti, distance 1, on a[i + 1]      STORAGE ONLY
-# the pair is one SCC over both edges, and two over the first
+# the pair is one SCC over all edges, and two over the flow edge
 
-# canonicalized: the anti edge is discharged by giving the
-# read its own storage, and the cycle it closed goes with it
+# canonicalized: node splitting copies the value S2 reads,
+# which removes the anti edge and the cycle it closed
 doall i in [0:N-1]:
-    a_next[i] = a[i + 1]             # the snapshot node split adds
+    a_next[i] = a[i + 1]             # the copy node splitting adds
 doall i in [0:N-1]:
     a[i] = b[i] * c[i] * d[i]        # S1
 doall i in [0:N-1]:
-    b[i] = a[i] * a_next[i] * d[i]   # S2, reading the snapshot
+    b[i] = a[i] * a_next[i] * d[i]   # S2, reading the copy
 \end{lstlisting}
-\caption{TSVC \texttt{s241}. A write-after-read edge closes the cycle, and storage reuse induces that edge where a value flow does not. Taking components over the flow edges alone and discharging that edge by a snapshot leaves three parallel loops.}
+\caption{TSVC \texttt{s241}. A loop-carried anti-dependence, induced only by storage reuse, closes the cycle. Node splitting copies the value S2 reads, and components over the flow edge alone give three Parallel Do-All Loops.}
 \label{fig:distribution-s241}
 \end{figure}

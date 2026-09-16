@@ -1,34 +1,34 @@
 \subsection{The Three Transformation Categories}
 \label{ssec:xform-categories}
 
-The transformations the stages run fall into three categories, illustrated in \Cref{fig:xforms-full}. Those eliminating non-essential \emph{data} dependences resolve the false ordering storage reuse creates, giving logically distinct values distinct storage in the manner of static single assignment~\cite{fastssa, knobe_array_1998}; privatization and anti-dependence breaking are both instances. Those eliminating reducible \emph{control flow} convert a sequential loop into a Parallel Do-All Loop or reduction, either by certifying the absence of a carried dependence (\Cref{sec:loop-analysis}) or by partitioning the loop's set of dynamic instances into finitely many blocks, each uniformly parallel or uniformly sequential, ordered so that every dependence between blocks points forward. Those eliminating non-essential \emph{computation} prune values no observable output depends on~\cite{aho_compilers_2006}.
+The transformations of canonicalization fall into three categories, illustrated in \Cref{fig:xforms-full}. Renaming removes the dependences storage reuse creates by giving logically distinct values distinct storage, in the manner of static single assignment~\cite{fastssa, knobe_array_1998}; privatization, scalar expansion and node splitting of anti-dependences are instances. Loop parallelization turns a Sequential Loop into Parallel Do-All Loops, Scans or Reduces, either by proving that no loop-carried dependence exists (\Cref{sec:stage-two}) or by partitioning the loop's set of dynamic instances into finitely many blocks, each parallel throughout or sequential throughout, ordered so that every dependence between blocks points forward. Dead-code elimination removes computations no observable output depends on~\cite{aho_compilers_2006}.
 
-The set of dynamic instances has two axes, and the partition may cut along either. Cutting the iteration axis is index-set splitting and peeling, and makes a parametric bound tractable, letting the oracle reason about disjoint regions instead of one loop whose behavior differs across its range. Cutting the statement axis is distribution (\Cref{ssec:distribution-smt}), and separates a recurrence from the statements that merely share its header. The two cuts are one category, because the legality condition, the finest legal partition and the ordering requirement are the same on both axes. That is why the three categories stay exhaustive with distribution among them.
+The set of dynamic instances has two axes, and a partition may cut along either. Cutting the iteration axis is index-set splitting or peeling, and turns one loop whose behavior differs across a parametric range into loops over disjoint ranges that the dependence tests handle separately. Cutting the statement axis is distribution (\Cref{ssec:distribution-smt}), and separates a recurrence from the statements that merely share its loop header. Both cuts belong to one category because they share one legality condition: the quotient graph of the blocks is acyclic and the blocks run in a topological order of it.
 
-A representation on which no category applies, and on which the oracle finds nothing left to remove, meets the \cpf properties of \Cref{ssec:mpr-def}. No category is exhaustive over a particular program, which is why the oracle exists.
+When no transformation applies and no level finds a removable dependence, the representation meets the \cpf properties of \Cref{ssec:mpr-def}, up to the loops whose outcome is unknown. The categories name kinds of transformation and do not guarantee that a given program loses every removable dependence, which is why the three levels test the result.
 
 \begin{figure*}[htbp]
     \centering
     \begin{subfigure}[b]{0.48\linewidth}
         \centering
         \includegraphics[width=\linewidth,page=1]{figs/mpr_process.pdf}
-        \caption{Privatizing the scalar $X$, in effect expanding it into an array, removes the loop-carried dependence, making the loop fully parallel.}
+        \caption{Scalar expansion of $X$ gives each iteration its own copy and removes the loop-carried dependence, so the loop is parallel.}
     \end{subfigure}\hfill
     \begin{subfigure}[b]{0.48\linewidth}
         \centering
         \includegraphics[width=\linewidth,page=2]{figs/mpr_process.pdf}
-        \caption{A fully parallel loop, with no loop-carried dependence, is transformed into a Parallel Do-All Loop.}
+        \caption{A loop with no loop-carried dependence becomes a Parallel Do-All Loop.}
     \end{subfigure}\\[0.3cm]
     \begin{subfigure}[b]{0.48\linewidth}
         \centering
         \includegraphics[width=\linewidth,page=3]{figs/mpr_process.pdf}
-        \caption{A well-chosen partition can decompose the loop into fully parallel and fully sequential loops.}
+        \caption{A partition of the loop's instances can decompose it into parallel loops and fully sequential loops.}
     \end{subfigure}\hfill
     \begin{subfigure}[b]{0.48\linewidth}
         \centering
         \includegraphics[width=\linewidth,page=4]{figs/mpr_process.pdf}
         \caption{The $A$ and $B$ data nodes (marked green) are observable outputs, while $C$ (marked red) is not, so $C$ and any computation leading to it can be removed.}
     \end{subfigure}
-    \caption{All four semantics-preserving transformation shapes for eliminating non-essential data and control dependences.}
+    \caption{Four transformations that remove non-essential data dependences, non-essential control dependences and dead computation.}
     \label{fig:xforms-full}
 \end{figure*}

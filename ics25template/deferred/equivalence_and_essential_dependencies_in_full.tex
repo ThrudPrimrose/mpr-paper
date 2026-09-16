@@ -1,12 +1,12 @@
 \subsection{Equivalence and Essential Dependences in Full}
 \label{ssec:equivalence-full}
 
-\Cref{ssec:semantic-equivalence} states the criterion and fixes $\mathcal{G}(P)$; we write
-$g \equiv g'$ for two representations that meet it. Admission turns on the input-output mapping alone,
-so an admitted transformation may do anything internally.
+\Cref{ssec:semantic-equivalence} states the criterion and fixes $\mathcal{G}(P)$. A transformation is allowed
+when it preserves the input-output mapping and, apart from the copies renaming introduces, does not
+increase work (\Cref{sec:mpr-intro}); its internal structure is otherwise unconstrained.
 
-The exception \Cref{ssec:essential-deps} sets aside is worth seeing. Renaming removes a write-after-write
-edge by giving the two writes separate storage, which needs both targets known. In
-\texttt{A[IDX[0]] = X; A[IDX[1]] = Y} nothing static rules out \texttt{IDX[0] == IDX[1]}, so the two
-writes may reach one element, no renaming applies, and the ordering constraint is essential after
-all~\cite{aho_compilers_2006}.
+Renaming cannot remove a write-after-write dependence whose write targets depend on data. Renaming
+removes a write-after-write edge by giving the two writes separate storage~\cite{aho_compilers_2006},
+which needs both targets known. In \texttt{A[IDX[0]] = X; A[IDX[1]] = Y} nothing static rules out
+\texttt{IDX[0] == IDX[1]}, so the two writes may reach one element, no renaming applies, and the
+ordering constraint stays in the \cpf under its first property (\Cref{ssec:mpr-def}).

@@ -1,36 +1,36 @@
 \subsection{The Parallelizability Queries}
 \label{ssec:parallelizability-queries}
 
-This subsection states the queries of \Cref{ssec:loop-class} in full. Write $\mathcal{B}$ for a loop's parametric iteration domain, so that \texttt{for i in [0:N]} gives $\mathcal{B} \equiv \{i \in \mathbb{N} : 0 \leq i < N\}$, and $\mathcal{D}$ for the data that influences its control flow or dependence structure.
+Write $\mathcal{B}$ for a loop's parametric iteration domain, so that \texttt{for i in [0:N]} gives $\mathcal{B} \equiv \{i \in \mathbb{N} : 0 \leq i < N\}$, and $\mathcal{D}$ for the data that influences its control flow or dependence structure.
 
-We first define a helper formula $\Phi$ as any of the three types of dependences:
+Let $\Phi$ be the disjunction of the three conflict conditions of \Cref{ssec:smt-construction}:
 \begin{equation}
 \Phi \equiv \Phi_{\text{RAW}} ~\lor~ \Phi_{\text{WAR}} ~\lor~ \Phi_{\text{WAW}}
 \end{equation}
-We write $\Phi(i, j)$ for the formula restricted to the specific iterations $i$ and $j$. The following two formulae identify loops that we can immediately transform (\Cref{sec:loop-analysis}).
+We write $\Phi(i, j)$ for the formula restricted to the specific iterations $i$ and $j$. The following two formulae identify the parallel and reduction-parallel outcomes of \Cref{ssec:loop-class}.
 \begin{itemize}
-    \item \textbf{Full Parallelizability:} A loop is fully parallelizable if no loop-carried dependences of any kind exist.
+    \item \textbf{Full Parallelizability:} A loop is parallel if no loop-carried dependences of any kind exist.
     \begin{equation}
     \Phi_{\text{PAR}} \equiv \forall j, k \in \mathcal{B} : j < k \implies \neg\Phi(j, k)
     \end{equation}
-    \item \textbf{Reduction-Parallelizability:} A loop is reduction-parallelizable if its only loop-carried dependences match a known reduction pattern ($IsReduction$ is true).
+    \item \textbf{Reduction-Parallelizability:} A loop is reduction-parallel if its only loop-carried dependences match a known reduction pattern ($IsReduction$ of \Cref{ssec:smt-construction} is true).
     \begin{equation}
     \Phi_{\text{RED}} \equiv \forall j, k \in \mathcal{B} : j < k \implies \neg \Phi^{\oplus}(j, k)
     \end{equation}
-    where
+    where the accumulator's read-after-write and write-after-write conflicts are both excluded:
     \begin{equation}
-    \Phi^{\oplus} \equiv \Phi_{\text{RAW}/\oplus} ~\lor~ \Phi_{\text{WAR}} ~\lor~ \Phi_{\text{WAW}}
+    \Phi^{\oplus} \equiv \Phi_{\text{RAW}/\oplus} ~\lor~ \Phi_{\text{WAR}/\oplus} ~\lor~ \Phi_{\text{WAW}/\oplus}
     \end{equation}
 \end{itemize}
 
-The dual query certifies the sequential case. A loop is fully sequential only when a carried dependence joins every adjacent pair of iterations:
+The sequentiality query identifies fully sequential loops. A loop is fully sequential if and only if a carried read-after-write dependence joins every adjacent pair of iterations:
 \begin{equation}
 \Phi_{\mathrm{FS}}^{\mathcal{D},\mathcal{B}} \equiv
-  \forall k \in \mathcal{B} : (k+1) \in \mathcal{B} \implies \Phi(k, k+1)
+  \forall k \in \mathcal{B} : (k+1) \in \mathcal{B} \implies \Phi_{\mathrm{RAW}}(k, k+1)
 \end{equation}
-Canonicalization has already renamed what could be renamed, so $\Phi$ here is $\Phi_{\mathrm{RAW}}$. Neither the data nor the bound is fixed in general, so the query quantifies over both:
+Renaming removes write-after-read and write-after-write dependences except where storage reuse depends on data (\Cref{ssec:essential-deps}), so the query uses $\Phi_{\mathrm{RAW}}$, and a loop with such remaining dependences gets outcome unknown. Neither the data nor the bound is fixed in general, so the query quantifies over both:
 \begin{equation}
 \Phi_{\mathrm{FS/B}} \equiv
   \exists\, \mathcal{D} \;\text{such that}\; \forall \mathcal{B} : \Phi_{\mathrm{FS}}^{\mathcal{D},\mathcal{B}}
 \end{equation}
-\sat means some input makes the loop irreducible. \unsat means every input leaves some iteration independent of its predecessor, so a partitioning transformation can cut a parametric $\mathcal{B}$ into regions and ask about each. \undecided keeps the loop sequential. \Cref{sec:examples} works four such queries through by hand.
+\sat means some input makes the loop fully sequential. \unsat means every input leaves some iteration independent of its predecessor, so the loop is partitionable. Index-set splitting applies when the break point is a function of symbols and loop indices, as in the hybrid kernel of \Cref{ssec:walkthrough}; a data-dependent break point gives no static split. An unknown result keeps the loop sequential with outcome unknown. \Cref{sec:examples} evaluates these queries by hand.

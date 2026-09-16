@@ -14,30 +14,27 @@ for i in [0:N-K]:
 \end{subfigure}
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
-# anti-dependence on A broken by snapshotting the read window.
-# Alternative: buffer only the seam between chunks.
-# CPU: the seam buffer is worth trying: the full copy is the
-# expensive half here.
-# GPU: the snapshot is usually the cheaper of the two; a seam
-# costs synchronization.
-# Both are correct. Measure before choosing.
+# anti-dependence on A removed by snapshotting the read window
+# alternative: buffer only the seams between chunks
+# CPU: the seam form avoids the full copy
+# GPU: the snapshot avoids a synchronization per chunk
 snap = copy(A)
 doall i in [0:N-K]:
     A[i] = f(snap[i], snap[i+K])
 \end{lstlisting}
-\caption{The canonical resolution. One full copy buys a loop with no ordering inside it. The comment block is the record the rendering emits (\Cref{ssec:rendering}), verbatim, attached to the loop the resolution produced and emitted above it when the \cpf is rendered as standalone source.}
+\caption{The canonical resolution: one full copy removes the loop-carried dependence. The comment block records the alternative, and the code generator emits it above the loop when the \cpf is rendered as standalone source (\Cref{ssec:rendering}).}
 \label{sfig:antidep-snap}
 \end{subfigure}
-\caption{An anti-dependence and the resolution canonicalization takes. \Cref{fig:antidep-seam} gives the chunked specialization it declined.}
+\caption{An anti-dependence and the resolution canonicalization selects. \Cref{fig:antidep-seam} gives the chunked specialization.}
 \label{fig:antidep}
 \end{figure}
 
-\Cref{sfig:antidep-src} shows the shape in which the choice arises. The write at iteration $i$ lands on \texttt{A[i]}, which iteration $i - K$ has already read as \texttt{A[(i-K)+K]}, and only the sequential order guarantees that read happened first. So the loop is sequential as written. The reason is storage rather than computation, since one array serves as both the input and the output of the same sweep.
+\Cref{sfig:antidep-src} shows the shape in which the choice arises. The write at iteration $i$ lands on \texttt{A[i]}, which iteration $i - K$ has already read as \texttt{A[(i-K)+K]}, and only the sequential order guarantees that read happened first. So the loop is not parallel as written, and the dependence comes from storage reuse: one array is both the input and the output of the same sweep.
 
-Canonicalization takes the snapshot (\Cref{sfig:antidep-snap}), because the snapshot holds for every $K$, every $N$, and every chunking, and it leaves a loop with no carried dependence. The seam form (\Cref{fig:antidep-seam}) is parallel only across chunks, and only because the overlap of width $K$ was saved before the chunk that owns it runs.
+Canonicalization takes the snapshot (\Cref{sfig:antidep-snap}), because the snapshot is correct for every $K$ and every $N$ and leaves a loop with no loop-carried dependence. The seam form (\Cref{fig:antidep-seam}) is parallel only across chunks, and only because the $K$ cells each chunk reads from the next were saved before any chunk writes.
 
-Which form is cheaper reverses with the machine. On a multicore CPU the chunk count is the core count, so $\mathit{nchunk} \cdot K \ll N$. The snapshot then adds a full streaming pass over an array the loop already reads at bandwidth, and that pass is the dominant term. The per-chunk ordering costs nothing, since it orders work within one thread. On a GPU both terms move. The chunk count is the thread count, so $\mathit{nchunk} \cdot K$ stops being small relative to $N$, and the ordering that was free becomes a synchronization per chunk. The snapshot, meanwhile, is a coalesced copy on a machine built to do exactly that. No property of the program decides between the two.
+Which form is faster depends on the device. On a multicore CPU the chunk count $T$ is the core count, so $T \cdot K \ll N$. The snapshot then adds a full streaming pass over an array the loop already reads at memory bandwidth, and that pass is the dominant term. The ordering inside a chunk costs nothing, since it orders work within one thread. On a GPU both terms move. The chunk count is the thread count, so $T \cdot K$ is no longer small relative to $N$, and the ordering that was free becomes a synchronization per chunk. The snapshot, meanwhile, is a single bulk copy, an operation GPUs perform efficiently. The program alone does not determine which form is faster.
 
-That comment records exactly this choice (\Cref{ssec:rendering}). A compiler that resolved the anti-dependence once, at parse time, would commit before it knew which machine it was compiling for. Canonicalization commits to the more parallel form because it must commit to something, and it records the other because the choice does not belong to the analysis.
+The emitted comment records this choice (\Cref{ssec:rendering}). Resolving the anti-dependence at parse time would fix the form before the target is known. Canonicalization selects the more parallel form (\Cref{sec:specialization}) and records the other one for specialization.
 
 \warn{TODO (E6): measure both forms on the two CPU platforms and on the GPU, sweeping $K$ and $N$ across the point where the chunk-count term overtakes the copy term. Report the crossover rather than a single ratio, since the claim is that the ordering reverses and one number per platform does not show that.}

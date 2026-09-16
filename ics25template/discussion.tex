@@ -2,10 +2,10 @@
 \label{sec:discussion}
 \label{sec:limits}
 
-The guarantees of \Cref{ssec:mpr-def} stop in two places: what \cpf claims about the loops it leaves sequential, and how far the analysis reaches. \Cref{ssec:limits-full} expands these limits with the future work they suggest.
+\cpf has three limitations, and \Cref{ssec:limits-full} discusses each with the future work it suggests.
 
 \begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
-    \item \emph{No maximality.} A loop labeled \emph{declined} may still be parallel (\Cref{ssec:not-claimed}).
-    \item \emph{Fixed skews.} Changes of basis are limited to a predefined list of 2-D skews, so a loop certified sequential in its written coordinates may still be parallel under another basis.
-    \item \emph{First-order.} The \acd is bounded by first-order logic, excluding constructs that need structural induction.
+    \item \emph{No maximality.} \cpf does not claim maximal parallelism. A loop with outcome unknown may be parallel, and a transformation outside the fixed pass order may parallelize a proven sequential loop (\Cref{ssec:not-claimed}).
+    \item \emph{Fixed skews.} Level two tries skews only from a fixed list of 2-D skews, so a loop proven sequential in its written coordinates may still be parallel under another change of basis.
+    \item \emph{First-order queries.} The \smt queries are first-order formulas over iterations of a loop, so properties that need induction over the iteration order, such as the value a recurrence computes, are outside what they can prove.
 \end{itemize}

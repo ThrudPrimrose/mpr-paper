@@ -1,26 +1,26 @@
-\subsection{Admission and the Guarded Construction}
+\subsection{Normalization Examples}
 \label{ssec:admission-figures}
 \label{ssec:admission}
 
-\Cref{fig:admission} shows the two obstacles stage one removes, and \Cref{sfig:s171-guarded} shows the guarded construction of \Cref{ssec:contract} in source form.
+\Cref{fig:admission} shows two loops whose parallelism normalization and semantic lifting expose.
 
 \begin{figure}[htbp]
 \centering
 \begin{lstlisting}[style=codekernel]
-# input, s122: k is live across iterations, so the read
-# subscript is a function of the history, not of i
+# input, s122: the read subscript depends on k,
+# which the loop updates
 j, k = 1, 0
 for i in [n1-1:N:n3]:
     k = k + j                  # k = 1 + (i - n1 + 1) // n3
     a[i] = a[i] + b[N - k]
 
-# canonicalized: k substituted by its closed form. Every
+# normalized: k replaced by its closed form. Every
 # access is now a function of i alone, and the loop is parallel
 doall i in [n1-1:N:n3]:
     a[i] = a[i] + b[N - 1 - (i - n1 + 1) // n3]
 
 # input, s31111: one reduction, hand-unrolled behind a
-# partial accumulator, so no matcher sees a reduction
+# partial accumulator, so reduction recognition does not apply
 for base in [0:4*NBLK:4]:
     partial = 0.0
     partial = partial + a[base + 0]
@@ -29,11 +29,12 @@ for base in [0:4*NBLK:4]:
     partial = partial + a[base + 3]
     total = total + partial
 
-# canonicalized: rerolled to the reduction the source hid
+# lifted: rerolled to the reduction the source unrolled
+@reduce(+, total)
 doall i in [0:4*NBLK]:
     total = total + a[i]
 \end{lstlisting}
-\caption{Admission, on two kernels of the loop-level reasoning corpus. Neither obstacle is a dependence. In \texttt{s122} the induction variable \texttt{k} makes the read a function of the program's history, so no query about the loop has an answer until \texttt{k} is closed. The closed form is quasi-affine, which is where the exact integer layer applies. In \texttt{s31111} the reduction is spread across a partial accumulator and four statements, so no matcher sees it. Both loops are parallel in the program as given, and the encoding hid that parallelism.}
+\caption{Normalization examples on two TSVC kernels. In \texttt{s122} the subscript reads \texttt{k}, which the loop mutates, so the loop lies outside the \acd (\Cref{ssec:analytic-domain}) until normalization replaces \texttt{k} by its closed form; the level-one subscript test then proves the loop parallel. In \texttt{s31111} the reduction is spread across a partial accumulator and four statements, and rerolling it reassociates the floating-point sum, which reduction recognition permits.}
 \label{fig:admission}
 \end{figure}
 

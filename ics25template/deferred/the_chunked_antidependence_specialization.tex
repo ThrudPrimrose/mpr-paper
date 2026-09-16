@@ -4,25 +4,25 @@
 \begin{figure}[htbp]
 \centering
 \begin{lstlisting}[style=codekernel]
-# Specialized: buffer only the K elements each chunk reads
-# from the next one, instead of copying all N.
+# Specialized: buffer the K cells each chunk reads
+# from the next one; chunk size C, T chunks
 
 # phase 1: every chunk saves its own seam. This has to
 # finish before any chunk writes, or a chunk reads a value
 # its neighbor has already overwritten.
-doall ch in [0:nchunk]:
-    hi = min(ch*blk + blk, N-K)
-    seam[ch, 0:K] = A[hi:hi+K]
+doall c in [0:T]:
+    hi = min((c+1)*C, N-K)
+    seam[c, 0:K] = A[hi:hi+K]
 
 # phase 2: chunks now run independently: the body reads
 # inside its own range, the tail reads the saved seam
-doall ch in [0:nchunk]:
-    lo, hi = ch*blk, min(ch*blk + blk, N-K)
-    for i in [lo:hi-K]:        # reads stay in-chunk
+doall c in [0:T]:
+    lo, hi = c*C, min((c+1)*C, N-K)
+    for i in [lo:hi-K]:          # reads stay in the chunk
         A[i] = f(A[i], A[i+K])
     for i in [max(lo,hi-K):hi]:  # ordered tail
-        A[i] = f(A[i], seam[ch, i+K-hi])
+        A[i] = f(A[i], seam[c, i+K-hi])
 \end{lstlisting}
-\caption{The chunked specialization. Extra traffic is $\mathit{nchunk} \cdot K$ rather than $N$, at the cost of a barrier between the two phases and an ordered tail pass per chunk. The seam form buys traffic and pays synchronization for it, so the trade reverses with the device.}
+\caption{The chunked specialization, with chunk size $C$ and $T$ chunks. It copies $T \cdot K$ cells where the snapshot copies $N$, and needs a synchronization point between the two phases and an ordered pass over the last $K$ iterations of each chunk. Which form is faster depends on the device.}
 \label{fig:antidep-seam}
 \end{figure}

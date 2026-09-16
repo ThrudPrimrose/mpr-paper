@@ -1,6 +1,6 @@
-\subsection{Other Recorded Alternatives}
+\subsection{Other Target-Dependent Alternatives}
 \label{ssec:other-alternatives}
 
-A recognized scan (\Cref{sec:recognition}) has the same structure. Canonicalization emits the work-efficient parallel scan, because that is the form with parallelism in it. A sequential loop over Parallel Do-All Loops stays correct and can be faster on a CPU whose cores the Parallel Do-All Loop already saturates, since the scan does asymptotically more work and that extra work buys nothing when no thread is idle. On a GPU the scan usually wins. The mechanism and the record are the same as for the anti-dependence pair.
+A recognized scan (\Cref{ssec:lifting-full}) is another target-dependent choice, like the anti-dependence rewrite of \Cref{ssec:antidep-full}. Canonicalization emits the work-efficient parallel scan, whose span is logarithmic in the input length. A Sequential Loop over Parallel Do-All Loops is also correct and can be faster on a CPU whose cores the Parallel Do-All Loop already occupies, since the scan does about twice the work of the sequential loop and that extra work gains nothing when no thread is idle. As for the anti-dependence pair, the rendering records the sequential alternative next to the scan (\Cref{ssec:rendering}), and specialization chooses between the two.
 
-\warn{TODO: report the scan pair alongside the anti-dependence pair if the CPU loop of Parallel Do-All Loops measures faster on either platform; if it does not, the scan belongs in \Cref{sec:evaluation} as an ordinary result, not here.}
+\warn{TODO: report the scan pair alongside the anti-dependence pair if the CPU loop of Parallel Do-All Loops measures faster on either platform; if it does not, move the scan to \Cref{sec:evaluation} as an ordinary result.}

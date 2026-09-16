@@ -1,28 +1,27 @@
-\section{Microbenchmarks: Irreducibility Beyond the Affine Domain}
+\section{Microbenchmarks: Full Sequentiality Beyond the Affine Domain}
 \label{sec:examples}
 
-This appendix continues \Cref{sec:loop-analysis}, working four of its queries by hand. The objective differs from standard dependence testing. Finding \emph{some} loop-carried dependence already stops a vectorizer. We evaluate $\Phi_{\mathrm{FS/B}}$ instead, which asks whether a chain joins \emph{every} adjacent pair $(i, i+1)$ over all valid iteration spaces. \sat exhibits that chain and proves the loop irreducible. \unsat exhibits the iteration where the chain breaks, and that break is the parallelism.
+This appendix evaluates the queries of \Cref{ssec:parallelizability-queries} by hand on four loops. Cases 1 to 3 use the sequentiality query $\Phi_{\mathrm{FS/B}}$, which differs from standard dependence testing. Finding \emph{some} loop-carried dependence already stops a vectorizer. $\Phi_{\mathrm{FS/B}}$ instead asks whether a chain joins \emph{every} adjacent pair $(i, i+1)$ over all valid iteration spaces. \sat exhibits that chain for some input and shows the loop fully sequential for that input. \unsat proves that for every input some adjacent pair is independent, so the loop is partitionable. The solver returns no model in that case, and the split point comes from the guard. Case 4 tests write injectivity.
 
-Three of the four cases are TSVC kernels~\cite{callahan_vectorizing_1988, maleki_evaluation_2011}, so a tool's verdict on them is a statement about a published benchmark and not about an example of ours. The fourth is synthetic, because no benchmark suite ships the polynomial subscripts the solver level was built to handle. Every guard below reads a container the loop does not write, so these loops lie inside the \acd (\Cref{ssec:analytic-domain}).
+Cases 1, 2 and 4 are TSVC kernels~\cite{callahan_vectorizing_1988, maleki_evaluation_2011}, so the results can be checked against other tools on the same published kernels. Case 3 is synthetic, because no benchmark suite contains a polynomial subscript that is also a guard. Every guard and every subscript below reads only containers the loop does not write, so these loops lie inside the \acd (\Cref{ssec:analytic-domain}). The solver encodes the read-only arrays as uninterpreted functions (\Cref{ssec:solver-engineering}).
 
-\warn{TODO: one row per tool, giving its verdict on each case from the artifact: the two production auto-parallelizers, Pluto~\cite{bondhugula_practical_2008} and PPCG~\cite{Verdoolaege2013PPCG}, and fuzzy array dataflow analysis~\cite{collard_fuzzy_1995, belaoucha_fadalib_2010}. Separate a conservative verdict forced by the affine restriction from one forced by the dependence itself.}
+\warn{TODO: one row per tool, giving its outcome on each case from the artifact: the two production auto-parallelizers, Pluto~\cite{bondhugula_practical_2008} and PPCG~\cite{Verdoolaege2013PPCG}, and fuzzy array dataflow analysis~\cite{collard_fuzzy_1995, belaoucha_fadalib_2010}. Separate a conservative outcome forced by the affine restriction from one forced by the dependence itself.}
 
 \subsection{Case 1: A Wrap-Around Scalar Under a Guard}
 \label{ssec:case1}
-TSVC \texttt{s258}. The scalar \texttt{s} is assigned only when the guard holds, so on the other path it carries the previous iteration's value.
+TSVC \texttt{s258}. The scalar \texttt{s} is assigned only when the guard holds, so on the other path it keeps the previous iteration's value.
 \begin{pseudocode}
 for i in [0:N]:
     if a[i] > 0:
         s = d[i]*d[i]     # a taken guard kills the carry
     b[i] = s*c[i] + d[i]  # otherwise s is iteration i-1's
 \end{pseudocode}
-\subsubsection*{\textbf{Analysis}}
-A taken guard overwrites \texttt{s} before either read, so the value read at $i+1$ comes from iteration $i$ exactly when the guard fails there.
+The untaken branch is modeled as $s_k = s_{k-1}$, a $\phi$ at the end of each iteration. A taken guard overwrites \texttt{s} before the read, so the value read at $k+1$ flows through iteration $k$ if and only if the guard fails at $k+1$.
 \begin{itemize}
     \item \textbf{Formulation.} The chain joins every adjacent pair when the guard fails at every iteration after the first.
     \begin{equation} \exists\, a : \forall k,\ a[k+1] \leq 0 \end{equation}
-    \item \textbf{Witness.} Z3 (LIA + TOA) returns \sat on $a[k] \leq 0$ for all $k \geq 1$. Nothing in the loop writes \texttt{a}, so the guard is fixed by the input and the witness stands.
-    \item \textbf{Result.} $\Phi_{\mathrm{FS/B}}$ is \sat, and the loop is irreducible. Expansion cannot remove the dependence, since the carried value is the one the guard declined to replace.
+    \item \textbf{Witness.} Z3, with linear integer arithmetic and uninterpreted functions, returns \sat with $a[k] \leq 0$ for all $k \geq 1$. The loop does not write \texttt{a}, so the input fixes the guard.
+    \item \textbf{Result.} $\Phi_{\mathrm{FS/B}}$ is \sat, and the loop is fully sequential. Privatizing \texttt{s} does not remove the dependence, because iteration $k+1$ reads the value that iteration $k$ left in \texttt{s}.
 \end{itemize}
 
 \subsection{Case 2: Mutually Exclusive Regions}
@@ -35,51 +34,48 @@ for i in [0:N-1]:
     else:
         a[i] = c[i] + d[i]*e[i]    # read, at i
 \end{pseudocode}
-\subsubsection*{\textbf{Analysis}}
-The only carried dependence runs through \texttt{c}, and it needs the two arms in a fixed order: the write at $i$ happens on the first arm, the read at $i+1$ on the second.
+The only carried dependence runs through \texttt{c}, and it needs the two arms in a fixed order: the write at $k$ happens on the first arm, the read at $k+1$ on the second.
 \begin{itemize}
     \item \textbf{Formulation.} Requiring that pair at every $k$ constrains the guard array in both directions at once.
     \begin{equation} \exists\, b : \forall k,\ b[k] < 0\ \land\ b[k+1] \geq 0 \end{equation}
-    \item \textbf{Witness.} Z3 (LIA + TOA) returns \unsat with no model to inspect. Taking $k$ and $k+1$ together asks for $b[k+1] \geq 0$ and $b[k+1] < 0$, so any range of three or more iterations refutes the chain.
-    \item \textbf{Result.} $\Phi_{\mathrm{FS/B}}$ is \unsat, and the loop is reducible. A dependence test answering the usual question finds a genuine carried dependence here and stops.
+    \item \textbf{Witness.} Z3, with linear integer arithmetic and uninterpreted functions, returns \unsat. Taking $k$ and $k+1$ together requires $b[k+1] \geq 0$ and $b[k+1] < 0$, so any range of three or more iterations refutes the chain.
+    \item \textbf{Result.} $\Phi_{\mathrm{FS/B}}$ is \unsat, and the loop is partitionable. A standard dependence test reports the carried dependence through \texttt{c} and keeps the whole loop sequential.
 \end{itemize}
 
 \subsection{Case 3: Guarded Polynomial Indirection}
 \label{ssec:case3}
-Synthetic, and deliberately so. The guard and the subscript are the same non-linear term, a shape that an affine test cannot relate and that no vectorizer benchmark contains.
+Synthetic, and deliberately so. The guard and the subscript are the same non-linear term, which no affine test can represent and no vectorizer benchmark contains.
 \begin{pseudocode}
 for i in [1:N]:
-    if ip[i]*ip[i-1] > i:        # the guard is the address
+    if ip[i]*ip[i-1] > i:        # guard and subscript share one term
         a[i] = a[ip[i]*ip[i-1]] + 1
     else:
         a[i] = 0
 \end{pseudocode}
-\subsubsection*{\textbf{Analysis}}
-Carrying the dependence from the write at $k$ to the read at $k+1$ fixes the read address, and the guard on the path to that read constrains the same product.
+A dependence from the write at $k$ to the read at $k+1$ requires the read subscript at $k+1$ to equal $k$, and the guard on the path to that read constrains the same product.
 \begin{itemize}
-    \item \textbf{Formulation.} The read at $k+1$ must land on the element written at $k$.
-    \begin{equation} \forall k,\ \text{ip}[k+1] \cdot \text{ip}[k] = k \end{equation}
-    \item \textbf{Witness.} Z3 (NIA + TOA) returns \unsat at every $k$. The address requires the product to equal $k$ while the guard on that path requires it to exceed $k+1$, so together they demand $k > k+1$.
-    \item \textbf{Result.} $\Phi_{\mathrm{FS/B}}$ is \unsat, and the loop is reducible. The refutation needs the guard and the subscript in one formula, and only the theory of arrays over non-linear terms supplies both at once.
+    \item \textbf{Formulation.} The read at $k+1$ must land on the element written at $k$, on the path where the guard holds.
+    \begin{equation} \exists\, \text{ip} : \forall k,\ \text{ip}[k+1] \cdot \text{ip}[k] = k\ \land\ \text{ip}[k+1] \cdot \text{ip}[k] > k+1 \end{equation}
+    \item \textbf{Witness.} Z3, with non-linear integer arithmetic and uninterpreted functions, returns \unsat. The subscript requires the product to equal $k$ and the guard requires it to exceed $k+1$, so together they require $k > k+1$.
+    \item \textbf{Result.} $\Phi_{\mathrm{FS/B}}$ is \unsat, and the loop is partitionable. The refutation needs the guard and the subscript in one formula. Congruence over the shared term suffices, since the product is compared with itself and no non-linear reasoning is required.
 \end{itemize}
 
-\subsection{Case 4: A Scatter, Parallel Under Contract}
+\subsection{Case 4: A Scatter Guarded by an Injectivity Check}
 \label{ssec:case4}
 TSVC \texttt{s4113}, the gather-scatter pair through one index array.
 \begin{pseudocode}
 for i in [0:N]:
     a[ip[i]] = b[ip[i]] + c[i]   # parallel iff ip is 1-to-1
 \end{pseudocode}
-\subsubsection*{\textbf{Analysis}}
-Two iterations conflict only by writing the same element, so the question is whether the write is injective over the loop range.
+Since \texttt{a} and \texttt{b} are distinct containers (\Cref{sec:ppg-appendix}), two iterations conflict only by writing the same element of \texttt{a}, so the question is whether the write is injective over the loop range.
 \begin{itemize}
     \item \textbf{Formulation.} A carried conflict is a collision in the write set.
     \begin{equation} \exists\, j,k,\ j < k :\ \text{ip}[j] = \text{ip}[k] \end{equation}
-    \item \textbf{Verdict.} Unknown as posed, since \texttt{ip} is an input and both answers have models. Injectivity over $[0, N)$ is exactly the predicate of \Cref{ssec:contract}: it comes from the write being a scatter, it is checked once at loop entry, and the solver never sees it as a premise.
-    \item \textbf{Result.} Both forms are emitted and the entry check selects, so a non-injective \texttt{ip} costs a branch. This is the one case here whose verdict is a runtime contract rather than a proof.
+    \item \textbf{Witness.} The query is \sat: some \texttt{ip} has a collision, and no injective \texttt{ip} has one. Injectivity of \texttt{ip} over $[0, N)$ is the entry predicate for a scatter (\Cref{ssec:contract}). It is checked at loop entry and is not added to the solver's premises.
+    \item \textbf{Result.} The loop is guarded. Both versions are emitted, and the entry check selects the sequential loop when \texttt{ip} is not injective. The check runs in $O(N)$ time with scratch memory proportional to the range of \texttt{ip}. This is the only case here whose outcome is guarded.
 \end{itemize}
 
 \subsection{A Hybrid Sparse Kernel, End to End}
 \label{ssec:walkthrough}
 
-The final case exercises all three mechanisms together: a sparse dot product accumulated into a scalar, followed by a recurrence taken only for $i \ge K$. Array SSA disambiguates the scalar, which otherwise carries a write-after-write across every iteration. $\Phi_{\mathrm{FS/B}}$ then returns \unsat, because the chain $y[i] \leftarrow y[i-1]$ holds only on the \texttt{else} branch, and the witness is the iteration where it breaks. The loop is partitioned at $K$ into a parallel prefix and a sequential suffix, and both inner loops are lifted as reductions. The sequential bottleneck ends up confined to one outer loop over $[K, N)$, despite indirection no affine test can see through. \Cref{ssec:walkthrough-full} gives every intermediate program.
+The final case combines privatization, the sequentiality query, and index-set splitting (\Cref{ssec:walkthrough-full} gives every intermediate program). The kernel accumulates a sparse dot product into a scalar and then takes a recurrence only for $i \ge K$. Privatizing the scalar, one copy per outer iteration, removes the write-after-write that storage reuse causes. $\Phi_{\mathrm{FS/B}}$ then returns \unsat, because the chain $y[i] \leftarrow y[i-1]$ holds only on the \texttt{else} branch, and the guard $i \ge K$ gives the split point. Index-set splitting cuts the loop at $K$ into a parallel prefix and a sequential suffix, and both inner loops are lifted as reductions. The sequential part is confined to one outer loop over $[K, N)$, and the indirect subscript \texttt{x[col[k]]} does not prevent the proof.

@@ -1,25 +1,24 @@
-\subsection{The Refusal Example in Full}
+\subsection{Reporting Why a Loop Stays Sequential}
 \label{ssec:refusal-example}
 
-\Cref{fig:refusal} shows the smallest addressable refusal. One location serves every iteration, so iteration $i+1$ overwrites the scalar iteration $i$ still reads. That is a loop-carried write-after-read, and the verdict is sequential. The refusal names the scalar, and privatizing it is the repair. Canonicalization performs this particular privatization itself. The mechanism matters for the cases canonicalization cannot handle, where the repair needs an invariant only the caller knows.
+\Cref{fig:refusal} shows a loop for which the tool of \Cref{sec:agentic} reports a conflict that only the caller can repair. Iteration $k$ reads \texttt{A[idx[k]]}, and \texttt{idx} is an input, so some \texttt{idx} makes iteration $k$ read an element that an earlier iteration $j = \mathtt{idx}[k]$ wrote. That is a loop-carried read-after-write, no entry predicate of \Cref{ssec:contract} covers it, and the loop stays a Sequential Loop. The report names \texttt{A} and the read \texttt{A[idx[i]]}. An agent that knows $\mathtt{idx}[i] \ge i$ holds for its inputs can use that fact: every read then targets an element no earlier iteration wrote, so reading from a copy of \texttt{A} taken before the loop computes the same values, and the second call finds the loop parallel.
 
 \begin{figure}[htbp]
 \centering
 \begin{lstlisting}[style=codekernel]
-# first call: refused. One location t serves every iteration,
-# so iteration i+1 overwrites the t iteration i still reads:
-# a loop-carried WAR, and the answer is "sequential"
+# first call: Sequential Loop. For some idx, iteration k
+# reads A[idx[k]] after iteration idx[k] < k wrote it:
+# a loop-carried RAW, reported on A through A[idx[i]]
 for i in [0:N]:
-    t = A[i] * A[i]
-    B[i] = t + C[i] * t
+    A[i] = A[idx[i]] + B[i]
 
-# second call: proved parallel. The scalar the refusal named
-# is privatized, giving each iteration its own location, and
-# nothing is carried between iterations any more
+# second call: the agent knows idx[i] >= i, so no read
+# sees a write of an earlier iteration and a copy taken
+# before the loop holds the same values
+snap = copy(A)
 doall i in [0:N]:
-    t_i = A[i] * A[i]
-    B[i] = t_i + C[i] * t_i
+    A[i] = snap[idx[i]] + B[i]
 \end{lstlisting}
-\caption{The refused call and the repaired one. The verdict on the first names the scalar \texttt{t}, and the second privatizes it.}
+\caption{A loop reported sequential with its conflict named, and the agent's repair. The repair relies on $\mathtt{idx}[i] \ge i$, a fact about the inputs that the analysis cannot derive.}
 \label{fig:refusal}
 \end{figure}

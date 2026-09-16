@@ -1,11 +1,11 @@
 \subsection{The \smt Construction, Step by Step}
 \label{ssec:smt-construction}
 
-\paragraph{\textbf{Step 1: Flatten Control Flow.}} Enumerate the $M$ disjoint, acyclic, predicated paths ($p_1, \dots, p_M$) through the body. Each carries a path predicate $\pi_m(i)$ over $i$, $\Sigma$, and locally read-only containers.
+\paragraph{\textbf{Step 1: Flatten Control Flow.}} Enumerate the $n$ disjoint, acyclic, guarded paths ($p_1, \dots, p_n$) through the body. Each carries a path predicate $\pi_m(i)$ over $i$, $\Sigma$, and locally read-only containers.
 
-\paragraph{\textbf{Step 2: Access Sets per Path.}} Derive each path's Read Set $\mathcal{R}_m(i)$ and Write Set $\mathcal{W}_m(i)$ symbolically, as tuples of a container $A$ and an access expression $f(i)$, e.g.\ $f(i) = 2i+1$.
+\paragraph{\textbf{Step 2: Access Sets per Path.}} Derive each path's read set $\mathcal{R}_m(i)$ and write set $\mathcal{W}_m(i)$ symbolically, as tuples of a container $A$ and an access expression $f(i)$, e.g.\ $f(i) = 2i+1$.
 
-\paragraph{\textbf{Step 3: The Dependence Query.}} Loop-carried dependences partition disjointly into RAW, WAR, and WAW, and the query checks every pair of paths:
+\paragraph{\textbf{Step 3: The Dependence Query.}} Each pair of conflicting accesses is classified as RAW, WAR, or WAW by which of the two accesses is the write, and the query checks every pair of paths:
 \begin{equation}
 \exists j, k, p_a, p_b:
 \;
@@ -27,8 +27,8 @@ where $\Phi_{\text{?}}$ is the conflict condition according to the following tab
 \text{WAW} & \mathcal{W}_a(j) \cap \mathcal{W}_b(k) \neq \emptyset
 \end{array}
 \end{equation}
-Finally, for reduction dependences (a subset of RAW), the query adds the constraint:
+A reduction accumulator is read and written by every iteration, so its accesses conflict under all three kinds. For each kind, the non-reduction predicate $\Phi_{?/\oplus}$ keeps only the conflicting access pairs $(A, f)$ of path $p_a$ and $(A, g)$ of path $p_b$ that do not form a reduction:
 \begin{equation}
-\forall (A, f) \in \mathcal{W}_A(j), (A, g) \in \mathcal{R}_b(k): IsReduction(p_a, p_b, A, f, g)
+\Phi_{?/\oplus} \equiv \Phi_{?} \;\wedge\; \neg \mathit{IsReduction}(p_a, p_b, A, f, g)
 \end{equation}
-where $IsReduction$ is true if the accesses on the given paths syntactically match a known reduction pattern (e.g., a monoid operator). We denote the non-reduction RAW dependence predicate as $\Phi_{\text{RAW}/\oplus}$.
+where $\mathit{IsReduction}$ is true if the accesses on the given paths match a reduction rule of \Cref{ssec:lifting-full}, whose operator is associative and commutative. In particular, $\Phi_{\text{RAW}/\oplus}$ and $\Phi_{\text{WAW}/\oplus}$ denote the non-reduction RAW and WAW dependence predicates.

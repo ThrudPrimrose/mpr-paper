@@ -1,16 +1,10 @@
-% The detailed view of the pipeline: one canonicalization call, drawn as a track
-% of 180 schedule entries, with one lane per device-neutral phase. The lanes are
-% the point: a phase is a set of segments and not an interval, so the figure shows
-% where each phase actually runs rather than listing what it runs.
-% Every segment carries a number, and the legend beside the figure says what the
-% entries in that segment do. Positions and entry numbers are read off the
-% implementation's own schedule (46 labels, 180 entries, 51 runs, 12 segments);
-% regenerate them from the pipeline builder if the schedule changes.
-% Structural cleanup is drawn once, as a rail with a tick at each of its eight
-% splice points, because eight identical boxes in the flow would say only that it
-% is spliced eight times.
-% Entry numbers are 1-based, matching the axis.
-% Requires: tikz, xcolor, and the cpf* colours of palette.tex.
+% The detailed view of the pipeline: one canonicalization call, drawn as its
+% segments in schedule order, with one lane per device-neutral phase. A phase is a
+% set of segments, so the lanes show where each phase runs.
+% Positions are schematic, on a 0..100 scale, and encode order only. Every segment
+% carries its step number, and the legend beside the figure says what each step does.
+% Structural cleanup is drawn once, as a rail with a tick at each point where it runs.
+% Requires: tikz, xcolor, and the cpf* colors of palette.tex.
 
 \begin{tikzpicture}[x=1pt, y=1pt,
   lane/.style={font=\sffamily\scriptsize, anchor=east, inner sep=0pt, text=cpfmuted},
@@ -27,89 +21,59 @@
 \def\Track{380}        % the canonicalization call
 \def\Gap{12}
 \def\bxw{37}
-\pgfmathsetmacro{\sx}{\Track/180}   % points per schedule entry
+\pgfmathsetmacro{\sx}{\Track/100}  % points per schematic unit
 \def\lh{10}                        % lane height
 \def\lg{9}                         % gap between lanes, holds the out-of-lane numbers
 
-% x of schedule entry #1
-\newcommand{\ex}[1]{\Left+#1*\sx}
-% centre of the segment spanning entries [#1,#2)
+% x of schematic position #1
+\newcommand{\px}[1]{\Left+#1*\sx}
+% center of the segment spanning positions [#1,#2)
 \newcommand{\cx}[2]{\Left+0.5*(#1+#2)*\sx}
 
 \pgfmathsetmacro{\yl}{-(\lh+\lg)}
 \pgfmathsetmacro{\yd}{-2*(\lh+\lg)}
 
-% ---- lanes -----------------------------------------------------------------
-% Each lane carries a pale full-length track, then the segments in which that
-% phase holds the schedule.
+% Lanes: a pale full-length track, then the segments the phase holds.
 \foreach \i/\name in {0/{Normalize Statements}, 1/{Lift Semantics}, 2/{Derive Parallelism}} {
   \pgfmathsetmacro{\y}{-\i*(\lh+\lg)}
   \fill[cpfmuted!8, rounded corners=0.8pt] (\Left, \y) rectangle (\Left+\Track, \y-\lh);
   \node[lane] at (\Left-5, \y-\lh/2) {\name};
 }
 
-% Normalize holds six segments, and the last of them is the recomposition tail.
-\foreach \a/\b in {0/1, 5/12, 15/53, 54/70, 81/83, 106/180} {
-  \fill[cpfdark, seg] (\ex{\a}, 0) rectangle (\ex{\b}, -\lh);
-}
-% Lifting brackets normalization: two runs before any splitting, three after.
-\foreach \a/\b in {1/5, 12/15, 53/54, 70/81, 83/86} {
-  \fill[cpflight, seg] (\ex{\a}, \yl) rectangle (\ex{\b}, \yl-\lh);
-}
-% Deriving holds one band, and fires twice more outside it.
-\fill[cpfdark, seg] (\ex{86}, \yd) rectangle (\ex{106}, \yd-\lh);
-
-% ---- segment numbers -------------------------------------------------------
-% Wide enough to hold the number: set it in the block, in white. Too narrow:
-% set it just above the block, where it still reads against its own lane.
-\pgfmathsetmacro{\ynorm}{-\lh/2}
-\pgfmathsetmacro{\ylift}{\yl-\lh/2}
-\pgfmathsetmacro{\yderiv}{\yd-\lh/2}
-\pgfmathsetmacro{\ygap}{\yl+1}
-\pgfmathsetmacro{\ygapd}{\yd+1}
-
-\foreach \n/\a/\b in {3/5/12, 5/15/53, 7/54/70, 12/106/180} {
+% Normalization holds six segments; the last one is recomposition.
+\foreach \n/\a/\b in {1/0/3, 3/9/17, 5/22/38, 7/41/50, 9/58/61, 12/78/100} {
+  \fill[cpfdark, seg] (\px{\a}, 0) rectangle (\px{\b}, -\lh);
   \pgfmathsetmacro{\xc}{\cx{\a}{\b}}
-  \node[numin] at (\xc, \ynorm) {\n};
+  \node[numin] at (\xc, -\lh/2) {\n};
 }
-\foreach \n/\a/\b in {2/1/5, 4/12/15, 8/70/81, 10/83/86} {
+% Semantic lifting brackets normalization: two segments before any split, three after.
+\foreach \n/\a/\b in {2/3/9, 4/17/22, 6/38/41, 8/50/58, 10/61/65} {
+  \fill[cpflight, seg] (\px{\a}, \yl) rectangle (\px{\b}, \yl-\lh);
   \pgfmathsetmacro{\xc}{\cx{\a}{\b}}
-  \node[numin] at (\xc, \ylift) {\n};
+  \node[numin] at (\xc, \yl-\lh/2) {\n};
 }
-\pgfmathsetmacro{\xseg}{\cx{86}{106}}
-\node[numin] at (\xseg, \yderiv) {11};
+% Parallelism derivation holds one segment: subscript tests, isl tests with skew, SMT tests.
+\fill[cpfdark, seg] (\px{65}, \yd) rectangle (\px{78}, \yd-\lh);
+\pgfmathsetmacro{\xseg}{\cx{65}{78}}
+\node[numin] at (\xseg, \yd-\lh/2) {11};
 
-\foreach \n/\a/\b in {1/0/1, 9/81/83} {
-  \pgfmathsetmacro{\xc}{\cx{\a}{\b}}
-  \node[numout] at (\xc, 2) {\n};
-}
-\pgfmathsetmacro{\xsix}{\cx{53}{54}}
-\node[numout] at (\xsix, \ygap) {6};
+% Single passes that run inside another phase's segment: outlined, not filled.
+\draw[outline, draw=cpflight, fill=white] (\px{90}, \yl) rectangle (\px{91.5}, \yl-\lh);
+\pgfmathsetmacro{\xnc}{\cx{90}{91.5}}
+\node[numout] at (\xnc, \yl+1) {13};
+\draw[outline, draw=cpfdark, fill=white] (\px{93}, \yd) rectangle (\px{94.5}, \yd-\lh);
+\pgfmathsetmacro{\xnd}{\cx{93}{94.5}}
+\node[numout] at (\xnd, \yd+1) {14};
 
-% ---- the passes that fire outside their own phase's segment -----------------
-% Outlined rather than filled: one pass, not a band.
-\draw[outline, draw=cpfdark, fill=white] (\ex{122}, 0) rectangle (\ex{123}, -\lh);
-\pgfmathsetmacro{\xna}{\cx{122}{123}}
-\node[numout] at (\xna, 2) {13};
-\draw[outline, draw=cpfdark, fill=white] (\ex{124}, \yd) rectangle (\ex{125}, \yd-\lh);
-\pgfmathsetmacro{\xnb}{\cx{124}{125}}
-\node[numout] at (\xnb, \ygapd) {14};
-\draw[outline, draw=cpflight, fill=white] (\ex{153}, \yl) rectangle (\ex{154}, \yl-\lh);
-\pgfmathsetmacro{\xnc}{\cx{153}{154}}
-\node[numout] at (\xnc, \ygap) {15};
-\draw[outline, draw=cpfdark, fill=white] (\ex{155}, \yd) rectangle (\ex{156}, \yd-\lh);
-\pgfmathsetmacro{\xnd}{\cx{155}{156}}
-\node[numout] at (\xnd, \ygapd) {16};
-
-% ---- the cleanup rail ------------------------------------------------------
+% The cleanup rail, one tick per point where the cleanup runs.
 \pgfmathsetmacro{\yr}{-3*(\lh+\lg)-1}
 \draw[tick, line width=0.4pt] (\Left, \yr) -- (\Left+\Track, \yr);
 \node[lane] at (\Left-5, \yr) {Structural Cleanup};
-\foreach \p in {27, 85, 101, 112, 120, 135, 142, 161} {
-  \draw[tick] (\ex{\p}, \yr+3) -- (\ex{\p}, \yr-3);
+\foreach \p in {30, 65, 72, 81, 84, 87, 89, 97} {
+  \draw[tick] (\px{\p}, \yr+3) -- (\px{\p}, \yr-3);
 }
 
-% ---- the second entry point ------------------------------------------------
+% Specialization, a separate call.
 \pgfmathsetmacro{\xb}{\Left+\Track+\Gap}
 \pgfmathsetmacro{\yb}{\yd-\lh}
 \pgfmathsetmacro{\xrule}{\xb-\Gap/2}
@@ -122,11 +86,11 @@
   at (\xbmid, \ybmid+4) {Specialize};
 \node[call, text=white, text width=\bxw pt-4pt] at (\xbmid, \ybmid-8) {second\\call};
 
-% ---- the axis --------------------------------------------------------------
+% The axis: schedule order, first pass to last.
 \pgfmathsetmacro{\yax}{\yr-9}
 \draw[tick, line width=0.4pt] (\Left, \yax) -- (\Left+\Track, \yax);
-\node[ax, anchor=north west] at (\Left, \yax-1) {entry 1};
-\node[ax, anchor=north east] at (\Left+\Track, \yax-1) {entry 180};
+\node[ax, anchor=north west] at (\Left, \yax-1) {first pass};
+\node[ax, anchor=north east] at (\Left+\Track, \yax-1) {last pass};
 
 \pgfresetboundingbox
 \pgfmathsetmacro{\ybb}{\yax-11}
