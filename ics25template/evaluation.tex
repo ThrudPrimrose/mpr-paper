@@ -34,7 +34,7 @@ The two arms separate on kernels whose written order hides the parallelism. TSVC
 \begin{figure*}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{figs/llr40_compilers}
-\caption{Speed-up over Numba on the 40 loop-level reasoning kernels, on the 24 Zen4 cores of one AMD MI300A, for \dace's parallel CPU backend (\dace) and for the Canonical Parallel Form lowered through the same backend (\cpf); shape names the optimizer. The axis is log2, labeled in ratios. Each point is one deterministic timing. The Geomean column prints each optimizer's geometric mean over the kernels with its 95\% confidence interval. The crossed hollow mark is the kernel \dace returns no verified answer for.}
+\caption{Speed-up over Numba on the 40 loop-level reasoning kernels, on the 24 Zen4 cores of one AMD MI300A, for \dace's parallel CPU backend (\dace) and for the Canonical Parallel Form lowered through the same backend (\cpf); shape names the optimizer. The axis is log2, labeled in ratios, and the orange line is Numba at 1$\times$. Each point is one deterministic timing. The Geomean column prints each optimizer's geometric mean over the kernels with its 95\% confidence interval. The crossed hollow mark is the kernel \dace returns no verified answer for.}
 \label{fig:llr40-compilers}
 \end{figure*}
 
