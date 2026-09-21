@@ -13,7 +13,9 @@ State as of 2026-09-21: hpcagent-bench `main` at `ec50a331c`, machine `beverin` 
 |---|---|---|
 | Fig. `llr40-compilers` (CPU per kernel) | `statistics/plot_llr40_compilers.py` | canon DB, roster |
 | Fig. `llr40-gpu` (GPU per kernel) | `statistics/plot_llr40_compilers.py` | canon DB, roster |
-| Figs. `efficacy-llr`, `efficacy-scicomp` | `statistics/plot_score_change.py` | **stubs**: no pairs under one timing protocol yet |
+| Fig. `efficacy-llr` | `statistics/plot_score_change.py` | **stub**: no pairs under one timing protocol yet |
+| Fig. `efficacy-scicomp` | `statistics/plot_score_change.py` | GPT-OSS-120B pair; Qwen3.8 and Kimi-K2.7 drawn as `?` (pending) |
+| every geomean over the 248 kernels | `scripts/eval_numbers_full.py` | canon DB |
 | every number in Sections "Speed-Up on the CPU/GPU" and "Discussion" | `scripts/eval_numbers.py` | the two `*-kernels.csv` beside the figures |
 | agentic pairs quoted in "Agentic Optimization" | `statistics/paired_arms.py` | judge DBs + frozen observations |
 | Pluto vs CPF code comparison in "Discussion" | reading sources, paths in section 5 | benchmark tree, CPF prerender cache |
@@ -42,6 +44,7 @@ cd $SCRATCH/hpcagent-bench                      # git checkout ec50a331c
 source $SCRATCH/venv-hpcagent-bench-314/bin/activate
 export PYTHONPATH="$PWD:$PWD/hpcagent_bench/numpy_translators/src" MPLBACKEND=Agg PYTHONHASHSEED=0
 export CANON_DB=$SCRATCH/.hpcagentbench-cache/results/canon.db
+export BENCH=$SCRATCH/hpcagent-bench
 export PAPER=$SCRATCH/mpr-paper/ics25template
 ```
 
@@ -57,14 +60,18 @@ Columns used: `numba` (denominator), `dace_cpu`, `dace_cpu_canonicalize`, `pluto
 python3 statistics/plot_llr40_compilers.py --canon-db "$CANON_DB" \
     --roster-file $PAPER/figs/roster-llr-focus40.txt \
     --canon-columns dace_cpu,dace_cpu_canonicalize,pluto \
-    --offset 0.6 --out $PAPER/figs/llr40_cpu
+    --offset 0.6 --mark-pending --out $PAPER/figs/llr40_cpu
 
 python3 statistics/plot_llr40_compilers.py --canon-db "$CANON_DB" \
     --roster-file $PAPER/figs/roster-llr-focus40.txt \
     --canon-columns dace_gpu_parallel,dace_gpu_canonicalize,ppcg_hip \
     --series-label dace_gpu_parallel=DaCe \
-    --offset 0.6 --out $PAPER/figs/llr40_gpu
+    --offset 0.6 --mark-pending --out $PAPER/figs/llr40_gpu
 ```
+
+`--mark-pending` (hpcagent-bench branch `plot-pending`, off by default) draws a kernel an arm has no
+canon row for yet as `?` and leaves it out of the Geomean column, where a failure keeps its cross at
+1x. Every focus kernel has been run by every arm, so today it changes nothing in these two figures.
 
 Each writes `<out>.pdf`, `<out>.png`, `<out>-kernels.csv` (one row per arm and kernel: speed-up,
 Numba time `numerator_ms`, arm time `denominator_ms`) and `<out>-summary.csv`. Numba is the
@@ -76,8 +83,12 @@ of 40 kernels, PPCG 6, DaCe on the GPU 38.
 
 ## 4. The numbers in the text
 
+The speed-ups are summarized over all 248 loop-level kernels; the 40 focus kernels are analyzed one
+by one.
+
 ```bash
 cd $SCRATCH/mpr-paper
+PYTHONPATH=$BENCH python3 scripts/eval_numbers_full.py "$CANON_DB"   # every geomean over the 248
 python3 scripts/eval_numbers.py ics25template/figs/llr40_cpu-kernels.csv \
     tsvc_2_s1232 tsvc_2_s311 tsvc_2_s275 segment_reduce_ragged tsvc_2_s2710
 python3 scripts/eval_numbers.py ics25template/figs/llr40_gpu-kernels.csv \
@@ -122,18 +133,26 @@ is the form the pipeline produces; the timed `dace_cpu_canonicalize` column lowe
 through DaCe's code generator, and the text carries a TODO to confirm the two share their loop
 structure.
 
-## 6. The agentic comparison (stubs today)
+## 6. The agentic comparison
 
-The efficacy figures are drawn as stubs until both setups of every model are timed under one
+The loop-level efficacy figure is a stub until both setups of every model are timed under one
 protocol:
 
 ```bash
-for n in llr scicomp; do
-  python3 statistics/plot_score_change.py <any observations csv> \
-      --comparison "title=;intervention=cpfsrc;stub=1" --cost-model billed \
-      --row-width acm-column --dots-panel-labels none --panel-labels none \
-      --out $PAPER/figs/efficacy_cpfsrc_$n.pdf
-done
+python3 statistics/plot_score_change.py <any observations csv> \
+    --comparison "title=;intervention=cpfsrc;stub=1" --cost-model billed \
+    --row-width acm-column --dots-panel-labels none --panel-labels none \
+    --out $PAPER/figs/efficacy_cpfsrc_llr.pdf
+```
+
+The scientific one draws the GPT-OSS-120B pair and marks the two models whose setup with CPF has not
+finished as pending (`A=$SCRATCH/audit-20260918/cpfsrc-v2-cost-0921`):
+
+```bash
+python3 statistics/plot_score_change.py $A/extract_scicomp/llr40_observations.csv \
+    --comparison "title=;intervention=cpfsrc;pairs=$A/scicomp_cpfsrc_billed_solved.csv;observations=$A/extract_scicomp/llr40_observations.csv;pending=qwen38,kimi27sglang" \
+    --cost-model billed --row-width acm-column --dots-panel-labels none --panel-labels none \
+    --mark-pending --table $PAPER/figs/efficacy_cpfsrc_scicomp.csv --out $PAPER/figs/efficacy_cpfsrc_scicomp.pdf
 ```
 
 Once the regrade lands, replace `stub=1` with the pairs, for example

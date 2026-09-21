@@ -1,0 +1,2 @@
+model,leg,score_change,score_change_low,score_change_high,cost_ratio,cost_ratio_low,cost_ratio_high,kernels,token_kernels,delivered,baseline_ns,native_ns,control_tokens,treated_tokens,speedup_over,served,control_solved,treated_solved
+oss120b,C,0.49824042774686544,-0.4977897642956705,1.4942706197894013,0.9537292292335057,0.6375657537452174,1.4266755034302374,10,40,11,1202169597.0,79062081.0,183476.35,193215.95,solved,40,15,15
