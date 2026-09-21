@@ -29,6 +29,10 @@ latexmk -pdf -interaction=nonstopmode main.tex
 grep -o "Citation \`[^']*'\|Reference \`[^']*'" main.log | sort -u   # must print nothing
 ```
 
+`main.tex` sets `\submissiontrue`: the submitted PDF, with no appendices (the call allows none),
+no TODO markers, and every reference into the appendices printed as "the extended version". Set
+`\submissionfalse` for the full draft with appendices and markers.
+
 Needs a TeX Live with `acmart` and `collection-latexextra`. The system `pdflatex` on beverin lacks
 `xkeyval`; a user install of TeX Live (`scheme-medium` plus `collection-latexextra`,
 `collection-publishers`, `collection-fontsrecommended`, `collection-mathscience`) builds it.
