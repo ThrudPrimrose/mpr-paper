@@ -29,14 +29,14 @@ A per-kernel speed-up is the ratio of the reference time to the arm's time, $t_{
 
 \begin{figure*}[!t]
 \centering
-\figslot{figs/llr40_cpu}{\textwidth}{0.367\textwidth}
+\figslot{figs/llr40_cpu}{\textwidth}{0.316\textwidth}
 \caption{Speed-up over Numba on the 40 loop-level reasoning kernels, on the 24 Zen4 cores of one AMD MI300A, for \dace's parallel CPU backend (\dace), the Canonical Parallel Form lowered through the same backend (\cpf), and Pluto; shape names the optimizer. The axis is log2, labeled in ratios, and the orange line is Numba at 1$\times$. Each point is the median of one run's timed samples. A hollow mark at 1$\times$ is a kernel the arm returns no verified answer for. The Geomean column prints each optimizer's geometric mean over these 40 kernels with its 95\% confidence interval; for Pluto and PPCG it still counts an unanswered kernel at 1$\times$. The text reports speed-up over the solved kernels of all 248 and the success rate separately. \todo{redraw the Geomean column over solved kernels once \texttt{plot\_llr40\_compilers.py} supports it}}
 \label{fig:llr40-compilers}
 \end{figure*}
 
 \begin{figure*}[!t]
 \centering
-\figslot{figs/llr40_gpu}{\textwidth}{0.367\textwidth}
+\figslot{figs/llr40_gpu}{\textwidth}{0.316\textwidth}
 \caption{Speed-up over CPU Numba on the same 40 kernels, on the CDNA~3 GPU of the same AMD MI300A, for \dace's own GPU parallelization (\dace), the Canonical Parallel Form specialized for the GPU (\cpf), and PPCG with its CUDA output translated to HIP. Axis, marks, and the Geomean column as in \Cref{fig:llr40-compilers}.}
 \label{fig:llr40-gpu}
 \end{figure*}
@@ -67,14 +67,14 @@ The GPU specialization is slower than the CPU specialization on 37 of the 246 ke
 
 \begin{figure}[!t]
 \centering
-\figslot{figs/efficacy_cpfsrc_llr}{\columnwidth}{\columnwidth}
+\figslot{figs/efficacy_cpfsrc_llr}{\columnwidth}{0.9\columnwidth}
 \caption{\cpf as the starting source on the 40 loop-level kernels, one column per model, each setup as its own mark (hollow: without \cpf, filled: with it): geometric-mean speed-up over Numba on the kernels both setups solve (top), tasks completed (middle), and geometric-mean billed token cost per kernel (bottom), each with its 95\% interval. The panels are empty until both setups are timed under one protocol; \Cref{ssec:agentic-eval} gives the success rates and cost ratios.}
 \label{fig:efficacy-llr}
 \end{figure}
 
 \begin{figure}[!t]
 \centering
-\figslot{figs/efficacy_cpfsrc_scicomp}{\columnwidth}{\columnwidth}
+\figslot{figs/efficacy_cpfsrc_scicomp}{\columnwidth}{0.9\columnwidth}
 \caption{\cpf as the starting source on the scientific kernels, drawn as \Cref{fig:efficacy-llr}, with speed-up over the auto-parallelized C version of each kernel. GPT-OSS-120B is the one model with both setups complete; it solves 15 kernels in each, 10 of them in both. A question mark is a model whose setup with \cpf has not finished running. \todo{the runs cover 40 scientific kernels and the canon roster 37: reconcile before the final figure}}
 \label{fig:efficacy-scicomp}
 \end{figure}
