@@ -2,7 +2,8 @@
 
 Usage: PYTHONPATH=<hpcagent-bench> python3 scripts/eval_numbers_full.py <canon.db>
 
-Same rule as scripts/eval_numbers.py: a kernel an arm (or Numba) did not verify is left out of that
+Where Numba does not verify a kernel, C autopar (cc_autopar) is that kernel's baseline. Same rule as
+scripts/eval_numbers.py otherwise: a kernel an arm (or Numba) did not verify is left out of that
 arm's speed-up and counted in its success rate instead. A kernel with no canon row for an arm has not
 been run yet and is reported as pending, never as a failure.
 """
@@ -42,6 +43,8 @@ def main(db: str) -> None:
     frame = frame[frame["kernel"].isin(roster)]
     times, status = canon.read_times(frame), canon.read_status(frame)
     print(f"{len(roster)} kernels; Numba verifies {len(times['numba'])}")
+    times, filled = canon.with_fallback(times, "numba", "cc_autopar")
+    print(f"timed against C autopar instead: {sorted(filled)}")
     for arm in ARMS:
         ratios = canon.kernel_speedups(times, "numba", arm)
         run = len(status.get(arm, {}))

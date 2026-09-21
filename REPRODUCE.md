@@ -89,6 +89,7 @@ by one.
 ```bash
 cd $SCRATCH/mpr-paper
 PYTHONPATH=$BENCH python3 scripts/eval_numbers_full.py "$CANON_DB"   # every geomean over the 248
+# where Numba does not verify a kernel (6 of 248), C autopar is that kernel's baseline
 python3 scripts/eval_numbers.py ics25template/figs/llr40_cpu-kernels.csv \
     tsvc_2_s1232 tsvc_2_s311 tsvc_2_s275 segment_reduce_ragged tsvc_2_s2710
 python3 scripts/eval_numbers.py ics25template/figs/llr40_gpu-kernels.csv \
