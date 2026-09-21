@@ -60,13 +60,13 @@ Columns used: `numba` (denominator), `dace_cpu`, `dace_cpu_canonicalize`, `pluto
 python3 statistics/plot_llr40_compilers.py --canon-db "$CANON_DB" \
     --roster-file $PAPER/figs/roster-llr-focus40.txt \
     --canon-columns dace_cpu,dace_cpu_canonicalize,pluto \
-    --offset 0.6 --mark-pending --out $PAPER/figs/llr40_cpu
+    --offset 0.6 --mark-pending --panel-height 1.1 --out $PAPER/figs/llr40_cpu
 
 python3 statistics/plot_llr40_compilers.py --canon-db "$CANON_DB" \
     --roster-file $PAPER/figs/roster-llr-focus40.txt \
     --canon-columns dace_gpu_parallel,dace_gpu_canonicalize,ppcg_hip \
     --series-label dace_gpu_parallel=DaCe \
-    --offset 0.6 --mark-pending --out $PAPER/figs/llr40_gpu
+    --offset 0.6 --mark-pending --panel-height 1.1 --out $PAPER/figs/llr40_gpu
 ```
 
 `--mark-pending` (hpcagent-bench branch `plot-pending`, off by default) draws a kernel an arm has no
@@ -142,7 +142,7 @@ protocol:
 ```bash
 python3 statistics/plot_score_change.py <any observations csv> \
     --comparison "title=;intervention=cpfsrc;stub=1" --cost-model billed \
-    --row-width acm-column --dots-panel-labels none --panel-labels none \
+    --row-width acm-column --dots-panel-labels none --panel-labels none --dots-row-height 0.62 --legend-pt 6 \
     --out $PAPER/figs/efficacy_cpfsrc_llr.pdf
 ```
 
@@ -152,7 +152,7 @@ finished as pending (`A=$SCRATCH/audit-20260918/cpfsrc-v2-cost-0921`):
 ```bash
 python3 statistics/plot_score_change.py $A/extract_scicomp/llr40_observations.csv \
     --comparison "title=;intervention=cpfsrc;pairs=$A/scicomp_cpfsrc_billed_solved.csv;observations=$A/extract_scicomp/llr40_observations.csv;pending=qwen38,kimi27sglang" \
-    --cost-model billed --row-width acm-column --dots-panel-labels none --panel-labels none \
+    --cost-model billed --row-width acm-column --dots-panel-labels none --panel-labels none --dots-row-height 0.62 --legend-pt 6 \
     --mark-pending --table $PAPER/figs/efficacy_cpfsrc_scicomp.csv --out $PAPER/figs/efficacy_cpfsrc_scicomp.pdf
 ```
 
