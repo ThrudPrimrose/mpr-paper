@@ -1,9 +1,13 @@
 \subsection{Equivalence and Essential Dependences in Full}
 \label{ssec:equivalence-full}
 
-\Cref{ssec:semantic-equivalence} states the criterion and fixes $\mathcal{G}(P)$. A transformation is allowed
-when it preserves the input-output mapping and, apart from the copies renaming introduces, does not
-increase work (\Cref{sec:mpr-intro}); its internal structure is otherwise unconstrained.
+\Cref{ssec:semantic-equivalence} states the criterion and fixes $\mathcal{G}(P)$. A transformation is
+allowed when, on the admissible input domain \Cref{ssec:semantic-equivalence} fixes, it computes the
+same function the source computes and does not increase work. Work may decrease: dead-code elimination,
+constant folding, loop-invariant code motion, and the idiom rules that replace a computation with a library
+node all remove operations, consistent with Keller's equivalence and determinacy~\cite{keller_parallel_1973-1}.
+Renaming is allowed and adds the copies it needs; apart from those copies, a transformation's internal
+structure is otherwise unconstrained.
 
 Renaming cannot remove a write-after-write dependence whose write targets depend on data. Renaming
 removes a write-after-write edge by giving the two writes separate storage~\cite{aho_compilers_2006},

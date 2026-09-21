@@ -1,7 +1,7 @@
 \subsection{The Parallelizability Queries}
 \label{ssec:parallelizability-queries}
 
-Write $\mathcal{B}$ for a loop's parametric iteration domain, so that \texttt{for i in [0:N]} gives $\mathcal{B} \equiv \{i \in \mathbb{N} : 0 \leq i < N\}$, and $\mathcal{D}$ for the data that influences its control flow or dependence structure.
+Write $\mathcal{B}$ for a loop's parametric iteration domain, so that \texttt{for i in [0:N]} gives $\mathcal{B} \equiv \{i \in \mathbb{N} : 0 \leq i < N\}$, and $\mathcal{D}$ for the data that influences its control flow or dependence structure. This section reserves $\mathcal{B}$ for the iteration domain and $\mathcal{D}$ for the influencing data, unlike \Cref{ssec:program-model}, where $\mathcal{D}$ denotes the iteration domain.
 
 Let $\Phi$ be the disjunction of the three conflict conditions of \Cref{ssec:smt-construction}:
 \begin{equation}
@@ -17,7 +17,7 @@ We write $\Phi(i, j)$ for the formula restricted to the specific iterations $i$ 
     \begin{equation}
     \Phi_{\text{RED}} \equiv \forall j, k \in \mathcal{B} : j < k \implies \neg \Phi^{\oplus}(j, k)
     \end{equation}
-    where the accumulator's read-after-write and write-after-write conflicts are both excluded:
+    where the accumulator's read-after-write, write-after-read, and write-after-write conflicts are all excluded. The formula is normative:
     \begin{equation}
     \Phi^{\oplus} \equiv \Phi_{\text{RAW}/\oplus} ~\lor~ \Phi_{\text{WAR}/\oplus} ~\lor~ \Phi_{\text{WAW}/\oplus}
     \end{equation}
@@ -33,4 +33,4 @@ Renaming removes write-after-read and write-after-write dependences except where
 \Phi_{\mathrm{FS/B}} \equiv
   \exists\, \mathcal{D} \;\text{such that}\; \forall \mathcal{B} : \Phi_{\mathrm{FS}}^{\mathcal{D},\mathcal{B}}
 \end{equation}
-\sat means some input makes the loop fully sequential. \unsat means every input leaves some iteration independent of its predecessor, so the loop is partitionable. Index-set splitting applies when the break point is a function of symbols and loop indices, as in the hybrid kernel of \Cref{ssec:walkthrough}; a data-dependent break point gives no static split. An unknown result keeps the loop sequential with outcome unknown. \Cref{sec:examples} evaluates these queries by hand.
+\sat means some input makes the loop fully sequential. \unsat refutes only the distance-one claim: $\Phi_{\mathrm{FS}}$ constrains pairs at distance 1, so its refutation says nothing about a dependence carried from an earlier, non-adjacent iteration; a loop where every iteration $k$ depends on iteration $k-2$ refutes $\Phi_{\mathrm{FS}}$ yet admits at most two-way parallelism. The query is $\exists \mathcal{D}$ such that $\forall \mathcal{B} : \Phi_{\mathrm{FS}}^{\mathcal{D},\mathcal{B}}$, so \unsat is $\forall \mathcal{D}\, \exists \mathcal{B}$: for every input, some iteration domain exists in which some adjacent pair is independent, which is weaker than a statement about the domain the program actually runs on. \unsat establishes exactly this and no more: no input makes every adjacent pair dependent across every iteration domain, so the loop is not sequential in the sense of $\Phi_{\mathrm{FS}}$. Index-set splitting applies when the break point is a function of symbols and loop indices, as in the hybrid kernel of \Cref{ssec:walkthrough}; a data-dependent break point gives no static split, and even where a static split point exists, the adjacent-pair refutation alone does not bound how much parallelism the split exposes. An unknown result keeps the loop sequential with outcome unknown. \Cref{sec:examples} evaluates these queries by hand.

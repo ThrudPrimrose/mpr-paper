@@ -31,4 +31,4 @@ A reduction accumulator is read and written by every iteration, so its accesses 
 \begin{equation}
 \Phi_{?/\oplus} \equiv \Phi_{?} \;\wedge\; \neg \mathit{IsReduction}(p_a, p_b, A, f, g)
 \end{equation}
-where $\mathit{IsReduction}$ is true if the accesses on the given paths match a reduction rule of \Cref{ssec:lifting-full}, whose operator is associative and commutative. In particular, $\Phi_{\text{RAW}/\oplus}$ and $\Phi_{\text{WAW}/\oplus}$ denote the non-reduction RAW and WAW dependence predicates.
+where $\mathit{IsReduction}$ is true if the accesses on the given paths match a reduction rule of \Cref{ssec:lifting-full}, whose operator is associative and commutative. In particular, $\Phi_{\text{RAW}/\oplus}$, $\Phi_{\text{WAR}/\oplus}$, and $\Phi_{\text{WAW}/\oplus}$ denote the non-reduction RAW, WAR, and WAW dependence predicates.

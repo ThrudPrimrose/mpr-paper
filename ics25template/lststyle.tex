@@ -1,5 +1,5 @@
 % ---------------------------------------------------------------------------
-% Listing style. Colours are VS Code "Light 2026", read off its own token rules:
+% Listing style. Colors are VS Code "Light 2026", read off its own token rules:
 % keyword/storage #cf222e, string #0a3069, comment #6e7781, variable #953800,
 % constant.numeric #098658, entity.name.function #8250df, support #0550ae.
 % Three deliberate departures from the theme:
@@ -8,14 +8,14 @@
 %     scalar at a glance (load-bearing in the wrap-around-scalar case, where the
 %     carried value is the only scalar in the loop);
 %   annotations take the support blue, to keep them off the comment purple.
-% Numeric literals are coloured through literate, which listings does not apply
-% inside comments or strings, so a digit in a comment stays comment-coloured.
+% Numeric literals are colored through literate, which listings does not apply
+% inside comments or strings, so a digit in a comment stays comment-colored.
 % The keyword classes and the literate list are repeated in every style that names
 % a language, because `language=` reinitialises both. They cannot be factored into
 % a macro: keyval splits the option list before expanding it.
 % Include after xcolor and listings.
 % ---------------------------------------------------------------------------
-% Colours come from palette.tex, generated from palette.yaml. Load it first.
+% Colors come from palette.tex, generated from palette.yaml. Load it first.
 
 \newcommand{\codedigit}[1]{{\color{codenum}#1}}
 
