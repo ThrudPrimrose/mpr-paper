@@ -69,8 +69,10 @@ python3 statistics/plot_llr40_compilers.py --canon-db "$CANON_DB" \
 Each writes `<out>.pdf`, `<out>.png`, `<out>-kernels.csv` (one row per arm and kernel: speed-up,
 Numba time `numerator_ms`, arm time `denominator_ms`) and `<out>-summary.csv`. Numba is the
 denominator on both devices. A kernel an arm returns no verified answer for has an empty
-`denominator_ms`, enters the geometric mean at 1x, and is drawn hollow. Pluto answers 22 of 40
-kernels, PPCG 6, DaCe on the GPU 38.
+`denominator_ms` and is drawn hollow at 1x. The paper reports speed-up over the kernels an arm
+solved and the success rate as a separate number; the figure's Geomean column still counts an
+unanswered kernel at 1x until `plot_llr40_compilers.py` can take a solved-only policy. Pluto solves 22
+of 40 kernels, PPCG 6, DaCe on the GPU 38.
 
 ## 4. The numbers in the text
 
@@ -82,17 +84,17 @@ python3 scripts/eval_numbers.py ics25template/figs/llr40_gpu-kernels.csv \
     ext_break_capture versioned_distance_update
 ```
 
-Per arm it prints: answered kernels, the geometric mean with its 95% log-space t interval over all
-40 kernels and over the answered ones, wins/losses/ties against Numba outside a 1% band, kernels at
-2x or more, and the TSVC-2 and authored subsets (authored = the 14 kernels not prefixed `tsvc_2_`).
+Per arm it prints: the success rate, the geometric mean with its 95% log-space t interval over the
+solved kernels, wins/losses/ties against Numba outside a 1% band, kernels at 2x or more, and the
+TSVC-2 and authored subsets (authored = the 14 kernels not prefixed `tsvc_2_`), all over solved kernels.
 Then the paired contrast of CPF over every other arm on the kernels both answered, with the
 kernels on which the other arm is faster. Expected headline values:
 
 | quantity | CPU | GPU |
 |---|---|---|
-| CPF | 5.815 [3.93, 8.60], 37/3/0 | 32.452 [19.71, 53.44], 39/1/0 |
-| DaCe's own parallelization | 1.197 [0.95, 1.51], 21/13/6 | 1.462 [0.91, 2.35], 18/19/3, 38 answered |
-| polyhedral comparator | Pluto 1.414 [0.97, 2.05]; 1.877 over its 22 | PPCG 0.928 [0.78, 1.11]; 6 answered |
+| CPF | 40/40, 5.815 [3.93, 8.60], 37/3/0 | 40/40, 32.452 [19.71, 53.44], 39/1/0 |
+| DaCe's own parallelization | 40/40, 1.197 [0.95, 1.51], 21/13/6 | 38/40, 1.492 [0.90, 2.46], 18/19/1 |
+| polyhedral comparator | Pluto 22/40, 1.877 [0.95, 3.70] | PPCG 6/40, 0.609 [0.13, 2.82] |
 | CPF / DaCe, paired | 4.859 [3.25, 7.26], n=40 | 20.469 [8.81, 47.58], n=38 |
 | CPF / polyhedral, paired | 2.713 [1.70, 4.32], n=22 | 40.551 [9.55, 172.11], n=6 |
 
@@ -151,7 +153,7 @@ python3 statistics/paired_arms.py --observations <dir>/llr40_observations.csv \
 
 Rules that apply: only `-cpfsrc-v2` arms count for CPF as source; an arm and its `-clean` twin fold
 into one identity (use the base name in `--pair`); the latest run per kernel counts; a failed
-kernel scores 1x and its tokens count; token cost is the billed weight vector (1, 0.1, 1).
+kernel is left out of the speed-up and counted in the success rate, and its tokens count; token cost is the billed weight vector (1, 0.1, 1).
 
 Why the speed-up panels are stubs: the `cpfsrc-v2` arms were timed under the `mwd-v3` reduction
 and the no-packet controls only under `mwd-v2`. `hpcagent_bench.stats.population` refuses to pool
@@ -188,8 +190,9 @@ Billed card, CPF as source over no packet, 40 LLR kernels:
 | Qwen3.8-27B | 0.59 [0.34, 1.01], q=0.08 | 0.70 [0.50, 0.96], 22.6M vs 32.4M |
 | Kimi-K2.7-Code (n=38) | 1.51 [1.21, 1.88], q=0.001 | 1.45 [1.20, 1.78], 31.6M vs 21.7M |
 
-Per-setup speed-up over Numba (own protocol, roster-complete): with CPF 6.36 / 6.37 / 7.03,
-without 3.82 / 4.91 / none (Kimi's controls span mwd-v2 and mwd-v3).
+Per-setup speed-up over Numba on solved kernels (own protocol) and success rate: with CPF
+6.36 (40/40) / 6.68 (39/40) / 7.03 (40/40); without 4.62 (35/40) / 6.16 (35/40) / none, 40/40
+(Kimi's controls span mwd-v2 and mwd-v3).
 
 The Kimi mechanism (7 kernels with a same-wave control, job 644323): Edit 27 vs 1, Read 56 vs 25
 calls with 96k vs 28k characters returned, syntax_check 26 vs 13, thinking 1.23M vs 0.85M
@@ -202,8 +205,9 @@ The scientific pair runs through `paired_arms.py` directly, since both arms shar
 python3 statistics/paired_arms.py --observations <scicomp extraction> \
     --pair scicomp-dc-oss120b-cpfsrc,scicomp-dc-oss120b-plain --baseline c-autopar \
     --family scicomp-cpfsrc --cost-model billed --include-incomplete \
-    --roster-file $SCRATCH/kernels-scicomp37.txt --out scicomp_cpfsrc_billed.csv
+    --roster-file $SCRATCH/kernels-scicomp37.txt --policy solved --out scicomp_cpfsrc_billed.csv
 ```
 
-It gives speed-up 1.05 [0.75, 1.47], geomean billed 0.95 [0.64, 1.43], total billed 1.06
-[0.79, 1.44], matching `cost_cards.py`'s billed row for the same pair.
+With `--policy solved` (add it to the command) each setup solves 15 kernels and the speed-up
+over the 10 both solve is 1.41 [0.71, 2.82]; the cost leg is geomean billed 0.95 [0.64, 1.43] and
+total billed 1.06 [0.79, 1.44], matching `cost_cards.py`'s billed row for the same pair.

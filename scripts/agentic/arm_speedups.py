@@ -1,4 +1,4 @@
-"""Each setup's own geomean speed-up over Numba, one timing stamp per slice, roster-complete (unanswered = 1x)."""
+"""Each setup's own geomean speed-up over Numba on the kernels it SOLVED, one timing stamp per slice, and its success rate as a separate number."""
 import math, sys
 import numpy as np, pandas as pd
 from scipy import stats
@@ -15,10 +15,11 @@ for m in ("oss120b", "qwen38", "kimi27sglang"):
         s = population.latest_runs(df[df.arm == arm]); sub = s[s.record == "submission"]
         stamps = sorted(sub.timing_reduction.dropna().unique())
         if len(stamps) != 1:
-            print(f"{arm[16:]:26s} mixes {stamps}: no roster-complete geomean"); continue
+            print(f"{arm[16:]:26s} mixes {stamps}: no single-stamp speed-up"); continue
         part = s[(s.record != "submission") | (s.timing_reduction == stamps[0])]
-        ka = population.kernel_answers(part); a = (ka if "benchmark" not in ka.columns else ka.set_index("benchmark")).speedup
-        v = np.array([a.get(k, 1.0) if a.get(k, 0) > 0 else 1.0 for k in roster])
+        ka = population.kernel_answers(part, policy="solved")
+        a = (ka if "benchmark" not in ka.columns else ka.set_index("benchmark")).speedup
+        v = a[a > 0].to_numpy(dtype=float)
         l = np.log(v); h = stats.t.ppf(.975, len(l) - 1) * l.std(ddof=1) / math.sqrt(len(l))
-        print(f"{arm[16:]:26s} {stamps[0]} answered {int((a > 0).sum())}/40  geomean {math.exp(l.mean()):.2f} "
+        print(f"{arm[16:]:26s} {stamps[0]} success {len(v)}/{len(roster)}  speed-up over solved {math.exp(l.mean()):.2f} "
               f"[{math.exp(l.mean() - h):.2f}, {math.exp(l.mean() + h):.2f}]")
