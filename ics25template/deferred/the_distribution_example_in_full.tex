@@ -3,7 +3,7 @@
 
 \Cref{fig:distribution} shows TSVC \texttt{s3251}. Its three statements share one loop that is not parallel as written, and two ordering constraints both require S1 to run before S2 and S3. The pass finds an order by a topological sort over the groups, so it handles any number of groups.
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
 \centering
 \begin{lstlisting}[style=codekernel]
 # input, s3251: one loop, three statements,
@@ -31,7 +31,7 @@ doall i in [0:N-1]:
 \label{fig:distribution}
 \end{figure}
 
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
 \centering
 \begin{lstlisting}[style=codekernel]
 # input, s241: two statements, one cycle

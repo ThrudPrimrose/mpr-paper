@@ -1,0 +1,209 @@
+# Reproducing the CPF paper's results
+
+This page rebuilds every figure and every number in the evaluation (`ics25template/evaluation.tex`)
+from the data they were drawn from. The figures are drawn by the HPCAgent-Bench plotting library;
+this repository holds the drawn PDFs and PNGs, the per-kernel CSVs behind them, and one script that
+prints the numbers the text quotes.
+
+State as of 2026-09-21: hpcagent-bench `main` at `ec50a331c`, machine `beverin` (CSCS).
+
+## 0. What comes from where
+
+| paper item | produced by | data |
+|---|---|---|
+| Fig. `llr40-compilers` (CPU per kernel) | `statistics/plot_llr40_compilers.py` | canon DB, roster |
+| Fig. `llr40-gpu` (GPU per kernel) | `statistics/plot_llr40_compilers.py` | canon DB, roster |
+| Figs. `efficacy-llr`, `efficacy-scicomp` | `statistics/plot_score_change.py` | **stubs**: no pairs under one timing protocol yet |
+| every number in Sections "Speed-Up on the CPU/GPU" and "Discussion" | `scripts/eval_numbers.py` | the two `*-kernels.csv` beside the figures |
+| agentic pairs quoted in "Agentic Optimization" | `statistics/paired_arms.py` | judge DBs + frozen observations |
+| Pluto vs CPF code comparison in "Discussion" | reading sources, paths in section 5 | benchmark tree, CPF prerender cache |
+
+## 1. Build the paper
+
+```bash
+git clone git@github.com:ThrudPrimrose/mpr-paper.git
+cd mpr-paper/ics25template
+latexmk -pdf -interaction=nonstopmode main.tex
+grep -o "Citation \`[^']*'\|Reference \`[^']*'" main.log | sort -u   # must print nothing
+```
+
+Needs a TeX Live with `acmart` and `collection-latexextra`. The system `pdflatex` on beverin lacks
+`xkeyval`; a user install of TeX Live (`scheme-medium` plus `collection-latexextra`,
+`collection-publishers`, `collection-fontsrecommended`, `collection-mathscience`) builds it.
+
+A figure whose PDF is missing is drawn as an empty frame of its final size (`\figslot` in
+`main.tex`), so the layout holds before the data exists.
+
+## 2. Environment for the figures
+
+```bash
+export SCRATCH=/capstor/scratch/cscs/ybudanaz/x86_64
+cd $SCRATCH/hpcagent-bench                      # git checkout ec50a331c
+source $SCRATCH/venv-hpcagent-bench-314/bin/activate
+export PYTHONPATH="$PWD:$PWD/hpcagent_bench/numpy_translators/src" MPLBACKEND=Agg PYTHONHASHSEED=0
+export CANON_DB=$SCRATCH/.hpcagentbench-cache/results/canon.db
+export PAPER=$SCRATCH/mpr-paper/ics25template
+```
+
+`$PAPER/figs/roster-llr-focus40.txt` is the 40 loop-level kernels, one per line. The canon DB table
+`canon(run, column, kernel, preset, datatype, median_ms, validated)` holds one median time per
+(run, column, kernel); the library keeps validated rows only and takes the latest run per kernel.
+Columns used: `numba` (denominator), `dace_cpu`, `dace_cpu_canonicalize`, `pluto`,
+`dace_gpu_parallel`, `dace_gpu_canonicalize`, `ppcg_hip`.
+
+## 3. The two per-kernel figures
+
+```bash
+python3 statistics/plot_llr40_compilers.py --canon-db "$CANON_DB" \
+    --roster-file $PAPER/figs/roster-llr-focus40.txt \
+    --canon-columns dace_cpu,dace_cpu_canonicalize,pluto \
+    --offset 0.6 --out $PAPER/figs/llr40_cpu
+
+python3 statistics/plot_llr40_compilers.py --canon-db "$CANON_DB" \
+    --roster-file $PAPER/figs/roster-llr-focus40.txt \
+    --canon-columns dace_gpu_parallel,dace_gpu_canonicalize,ppcg_hip \
+    --series-label dace_gpu_parallel=DaCe \
+    --offset 0.6 --out $PAPER/figs/llr40_gpu
+```
+
+Each writes `<out>.pdf`, `<out>.png`, `<out>-kernels.csv` (one row per arm and kernel: speed-up,
+Numba time `numerator_ms`, arm time `denominator_ms`) and `<out>-summary.csv`. Numba is the
+denominator on both devices. A kernel an arm returns no verified answer for has an empty
+`denominator_ms`, enters the geometric mean at 1x, and is drawn hollow. Pluto answers 22 of 40
+kernels, PPCG 6, DaCe on the GPU 38.
+
+## 4. The numbers in the text
+
+```bash
+cd $SCRATCH/mpr-paper
+python3 scripts/eval_numbers.py ics25template/figs/llr40_cpu-kernels.csv \
+    tsvc_2_s1232 tsvc_2_s311 tsvc_2_s275 segment_reduce_ragged tsvc_2_s2710
+python3 scripts/eval_numbers.py ics25template/figs/llr40_gpu-kernels.csv \
+    ext_break_capture versioned_distance_update
+```
+
+Per arm it prints: answered kernels, the geometric mean with its 95% log-space t interval over all
+40 kernels and over the answered ones, wins/losses/ties against Numba outside a 1% band, kernels at
+2x or more, and the TSVC-2 and authored subsets (authored = the 14 kernels not prefixed `tsvc_2_`).
+Then the paired contrast of CPF over every other arm on the kernels both answered, with the
+kernels on which the other arm is faster. Expected headline values:
+
+| quantity | CPU | GPU |
+|---|---|---|
+| CPF | 5.815 [3.93, 8.60], 37/3/0 | 32.452 [19.71, 53.44], 39/1/0 |
+| DaCe's own parallelization | 1.197 [0.95, 1.51], 21/13/6 | 1.462 [0.91, 2.35], 18/19/3, 38 answered |
+| polyhedral comparator | Pluto 1.414 [0.97, 2.05]; 1.877 over its 22 | PPCG 0.928 [0.78, 1.11]; 6 answered |
+| CPF / DaCe, paired | 4.859 [3.25, 7.26], n=40 | 20.469 [8.81, 47.58], n=38 |
+| CPF / polyhedral, paired | 2.713 [1.70, 4.32], n=22 | 40.551 [9.55, 172.11], n=6 |
+
+The GPU-over-CPU factor of the CPF (5.58x) is the geometric mean of the per-kernel ratio of the two
+`dace_*_canonicalize` rows.
+
+## 5. The Pluto versus CPF comparison
+
+Pluto's generated C, per kernel:
+`$SCRATCH/hpcagent-bench/hpcagent_bench/benchmarks/loop_level_reasoning/<kernel>/cpp_backend/<kernel>_fp64_pluto.c`.
+
+The rendered CPF, per kernel, from the prerender cache (view of dace commit `952551aaa`):
+
+```bash
+V=$SCRATCH/.hpcagentbench-cache/.cpf-prerender/views/llr-focus40-cpu-952551aaa
+C=$SCRATCH/.hpcagentbench-cache/.cpf-prerender/cache
+k=tsvc_2_s115
+key=$(python3 -c "import json;print(json.load(open('$V/entries/${k}_fp64_cpf.c.json'))['modes']['form']['key'])")
+less $C/${key:0:2}/$key/${k}_fp64_cpf.c
+```
+
+The kernels compared in the text are `tsvc_2_s115`, `wf_triangular`, `tsvc_2_s233` and
+`wf_diff_skew` (Pluto faster), and `tsvc_2_s311` and `tsvc_2_s275` (Pluto slower). The rendered CPF
+is the form the pipeline produces; the timed `dace_cpu_canonicalize` column lowers the same form
+through DaCe's code generator, and the text carries a TODO to confirm the two share their loop
+structure.
+
+## 6. The agentic comparison (stubs today)
+
+The efficacy figures are drawn as stubs until both setups of every model are timed under one
+protocol:
+
+```bash
+for n in llr scicomp; do
+  python3 statistics/plot_score_change.py <any observations csv> \
+      --comparison "title=;intervention=cpfsrc;stub=1" --cost-model billed \
+      --row-width acm-column --dots-panel-labels none --panel-labels none \
+      --out $PAPER/figs/efficacy_cpfsrc_$n.pdf
+done
+```
+
+Once the regrade lands, replace `stub=1` with the pairs, for example
+`pairs=<family>_billed.csv;observations=<observations.csv>`.
+
+The pairs CSV comes from `statistics/paired_arms.py` over observations extracted with
+`reproducibility/llr40/extract_llr40.py`:
+
+```bash
+python3 reproducibility/llr40/extract_llr40.py --runs <job dirs> \
+    --benchmarks hpcagent_bench/benchmarks --arm-prefix cpf-llr-focus40 --out <dir>
+python3 statistics/paired_arms.py --observations <dir>/llr40_observations.csv \
+    --pair cpf-llr-focus40-<model>-c-cpfsrc-v2,cpf-llr-focus40-<model>-c \
+    --family llr40-cpfsrc-v2 --cost-model billed \
+    --roster-file $PAPER/figs/roster-llr-focus40.txt
+```
+
+Rules that apply: only `-cpfsrc-v2` arms count for CPF as source; an arm and its `-clean` twin fold
+into one identity (use the base name in `--pair`); the latest run per kernel counts; a failed
+kernel scores 1x and its tokens count; token cost is the billed weight vector (1, 0.1, 1).
+
+Why the speed-up panels are stubs: the `cpfsrc-v2` arms were timed under the `mwd-v3` reduction
+and the no-packet controls only under `mwd-v2`. `hpcagent_bench.stats.population` refuses to pool
+two reductions, and `paired_arms.py` computes the speed-up leg first, so it aborts for the LLR pairs
+before reaching the cost leg.
+
+### Agentic numbers (reported in the text)
+
+All four scripts are in `scripts/agentic/` and take one argument, the input directory
+`$SCRATCH/audit-20260918/cpfsrc-v2-cost-0921` (the extractions listed below plus `roster.txt` and
+`iter/`). Run them from the hpcagent-bench checkout with the environment of section 2.
+
+**Watch the column names.** The observations column `tokens_billed` is the OLD raw meter, which
+prices a cached re-read at 1: it is the `total` card, not the paper's billed card. The billed card
+(1, 0.1, 1) is computed from `tokens_fresh_input`, `tokens_cached_input` and `tokens_output` with
+`hpcagent_bench.stats.cost.billed_tokens` (the same value as the `tokens_provider` column).
+
+| script | prints |
+|---|---|
+| `cost_cards.py` | geomean and total cost ratio, CPF as source over no packet, under the effective, billed and total cards; BH over the LLR models |
+| `arm_speedups.py` | each setup's own geomean speed-up over Numba, one timing stamp per slice, unanswered kernels at 1x |
+| `kimi_why.py` | turns, tool calls, score/submit calls, context per turn, output per turn, per setup; needs `iter/` |
+| `transcript_mix.py` | per-tool call counts and result sizes from Claude stream-json transcripts (imported by the analysis) |
+
+`iter/` holds `statistics/iteration_counts.py` output: fresh for jobs 643317, 643372, 643373,
+644323, 644920, 644926, and copied from `frozen-observations-0919/derived-0919/iteration_counts`
+for the control jobs whose transcripts are gone.
+
+Billed card, CPF as source over no packet, 40 LLR kernels:
+
+| model | geomean billed (typical kernel) | total billed (campaign) |
+|---|---|---|
+| GPT-OSS-120B | 0.91 [0.63, 1.32], q=0.62 | 0.60 [0.37, 1.05], 3.4M vs 5.7M |
+| Qwen3.8-27B | 0.59 [0.34, 1.01], q=0.08 | 0.70 [0.50, 0.96], 22.6M vs 32.4M |
+| Kimi-K2.7-Code (n=38) | 1.51 [1.21, 1.88], q=0.001 | 1.45 [1.20, 1.78], 31.6M vs 21.7M |
+
+Per-setup speed-up over Numba (own protocol, roster-complete): with CPF 6.36 / 6.37 / 7.03,
+without 3.82 / 4.91 / none (Kimi's controls span mwd-v2 and mwd-v3).
+
+The Kimi mechanism (7 kernels with a same-wave control, job 644323): Edit 27 vs 1, Read 56 vs 25
+calls with 96k vs 28k characters returned, syntax_check 26 vs 13, thinking 1.23M vs 0.85M
+characters, context per turn 1.32x; over the whole roster 1.16x turns and 1.20x score calls. The
+rendered CPF source is a median 0.23x the size of the C source the control starts from.
+
+The scientific pair runs through `paired_arms.py` directly, since both arms share one reduction:
+
+```bash
+python3 statistics/paired_arms.py --observations <scicomp extraction> \
+    --pair scicomp-dc-oss120b-cpfsrc,scicomp-dc-oss120b-plain --baseline c-autopar \
+    --family scicomp-cpfsrc --cost-model billed --include-incomplete \
+    --roster-file $SCRATCH/kernels-scicomp37.txt --out scicomp_cpfsrc_billed.csv
+```
+
+It gives speed-up 1.05 [0.75, 1.47], geomean billed 0.95 [0.64, 1.43], total billed 1.06
+[0.79, 1.44], matching `cost_cards.py`'s billed row for the same pair.

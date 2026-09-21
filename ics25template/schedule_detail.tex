@@ -5,7 +5,7 @@ This appendix expands the schedule behind the pipeline of \Cref{sec:mpr-intro}. 
 
 The schedule is fixed because the transformations are not confluent. Several transformations match the same nest and consume it differently: a loop merged into its neighbor is no longer recognizable as a scan, and a nest strip-mined for locality no longer presents the index expression a reduction matcher needs. Applying any applicable transformation until none applies would therefore make the reachable parallel form depend on which rewrite fires first. Some rewrites also enable others but not the reverse; privatization, for example, enables parallelization. Canonicalization is therefore a flat list applied once, ordered in advance and independent of the program. For the same reason no rewrite is gated on the parallelism visible when it runs, since a scan that semantic lifting (\Cref{ssec:lifting-full}) has not yet recognized still looks sequential. Where a pass can choose its granularity, it takes the finest one, and a later pass merges again. One ordering is forced. A live induction variable puts its loop outside the \acd (\Cref{ssec:analytic-domain}), because the loop body writes the variable, so substituting the closed form, like rerolling and undoing strength reduction, precedes every pass whose legality depends on a dependence test.
 
-\begin{figure*}[htbp]
+\begin{figure*}[!t]
     \centering
     \input{figs/pipeline_detail}
 

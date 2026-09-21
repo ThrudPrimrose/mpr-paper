@@ -259,6 +259,12 @@ Item IDs refer to Appendix A. **Fixed** means the text is repaired and nothing m
 
 ## 6. Facts established this round
 
+> **Update 2026-09-21.** The evaluation was redrawn from the current canon DB, with the CPU and
+> GPU figures (`figs/llr40_cpu`, `figs/llr40_gpu`) replacing `figs/llr40_compilers`, Pluto and
+> PPCG added as comparators (unanswered kernels scored 1x), and stub efficacy figures for CPF as
+> the starting source. The numbers below (5.635x, 6.27x, 1.085x) describe the removed figure and
+> are superseded; `REPRODUCE.md` gives the current values and the commands behind them.
+
 ### Scan lifting with stride > 1 (review item C.3)
 
 The paper's old text described one inclusive Scan with one seed, which is wrong for stride >= 2.

@@ -3,7 +3,7 @@
 
 Work counts operations and depth counts the longest chain of dependent ones~\cite{blumofe_space-efficient_1998, mccool_structured_2012}. The exact depth of a general program with input-dependent control flow is undecidable~\cite{conway_unpredictable_1972}, and the \ppg's structural restrictions let us derive parametric bounds instead: $W$ and $D$ come out as functions of the symbolic parameters $\Sigma$ and of the data governing control flow, which gives closed forms for countable loops and worst-case estimates for data-dependent branches. Both are defined recursively over the hierarchy, so a \ppg of any depth has a symbolic work and a symbolic depth. \Cref{tab:work-depth} gives the rules, which ignore the constant control overhead of structure nodes. Average parallelism is their ratio, $\pi_{\mathrm{avg}}(g) = W(g)/D(g)$, the average available parallelism and an upper bound on the speed-up of any schedule~\cite{brent_parallel_1974}. Its growth in $N$ classifies the algorithm: $\pi_{\mathrm{avg}} \propto N$ is scalable parallelism; $\pi_{\mathrm{avg}} \approx 1$ is inherently serial.
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
 \centering
 \caption{Recursive work and depth metrics for \ppg nodes, where $g'$ is the nested graph and $\oplus$ the combining operator. A reduction-parallel Parallel Do-All Loop takes the Reduce row. A guarded loop and a loop with outcome unknown take the Sequential Loop row, which is the conservative choice. Scan assumes the work-efficient algorithm~\cite{mccool_structured_2012}.}
 \label{tab:work-depth}

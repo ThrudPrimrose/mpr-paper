@@ -2,7 +2,7 @@
 \label{sec:discussion}
 \label{sec:limits}
 
-\cpf has four limitations, and \Cref{ssec:limits-full} discusses each with the future work it suggests. The measurements carry one more, stated at the end of this section.
+\cpf has four design limitations, and \Cref{ssec:limits-full} discusses each with the future work it suggests. The measurements add one of their own, stated at the end of this section.
 
 \begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
     \item \emph{No maximality.} \cpf does not claim maximal parallelism. A loop with outcome unknown may be parallel, and a transformation outside the fixed pass order may parallelize a proven sequential loop (\Cref{ssec:not-claimed}).
@@ -11,4 +11,4 @@
     \item \emph{Compile time.} Four passes run to a fixed point with no ranking function (\Cref{sssec:convergence}), and each \smt query runs under a resource budget, so canonicalization can spend an unbounded number of rounds on a kernel and can return unknown when the budget is exhausted. \todo{report canonicalization wall time per kernel over the corpus, the number of queries issued, and how many returned unknown}
 \end{itemize}
 
-The measurements have a fourth limit of their own: the committed compiler comparison times each kernel once on one CPU, so its per-kernel points carry no interval and only the summary over kernels does.
+The measurements have a limit of their own: the compiler comparison takes one run per kernel and arm on one machine, so its per-kernel points carry no interval across runs and only the summary over kernels does, and the polyhedral comparators answer too few kernels for their summaries to say much beyond those kernels.

@@ -248,6 +248,12 @@
 
 \newcommand{\warn}[1]{\ifdraftnotes\textcolor{red}{#1}\fi}
 
+% \figslot{file}{width}{height}: the figure file when it exists, else an empty frame of the final
+% size, so a figure whose data is not drawn yet still holds its space in the layout.
+\newcommand{\figslot}[3]{\IfFileExists{#1.pdf}{\includegraphics[width=#2]{#1}}{%
+  \fbox{\parbox[c][#3][c]{\dimexpr#2-2\fboxsep-2\fboxrule\relax}{\centering\small
+  \textcolor{gray}{figure pending: \texttt{\detokenize{#1}}}}}}}
+
 
 \newcommand{\strikeblock}[1]{\par\sout{\parbox{\linewidth}{#1}}\par}
 \newenvironment{draftfade}{\par\color{gray!50}}{\par}
@@ -373,10 +379,10 @@
 
 \begin{abstract}
 
-Imperative code fixes an execution order that the computation does not require, and a parallelizing compiler must prove which parts of that order it can remove. We introduce the Canonical Parallel Form (\cpf), a device-neutral state of the program graph from which every ordering constraint our analyses prove unnecessary has been removed. \cpf is reached through transformations that preserve the program's observable outputs, up to the reassociation the lifted operator table permits and up to an entry contract the compiled program checks, and that normalize loop nests, distribute statements, privatize storage, and lift recognized operators such as reductions, scans, argmax, stream compaction, and rank-$k$ updates. We then derive parallelism in three levels ordered by decidability: syntactic subscript tests, exact affine dependence tests over integer sets, and \smt-based dependence tests over non-linear integer arithmetic, which also cover loops that are parallel only under a predicate checked at runtime. After parallelization, we emit device-specialized code using a small set of stated heuristics to provide a performance baseline. We demonstrate that:
+Imperative code fixes an execution order that the computation does not require, and a parallelizing compiler must prove which parts of that order it can remove. We introduce the Canonical Parallel Form (\cpf), a device-neutral state of the program graph from which every ordering constraint our analyses prove unnecessary has been removed. \cpf is reached through transformations that preserve the program's observable outputs, up to the reassociation the lifted operator table permits and up to an entry contract the compiled program checks, and that normalize loop nests, distribute statements, privatize storage, and lift recognized operators such as reductions, scans, argmax, stream compaction, and rank-$k$ updates. We then derive parallelism in three levels ordered by decidability: syntactic subscript tests, exact affine dependence tests over integer sets, and \smt-based dependence tests over non-linear integer arithmetic, which also cover loops that are parallel only under a predicate checked at runtime. A small set of stated heuristics then specializes the one form for each device. We demonstrate that:
 \begin{enumerate*}
-\item the resulting parallelism improves performance compared with Numba and \dace's automatic parallelization, reaching a speed-up of 6.3$\times$ against Numba on 40 loop-level reasoning kernels where \dace's own parallelization reaches 1.1$\times$ \todo{the 40 scientific kernels are not measured here yet}; and
-\item agentic code optimizers given the same representation reach higher speed-ups at lower token cost \todo{both numbers wait on the \texttt{llr-focus40-cpu} database}.
+\item the resulting parallelism improves performance over Numba, \dace's automatic parallelization, and the polyhedral compiler Pluto, reaching a speed-up of 5.8$\times$ against Numba on 40 loop-level reasoning kernels on the CPU cores of an AMD MI300A, where \dace's own parallelization reaches 1.2$\times$, and 32.5$\times$ when the same form is specialized for its GPU; and
+\item agentic code optimizers given the same representation reach higher speed-ups at lower token cost \todo{partly supported: with the form, billed token cost falls for two of three models (typical kernel 0.91$\times$ and 0.59$\times$, campaign total 0.60$\times$ and 0.70$\times$) and rises for the third (1.51$\times$ and 1.45$\times$); the paired speed-up waits on the regrade}.
 \end{enumerate*}
 
 
