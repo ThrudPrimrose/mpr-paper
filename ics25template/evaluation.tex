@@ -30,7 +30,7 @@ A per-kernel speed-up is the ratio of the reference time to the compiler's time,
 \begin{figure*}[!t]
 \centering
 \figslot{figs/llr40_cpu}{\textwidth}{0.316\textwidth}
-\caption{Speed-up over Numba on the 40 focus kernels, on the 24 Zen4 cores of one AMD MI300A, for \dace's parallel CPU backend (\dace), the Canonical Parallel Form lowered through the same backend (\cpf), and Pluto; shape names the optimizer. The axis is log2, labeled in ratios, and the orange line is Numba at 1$\times$. Each point is the median of one run's timed samples. A hollow mark at 1$\times$ is a kernel the compiler returns no verified answer for. The Geomean column prints each optimizer's geometric mean over these 40 kernels with its 95\% confidence interval; it still counts an unanswered kernel at 1$\times$. The text reports speed-up over the solved kernels of all 248 and the success rate separately. \todo{redraw the Geomean column over solved kernels once \texttt{plot\_llr40\_compilers.py} supports it}}
+\caption{Speed-up over Numba on the 40 focus kernels, on the 24 Zen4 cores of one AMD MI300A, for \dace's parallel CPU backend (\dace), the Canonical Parallel Form lowered through the same backend (\cpf), and Pluto; shape names the optimizer. The axis is log2, labeled in ratios, and the orange line is Numba at 1$\times$. Each point is the median of one run's timed samples. A hollow mark at 1$\times$ is a kernel the compiler returns no verified answer for. The Geomean column prints each optimizer's geometric mean over the kernels it solved, with its 95\% confidence interval; an unanswered kernel draws its hollow mark and enters no mean. The text reports the same mean over all 248 kernels, and the success rate beside it.}
 \label{fig:llr40-compilers}
 \end{figure*}
 

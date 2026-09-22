@@ -1,4 +1,4 @@
 row,framework,n,geomean,geomean_low,geomean_high,median,wins,losses,excluded
 DaCe,dace_cpu,0,,,,,,,37 pending
 CPF,dace_cpu_canonicalize,0,,,,,,,37 pending
-Pluto,pluto,33,0.8851060065649556,0.7005827846445628,1.1182299366017447,1.0,1.0,3.0,4 pending
+Pluto,pluto,4,0.3653516945230128,0.01902193705348354,7.017259089625258,0.6732268075771808,1.0,3.0,4 pending

@@ -75,17 +75,18 @@ python3 statistics/plot_llr40_compilers.py --canon-db "$CANON_DB" \
     --offset 0.6 --mark-pending --panel-height 1.1 --out $PAPER/figs/llr40_gpu
 ```
 
-`--mark-pending` (hpcagent-bench branch `plot-pending`, off by default) draws a kernel an arm has no
-canon row for yet as `?` and leaves it out of the Geomean column, where a failure keeps its cross at
-1x. Every focus kernel has been run by every arm, so today it changes nothing in these two figures.
+`--mark-pending` (off by default) draws a kernel a column has no canon row for yet as `?` and leaves
+it out of the Geomean column. Every focus kernel has been run by every column, so today it changes
+nothing in these two figures. A kernel a column answered wrongly draws its hollow mark at 1x and is
+left out of the Geomean too, so the drawn mean is the one over solved kernels that the text quotes.
 
-Each writes `<out>.pdf`, `<out>.png`, `<out>-kernels.csv` (one row per arm and kernel: speed-up,
-Numba time `numerator_ms`, arm time `denominator_ms`) and `<out>-summary.csv`. Numba is the
-denominator on both devices. A kernel an arm returns no verified answer for has an empty
-`denominator_ms` and is drawn hollow at 1x. The paper reports speed-up over the kernels an arm
-solved and the success rate as a separate number; the figure's Geomean column still counts an
-unanswered kernel at 1x until `plot_llr40_compilers.py` can take a solved-only policy. Pluto solves 22
-of 40 kernels, PPCG 7, DaCe on the GPU 38.
+Each writes `<out>.pdf`, `<out>.png`, `<out>-kernels.csv` (one row per column and kernel: speed-up,
+Numba time `numerator_ms`, column time `denominator_ms`) and `<out>-summary.csv`. Numba is the
+denominator on both devices. A kernel a column returns no verified answer for has an empty
+`denominator_ms` and is drawn hollow at 1x. Figure and text now take the same population: the
+Geomean column is over the kernels the column solved, and the success rate is the separate number.
+Pluto solves 22 of 40 kernels, PPCG 7, DaCe on the GPU 38, so their summary columns read n=22, n=7
+and n=38.
 
 ## 3b. Compilers on the scientific kernels (draft figure)
 
