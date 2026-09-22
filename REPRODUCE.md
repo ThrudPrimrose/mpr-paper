@@ -5,7 +5,7 @@ from the data they were drawn from. The figures are drawn by the HPCAgent-Bench 
 this repository holds the drawn PDFs and PNGs, the per-kernel CSVs behind them, and one script that
 prints the numbers the text quotes.
 
-State as of 2026-09-21: hpcagent-bench `main` at `ec50a331c`, machine `beverin` (CSCS).
+State as of 2026-09-22: hpcagent-bench `main` at `067b1be20`, machine `beverin` (CSCS).
 
 ## 0. What comes from where
 
@@ -84,7 +84,7 @@ denominator on both devices. A kernel an arm returns no verified answer for has 
 `denominator_ms` and is drawn hollow at 1x. The paper reports speed-up over the kernels an arm
 solved and the success rate as a separate number; the figure's Geomean column still counts an
 unanswered kernel at 1x until `plot_llr40_compilers.py` can take a solved-only policy. Pluto solves 22
-of 40 kernels, PPCG 6, DaCe on the GPU 38.
+of 40 kernels, PPCG 7, DaCe on the GPU 38.
 
 ## 3b. Compilers on the scientific kernels (draft figure)
 
@@ -100,8 +100,8 @@ python3 statistics/plot_llr40_compilers.py --canon-db /tmp/canon-best.db \
     --offset 0.6 --mark-pending --panel-height 1.1 --out $PAPER/figs/scicomp_cpu
 ```
 
-State 2026-09-22: 27 of the 37 kernels have a baseline; DaCe and CPF have no canon row yet (drawn `?`),
-and Pluto is verified on 4 of the 27 it was run on.
+State 2026-09-22: 33 of the 37 kernels have a baseline; DaCe and CPF have no canon row yet (drawn `?`),
+and Pluto is verified on 4 of them (`heat_3d` 1.82x, `jacobi_2d` 0.97x, `seidel_2d` 0.37x, `gemm` 0.03x).
 
 ## 4. The numbers in the text
 
@@ -128,9 +128,9 @@ kernels on which the other arm is faster. Expected headline values:
 |---|---|---|
 | CPF | 40/40, 5.815 [3.93, 8.60], 37/3/0 | 40/40, 32.452 [19.71, 53.44], 39/1/0 |
 | DaCe's own parallelization | 40/40, 1.197 [0.95, 1.51], 21/13/6 | 38/40, 1.492 [0.90, 2.46], 18/19/1 |
-| polyhedral comparator | Pluto 22/40, 1.877 [0.95, 3.70] | PPCG 6/40, 0.609 [0.13, 2.82] |
+| polyhedral comparator | Pluto 22/40, 1.877 [0.95, 3.70] | PPCG 7/40, 0.872 [0.19, 3.97] |
 | CPF / DaCe, paired | 4.859 [3.25, 7.26], n=40 | 20.469 [8.81, 47.58], n=38 |
-| CPF / polyhedral, paired | 2.713 [1.70, 4.32], n=22 | 40.551 [9.55, 172.11], n=6 |
+| CPF / polyhedral, paired | 2.713 [1.70, 4.32], n=22 | 24.129 [4.31, 135.05], n=7 |
 
 The GPU-over-CPU factor of the CPF (5.58x) is the geometric mean of the per-kernel ratio of the two
 `dace_*_canonicalize` rows.

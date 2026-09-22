@@ -102,7 +102,7 @@ PPCG (CUDA via hipify),ppcg_hip,tsvc_2_s233,1.0,1119.4181,,0.0
 PPCG (CUDA via hipify),ppcg_hip,tsvc_2_s235,0.1984461516790014,21.9768,110.7444,-4.039150376760947
 PPCG (CUDA via hipify),ppcg_hip,tsvc_2_s252,1.0,103.0845,,0.0
 PPCG (CUDA via hipify),ppcg_hip,tsvc_2_s255,1.0,123.126,,0.0
-PPCG (CUDA via hipify),ppcg_hip,tsvc_2_s2710,1.0,16.1872,,0.0
+PPCG (CUDA via hipify),ppcg_hip,tsvc_2_s2710,7.540855306065406,16.1872,2.1466,6.540855306065406
 PPCG (CUDA via hipify),ppcg_hip,tsvc_2_s275,1.0,31.39,,0.0
 PPCG (CUDA via hipify),ppcg_hip,tsvc_2_s311,1.0,181.992,,0.0
 PPCG (CUDA via hipify),ppcg_hip,tsvc_2_s3110,1.0,311.288,,0.0

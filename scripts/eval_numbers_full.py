@@ -24,6 +24,7 @@ PAIRS = (
     ("dace_cpu_canonicalize", "dace_cpu"),
     ("dace_cpu_canonicalize", "pluto"),
     ("dace_gpu_canonicalize", "dace_gpu_parallel"),
+    ("dace_gpu_canonicalize", "ppcg_hip"),
     ("dace_gpu_canonicalize", "dace_cpu_canonicalize"),
 )
 
