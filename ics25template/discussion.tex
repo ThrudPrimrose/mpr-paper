@@ -5,10 +5,10 @@
 \cpf has four design limitations, and \extref{ssec:limits-full} discusses each with the future work it suggests. The measurements add one of their own, stated at the end of this section.
 
 \begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
-    \item \emph{No maximality.} \cpf does not claim maximal parallelism. A loop with outcome unknown may be parallel, and a transformation outside the fixed pass order may parallelize a proven sequential loop (see \extref{ssec:not-claimed}).
-    \item \emph{Fixed skews.} Level two tries skews only from a fixed list of 2-D skews, so a loop proven sequential in its written coordinates may still be parallel under another change of basis.
+    \item \emph{No maximality.} \cpf does not claim maximal parallelism. A loop with outcome unknown may be parallel, and a transformation outside the fixed pass schedule may parallelize a proven sequential loop (see \extref{ssec:not-claimed}).
+    \item \emph{Fixed skews.} Level two tries skews only from a fixed list of two-dimensional skews, so a loop proven sequential in its written coordinates may still be parallel under another change of basis.
     \item \emph{First-order queries.} The \smt queries are first-order formulas over iterations of a loop, so properties that need induction over the iteration order, such as the value a recurrence computes, are outside what they can prove. A value-domain analysis that recovers such a recurrence is implemented and is not yet consulted by any transformation, so no loop in the evaluation is parallelized on its outcome (see \extref{ssec:value-domain}).
     \item \emph{Compile time.} Four passes run to a fixed point with no ranking function (see \extref{sssec:convergence}), and each \smt query runs under a resource budget, so canonicalization can spend an unbounded number of rounds on a kernel and can return unknown when the budget is exhausted. \todo{report canonicalization wall time per kernel over the corpus, the number of queries issued, and how many returned unknown}
 \end{itemize}
 
-The measurements have a limit of their own: the compiler comparison takes one run per kernel and arm on one machine, so its per-kernel points carry no interval across runs and only the summary over kernels does, and the polyhedral comparators answer too few kernels for their summaries to say much beyond those kernels.
+The measurements have a limit of their own: the compiler comparison takes one run per kernel and compiler on one machine, so its per-kernel points carry no interval across runs and only the summary over kernels does, and the polyhedral comparators answer too few kernels for their summaries to say much beyond those kernels.
