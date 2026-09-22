@@ -1,21 +1,21 @@
-"""Count, per kernel, how many loops of the rendered Canonical Parallel Form carry parallelism.
+"""Count, per kernel, the parallelism the rendered Canonical Parallel Form carries, and why it stops.
 
-The rate is read off the rendered form itself: the C the pipeline emits for a kernel, taken from the
-prerender view (``.cpf-prerender/views/<view>/entries/<kernel>_<precision>_cpf.c.json`` names the cache
-key of the rendered file). Every ``for`` in the kernel function falls into one bucket:
+Two counts, over the C the pipeline renders for each kernel (taken from a prerender view:
+``views/<view>/entries/<kernel>_<precision>_cpf.c.json`` names the cache key of the rendered file).
 
-``parallel``     the loop carries an OpenMP parallel-for pragma (including ``reduction`` and ``simd``
-                 variants), so it is a Parallel Do-All Loop, a Scan or a Reduce;
-``inner``        the loop is nested inside a parallel loop and so runs inside a parallel iteration;
-``simd``         the loop carries ``omp simd`` and no parallel-for, so it is vectorized and not threaded;
-``guarded``      the parallel-for pragma carries an ``if`` clause, so the loop is parallel under a
-                 runtime contract;
-``sequential``   no pragma and not inside a parallel loop.
+**Constructs.** Every ``for`` in the kernel function is parallel when it carries an OpenMP parallel-for
+pragma (``reduction`` and ``simd`` variants included), which is how a Parallel Do-All Loop, a Scan and a
+Reduce are all emitted, and sequential otherwise. ``guarded`` is a parallel-for whose pragma carries an
+``if`` clause, so the loop is parallel under a contract checked at run time; ``simd`` is vectorized and
+not threaded; ``inner`` sits inside a parallel loop; ``trivial`` has the literal trip count 1 (the
+initializer a reduction writes into one buffer element) and is counted apart. A kernel is
+*parallelized* when it has a ``parallel`` or ``guarded`` loop, and *fully parallelized* when it has no
+``sequential`` one.
 
-A kernel is *parallelized* when it has at least one ``parallel`` or ``guarded`` loop, and *fully
-parallelized* when it has no ``sequential`` loop. Loops whose trip count is the literal 1 (the
-initializer a reduction writes into one buffer element) are counted apart and enter neither, since
-counting them as parallel would credit the form for a loop that does one iteration.
+**Outcomes.** The form also annotates each loop the pipeline analyzed with the outcome it reached --
+``parallel``, ``sequential`` (naming the carried dependence), ``undecided`` (not proven either way) or
+``unclassified`` (never examined) -- so the second count says why a loop was left sequential. It covers
+the annotated loops only: a loop the renderer describes by the operator it lifted carries no outcome.
 
 Usage: python3 scripts/cpf_parallel_rate.py <view-dir> [--csv <out.csv>]
 """
@@ -38,21 +38,27 @@ TRIVIAL = re.compile(r"for\s*\(.*?;\s*\w+\s*<\s*1\s*;")
 FOR = re.compile(r"\bfor\s*\(")
 
 BUCKETS = ("parallel", "guarded", "inner", "simd", "sequential", "trivial")
+#: The outcomes a rendered loop comment can carry.
+OUTCOMES = ("parallel", "sequential", "undecided", "unclassified")
 
 
-def cache_path(cache: pathlib.Path, key: str, kernel: str, precision: str) -> pathlib.Path:
-    """The rendered C file a view entry's ``form`` key points at."""
-    return cache / key[:2] / key / f"{kernel}_{precision}_cpf.c"
-
-
-def classify(source: str) -> dict[str, int]:
-    """Bucket every ``for`` in one rendered kernel by the pragma that governs it."""
-    counts = collections.Counter()
+def classify(source: str) -> tuple[collections.Counter, collections.Counter, list[str]]:
+    """Bucket every loop of one rendered kernel, count its outcome labels, and keep the reasons."""
+    buckets: collections.Counter = collections.Counter()
+    outcomes: collections.Counter = collections.Counter()
+    reasons: list[str] = []
     pragma: str | None = None
     depth = 0
     parallel_depths: list[int] = []
     for line in source.splitlines():
         stripped = line.strip()
+        if stripped.startswith("//") and " -- " in stripped:
+            outcome, reason = stripped[2:].split(" -- ", 1)
+            if outcome.strip() in OUTCOMES:
+                outcomes[outcome.strip()] += 1
+                if outcome.strip() != "parallel":
+                    reasons.append(f"{outcome.strip()}: {reason.strip()}")
+            continue
         if stripped.startswith("#pragma omp"):
             pragma = stripped
             continue
@@ -67,7 +73,7 @@ def classify(source: str) -> dict[str, int]:
                 bucket = "inner"
             else:
                 bucket = "sequential"
-            counts[bucket] += 1
+            buckets[bucket] += 1
             if bucket in ("parallel", "guarded"):
                 parallel_depths.append(depth)
             pragma = None
@@ -76,7 +82,7 @@ def classify(source: str) -> dict[str, int]:
         depth += stripped.count("{") - stripped.count("}")
         while parallel_depths and depth <= parallel_depths[-1]:
             parallel_depths.pop()
-    return counts
+    return buckets, outcomes, reasons
 
 
 def main() -> None:
@@ -85,36 +91,39 @@ def main() -> None:
     parser.add_argument("--csv", help="write one row per kernel here")
     args = parser.parse_args()
 
-    view = pathlib.Path(args.view)
     cache = pathlib.Path(os.environ["SCRATCH"]) / ".hpcagentbench-cache" / ".cpf-prerender" / "cache"
     rows = []
-    for entry in sorted(view.glob("entries/*_cpf.c.json")):
+    for entry in sorted(pathlib.Path(args.view).glob("entries/*_cpf.c.json")):
         meta = json.loads(entry.read_text())
         key = meta.get("modes", {}).get("form", {}).get("key")
         if not key:
             continue
-        path = cache_path(cache, key, meta["kernel"], meta["precision"])
+        path = cache / key[:2] / key / f"{meta['kernel']}_{meta['precision']}_cpf.c"
         if not path.exists():
             continue
-        counts = classify(path.read_text())
-        rows.append((meta["kernel"], counts))
+        rows.append((meta["kernel"], *classify(path.read_text())))
 
-    totals = collections.Counter()
-    for _, counts in rows:
-        totals.update(counts)
-    parallelized = [k for k, c in rows if c["parallel"] + c["guarded"]]
-    fully = [k for k, c in rows if c["parallel"] + c["guarded"] and not c["sequential"]]
+    loops: collections.Counter = collections.Counter()
+    outcomes: collections.Counter = collections.Counter()
+    for _, buckets, outcome, _ in rows:
+        loops.update(buckets)
+        outcomes.update(outcome)
+    parallelized = [k for k, b, _, _ in rows if b["parallel"] + b["guarded"]]
+    sequential = [k for k, b, _, _ in rows if b["sequential"]]
     print(f"{len(rows)} kernels rendered")
-    print("loops: " + ", ".join(f"{b} {totals[b]}" for b in BUCKETS))
-    print(f"parallelized {len(parallelized)}/{len(rows)}; fully parallelized {len(fully)}/{len(rows)}")
-    left = sorted(k for k, c in rows if c["sequential"])
-    print(f"kernels with a sequential loop left: {len(left)}")
-    print("  " + ", ".join(left[:20]) + (" ..." if len(left) > 20 else ""))
+    print("loops by construct: " + ", ".join(f"{b} {loops[b]}" for b in BUCKETS))
+    print("loops by outcome:   " + ", ".join(f"{o} {outcomes[o]}" for o in OUTCOMES))
+    print(f"parallelized {len(parallelized)}/{len(rows)}; "
+          f"fully parallelized {len(rows) - len(sequential)}/{len(rows)}; "
+          f"a sequential loop remains in {len(sequential)}")
+    print(f"no parallel construct at all: {len(rows) - len(parallelized)}")
     if args.csv:
         with open(args.csv, "w") as handle:
-            handle.write("kernel," + ",".join(BUCKETS) + "\n")
-            for kernel, counts in rows:
-                handle.write(kernel + "," + ",".join(str(counts[b]) for b in BUCKETS) + "\n")
+            handle.write("kernel," + ",".join(BUCKETS) + "," + ",".join("outcome_" + o for o in OUTCOMES) + ",reasons\n")
+            for kernel, buckets, outcome, reasons in rows:
+                handle.write(kernel + "," + ",".join(str(buckets[b]) for b in BUCKETS) + ","
+                             + ",".join(str(outcome[o]) for o in OUTCOMES) + ","
+                             + "; ".join(reasons).replace(",", " ") + "\n")
         print(f"wrote {args.csv}")
 
 

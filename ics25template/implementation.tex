@@ -3,7 +3,7 @@
 
 We implement \cpf in \dace as a fixed sequence of passes over its data-centric \sdfg representation~\cite{ben-nun_stateful_2020} (see \extref{sec:schedule-detail}). For parallelism, level one applies subscript tests, level two computes the dependence relations of affine nests with \isl~\cite{verdoolaege_isl_2010} through its Python binding islpy, and level three calls the Z3 \smt solver~\cite{de_moura_z3_2008} under a fixed resource budget. \todo{give the budget in solver resource units, the versions of \dace, islpy, Z3, GCC and LLVM, and the per-kernel canonicalization time}
 
-\textbf{Source rendering.}\label{ssec:rendering} \cpf is emitted as ordinary source: a self-contained translation unit in C23 or C++20, plus a CUDA or HIP unit for GPU kernels, in which each loop carries its outcome as a comment (see \extref{ssec:rendering-detail}).
+\textbf{Source rendering.}\phantomsection\label{ssec:rendering} \cpf is emitted as ordinary source: a self-contained translation unit in C23 or C++20, plus a CUDA or HIP unit for GPU kernels, in which each loop carries its outcome as a comment (see \extref{ssec:rendering-detail}).
 
 \subsection{Use by Agentic Optimizers}
 \label{sec:agentic}

@@ -1,5 +1,4 @@
 \section{Limitations}
-\label{sec:discussion}
 \label{sec:limits}
 
 \cpf has four design limitations, and \extref{ssec:limits-full} discusses each with the future work it suggests. The measurements add one of their own, stated at the end of this section.
@@ -11,4 +10,4 @@
     \item \emph{Compile time.} Four passes run to a fixed point with no ranking function (see \extref{sssec:convergence}), and each \smt query runs under a resource budget, so canonicalization can spend an unbounded number of rounds on a kernel and can return unknown when the budget is exhausted. \todo{report canonicalization wall time per kernel over the corpus, the number of queries issued, and how many returned unknown}
 \end{itemize}
 
-The measurements have a limit of their own: the compiler comparison takes one run per kernel and compiler on one machine, so its per-kernel points carry no interval across runs and only the summary over kernels does, and the polyhedral comparators answer too few kernels for their summaries to say much beyond those kernels.
+The measurements have a limit of their own: the compiler comparison takes one run per kernel and compiler on one machine, so its per-kernel points carry no interval across runs and only the summary over kernels does, and each polyhedral comparator answers a subset it selects itself, Pluto 121 of the 248 and PPCG 75, which is the subset every compiler handles well: on the GPU the \cpf reaches 18.37$\times$ over the baseline on the 75 PPCG answers and 29.18$\times$ on the 173 it does not. Both comparators read a rendering of the kernel in which a value-dependent branch is if-converted, so the scop they schedule is one our pipeline chose, and both run at their own defaults, PPCG with 32-wide tiles and a CUDA target whose thread block is sized for a 32-lane warp, translated to HIP for a 64-lane wavefront, so part of its GPU deficit is a tuning mismatch rather than a difference in derived parallelism.

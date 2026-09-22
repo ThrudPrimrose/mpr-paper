@@ -13,10 +13,10 @@ State as of 2026-09-22: hpcagent-bench `main` at `067b1be20`, machine `beverin` 
 |---|---|---|
 | Fig. `llr40-compilers` (CPU per kernel) | `statistics/plot_llr40_compilers.py` | canon DB, roster |
 | Fig. `llr40-gpu` (GPU per kernel) | `statistics/plot_llr40_compilers.py` | canon DB, roster |
-| Fig. `efficacy-llr` | `statistics/plot_score_change.py` | **stub**: no pairs under one timing protocol yet |
 | `figs/scicomp_cpu` (compilers on the scientific kernels, not yet in the paper) | `statistics/plot_llr40_compilers.py` over `scripts/best_baseline_db.py` | canon DB, `figs/roster-scicomp37.txt` |
 | Fig. `efficacy-scicomp` | `statistics/plot_score_change.py` | GPT-OSS-120B pair; Qwen3.8 and Kimi-K2.7 drawn as `?` (pending) |
 | every geomean over the 248 kernels | `scripts/eval_numbers_full.py` | canon DB |
+| the parallelization rate (Sec. "Parallelization Rate") | `scripts/cpf_parallel_rate.py` | CPF prerender view `llr-cpu` |
 | every number in Sections "Speed-Up on the CPU/GPU" and "Discussion" | `scripts/eval_numbers.py` | the two `*-kernels.csv` beside the figures |
 | agentic pairs quoted in "Agentic Optimization" | `statistics/paired_arms.py` | judge DBs + frozen observations |
 | Pluto vs CPF code comparison in "Discussion" | reading sources, paths in section 5 | benchmark tree, CPF prerender cache |
@@ -173,7 +173,7 @@ finished as pending (`A=$SCRATCH/audit-20260918/cpfsrc-v2-cost-0921`):
 
 ```bash
 python3 statistics/plot_score_change.py $A/extract_scicomp/llr40_observations.csv \
-    --comparison "title=;intervention=cpfsrc;pairs=$A/scicomp_cpfsrc_billed_solved.csv;observations=$A/extract_scicomp/llr40_observations.csv;pending=qwen38,kimi27sglang" \
+    --comparison "title=;intervention=cpfsrc;control-label=Without CPF;pairs=$A/scicomp_cpfsrc_billed_solved.csv;observations=$A/extract_scicomp/llr40_observations.csv;pending=qwen38,kimi27sglang" \
     --cost-model billed --row-width acm-column --dots-panel-labels none --panel-labels none --dots-row-height 0.62 --legend-pt 6 \
     --mark-pending --table $PAPER/figs/efficacy_cpfsrc_scicomp.csv --out $PAPER/figs/efficacy_cpfsrc_scicomp.pdf
 ```
@@ -233,12 +233,14 @@ Billed card, CPF as source over no packet, 40 LLR kernels:
 | Kimi-K2.7-Code (n=38) | 1.51 [1.21, 1.88], q=0.001 | 1.45 [1.20, 1.78], 31.6M vs 21.7M |
 
 Per-setup speed-up over Numba on solved kernels (own protocol) and success rate: with CPF
-6.36 (40/40) / 6.68 (39/40) / 7.03 (40/40); without 4.62 (35/40) / 6.16 (35/40) / none, 40/40
+6.36 (40/40) / 6.68 (39/40) / 7.39 (39/40); without 4.62 (35/40) / 6.16 (35/40) / none, 40/40
 (Kimi's controls span mwd-v2 and mwd-v3).
 
-The Kimi mechanism (7 kernels with a same-wave control, job 644323): Edit 27 vs 1, Read 56 vs 25
+The Kimi mechanism (7 kernels with a control run from the same period, job 644323): Edit 27 vs 1, Read 56 vs 25
 calls with 96k vs 28k characters returned, syntax_check 26 vs 13, thinking 1.23M vs 0.85M
-characters, context per turn 1.32x; over the whole roster 1.16x turns and 1.20x score calls. The
+characters, context per turn 1.32x; on those seven 1.10x turns and 1.13x score calls, and over all 40
+1.16x and 1.20x. Those seven controls cost 1.06x (0.52--2.15) the earlier ones, so they do not
+separate the passage of time from the effect of the form. The
 rendered CPF source is a median 0.23x the size of the C source the control starts from.
 
 The scientific pair runs through `paired_arms.py` directly, since both arms share one reduction:
@@ -253,3 +255,20 @@ python3 statistics/paired_arms.py --observations <scicomp extraction> \
 With `--policy solved` (add it to the command) each setup solves 15 kernels and the speed-up
 over the 10 both solve is 1.41 [0.71, 2.82]; the cost leg is geomean billed 0.95 [0.64, 1.43] and
 total billed 1.06 [0.79, 1.44], matching `cost_cards.py`'s billed row for the same pair.
+
+## 7. The parallelization rate
+
+Counted on the form the pipeline renders for each kernel, taken from the prerender view, so it needs no
+run of its own:
+
+```bash
+python3 scripts/cpf_parallel_rate.py $SCRATCH/.hpcagentbench-cache/.cpf-prerender/views/llr-cpu \
+    --csv /tmp/cpf_rate_cpu.csv
+```
+
+It prints both counts the section quotes: loops by construct (a loop is parallel when the rendered C
+carries an OpenMP parallel-for pragma) and loops by the outcome the form annotates them with. Expected
+over the 248: parallel 281, guarded 14, simd 70, sequential 107; outcomes parallel 252, sequential 27,
+undecided 17, unclassified 17; 221 kernels parallelized, 174 fully parallelized, 74 with a sequential
+loop left, 27 with no parallel construct at all. The speed-ups quoted beside them (1.07x on those 27,
+37.35x on the other 221, both GPU) come from `eval_numbers_full.py`'s own columns grouped by that CSV.
