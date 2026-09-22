@@ -14,6 +14,7 @@ State as of 2026-09-21: hpcagent-bench `main` at `ec50a331c`, machine `beverin` 
 | Fig. `llr40-compilers` (CPU per kernel) | `statistics/plot_llr40_compilers.py` | canon DB, roster |
 | Fig. `llr40-gpu` (GPU per kernel) | `statistics/plot_llr40_compilers.py` | canon DB, roster |
 | Fig. `efficacy-llr` | `statistics/plot_score_change.py` | **stub**: no pairs under one timing protocol yet |
+| `figs/scicomp_cpu` (compilers on the scientific kernels, not yet in the paper) | `statistics/plot_llr40_compilers.py` over `scripts/best_baseline_db.py` | canon DB, `figs/roster-scicomp37.txt` |
 | Fig. `efficacy-scicomp` | `statistics/plot_score_change.py` | GPT-OSS-120B pair; Qwen3.8 and Kimi-K2.7 drawn as `?` (pending) |
 | every geomean over the 248 kernels | `scripts/eval_numbers_full.py` | canon DB |
 | every number in Sections "Speed-Up on the CPU/GPU" and "Discussion" | `scripts/eval_numbers.py` | the two `*-kernels.csv` beside the figures |
@@ -84,6 +85,23 @@ denominator on both devices. A kernel an arm returns no verified answer for has 
 solved and the success rate as a separate number; the figure's Geomean column still counts an
 unanswered kernel at 1x until `plot_llr40_compilers.py` can take a solved-only policy. Pluto solves 22
 of 40 kernels, PPCG 6, DaCe on the GPU 38.
+
+## 3b. Compilers on the scientific kernels (draft figure)
+
+The baseline of a scientific kernel is the fastest verified time of sequential C, C autopar and Numba.
+`best_baseline_db.py` writes that as a `baseline` column into a copy of the canon DB; the shared DB is
+only read.
+
+```bash
+python3 $PAPER/../scripts/best_baseline_db.py "$CANON_DB" /tmp/canon-best.db
+python3 statistics/plot_llr40_compilers.py --canon-db /tmp/canon-best.db \
+    --roster-file $PAPER/figs/roster-scicomp37.txt --baseline baseline --baseline-fallback '' \
+    --canon-columns dace_cpu,dace_cpu_canonicalize,pluto --series-label dace_cpu_canonicalize=CPF \
+    --offset 0.6 --mark-pending --panel-height 1.1 --out $PAPER/figs/scicomp_cpu
+```
+
+State 2026-09-22: 27 of the 37 kernels have a baseline; DaCe and CPF have no canon row yet (drawn `?`),
+and Pluto is verified on 4 of the 27 it was run on.
 
 ## 4. The numbers in the text
 
