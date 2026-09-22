@@ -19,6 +19,7 @@ State as of 2026-09-22: hpcagent-bench `main` at `067b1be20`, machine `beverin` 
 | the parallelization rate (Sec. "Parallelization Rate") | `scripts/cpf_parallel_rate.py` | CPF prerender view `llr-cpu` |
 | every number in Sections "Speed-Up on the CPU/GPU" and "Discussion" | `scripts/eval_numbers.py` | the two `*-kernels.csv` beside the figures |
 | agentic pairs quoted in "Agentic Optimization" | `statistics/paired_arms.py` | judge DBs + frozen observations |
+| the form as compiler output against the form as agent source | `scripts/agentic/cpf_vs_cpfsrc.py` | audit observations + canon DB + rate CSV |
 | Pluto vs CPF code comparison in "Discussion" | reading sources, paths in section 5 | benchmark tree, CPF prerender cache |
 
 ## 1. Build the paper
@@ -272,3 +273,21 @@ over the 248: parallel 281, guarded 14, simd 70, sequential 107; outcomes parall
 undecided 17, unclassified 17; 221 kernels parallelized, 174 fully parallelized, 74 with a sequential
 loop left, 27 with no parallel construct at all. The speed-ups quoted beside them (1.07x on those 27,
 37.35x on the other 221, both GPU) come from `eval_numbers_full.py`'s own columns grouped by that CSV.
+
+## 8. The form lowered by the compiler against the form as an agent's starting source
+
+The two are timed under different protocols, so no ratio between them is formed. What survives the
+difference is the per-kernel rank correlation, and the split by whether the rendered form still
+carries a Sequential Loop:
+
+```bash
+python3 scripts/cpf_parallel_rate.py $SCRATCH/.hpcagentbench-cache/.cpf-prerender/views/llr-cpu \
+    --csv /tmp/cpf_rate_cpu.csv
+PYTHONPATH=$BENCH python3 scripts/agentic/cpf_vs_cpfsrc.py \
+    $SCRATCH/audit-20260918/cpfsrc-v2-cost-0921 /tmp/cpf_rate_cpu.csv "$CANON_DB"
+```
+
+Expected: the form keeps a Sequential Loop in 15 of the 40 focus kernels; Spearman rho 0.94 (n=40,
+p=1.5e-19) for GPT-OSS-120B, 0.97 (n=39, p=1.0e-23) for Qwen3.8-27B and 0.91 (n=39, p=7.5e-16) for
+Kimi-K2.7-Code; agent speed-up 6.22 / 6.09 / 7.63 where the form stops against 6.44 / 7.04 / 7.24
+where it does not, and 5.24 against 6.19 for the compiler's own specialization.
