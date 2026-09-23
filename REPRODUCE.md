@@ -305,4 +305,17 @@ python3 scripts/agentic/submission_census.py final_only.csv <extract-dir> \
     ics25template/figs/roster-llr-focus40.txt $BENCH/hpcagent_bench/benchmarks census.csv
 ```
 
-arXiv build (named, nonacm, with appendix): `pdflatex "\def\arxivbuild{}\input{main}"`.
+## Building the paper
+
+`make -C ics25template` builds the arXiv version: named authors, no ICS or ACM metadata,
+appendices included, no draft markers. This is the default configuration of `main.tex`, so
+plain `latexmk -pdf main.tex` produces it too.
+
+`make -C ics25template submission` builds the ICS '27 version instead: anonymous review
+format, venue metadata, no appendices. It is selected by `\def\icssubmission{}` ahead of
+`\input{main}` and changes nothing in the source.
+
+`make -C ics25template arxiv` (equivalently `scripts/make_arxiv.sh`) writes the upload
+package to `build/arxiv/` and `build/mpr-arxiv.tar.gz`. It collects the files the build
+actually read from `main.fls`, ships `main.bbl` because arXiv runs no BibTeX, and then
+test-compiles the package on its own with `pdflatex` alone, no shell escape.

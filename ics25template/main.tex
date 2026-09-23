@@ -1,3 +1,5 @@
+%% arXiv: build with pdflatex.
+\pdfoutput=1
  %%
 %% This is file `sample-sigconf.tex',
 %% generated with the docstrip utility.
@@ -45,11 +47,17 @@
 %% for your publication.
 %%
 %%
-% arXiv build: pdflatex "\def\arxivbuild{}\input{main}" -- named, no ACM/ICS block, with the appendix.
-\ifdefined\arxivbuild
-\documentclass[sigconf, screen, nonacm]{acmart}
-\else
+% Build modes.
+%   Default: the arXiv version -- named authors, no ACM or ICS metadata, appendices
+%   included, no draft markers. Plain `pdflatex main` produces it.
+%   \def\icssubmission{}: the ICS '27 submission -- anonymous review format, ICS
+%   metadata, no appendices. Build it with
+%       pdflatex "\def\icssubmission{}\input{main}"
+%   or with `make submission`.
+\ifdefined\icssubmission
 \documentclass[sigconf, screen, review, anonymous]{acmart}
+\else
+\documentclass[sigconf, screen, nonacm]{acmart}
 \fi
 
 %%
@@ -63,20 +71,17 @@
 %% values in them; it is your responsibility as an author to replace
 %% the commands and values with those provided to you when you
 %% complete the rights form.
-\setcopyright{none} 
-%\setcopyright{acmlicensed}
+%% The venue metadata belongs to the ICS '27 submission only. The arXiv build
+%% carries no conference, copyright, DOI or ISBN line.
+\ifdefined\icssubmission
+\setcopyright{none}
 \copyrightyear{2027}
 \acmYear{2027}
 \acmDOI{XXXXXXX.XXXXXXX}
-
-%% These commands are for a PROCEEDINGS abstract or paper.
 \acmConference[ICS '27]{The 41st ACM International Conference on
   Supercomputing}{2027}{Atlanta, GA, USA}
-%%
-%%  Uncomment \acmBooktitle if the title of the proceedings is different
-%%  from ``Proceedings of ...''!
-%%
 \acmISBN{000-0-0000-0000-0/00/00}
+\fi
 
 
 %%
@@ -120,9 +125,6 @@
 \usepackage{tikz}
 \usetikzlibrary{positioning}
 \usetikzlibrary{positioning, fit, shapes, shapes.symbols, arrows.meta, calc}
-\usepackage{svg}
-\usepackage[off]{svg-extract}
-\svgsetup{clean=true}
 \usepackage[noabbrev]{cleveref}
 \usepackage{xcolor}
 \usepackage{alltt}
@@ -204,10 +206,10 @@
 \newabbreviation{smt}{\textsc{SMT}}{Satisfiability Modulo Theories}
 \newabbreviation{toa}{\textsc{ToA}}{Theory of Arrays}
 % Usage: \gls{key} for first use, \gls{key} subsequently
-% \submissiontrue builds the submitted PDF: no appendices (the call allows none), no \todo or
-% \warn markers, and every reference into the appendices reads "the extended version".
-% \submissionfalse builds the full draft with appendices and markers. Nothing is deleted.
-\newif\ifsubmission\ifdefined\arxivbuild\submissionfalse\else\submissiontrue\fi
+% \ifsubmission follows \icssubmission: the ICS PDF drops the appendices (the call allows
+% none) and every reference into them reads "the extended version". The arXiv build keeps
+% them. \draftnotes governs the \todo and \warn markers and is off in both. Nothing is deleted.
+\newif\ifsubmission\ifdefined\icssubmission\submissiontrue\else\submissionfalse\fi
 \newif\ifdraftnotes\draftnotesfalse
 \newcommand{\extref}[1]{\ifsubmission the extended version\else\Cref{#1}\fi}
 \newcommand{\Extref}[1]{\ifsubmission The extended version\else\Cref{#1}\fi}

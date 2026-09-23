@@ -5,9 +5,10 @@ SOURCES	= \
 # of stopping at a `?' prompt.
 LATEX = pdflatex -shell-escape -interaction=nonstopmode
 
-.PHONY: default all quick rebuild refs palette colourcheck clean
+.PHONY: default all submission arxiv quick rebuild refs palette colourcheck clean
 
-# Default is the complete build: bibtex plus enough passes to settle references.
+# Default is the arXiv build: named authors, no ICS or ACM metadata, appendices
+# included, no draft markers. Bibtex plus enough passes to settle references.
 default: all
 
 all: palette
@@ -15,6 +16,17 @@ all: palette
 	bibtex main
 	$(LATEX) main
 	$(LATEX) main
+
+# The ICS '27 submission: anonymous review format, venue metadata, no appendices.
+submission: palette
+	$(LATEX) "\def\icssubmission{}\input{main}"
+	bibtex main
+	$(LATEX) "\def\icssubmission{}\input{main}"
+	$(LATEX) "\def\icssubmission{}\input{main}"
+
+# The arXiv upload package: build/arxiv/ plus build/mpr-arxiv.tar.gz.
+arxiv:
+	../scripts/make_arxiv.sh
 
 # One pass, for iterating on text when references have not moved.
 quick: palette
