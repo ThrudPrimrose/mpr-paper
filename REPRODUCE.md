@@ -307,6 +307,10 @@ python3 scripts/agentic/submission_census.py final_only.csv <extract-dir> \
 
 ## Building the paper
 
+arXiv categories: primary `cs.DC` (Distributed, Parallel, and Cluster Computing),
+cross-list `cs.PL`.
+
+
 `make -C ics25template` builds the arXiv version: named authors, no ICS or ACM metadata,
 appendices included, no draft markers. This is the default configuration of `main.tex`, so
 plain `latexmk -pdf main.tex` produces it too.
