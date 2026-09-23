@@ -307,8 +307,9 @@ python3 scripts/agentic/submission_census.py final_only.csv <extract-dir> \
 
 ## Building the paper
 
-arXiv categories: primary `cs.DC` (Distributed, Parallel, and Cluster Computing),
-cross-list `cs.PF` (Performance).
+arXiv categories: primary `cs.PF` (Performance), cross-list `cs.DC` (Distributed,
+Parallel, and Cluster Computing). The upload source is the `arxiv` branch, which
+carries no appendix and only the files the build reads.
 
 
 `make -C ics25template` builds the arXiv version: named authors, no ICS or ACM metadata,
