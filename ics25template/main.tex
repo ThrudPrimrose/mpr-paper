@@ -286,7 +286,22 @@
 \renewcommand{\shortauthors}{Y. K. Budanaz, P. Mazumder, A. Calotoiu, T. Hoefler}
 
 \begin{abstract}
-Imperative code fixes an execution order the computation does not require, and a parallelizing compiler must prove which parts of that order it can remove. We introduce the Canonical Parallel Form (\cpf), a device-neutral program state from which every ordering constraint our analyses prove unnecessary has been removed. \cpf is reached by output-preserving normalization, by lifting semantic operations such as tensor contractions, and deriving parallelism in three levels ordered by decidability: syntactic subscript tests, exact affine dependence tests over integer sets, and \smt queries over non-linear integer arithmetic, which also find loops that are parallel under a predicate checked at runtime. Heuristics can then specialize the canonical form for each architecture. On 248 loop-level reasoning kernels on one AMD MI300A, \cpf reaches 4.4$\times$ over Numba on its 24 Zen~4 cores and 25.4$\times$ on its CDNA~3 GPU, where \dace's own parallelization reaches 1.5$\times$ and 2.8$\times$. \cpf is 1.9$\times$ and 1.5$\times$ faster than Pluto and PPCG on the kernels they solve. Given to agentic optimizers as their starting source, \cpf leaves the number of solved kernels unchanged and changes what an answer costs, from 0.37$\times$ the billed tokens per kernel for one model to 1.51$\times$ for another, depending on how the agent treats the form.
+Imperative code fixes an execution order the computation does not require, and a
+parallelizing compiler must prove which parts of that order it can remove. We introduce
+the Canonical Parallel Form (\cpf), a device-neutral program state from which every
+ordering constraint our analyses prove unnecessary has been removed. \cpf is reached by
+output-preserving normalization, by lifting semantic operations such as tensor
+contractions, and by deriving parallelism in three levels ordered by decidability:
+syntactic subscript tests, exact affine dependence tests over integer sets, and \smt
+queries over non-linear integer arithmetic, which also admit parallelism guarded behind
+a runtime check. Heuristics can then specialize the canonical form for each
+architecture. Across 248 loop-level reasoning kernels on an AMD MI300A, \cpf reaches
+4.4$\times$ over Numba on its 24 Zen~4 cores and 25.4$\times$ on its CDNA~3 GPU.
+Against the other auto-parallelizing optimizers, \cpf is 2.9$\times$ faster on the CPU
+and 8.7$\times$ on the GPU than \dace's own auto-parallelizer, 1.9$\times$ faster than
+Pluto, and 1.5$\times$ faster than PPCG on the affine subset of the kernels. Because the
+pipeline is deterministic, \cpf also serves as an agent's starting source, cutting the token cost per kernel by up to a factor of $2.72\times$ while leaving the
+achieved speed-up unchanged, since the coding agents reason less about parallelism.
 \end{abstract}
 
 \maketitle
