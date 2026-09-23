@@ -45,7 +45,12 @@
 %% for your publication.
 %%
 %%
+% arXiv build: pdflatex "\def\arxivbuild{}\input{main}" -- named, no ACM/ICS block, with the appendix.
+\ifdefined\arxivbuild
+\documentclass[sigconf, screen, nonacm]{acmart}
+\else
 \documentclass[sigconf, screen, review, anonymous]{acmart}
+\fi
 
 %%
 %% \BibTeX command to typeset BibTeX logo in the docs
@@ -60,13 +65,13 @@
 %% complete the rights form.
 \setcopyright{none} 
 %\setcopyright{acmlicensed}
-\copyrightyear{2026}
-\acmYear{2026}
+\copyrightyear{2027}
+\acmYear{2027}
 \acmDOI{XXXXXXX.XXXXXXX}
 
 %% These commands are for a PROCEEDINGS abstract or paper.
-\acmConference[ICS'2026]{The 40th ACM International Conference on
-  Supercomputing}{July 6--9, 2026}{Belfast, Northern Ireland, United Kingdom}
+\acmConference[ICS '27]{The 41st ACM International Conference on
+  Supercomputing}{2027}{Atlanta, GA, USA}
 %%
 %%  Uncomment \acmBooktitle if the title of the proceedings is different
 %%  from ``Proceedings of ...''!
@@ -202,8 +207,8 @@
 % \submissiontrue builds the submitted PDF: no appendices (the call allows none), no \todo or
 % \warn markers, and every reference into the appendices reads "the extended version".
 % \submissionfalse builds the full draft with appendices and markers. Nothing is deleted.
-\newif\ifsubmission\submissiontrue
-\newif\ifdraftnotes\ifsubmission\draftnotesfalse\else\draftnotestrue\fi
+\newif\ifsubmission\ifdefined\arxivbuild\submissionfalse\else\submissiontrue\fi
+\newif\ifdraftnotes\draftnotesfalse
 \newcommand{\extref}[1]{\ifsubmission the extended version\else\Cref{#1}\fi}
 \newcommand{\Extref}[1]{\ifsubmission The extended version\else\Cref{#1}\fi}
 \newcommand{\todo}[1]{\ifdraftnotes\textcolor{red}{\textbf{TODO:} #1}\fi}
@@ -284,6 +289,14 @@
 %% used to denote shared contribution to the research.
 %\author{\normalsize{ICS 2025 Submission
  %   \textbf{\#NaN} -- Confidential Draft -- Do NOT Distribute!!}}
+\author{Yakup Koray Budanaz}
+\email{yakupkoray.budanaz@inf.ethz.ch}
+\affiliation{
+  \institution{ETH Zurich}
+  \city{Zurich}
+  \country{Switzerland}
+}
+
 \author{Pratyai Mazumder}
 \email{pratyai.mazumder@inf.ethz.ch}
 \orcid{0009-0001-0896-3026}
@@ -295,61 +308,6 @@
 
 \author{Alexandru Calotoiu}
 \email{alexandru.calotoiu@inf.ethz.ch}
-\orcid{0000-0000-0000-0000}
-\affiliation{
-  \institution{ETH Zurich}
-  \city{Zurich}
-  \country{Switzerland}
-}
-
-\author{Timo Schneider}
-\email{timo.schneider@inf.ethz.ch}
-\orcid{0000-0000-0000-0000}
-\affiliation{
-  \institution{ETH Zurich}
-  \city{Zurich}
-  \country{Switzerland}
-}
-
-\author{Philipp Schaad}
-\email{philipp.schaad@inf.ethz.ch}
-\orcid{0000-0000-0000-0000}
-\affiliation{
-  \institution{ETH Zurich}
-  \city{Zurich}
-  \country{Switzerland}
-}
-
-\author{Alexandros Nikolaos Ziogas}
-\email{alexandros.ziogas@iis.ee.ethz.ch}
-\orcid{0000-0000-0000-0000}
-\affiliation{
-  \institution{ETH Zurich}
-  \city{Zurich}
-  \country{Switzerland}
-}
-
-\author{Marcin Copik}
-\email{marcin.copik@inf.ethz.ch}
-\orcid{0000-0000-0000-0000}
-\affiliation{
-  \institution{ETH Zurich}
-  \city{Zurich}
-  \country{Switzerland}
-}
-
-\author{Yakup Koray Budanaz}
-\email{yakupkoray.budanaz@inf.ethz.ch}
-\orcid{0000-0000-0000-0000}
-\affiliation{
-  \institution{ETH Zurich}
-  \city{Zurich}
-  \country{Switzerland}
-}
-
-\author{Berke Ates}
-\email{berke.ates@inf.ethz.ch}
-\orcid{0000-0000-0000-0000}
 \affiliation{
   \institution{ETH Zurich}
   \city{Zurich}
@@ -358,16 +316,13 @@
 
 \author{Torsten Hoefler}
 \email{torsten.hoefler@inf.ethz.ch}
-\orcid{0000-0000-0000-0000}
 \affiliation{
   \institution{ETH Zurich}
   \city{Zurich}
   \country{Switzerland}
 }
 
-
-% \renewcommand{\shortauthors}{P. Mazumder, A. Calotoiu, T. Schneider, P. Schaad, A. N. Ziogas, M. Copik, Y. K. Budanaz, B. Ates, T. Hoefler}
-\renewcommand{\shortauthors}{P. Mazumder et al.}
+\renewcommand{\shortauthors}{Y. K. Budanaz, P. Mazumder, A. Calotoiu, T. Hoefler}
 
 
 %%
@@ -382,14 +337,7 @@
 %% article.
 
 \begin{abstract}
-
-Imperative code fixes an execution order that the computation does not require, and a parallelizing compiler must prove which parts of that order it can remove. We introduce the Canonical Parallel Form (\cpf), a device-neutral state of the program graph from which every ordering constraint our analyses prove unnecessary has been removed. \cpf is reached through transformations that preserve the program's observable outputs, up to the reassociation the lifted operator table permits and up to an entry contract the compiled program checks. These transformations normalize loop nests, distribute statements, privatize storage, and lift recognized operators such as reductions, scans, argmax, stream compaction, and rank-$k$ updates. We then derive parallelism in three levels ordered by decidability: syntactic subscript tests, exact affine dependence tests over integer sets, and \smt-based dependence tests over non-linear integer arithmetic, which also cover loops that are parallel only under a predicate checked at runtime. A small set of stated heuristics then specializes the one form for each device. We demonstrate that:
-\begin{enumerate*}
-\item the resulting parallelism improves performance over Numba, \dace's automatic parallelization, and the polyhedral compilers Pluto and PPCG, reaching a speed-up of 4.4$\times$ against Numba on 248 loop-level reasoning kernels on the CPU cores of an AMD MI300A, where \dace's own parallelization reaches 1.5$\times$, and 25.4$\times$ when the same form is specialized for its GPU, where \dace reaches 2.8$\times$; and
-\item agentic code optimizers given the same representation return a verified answer on more of the 40 focus kernels, two of three models rising from 35 to 40 and from 35 to 39, and spend as little as 0.60$\times$ the billed tokens over the campaign (95\% CI 0.37--1.05), while the third model, which solves the kernels either way, spends 1.45$\times$ (1.20--1.78).
-\end{enumerate*}
-
-
+Imperative code fixes an execution order the computation does not require, and a parallelizing compiler must prove which parts of that order it can remove. We introduce the Canonical Parallel Form (\cpf), a device-neutral program state from which every ordering constraint our analyses prove unnecessary has been removed. \cpf is reached by output-preserving normalization and by lifting reductions, scans, argmax, stream compaction and rank-$k$ updates to operators. Parallelism is then derived in three levels ordered by decidability: syntactic subscript tests, exact affine dependence tests over integer sets, and \smt queries over non-linear integer arithmetic, which also find loops that are parallel under a predicate checked at runtime. A few stated heuristics specialize the one form per device. On 248 loop-level kernels on an AMD MI300A, \cpf reaches 4.4$\times$ over Numba on the CPU cores and 25.4$\times$ on the GPU, where \dace's own parallelization reaches 1.5$\times$ and 2.8$\times$, and it is 1.9$\times$ and 1.5$\times$ faster than Pluto and PPCG on the kernels they solve. Given to agentic optimizers as their starting source, \cpf leaves the number of solved kernels unchanged and changes what an answer costs: one model accepts the form on a third of the kernels and spends 0.37$\times$ the tokens per kernel, another gains 1.25$\times$ in speed-up, and a third, which edits the form in place, spends 1.5$\times$ as much.
 \end{abstract}
 
 %%

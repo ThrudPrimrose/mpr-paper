@@ -292,3 +292,17 @@ Expected: the form keeps a Sequential Loop in 15 of the 40 focus kernels; Spearm
 p=1.5e-19) for GPT-OSS-120B, 0.97 (n=39, p=1.0e-23) for Qwen3.8-27B and 0.91 (n=39, p=7.5e-16) for
 Kimi-K2.7-Code; agent speed-up 6.22 / 6.09 / 7.63 where the form stops against 6.44 / 7.04 / 7.24
 where it does not, and 5.24 against 6.19 for the compiler's own specialization.
+
+## 9. Agentic numbers under the final rule (2026-09-23)
+
+Extract LLR runs with `python -m hpcagent_bench.observations_extract` (all `--regrades` globs of
+docs/measurement_statistics.md plus `experiments/mwd-final-regrades-v6/*`), drop submission/call rows
+not stamped `mw4x5-final`, then `statistics/paired_arms.py --pair <arm>-c-cpfsrc-v2,<arm>-c --policy solved
+--include-incomplete --cost-model billed --baseline numba`. Code census of the credited submissions:
+
+```bash
+python3 scripts/agentic/submission_census.py final_only.csv <extract-dir> \
+    ics25template/figs/roster-llr-focus40.txt $BENCH/hpcagent_bench/benchmarks census.csv
+```
+
+arXiv build (named, nonacm, with appendix): `pdflatex "\def\arxivbuild{}\input{main}"`.

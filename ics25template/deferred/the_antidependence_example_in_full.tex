@@ -37,4 +37,4 @@ Which form is faster depends on the device. On a multicore CPU the chunk count $
 
 The emitted comment records this choice (\Cref{ssec:rendering}). Resolving the anti-dependence at parse time would fix the form before the target is known. Canonicalization selects the more parallel form (\Cref{sec:specialization}) and records the other one for specialization.
 
-\warn{TODO (E6): measure both forms on the two CPU platforms and on the GPU, sweeping $K$ and $N$ across the point where the chunk-count term overtakes the copy term. Report the crossover rather than a single ratio, since the claim is that the ordering reverses and one number per platform does not show that.}
+
