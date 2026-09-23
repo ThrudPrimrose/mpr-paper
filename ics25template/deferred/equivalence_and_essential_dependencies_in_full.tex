@@ -5,7 +5,9 @@
 allowed when, on the admissible input domain \Cref{ssec:semantic-equivalence} fixes, it computes the
 same function the source computes and does not increase work. Work may decrease: dead-code elimination,
 constant folding, loop-invariant code motion, and the idiom rules that replace a computation with a library
-node all remove operations, consistent with Keller's equivalence and determinacy~\cite{keller_parallel_1973-1}.
+node all remove operations. Keller's equivalences (\Cref{ssec:not-claimed}) do not admit these rewrites: they compare
+computations over one fixed set of operations, under every interpretation of those operations~\cite[Definitions 2.1, 2.3 and 2.5]{keller_parallel_1973-1},
+while ours compares only the observable outputs of the program as it computes.
 Renaming is allowed and adds the copies it needs; apart from those copies, a transformation's internal
 structure is otherwise unconstrained.
 

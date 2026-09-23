@@ -7,6 +7,7 @@ Work counts operations and depth counts the longest chain of dependent ones~\cit
 \centering
 \caption{Recursive work and depth metrics for \ppg nodes, where $g'$ is the nested graph and $\oplus$ the combining operator. A reduction-parallel Parallel Do-All Loop takes the Reduce row. A guarded loop and a loop with outcome unknown take the Sequential Loop row, which is the conservative choice. Scan assumes the work-efficient algorithm~\cite{mccool_structured_2012}.}
 \label{tab:work-depth}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{|l|c|c|}
 \hline
 \textbf{Node Type} & \textbf{Work ($\boldsymbol{W(v)}$)} & \textbf{Depth ($\boldsymbol{D(v)}$)} \\
@@ -27,7 +28,7 @@ Reduce & $N \times W(g') + (N-1)\,W(\oplus)$ & $D(g') + \lceil \log_2 N \rceil \
 \hline
 Scan & $N \times W(g') + 2(N-1)\,W(\oplus)$ & $D(g') + 2\lceil \log_2 N \rceil \, D(\oplus)$ \\
 \hline
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 \subsubsection*{\textbf{The Work Bound and What It Does Not Claim}}

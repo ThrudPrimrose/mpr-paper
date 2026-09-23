@@ -38,7 +38,7 @@ for i in [0:N]:
 \noindent \textbf{Result for $g_1$.} $g_1$ is not in \cpf. The inner bounds read \texttt{row\_ptr}, so the nest is not affine and passes to level three. The affine guard \texttt{i < K} is a static predicate on the loop index, so it gives the index-set split point directly and needs no \smt query. With the scalar conflict gone, the sequentiality query $\Phi_{\mathrm{FS/B}}$ is refuted: the dependence $y[i] \leftarrow y[i-1]$ holds only on the \texttt{else} branch, so iterations $0$ and $1$ are an independent adjacent pair, a concrete instance of the refutation under the assumed $K \ge 2$ rather than the general $\exists \mathcal{D}\ \forall \mathcal{B}$ formula, and the loop is partitionable. Index-set splitting partitions it at $K$.
 
 \subsubsection*{\textbf{Step 3: Index-Set Splitting}}
-Splitting at $K$ gives two loops ($g_2$), with the split point clamped to $\min(K, N)$ so the first partition does not write past the array bound, unlike the source loop.
+Splitting at $K$ gives two loops ($g_2$), with the split point clamped to $\min(K, N)$: in the source the guard alone keeps every write in range, and after the split the clamp does, so the first partition does not write past the array bound when $K > N$.
 
 \begin{pseudocode}
 # g2: after partitioning at min(K, N)

@@ -20,7 +20,7 @@ doall c in [0:T]:
     lo, hi = c*C, min((c+1)*C, N-K)
     for i in [lo:hi-K]:          # reads stay in the chunk
         A[i] = f(A[i], A[i+K])
-    for i in [max(lo,hi-K):hi]:  # ordered tail
+    for i in [max(lo,hi-K):hi]:  # tail, reads the seam
         A[i] = f(A[i], seam[c, i+K-hi])
 \end{lstlisting}
 \caption{The chunked specialization, with chunk size $C$ and $T$ chunks. It copies $T \cdot K$ cells where the snapshot copies $N$, and needs a synchronization point between the two phases and an ordered pass over the chunk interior, \texttt{i} in \texttt{[lo:hi-K]}, which still carries the anti-dependence of \Cref{sfig:antidep-src}; the last $K$ iterations of each chunk read the saved seam and need no such order. Which form is faster depends on the device.}

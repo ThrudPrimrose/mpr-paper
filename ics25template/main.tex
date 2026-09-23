@@ -1,3 +1,5 @@
+%% arXiv: build with pdflatex.
+\pdfoutput=1
  %%
 %% This is file `sample-sigconf.tex',
 %% generated with the docstrip utility.
@@ -45,11 +47,17 @@
 %% for your publication.
 %%
 %%
-% arXiv build: pdflatex "\def\arxivbuild{}\input{main}" -- named, no ACM/ICS block, with the appendix.
-\ifdefined\arxivbuild
-\documentclass[sigconf, screen, nonacm]{acmart}
-\else
+% Build modes.
+%   Default: the arXiv version -- named authors, no ACM or ICS metadata, appendices
+%   included, no draft markers. Plain `pdflatex main` produces it.
+%   \def\icssubmission{}: the ICS '27 submission -- anonymous review format, ICS
+%   metadata, no appendices. Build it with
+%       pdflatex "\def\icssubmission{}\input{main}"
+%   or with `make submission`.
+\ifdefined\icssubmission
 \documentclass[sigconf, screen, review, anonymous]{acmart}
+\else
+\documentclass[sigconf, screen, nonacm]{acmart}
 \fi
 
 %%
@@ -63,53 +71,18 @@
 %% values in them; it is your responsibility as an author to replace
 %% the commands and values with those provided to you when you
 %% complete the rights form.
-\setcopyright{none} 
-%\setcopyright{acmlicensed}
+%% The venue metadata belongs to the ICS '27 submission only. The arXiv build
+%% carries no conference, copyright, DOI or ISBN line.
+\ifdefined\icssubmission
+\setcopyright{none}
 \copyrightyear{2027}
 \acmYear{2027}
 \acmDOI{XXXXXXX.XXXXXXX}
-
-%% These commands are for a PROCEEDINGS abstract or paper.
 \acmConference[ICS '27]{The 41st ACM International Conference on
   Supercomputing}{2027}{Atlanta, GA, USA}
-%%
-%%  Uncomment \acmBooktitle if the title of the proceedings is different
-%%  from ``Proceedings of ...''!
-%%
 \acmISBN{000-0-0000-0000-0/00/00}
+\fi
 
-
-%%
-%% Submission ID.
-%% Use this when submitting an article to a sponsored event. You'll
-%% receive a unique submission ID from the organizers
-%% of the event, and this ID should be used as the parameter to this command.
-%%\acmSubmissionID{123-A56-BU3}
-
-%%
-%% For managing citations, it is recommended to use bibliography
-%% files in BibTeX format.
-%%
-%% You can then either use BibTeX with the ACM-Reference-Format style,
-%% or BibLaTeX with the acmnumeric or acmauthoryear sytles, that include
-%% support for advanced citation of software artefact from the
-%% biblatex-software package, also separately available on CTAN.
-%%
-%% Look at the sample-*-biblatex.tex files for templates showcasing
-%% the biblatex styles.
-%%
-
-%%
-%% The majority of ACM publications use numbered citations and
-%% references.  The command \citestyle{authoryear} switches to the
-%% "author year" style.
-%%
-%% If you are preparing content for an event
-%% sponsored by ACM SIGGRAPH, you must use the "author year" style of
-%% citations and references.
-%% Uncommenting
-%% the next command will enable that style.
-%%\citestyle{acmauthoryear}
 \settopmatter{printfolios=true}
 \settopmatter{printacmref=false}
 %\pagestyle{plain}
@@ -120,9 +93,6 @@
 \usepackage{tikz}
 \usetikzlibrary{positioning}
 \usetikzlibrary{positioning, fit, shapes, shapes.symbols, arrows.meta, calc}
-\usepackage{svg}
-\usepackage[off]{svg-extract}
-\svgsetup{clean=true}
 \usepackage[noabbrev]{cleveref}
 \usepackage{xcolor}
 \usepackage{alltt}
@@ -167,7 +137,6 @@
 
 % ------------------ LISTINGS CONFIGURATION ------------------
 
-
 \newcommand{\cpf}{\textsc{CPF}\xspace}
 \newcommand{\ppg}{\textsc{PPG}\xspace}
 \newcommand{\acd}{\textsc{ACD}\xspace}
@@ -204,10 +173,10 @@
 \newabbreviation{smt}{\textsc{SMT}}{Satisfiability Modulo Theories}
 \newabbreviation{toa}{\textsc{ToA}}{Theory of Arrays}
 % Usage: \gls{key} for first use, \gls{key} subsequently
-% \submissiontrue builds the submitted PDF: no appendices (the call allows none), no \todo or
-% \warn markers, and every reference into the appendices reads "the extended version".
-% \submissionfalse builds the full draft with appendices and markers. Nothing is deleted.
-\newif\ifsubmission\ifdefined\arxivbuild\submissionfalse\else\submissiontrue\fi
+% \ifsubmission follows \icssubmission: the ICS PDF drops the appendices (the call allows
+% none) and every reference into them reads "the extended version". The arXiv build keeps
+% them. \draftnotes governs the \todo and \warn markers and is off in both. Nothing is deleted.
+\newif\ifsubmission\ifdefined\icssubmission\submissiontrue\else\submissionfalse\fi
 \newif\ifdraftnotes\draftnotesfalse
 \newcommand{\extref}[1]{\ifsubmission the extended version\else\Cref{#1}\fi}
 \newcommand{\Extref}[1]{\ifsubmission The extended version\else\Cref{#1}\fi}
@@ -254,7 +223,6 @@
 \newcolumntype{C}[1]{p{#1}} 
 \newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
 
-
 \newcommand{\warn}[1]{\ifdraftnotes\textcolor{red}{#1}\fi}
 
 % \figslot{file}{width}{height}: the figure file when it exists, else an empty frame of the final
@@ -262,7 +230,6 @@
 \newcommand{\figslot}[3]{\IfFileExists{#1.pdf}{\includegraphics[width=#2]{#1}}{%
   \fbox{\parbox[c][#3][c]{\dimexpr#2-2\fboxsep-2\fboxrule\relax}{\centering\small
   \textcolor{gray}{figure pending: \texttt{\detokenize{#1}}}}}}}
-
 
 \newcommand{\strikeblock}[1]{\par\sout{\parbox{\linewidth}{#1}}\par}
 \newenvironment{draftfade}{\par\color{gray!50}}{\par}
@@ -279,18 +246,10 @@
 %% The "title" command has an optional parameter,
 %% allowing the author to define a "short title" to be used in page headers.
 \title{The Canonical Parallel Form as a Substrate for Parallelizing Compilers and Agentic Optimizers}
-% \subtitle{\normalsize{ICS 2026 Submission
-%     \textbf{\#NaN} -- Confidential Draft -- Do NOT Distribute!!}}
-%%
-%% The "author" command and its associated commands are used to define
-%% the authors and their affiliations.
-%% Of note is the shared affiliation of the first two authors, and the
-%% "authornote" and "authornotemark" commands
-%% used to denote shared contribution to the research.
-%\author{\normalsize{ICS 2025 Submission
- %   \textbf{\#NaN} -- Confidential Draft -- Do NOT Distribute!!}}
+
 \author{Yakup Koray Budanaz}
 \email{yakupkoray.budanaz@inf.ethz.ch}
+\orcid{0009-0008-7855-2290}
 \affiliation{
   \institution{ETH Zurich}
   \city{Zurich}
@@ -308,6 +267,7 @@
 
 \author{Alexandru Calotoiu}
 \email{alexandru.calotoiu@inf.ethz.ch}
+\orcid{0000-0001-9095-9108}
 \affiliation{
   \institution{ETH Zurich}
   \city{Zurich}
@@ -316,6 +276,7 @@
 
 \author{Torsten Hoefler}
 \email{torsten.hoefler@inf.ethz.ch}
+\orcid{0000-0002-1333-9797}
 \affiliation{
   \institution{ETH Zurich}
   \city{Zurich}
@@ -324,79 +285,10 @@
 
 \renewcommand{\shortauthors}{Y. K. Budanaz, P. Mazumder, A. Calotoiu, T. Hoefler}
 
-
-%%
-%% By default, the full list of authors will be used in the page
-%% headers. Often, this list is too long, and will overlap
-%% other information printed in the page headers. This command allows
-%% the author to define a more concise list
-%% of authors' names for this purpose.
-
-%%
-%% The abstract is a short summary of the work to be presented in the
-%% article.
-
 \begin{abstract}
-Imperative code fixes an execution order the computation does not require, and a parallelizing compiler must prove which parts of that order it can remove. We introduce the Canonical Parallel Form (\cpf), a device-neutral program state from which every ordering constraint our analyses prove unnecessary has been removed. \cpf is reached by output-preserving normalization, by lifting semantic operations such as tensor contractions, and deriving parallelism in three levels ordered by decidability: syntactic subscript tests, exact affine dependence tests over integer sets, and \smt queries over non-linear integer arithmetic, which also find loops that are parallel under a predicate checked at runtime. A few stated heuristics specialize the one form per device. On 248 kernel loop-level reasoning benchmark on an AMD MI300A, \cpf reaches 4.4$\times$ over Numba on the 24-Core Zen4 core CPU and 25.4$\times$ on the MI300A APU, where \dace's own parallelization reaches 1.5$\times$ and 2.8$\times$ respectively. \cpf is 1.9$\times$ and 1.5$\times$ faster than Pluto and PPCG on the kernels they solve. Given to agentic optimizers, \cpf leaves the number of solved kernels unchanged and changes what an answer costs: it helps coding agents spend up to 0.37$\times$ the tokens per kernel when accessing the \cpf as a tool.
+Imperative code fixes an execution order the computation does not require, and a parallelizing compiler must prove which parts of that order it can remove. We introduce the Canonical Parallel Form (\cpf), a device-neutral program state from which every ordering constraint our analyses prove unnecessary has been removed. \cpf is reached by output-preserving normalization, by lifting semantic operations such as tensor contractions, and deriving parallelism in three levels ordered by decidability: syntactic subscript tests, exact affine dependence tests over integer sets, and \smt queries over non-linear integer arithmetic, which also find loops that are parallel under a predicate checked at runtime. A few stated heuristics specialize the one form per device. On 248 loop-level reasoning kernels on one AMD MI300A, \cpf reaches 4.4$\times$ over Numba on its 24 Zen~4 cores and 25.4$\times$ on its CDNA~3 GPU, where \dace's own parallelization reaches 1.5$\times$ and 2.8$\times$. \cpf is 1.9$\times$ and 1.5$\times$ faster than Pluto and PPCG on the kernels they solve. Given to agentic optimizers as their starting source, \cpf leaves the number of solved kernels unchanged and changes what an answer costs, from 0.37$\times$ the billed tokens per kernel for one model to 1.51$\times$ for another, depending on how the agent treats the form.
 \end{abstract}
 
-%%
-%% The code below is generated by the tool at http://dl.acm.org/ccs.cfm.
-%% Please copy and paste the code instead of the example below.
-%%
-%\begin{CCSXML}
-%<ccs2012>
-% <concept>
-%  <concept_id>00000000.0000000.0000000</concept_id>
-%  <concept_desc>Do Not Use This Code, Generate the Correct Terms for Your Paper</concept_desc>
-%  <concept_significance>500</concept_significance>
-% </concept>
-% <concept>
-%  %<concept_id>00000000.00000000.00000000</concept_id>
-%  <concept_desc>Do Not Use This Code, Generate the Correct Terms for Your Paper</concept_desc>
-%  <concept_significance>300</concept_significance>
-% </concept>
-% <concept>
-%  %<concept_id>00000000.00000000.00000000</concept_id>
-%  <concept_desc>Do Not Use This Code, Generate the Correct Terms for Your Paper</concept_desc>
-%  <concept_significance>100</concept_significance>
-% </concept>
-% <concept>
- % <concept_id>00000000.00000000.00000000</concept_id>
-%  <concept_desc>Do Not Use This Code, Generate the Correct Terms for Your Paper</concept_desc>
-%  <concept_significance>100</concept_significance>
-% </concept>
-%</ccs2012>
-%\end{CCSXML}
-
-%\ccsdesc[500]{Do Not Use This Code~Generate the Correct Terms for Your Paper}
-%\ccsdesc[300]{Do Not Use This Code~Generate the Correct Terms for Your Paper}
-%\ccsdesc{Do Not Use This Code~Generate the Correct Terms for Your Paper}
-%\ccsdesc[100]{Do Not Use This Code~Generate the Correct Terms for Your Paper}
-
-%%
-%% Keywords. The author(s) should pick words that accurately describe
-%% the work being presented. Separate the keywords with commas.
-%\keywords{Do, Not, Use, This, Code, Put, the, Correct, Terms, for,
-%  Your, Paper}
-%% A "teaser" image appears between the author and affiliation
-%% information and the body of the document, and typically spans the
-%% page.
-% \begin{teaserfigure}
-%   \includegraphics[width=\textwidth]{sampleteaser}
-%   \caption{Seattle Mariners at Spring Training, 2010.}
-%   \Description{Enjoying the baseball game from the third-base
-%   seats. Ichiro Suzuki preparing to bat.}
-%   \label{fig:teaser}
-% \end{teaserfigure}
-
-%\received{20 February 2007}
-%\received[revised]{12 March 2009}
-%\received[accepted]{5 June 2009}
-
-%%
-%% This command processes the author and affiliation and title
-%% information and builds the first part of the formatted document.
 \maketitle
 
 \input{introduction}
@@ -410,9 +302,6 @@ Imperative code fixes an execution order the computation does not require, and a
 \input{related_work}
 \input{conclusion}
 
-%%
-%% The next two lines define the bibliography style to be used, and
-%% the bibliography file.
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{references}
 
