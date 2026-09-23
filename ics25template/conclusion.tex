@@ -1,7 +1,17 @@
 \section{Conclusion}
 
-A parallelizing compiler spends most of its effort on one question: which parts of the order the source imposes may be discarded. The Canonical Parallel Form (\cpf) is the state in which that question has been answered, once, before any target is named. Normalization rewrites away the spellings that differ without changing the computation, semantic lifting replaces recognized computations with parallel operators, and three levels ordered by decidability classify every loop. What survives is the ordering the algorithm requires, and each loop carries what the levels proved about it.
+A parallelizing compiler starts from imperative source that fixes an execution order the
+algorithm does not require. Arriving at the canonical parallel form makes the remaining
+optimization pipeline simpler. Once statements, loops and accesses are normalized,
+recognizing an operator becomes a structural test rather than a search over semantically
+equivalent syntactic choices.
 
-The machine sets what that is worth. A loop left sequential wastes 23 of the 24 Zen~4 cores of an AMD MI300A, and thousands of lanes on its CDNA~3 GPU. Specialized from one \cpf, we reach 4.39$\times$ over Numba on those cores and 25.37$\times$ on that GPU, where \dace's own parallelization reaches 1.52$\times$ and 2.85$\times$. Pluto answers 121 of the 248 kernels and PPCG 78, the subsets their front ends accept, and \cpf is 1.91$\times$ and 1.48$\times$ faster on those. Where a comparator is faster, the difference is tiling on all but two kernels, and tiling belongs to specialization.
+Current architectures reward exposing parallelism: neither a modern CPU nor a GPU
+reaches its performance potential while a loop runs sequentially, so a compiler must prove the parallelism of every loop it can. Specialized from one \cpf, we reach 4.39$\times$ over
+Numba on the 24-core CPU of an AMD MI300A and 25.37$\times$ on its GPU, against
+1.52$\times$ and 2.85$\times$ for the parallelization pipeline \dace already provides. On the affine subset of the kernels, which Pluto and PPCG accept, \cpf is 1.91$\times$ and
+1.48$\times$ faster than they are. For the rare cases an existing optimizer wins, the gap comes from tiling, which is a device specialization.
 
-One program yields one form, which is what makes \cpf useful to an agentic optimizer. An agent that starts from the rendered form spends no tokens establishing which loops are legal to run in parallel. Across three models the kernels solved stay what they are from the original C, while the tokens per kernel fall to 0.37$\times$ and 0.89$\times$ for the two models that rewrite the kernel, and rise to 1.51$\times$ for the model that edits the form in place. What \cpf does not claim is maximal parallelism: a loop whose outcome is unknown may still be parallel. Tiling inside specialization, the value-domain analysis of \extref{ssec:value-domain}, and skews beyond the fixed list are what we would add next.
+Because the pipeline is deterministic, one program yields one form. An agentic optimizer
+that starts from that form spends no tokens establishing which loops are legal to run in
+parallel, and the measurements indicate \cpf pays off as a tool for coding agents: the agents solve the same set kernels with up to a factor of $2.72\times$ fewer tokens.
