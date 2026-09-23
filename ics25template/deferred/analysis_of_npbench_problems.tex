@@ -13,7 +13,7 @@ We analyzed the computational kernels of several programs from NPBench~\cite{zio
         \textbf{Bench} & \textbf{V} & \textbf{Q} & \textbf{Time(s)} && \textbf{Bench} & \textbf{V} & \textbf{Q} & \textbf{Time(s)} \\
         \midrule
         adi & 7 & 46 & 0.20 && arc distance & 2 & 1 & 0.10 \\
- & 0 & 1 & 0.10 && correlation & 3 & 1 & 0.11 \\
+        azimint hist & 0 & 1 & 0.10 && correlation & 3 & 1 & 0.11 \\
         cavity flow & 11 & 114 & 0.16 && covariance & 4 & 3 & 0.10 \\
         channel flow & 11 & 184 & 0.20 && k3mm & 8 & 5 & 0.11 \\
         cholesky & 4 & 13 & 0.10 && mlp & 8 & 5 & 0.11 \\
@@ -40,4 +40,4 @@ We analyzed the computational kernels of several programs from NPBench~\cite{zio
     \label{tab:npbench_results}
 \end{table}
 
-\Cref{tab:npbench_results} summarizes the results, and the solver handles every kernel we tried. Even for problems whose formulae carry over 100 quantifiers, such as \emph{channel flow}, the analysis concludes in under a second. The framework also separates irreducible loops from loops with parallelization opportunities. For \emph{correlation}, \emph{syr2k}, and \emph{spmv} it reports the absence of a blocking dependence chain. Every query terminated within its resource budget, and none returned \undecided. This does not rule out false negatives: \emph{crc16}, listed Irreducible in \Cref{tab:npbench_results}, is a known counterexample, since \Cref{ssec:value-domain} shows it can be parallelized as a scan even though the solver classifies it proven sequential on its accesses.
+\Cref{tab:npbench_results} summarizes the results, and the solver handles every kernel we tried. Even for problems whose formulae carry over 100 quantifiers, such as \emph{channel flow}, the analysis concludes in under a second. The framework also separates irreducible loops from loops with parallelization opportunities. For \emph{correlation}, \emph{syr2k}, and \emph{spmv} it reports the absence of a blocking dependence chain. Every query terminated within its resource budget, and none returned unknown. This does not rule out false negatives: \emph{crc16}, listed Irreducible in \Cref{tab:npbench_results}, is a known counterexample, since \Cref{ssec:value-domain} shows it can be parallelized as a scan even though the solver classifies it proven sequential on its accesses.

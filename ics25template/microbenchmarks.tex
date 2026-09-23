@@ -5,8 +5,6 @@ This appendix evaluates the queries of \Cref{ssec:parallelizability-queries} by 
 
 Cases 1, 2 and 4 are TSVC kernels~\cite{callahan_vectorizing_1988, maleki_evaluation_2011}, so the results can be checked against other tools on the same published kernels. Case 1 reproduces the statements of \texttt{s258} that carry the scalar; the kernel's remaining statement over \texttt{aa} adds no carried dependence and is omitted for space. Case 3 is synthetic, because no benchmark suite contains a polynomial subscript that is also a guard. The $\forall \mathcal{B}$ quantifier ranges over the iteration spaces the loop's symbolic parameters admit, and Case 2's refutation needs a range of three or more iterations. Every guard and every subscript below reads only containers the loop does not write, so these loops lie inside the \acd (\Cref{ssec:analytic-domain}). The solver encodes the read-only arrays as read-only \smt arrays, which are equivalent to uninterpreted functions (\Cref{ssec:solver-engineering}).
 
-The comparison against other tools is the evidence for the claim that the sequentiality query separates cases a standard dependence test conflates, and it is not yet run.
-
 \subsection{Case 1: A Wrap-Around Scalar Under a Guard}
 \label{ssec:case1}
 TSVC \texttt{s258}. The scalar \texttt{s} is assigned only when the guard holds, so on the other path it keeps the previous iteration's value.
