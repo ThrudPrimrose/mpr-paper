@@ -25,3 +25,18 @@ Semantic lifting recognizes operators before parallelism is derived. It is a spe
 \Extref{ssec:lifting-full} gives the match conditions for scans, conditional reductions, argmax, stream compaction, the BLAS updates \texttt{syrk}, \texttt{syr2k} and \texttt{symm}, einsum, and transposition.
 
 Each lifting rule pairs a syntactic pattern with side conditions: the accumulator is read nowhere else, the scanned array is not written, and the body equals the operator's algebraic form. Most matchers compare graph shape and access subsets, and the scan, rank-$k$ and \texttt{symm} matchers also evaluate the body symbolically. The conditions are first-order formulas over the loop's accesses, so the solver of \Cref{sec:loop-analysis} could also check them under its resource budget, as solver-backed synthesis does for divide-and-conquer parallelism~\cite{farzan_synthesis_2017, fedyukovich_gradual_2017}; our matchers do not use it.
+
+\begin{figure}[t]
+\begin{lstlisting}[style=codekernel]
+for i in [0:N]:
+    for j in [0:i+1]:
+        C[i,j] = beta * C[i,j]                 # scale
+    for k in [0:K]:
+        for j in [0:i+1]:
+            C[i,j] = C[i,j] + alpha*A[i,k]*A[j,k] # accumulate
+\end{lstlisting}
+\caption{\texttt{syrk} on the lower triangle, as the rank-$k$ matcher sees it.}
+\label{fig:syrk-match}
+\end{figure}
+
+\Cref{fig:syrk-match} shows how the rank-$k$ matcher lifts \texttt{syrk}. The structural check comes first. It needs an outer loop over $i$ whose body holds two parts. The first writes the triangle $j \le i$ of row $i$ of $C$. The second is a loop over $k$ that writes the same triangle. The matcher then evaluates each part symbolically. It walks back from the write to $C[i,j]$, with $j$ a fresh symbol and every read from outside the part a leaf. The scale part must write $\beta\,C[i,j]$, and the accumulate part must write a value whose difference from $C[i,j] + \alpha\,A[i,k]\,A[j,k]$ simplifies to zero. Because the check is symbolic, a spelling such as \texttt{C[i,j] += A[j,k] * (alpha * A[i,k])} matches too, while a nest with the same accesses but a different product does not. The loop over $k$ supplies the sum, and $A$, $\alpha$ and $\beta$ must not be written in the nest. Together these establish $C \leftarrow \beta C + \alpha A A^{\mathsf{T}}$ on the lower triangle, and the nest is replaced by one \texttt{Syrk} node. \texttt{syr2k} uses the same match with $A[i,k]\,B[j,k] + B[i,k]\,A[j,k]$ as the product.
