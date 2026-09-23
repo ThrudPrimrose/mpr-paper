@@ -43,7 +43,7 @@ for t in [3:3*N-5]:        # t = 2i + j, in order
 \caption{\texttt{seidel-2d} after wavefront skewing. Each line $2i + j = t$ is a Parallel Do-All Loop, with bounds projected by \isl.}
 \label{sfig:seidel-skew}
 \end{subfigure}
-\caption{Level two: wavefront skewing of one sweep of the \texttt{seidel-2d} stencil. The PolyBench kernel wraps this sweep in a time loop, whose distance vectors are three-dimensional; level two tests two-dimensional skews only (\Cref{sec:limits}), so it leaves that nest sequential\ifsubmission\else, which is how \Cref{tab:npbench_results} classifies it\fi.}
+\caption{Level two: wavefront skewing of one sweep of the \texttt{seidel-2d} stencil. The PolyBench kernel wraps this sweep in a time loop, whose distance vectors are three-dimensional; level two tests two-dimensional skews only (\Cref{sec:limits}).} %, so it leaves that nest sequential\ifsubmission\else, which is how \Cref{tab:npbench_results} classifies it\fi.}
 \label{fig:seidel}
 \end{figure}
 
