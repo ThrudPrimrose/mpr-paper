@@ -14,12 +14,9 @@ State as of 2026-09-22: hpcagent-bench `main` at `067b1be20`, machine `beverin` 
 | Fig. `llr40-compilers` (CPU per kernel) | `statistics/plot_llr40_compilers.py` | canon DB, roster |
 | Fig. `llr40-gpu` (GPU per kernel) | `statistics/plot_llr40_compilers.py` | canon DB, roster |
 | `figs/scicomp_cpu` (compilers on the scientific kernels, not yet in the paper) | `statistics/plot_llr40_compilers.py` over `scripts/best_baseline_db.py` | canon DB, `figs/roster-scicomp37.txt` |
-| Fig. `efficacy-scicomp` | `statistics/plot_score_change.py` | GPT-OSS-120B pair; Qwen3.8 and Kimi-K2.7 drawn as `?` (pending) |
 | every geomean over the 248 kernels | `scripts/eval_numbers_full.py` | canon DB |
 | the parallelization rate (Sec. "Parallelization Rate") | `scripts/cpf_parallel_rate.py` | CPF prerender view `llr-cpu` |
 | every number in Sections "Speed-Up on the CPU/GPU" and "Discussion" | `scripts/eval_numbers.py` | the two `*-kernels.csv` beside the figures |
-| agentic pairs quoted in "Agentic Optimization" | `statistics/paired_arms.py` | judge DBs + frozen observations |
-| the form as compiler output against the form as agent source | `scripts/agentic/cpf_vs_cpfsrc.py` | audit observations + canon DB + rate CSV |
 | Pluto vs CPF code comparison in "Discussion" | reading sources, paths in section 5 | benchmark tree, CPF prerender cache |
 
 ## 1. Build the paper
@@ -160,103 +157,7 @@ structure.
 
 ## 6. The agentic comparison
 
-The loop-level efficacy figure is a stub until both setups of every model are timed under one
-protocol:
-
-```bash
-python3 statistics/plot_score_change.py <any observations csv> \
-    --comparison "title=;intervention=cpfsrc;stub=1" --cost-model billed \
-    --row-width acm-column --dots-panel-labels none --panel-labels none --dots-row-height 0.62 --legend-pt 6 \
-    --out $PAPER/figs/efficacy_cpfsrc_llr.pdf
-```
-
-The scientific one draws the GPT-OSS-120B pair and marks the two models whose setup with CPF has not
-finished as pending (`A=$SCRATCH/audit-20260918/cpfsrc-v2-cost-0921`):
-
-```bash
-python3 statistics/plot_score_change.py $A/extract_scicomp/llr40_observations.csv \
-    --comparison "title=;intervention=cpfsrc;control-label=Without CPF;pairs=$A/scicomp_cpfsrc_billed_solved.csv;observations=$A/extract_scicomp/llr40_observations.csv;pending=qwen38,kimi27sglang" \
-    --cost-model billed --row-width acm-column --dots-panel-labels none --panel-labels none --dots-row-height 0.62 --legend-pt 6 \
-    --mark-pending --table $PAPER/figs/efficacy_cpfsrc_scicomp.csv --out $PAPER/figs/efficacy_cpfsrc_scicomp.pdf
-```
-
-Once the regrade lands, replace `stub=1` with the pairs, for example
-`pairs=<family>_billed.csv;observations=<observations.csv>`.
-
-The pairs CSV comes from `statistics/paired_arms.py` over observations extracted with
-`reproducibility/llr40/extract_llr40.py`:
-
-```bash
-python3 reproducibility/llr40/extract_llr40.py --runs <job dirs> \
-    --benchmarks hpcagent_bench/benchmarks --arm-prefix cpf-llr-focus40 --out <dir>
-python3 statistics/paired_arms.py --observations <dir>/llr40_observations.csv \
-    --pair cpf-llr-focus40-<model>-c-cpfsrc-v2,cpf-llr-focus40-<model>-c \
-    --family llr40-cpfsrc-v2 --cost-model billed \
-    --roster-file $PAPER/figs/roster-llr-focus40.txt
-```
-
-Rules that apply: only `-cpfsrc-v2` arms count for CPF as source; an arm and its `-clean` twin fold
-into one identity (use the base name in `--pair`); the latest run per kernel counts; a failed
-kernel is left out of the speed-up and counted in the success rate, and its tokens count; token cost is the billed weight vector (1, 0.1, 1).
-
-Why the speed-up panels are stubs: the `cpfsrc-v2` arms were timed under the `mwd-v3` reduction
-and the no-packet controls only under `mwd-v2`. `hpcagent_bench.stats.population` refuses to pool
-two reductions, and `paired_arms.py` computes the speed-up leg first, so it aborts for the LLR pairs
-before reaching the cost leg.
-
-### Agentic numbers (reported in the text)
-
-All four scripts are in `scripts/agentic/` and take one argument, the input directory
-`$SCRATCH/audit-20260918/cpfsrc-v2-cost-0921` (the extractions listed below plus `roster.txt` and
-`iter/`). Run them from the hpcagent-bench checkout with the environment of section 2.
-
-**Watch the column names.** The observations column `tokens_billed` is the OLD raw meter, which
-prices a cached re-read at 1: it is the `total` card, not the paper's billed card. The billed card
-(1, 0.1, 1) is computed from `tokens_fresh_input`, `tokens_cached_input` and `tokens_output` with
-`hpcagent_bench.stats.cost.billed_tokens` (the same value as the `tokens_provider` column).
-
-| script | prints |
-|---|---|
-| `cost_cards.py` | geomean and total cost ratio, CPF as source over no packet, under the effective, billed and total cards; BH over the LLR models |
-| `arm_speedups.py` | each setup's own geomean speed-up over Numba, one timing stamp per slice, unanswered kernels at 1x |
-| `kimi_why.py` | turns, tool calls, score/submit calls, context per turn, output per turn, per setup; needs `iter/` |
-| `transcript_mix.py` | per-tool call counts and result sizes from Claude stream-json transcripts (imported by the analysis) |
-
-`iter/` holds `statistics/iteration_counts.py` output: fresh for jobs 643317, 643372, 643373,
-644323, 644920, 644926, and copied from `frozen-observations-0919/derived-0919/iteration_counts`
-for the control jobs whose transcripts are gone.
-
-Billed card, CPF as source over no packet, 40 LLR kernels:
-
-| model | geomean billed (typical kernel) | total billed (campaign) |
-|---|---|---|
-| GPT-OSS-120B | 0.91 [0.63, 1.32], q=0.62 | 0.60 [0.37, 1.05], 3.4M vs 5.7M |
-| Qwen3.8-27B | 0.59 [0.34, 1.01], q=0.08 | 0.70 [0.50, 0.96], 22.6M vs 32.4M |
-| Kimi-K2.7-Code (n=38) | 1.51 [1.21, 1.88], q=0.001 | 1.45 [1.20, 1.78], 31.6M vs 21.7M |
-
-Per-setup speed-up over Numba on solved kernels (own protocol) and success rate: with CPF
-6.36 (40/40) / 6.68 (39/40) / 7.39 (39/40); without 4.62 (35/40) / 6.16 (35/40) / none, 40/40
-(Kimi's controls span mwd-v2 and mwd-v3).
-
-The Kimi mechanism (7 kernels with a control run from the same period, job 644323): Edit 27 vs 1, Read 56 vs 25
-calls with 96k vs 28k characters returned, syntax_check 26 vs 13, thinking 1.23M vs 0.85M
-characters, context per turn 1.32x; on those seven 1.10x turns and 1.13x score calls, and over all 40
-1.16x and 1.20x. Those seven controls cost 1.06x (0.52--2.15) the earlier ones, so they do not
-separate the passage of time from the effect of the form. The
-rendered CPF source is a median 0.23x the size of the C source the control starts from.
-
-The scientific pair runs through `paired_arms.py` directly, since both arms share one reduction:
-
-```bash
-python3 statistics/paired_arms.py --observations <scicomp extraction> \
-    --pair scicomp-dc-oss120b-cpfsrc,scicomp-dc-oss120b-plain --baseline c-autopar \
-    --family scicomp-cpfsrc --cost-model billed --include-incomplete \
-    --roster-file $SCRATCH/kernels-scicomp37.txt --policy solved --out scicomp_cpfsrc_billed.csv
-```
-
-With `--policy solved` (add it to the command) each setup solves 15 kernels and the speed-up
-over the 10 both solve is 1.41 [0.71, 2.82]; the cost leg is geomean billed 0.95 [0.64, 1.43] and
-total billed 1.06 [0.79, 1.44], matching `cost_cards.py`'s billed row for the same pair.
+Pending the rerun with CPF as the starting source and CPF as a tool. The earlier runs (C source against CPF source) were removed on 2026-10-14; their figures and numbers are in commit ae846c8.
 
 ## 7. The parallelization rate
 
@@ -274,36 +175,6 @@ over the 248: parallel 281, guarded 14, simd 70, sequential 107; outcomes parall
 undecided 17, unclassified 17; 221 kernels parallelized, 174 fully parallelized, 74 with a sequential
 loop left, 27 with no parallel construct at all. The speed-ups quoted beside them (1.07x on those 27,
 37.35x on the other 221, both GPU) come from `eval_numbers_full.py`'s own columns grouped by that CSV.
-
-## 8. The form lowered by the compiler against the form as an agent's starting source
-
-The two are timed under different protocols, so no ratio between them is formed. What survives the
-difference is the per-kernel rank correlation, and the split by whether the rendered form still
-carries a Sequential Loop:
-
-```bash
-python3 scripts/cpf_parallel_rate.py $SCRATCH/.hpcagentbench-cache/.cpf-prerender/views/llr-cpu \
-    --csv /tmp/cpf_rate_cpu.csv
-PYTHONPATH=$BENCH python3 scripts/agentic/cpf_vs_cpfsrc.py \
-    $SCRATCH/audit-20260918/cpfsrc-v2-cost-0921 /tmp/cpf_rate_cpu.csv "$CANON_DB"
-```
-
-Expected: the form keeps a Sequential Loop in 15 of the 40 focus kernels; Spearman rho 0.94 (n=40,
-p=1.5e-19) for GPT-OSS-120B, 0.97 (n=39, p=1.0e-23) for Qwen3.8-27B and 0.91 (n=39, p=7.5e-16) for
-Kimi-K2.7-Code; agent speed-up 6.22 / 6.09 / 7.63 where the form stops against 6.44 / 7.04 / 7.24
-where it does not, and 5.24 against 6.19 for the compiler's own specialization.
-
-## 9. Agentic numbers under the final rule (2026-09-23)
-
-Extract LLR runs with `python -m hpcagent_bench.observations_extract` (all `--regrades` globs of
-docs/measurement_statistics.md plus `experiments/mwd-final-regrades-v6/*`), drop submission/call rows
-not stamped `mw4x5-final`, then `statistics/paired_arms.py --pair <arm>-c-cpfsrc-v2,<arm>-c --policy solved
---include-incomplete --cost-model billed --baseline numba`. Code census of the credited submissions:
-
-```bash
-python3 scripts/agentic/submission_census.py final_only.csv <extract-dir> \
-    ics25template/figs/roster-llr-focus40.txt $BENCH/hpcagent_bench/benchmarks census.csv
-```
 
 ## Building the paper
 
