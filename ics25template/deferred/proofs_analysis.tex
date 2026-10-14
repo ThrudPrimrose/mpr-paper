@@ -1,0 +1,20 @@
+\subsection{Proofs of \Cref{prop:outcome,prop:acd}}
+\label{ssec:proofs-analysis}
+
+\begin{proof}[Proof of \Cref{prop:outcome}]
+Inside the \acd every guard, bound and access function of $L$ is a term over $\Sigma$, the iteration variables, and containers $L$ does not write, so the formulas of \Cref{ssec:smt-construction} state the accesses of every iteration exactly, as functions of the input.
+
+\emph{Parallel.} The pipeline marks $L$ parallel only on \unsat for $\Phi_{\mathrm{PAR}}$; level one and level two decide the same formula on their fragments, and an unknown answer leaves $L$ sequential. \unsat means that no instantiation of $\Sigma$ and of the read-only containers, in particular none taken from $I$, admits iterations $j < k$ whose accesses conflict. Any two iterations therefore meet Bernstein's conditions~\cite{bernstein_analysis_1966} and commute. Every permutation of the iterations is a product of adjacent transpositions, each swapping two commuting iterations, so every order yields the final state of the written order and in particular its observable outputs.
+
+\emph{Reduction-parallel.} $\Phi_{\mathrm{RED}}$ is \unsat, so every conflict lies on an accumulator whose accesses match a rule of the operator table. The accumulator is read nowhere else in $L$, so only its final value is observable, and that value is a fold of the contributions of the iterations under an operator the table treats as associative and commutative. Any order and any association give the same fold, exactly for the integer operators and up to reassociation for the floating-point ones.
+
+\emph{Guarded.} Each version is parallel or reduction-parallel under its predicate by the two cases above, with the predicate added as a premise of the query, and the entry check evaluates the predicate on $I$ before the loop runs.
+
+The argument assumes that the solver's \unsat answers are correct and that the input meets the model assumptions of \Cref{sec:ppg-appendix}.
+\end{proof}
+
+\begin{proof}[Proof of \Cref{prop:acd}]
+\emph{First-order queries.} In the \acd every guard, bound and subscript is a term over $\Sigma$, iteration variables, and containers the loop does not write. Encoding each such container as a read-only array, an uninterpreted function, makes each term a term of $\mathcal{A}$, and the queries of \Cref{ssec:smt-construction} quantify only over iterations, $\Sigma$ and those arrays. A guard or subscript that reads a container the loop writes denotes a value computed by earlier iterations, and stating it needs the semantics of the loop, a recurrence that a first-order formula over one pair of iterations does not express. Such a loop lies outside the \acd and stays unknown (\Cref{ssec:loop-class}).
+
+\emph{Loops only level three classifies.} The subscript tests and \isl take access functions affine in the iteration variables as input. A subscript that multiplies an iteration variable by a parameter, or reads an index array, is outside that class, and both levels pass the loop on. \texttt{s171} writes \texttt{a[i*inc]} and lies in the \acd; level three proves the write injective under $\mathit{inc} \neq 0$ and the loop is guarded (\Cref{fig:s171}). \texttt{s4113} scatters through \texttt{a[ip[i]]} with \texttt{ip} read-only and lies in the \acd as well. No static test decides it, because injectivity of \texttt{ip} is a property of the input; the pipeline emits it as a guarded loop whose entry check tests that injectivity (\Cref{ssec:case4}).
+\end{proof}

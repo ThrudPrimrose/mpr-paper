@@ -1,0 +1,43 @@
+\subsection{Proofs of \Cref{prop:normal-form,prop:lifting}}
+\label{ssec:proofs-lifting}
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Spellings of one operator that normalization rewrites into the shape the operator's matcher accepts, and the step that removes each (\Cref{fig:schedule-detail}).}
+\label{tab:spellings}
+\begin{tabular}{@{}p{0.55\columnwidth}p{0.38\columnwidth}@{}}
+\toprule
+\textbf{Spelling} & \textbf{Removed by} \\
+\midrule
+temporary copy chain \texttt{t = x + e; x = t} & scalar-copy folding (step 1) \\
+negative stride \texttt{for i in [N-1:-1:-1]} & stride normalization (step 1) \\
+Parallel Do-All Loop with an accumulating write & loop lowering, accumulation normalization (step 3) \\
+unrolled by a constant, with a partial accumulator & rerolling (step 3) \\
+strip-mined or tiled & untiling (step 3) \\
+strength-reduced index \texttt{k = k + c; A[k]} & induction-variable substitution (step 3) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}[Proof of \Cref{prop:normal-form}]
+Each rewrite in \Cref{tab:spellings} preserves the observable outputs. Folding a copy and substituting the closed form of an induction variable replace a term by an equal term. Lowering a Parallel Do-All Loop to a loop picks one of the orders the source admits. Rerolling and untiling enumerate the same iterations in the same order; rerolling a partial accumulator reassociates its fold, which the operator table permits. Normalizing a negative stride runs a fresh positive counter and rebinds the iterator from it, so the body sees the same iterator values in the same order. Each rewrite removes its spelling and introduces none of the others, and steps 1 and 3 precede the lifting segment, so a loop that combines several spellings in the table reaches lifting in the shape the matcher accepts. The claim covers the spellings in the table only. The rewrites are not confluent (\Cref{ssec:schedule-invariants}), and a spelling outside the table may reach lifting in a shape no matcher accepts, in which case the loop goes to the three levels unlifted.
+\end{proof}
+
+\begin{proof}[Proof of \Cref{prop:lifting}]
+We argue per rule family of \Cref{ssec:lifting-full}; ``equal'' means equal up to the reassociation the operator table permits.
+
+\emph{Reduce.} Unrolled, the loop computes $x_e = (\dots((x_s \oplus a_1) \oplus a_2) \dots) \oplus a_n$ with $a_m = A[a\,i_m + b]$. $A$ is not written and $x$ is read nowhere else, so the $a_m$ do not depend on the order and the intermediate values of $x$ are unobserved. For an associative and commutative $\oplus$, every bracketing and order of $a_1, \dots, a_n$ gives the same value, which is the Reduce seeded with $x_s$. The array form $A[S] \leftarrow A[S] \oplus g$ is the same argument per element of $S$.
+
+\emph{Scan.} $\delta$ does not read $A$, so an iteration reads from earlier iterations only $A[i + k_w - \sigma]$. No index lies in two residue classes modulo $\sigma$, so the classes are $\sigma$ independent recurrences $y_m = y_{m-1} \oplus \delta_m$, each solved by the inclusive prefix fold of the $\delta_m$ seeded with $y_0$. For an associative $\oplus$ a parallel prefix computes the same values~\cite{blelloch_scans_1989}. The scalar carry is the case $\sigma = 1$ with the running value stored to $O$.
+
+\emph{Affine scan.} $v - (c\,x + d) \equiv 0$ with $c, d$ free of $x$ shows that each iteration applies the map $x \mapsto c\,x + d$. Composition of affine maps is associative, so the prefix of compositions yields every intermediate value.
+
+\emph{Conditional reduce.} The matcher's conditions make $g(i)$ total and trap-free on every iteration, so evaluating it where $p(i)$ fails has no effect, and $\mathbf{1}_\oplus$ leaves $x$ unchanged. The rewritten body therefore equals the original on every path, and the Reduce case applies.
+
+\emph{Argmax.} The sequential loop leaves in $x$ the extreme of $f(A[\cdot])$ over the range and in $j$ the first index attaining it for a strict comparison, the last for a non-strict one. ArgReduce returns the first extreme of the sequence it scans, and the lift scans the reversed sequence for a non-strict comparison. For the predicate form, the loop leaves the largest $i$ with $p(i)$, or the seed when there is none; the $\max$ over $\{i : p(i)\} \cup \{j_s\}$ equals it because $j_s$ is at most every iteration.
+
+\emph{Stream compaction.} By induction over $i$, the cursor on entry to iteration $i$ equals $c_{\mathrm{in}} + K\,r_{i-s}$: it starts at $c_{\mathrm{in}}$, and the single bump inside the guard adds $K$ exactly on the iterations with $m = 1$. The second loop binds that entry value and runs the original body, so every iteration writes the values and addresses the sequential loop writes. $r$ increases strictly over taken iterations and $K \neq 0$, so the scattered writes are distinct. No array written through $c$ is read in the loop, and no array read through $c$ is written, so no iteration reads what another writes through the cursor. The guard's reads see the values the sequential loop saw, because an array the guard reads and the body writes is touched at one injective point. The remaining accesses pass the dependence tests, which \Cref{prop:outcome} makes sound.
+
+\emph{\texttt{syrk}, \texttt{syr2k}, \texttt{symm}.} The symbolic evaluation shows that the value an iteration stores into each element of $C$ equals the operator's defining expression for that element, given the values at the start of the iteration. For \texttt{syrk} and \texttt{syr2k}, iterations store disjoint rows and read $C$ only at the element they store, so the start-of-iteration value is the input value. For \texttt{symm}, the direction condition finalizes row $r$ before any other iteration scatters into it, and with $\beta = 1$ the finalization only adds, so the scatters and the finalization commute. $A$, $B$, $\alpha$ and $\beta$ are not written, so every read is an input of the operator.
+\end{proof}
