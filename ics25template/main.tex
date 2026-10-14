@@ -177,7 +177,7 @@
 % none) and every reference into them reads "the extended version". The arXiv build keeps
 % them. \draftnotes governs the \todo and \warn markers and is off in both. Nothing is deleted.
 \newif\ifsubmission\ifdefined\icssubmission\submissiontrue\else\submissionfalse\fi
-\newif\ifdraftnotes\draftnotesfalse
+\newif\ifdraftnotes\draftnotestrue
 \newcommand{\extref}[1]{\ifsubmission the extended version\else\Cref{#1}\fi}
 \newcommand{\Extref}[1]{\ifsubmission The extended version\else\Cref{#1}\fi}
 \newcommand{\todo}[1]{\ifdraftnotes\textcolor{red}{\textbf{TODO:} #1}\fi}
@@ -299,9 +299,11 @@ architecture. Across 248 loop-level reasoning kernels on an AMD MI300A, \cpf rea
 4.4$\times$ over Numba on its 24 Zen~4 cores and 25.4$\times$ on its CDNA~3 GPU.
 Against the other auto-parallelizing optimizers, \cpf is 2.9$\times$ faster on the CPU
 and 8.7$\times$ on the GPU than \dace's own auto-parallelizer, 1.9$\times$ faster than
-Pluto, and 1.5$\times$ faster than PPCG on the affine subset of the kernels. Because the
-pipeline is deterministic, \cpf also serves as an agent's starting source, cutting the billed tokens per kernel by up to a factor of 2.72 without lowering the
-achieved speed-up or the number of kernels solved.
+Pluto, and 1.5$\times$ faster than PPCG on the affine subset of the kernels. \todo{Agent results pending: rerun with \cpf as the starting source and \cpf as a tool.}
+% AGENT-RERUN, old claim:
+% Because the
+% pipeline is deterministic, \cpf also serves as an agent's starting source, cutting the billed tokens per kernel by up to a factor of 2.72 without lowering the
+% achieved speed-up or the number of kernels solved.
 \end{abstract}
 
 \maketitle

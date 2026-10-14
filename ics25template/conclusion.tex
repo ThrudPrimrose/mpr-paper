@@ -12,6 +12,8 @@ Numba on the 24-core CPU of an AMD MI300A and 25.37$\times$ on its GPU, against
 1.52$\times$ and 2.85$\times$ for the parallelization pipeline \dace already provides. On the affine subset of the kernels, which Pluto and PPCG accept, \cpf is 1.91$\times$ and
 1.48$\times$ faster than they are. For the rare cases an existing optimizer wins, the gap comes from tiling, which is a device specialization.
 
-Because the pipeline is deterministic, one program yields one form. An agentic optimizer
-that starts from that form spends no tokens establishing which loops are legal to run in
-parallel, and the measurements indicate \cpf pays off as a tool for coding agents: the agents solve as many kernels with up to a factor of 2.72 fewer billed tokens.
+Because the pipeline is deterministic, one program yields one form. \todo{Agent results pending: rerun with \cpf as the starting source and \cpf as a tool.}
+% AGENT-RERUN, old claim:
+% An agentic optimizer
+% that starts from that form spends no tokens establishing which loops are legal to run in
+% parallel, and the measurements indicate \cpf pays off as a tool for coding agents: the agents solve as many kernels with up to a factor of 2.72 fewer billed tokens.
