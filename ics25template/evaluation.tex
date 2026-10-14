@@ -82,9 +82,7 @@ Agents optimize each focus kernel on the CPU from its C source or from its \cpf 
 
 \textbf{Polyhedral coverage.} The two polyhedral tools share a front end, yet answer different kernels: 61 both, 60 only Pluto, 17 only PPCG. Where PPCG answers, the form leads it by 1.42$\times$ and \dace's GPU parallelization by 2.00$\times$ on the 77 kernels all three answer. Where PPCG does not, the form gains most: 29.48$\times$ over the baseline on those 170 kernels against 18.29$\times$ on the 78 it answers.
 
-\textbf{One form, two devices.} The GPU result supports the device-neutrality argument of \Cref{sec:specialization}: the lead over \dace's own parallelization grows from 2.87$\times$ on the CPU to 8.65$\times$ on the GPU, because a loop left sequential idles far more lanes there. The 27 kernels whose form carries no parallel construct reach 1.07$\times$ on the GPU against 37.35$\times$ for the rest (\Cref{ssec:rate}). The GPU lowering is not tuned: it offloads one loop per nest and tiles only skewed wavefronts.
-
-\textbf{Agents and the form.} The agent results separate what the form contributes from what the agent does with it. The form fixes which loops are legal to run in parallel, and an agent that accepts it, as Qwen3.8-27B does on a third of the kernels, gets that parallelism without spending tokens to rediscover it. An agent that rewrites the kernel keeps the form's vector annotations but reaches about the speed-up it reaches without the form. The cost of the form therefore depends on how the agent treats it, as source to read once or as a file to edit, and not on the form's size.
+\textbf{One form, two devices.} The GPU result supports the device-neutrality argument of \Cref{sec:specialization}: the lead over \dace's own parallelization grows from 2.87$\times$ on the CPU to 8.65$\times$ on the GPU, because a loop left sequential idles far more lanes there. Kernels whose form carries no parallel construct gain nothing on the GPU (\Cref{ssec:rate}). The GPU lowering is not tuned: it offloads one loop per nest and tiles only skewed wavefronts.
 
 \subsection{Parallelization Rate}
 \label{ssec:rate}

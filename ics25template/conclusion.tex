@@ -3,8 +3,8 @@
 A parallelizing compiler starts from imperative source that fixes an execution order the
 algorithm does not require. Arriving at the canonical parallel form makes the remaining
 optimization pipeline simpler. Once statements, loops and accesses are normalized,
-recognizing an operator becomes a structural test rather than a search over semantically
-equivalent syntactic choices.
+recognizing an operator needs one structural test per operator, with no search over
+equivalent spellings (\Cref{prop:normal-form}).
 
 Current architectures reward exposing parallelism: neither a modern CPU nor a GPU
 reaches its performance potential while a loop runs sequentially, so a compiler must prove the parallelism of every loop it can. Specialized from one \cpf, we reach 4.39$\times$ over
@@ -14,4 +14,4 @@ Numba on the 24-core CPU of an AMD MI300A and 25.37$\times$ on its GPU, against
 
 Because the pipeline is deterministic, one program yields one form. An agentic optimizer
 that starts from that form spends no tokens establishing which loops are legal to run in
-parallel, and the measurements indicate \cpf pays off as a tool for coding agents: the agents solve the same set of kernels with up to a factor of 2.72 fewer tokens.
+parallel, and the measurements indicate \cpf pays off as a tool for coding agents: the agents solve as many kernels with up to a factor of 2.72 fewer billed tokens.
