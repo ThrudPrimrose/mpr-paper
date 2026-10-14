@@ -1,40 +1,31 @@
 \subsection{The Anti-Dependence Example in Full}
 \label{ssec:antidep-full}
+\label{ssec:chunked-antidep}
+
+\Cref{fig:antidep-seam} spells out the chunked form of \Cref{fig:specialize-antidep}. Which form is faster depends on the device. On a multicore CPU the chunk count $T$ is the core count, so $T \cdot K \ll N$. The snapshot then adds a full streaming pass over an array the loop already reads at memory bandwidth, and that pass is the dominant term. The ordering inside a chunk costs nothing, since it orders work within one thread. On a GPU the chunk count $T$ is the thread count, and the chunk size $C = N / T$ sets which of the seam form's two costs dominates. When $C$ is small, the seam volume $T \cdot K$ approaches $N$, and the chunked form pays close to the same copy cost the snapshot pays; as $C \to 1$ every iteration falls in the seam-reading tail of \Cref{fig:antidep-seam}, and the chunked form degenerates into the snapshot outright. When $C$ is large, the seam volume stays small, but the barrier between the two phases and the ordered pass over the chunk interior do not shrink with $C$, so it is this ordering cost, not the seam copy, that dominates. The snapshot, meanwhile, is a single bulk copy, an operation GPUs perform efficiently. The program alone does not determine which form is faster, so canonicalization keeps the snapshot, the more parallel form, and records the chunked form for specialization; when the \cpf is rendered as source, a comment above the loop names it (\Cref{ssec:rendering}).
 
 \begin{figure}[!htbp]
 \centering
-\begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
-# Original: A is both the input and the output of one sweep
-for i in [0:N-K]:
-    A[i] = f(A[i], A[i+K])
+# Specialized: buffer the K cells each chunk reads
+# from the next one; chunk size C, T chunks
+
+# phase 1: every chunk saves its own seam. This has to
+# finish before any chunk writes, or a chunk reads a value
+# the following chunks may already have overwritten.
+doall c in [0:T]:
+    hi = min((c+1)*C, N-K)
+    seam[c, 0:K] = A[hi:hi+K]
+
+# phase 2: chunks now run independently: the body reads
+# inside its own range, the tail reads the saved seam
+doall c in [0:T]:
+    lo, hi = c*C, min((c+1)*C, N-K)
+    for i in [lo:hi-K]:          # reads stay in the chunk
+        A[i] = f(A[i], A[i+K])
+    for i in [max(lo,hi-K):hi]:  # tail, reads the seam
+        A[i] = f(A[i], seam[c, i+K-hi])
 \end{lstlisting}
-\caption{An anti-dependence: the write at $i$ kills the value read at $i - K$.}
-\label{sfig:antidep-src}
-\end{subfigure}
-\begin{subfigure}{\linewidth}
-\begin{lstlisting}[style=codekernel]
-# anti-dependence on A removed by snapshotting the read window
-# alternative: buffer only the seams between chunks
-# CPU: the seam form avoids the full copy
-# GPU: the snapshot avoids a synchronization per chunk
-snap = copy(A)
-doall i in [0:N-K]:
-    A[i] = f(snap[i], snap[i+K])
-\end{lstlisting}
-\caption{The canonical resolution: one full copy removes the loop-carried dependence. The comment block records the alternative, and the code generator emits it above the loop when the \cpf is rendered as standalone source (\Cref{ssec:rendering}).}
-\label{sfig:antidep-snap}
-\end{subfigure}
-\caption{An anti-dependence and the resolution canonicalization selects. \Cref{fig:antidep-seam} gives the chunked specialization.}
-\label{fig:antidep}
+\caption{The chunked form of \Cref{sfig:spec-cpu} with each chunk split into its interior and its tail. It copies $T \cdot K$ cells where the snapshot copies $N$. The interior, \texttt{i} in \texttt{[lo:hi-K]}, still carries the anti-dependence and runs in order; the last $K$ iterations read the saved seam and need no order.}
+\label{fig:antidep-seam}
 \end{figure}
-
-\Cref{fig:antidep} shows the choice in full. \Cref{sfig:antidep-src} gives the shape in which it arises. The write at iteration $i$ lands on \texttt{A[i]}, which iteration $i - K$ has already read as \texttt{A[(i-K)+K]}, and only the sequential order guarantees that read happened first. So the loop is not parallel as written, and the dependence comes from storage reuse: one array is both the input and the output of the same sweep.
-
-Canonicalization takes the snapshot (\Cref{sfig:antidep-snap}) when $K \ge 0$, because the snapshot is correct for every such $K$ and every $N$ and leaves a loop with no loop-carried dependence. The bound $K \ge 0$ is not special to this rewrite: it is the global nonnegativity assumption the program-entry check enforces (\Cref{ssec:contract}). For $K < 0$ the read \texttt{A[i+K]} targets an index below $i$, an index iteration $i+K$ has already written, so the dependence is flow, not anti, and the snapshot would change the computed values. When the sign of $K$ cannot be determined at compile time, canonicalization does not apply the rewrite and leaves the loop sequential. The seam form (\Cref{fig:antidep-seam}) is parallel only across chunks, and only because the $K$ cells each chunk reads from the following chunks were saved before any chunk writes.
-
-Which form is faster depends on the device. On a multicore CPU the chunk count $T$ is the core count, so $T \cdot K \ll N$. The snapshot then adds a full streaming pass over an array the loop already reads at memory bandwidth, and that pass is the dominant term. The ordering inside a chunk costs nothing, since it orders work within one thread. On a GPU the chunk count $T$ is the thread count, and the chunk size $C = N / T$ sets which of the seam form's two costs dominates. When $C$ is small, the seam volume $T \cdot K$ approaches $N$, and the chunked form pays close to the same copy cost the snapshot pays; as $C \to 1$ every iteration falls in the seam-reading tail of \Cref{fig:antidep-seam}, and the chunked form degenerates into the snapshot outright. When $C$ is large, the seam volume stays small, but the barrier between the two phases and the ordered pass over the chunk interior do not shrink with $C$, so it is this ordering cost, not the seam copy, that dominates. The snapshot, meanwhile, is a single bulk copy, an operation GPUs perform efficiently. The program alone does not determine which form is faster.
-
-The emitted comment records this choice (\Cref{ssec:rendering}). Resolving the anti-dependence at parse time would fix the form before the target is known. Canonicalization selects the more parallel form (\Cref{sec:specialization}) and records the other one for specialization.
-
-

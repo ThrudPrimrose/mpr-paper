@@ -17,20 +17,20 @@ We write $\Phi(i, j)$ for the formula restricted to the specific iterations $i$ 
     \begin{equation}
     \Phi_{\text{RED}} \equiv \forall j, k \in \mathcal{B} : j < k \implies \neg \Phi^{\oplus}(j, k)
     \end{equation}
-    where the accumulator's read-after-write, write-after-read, and write-after-write conflicts are all excluded. The formula is normative:
+    where
     \begin{equation}
     \Phi^{\oplus} \equiv \Phi_{\text{RAW}/\oplus} ~\lor~ \Phi_{\text{WAR}/\oplus} ~\lor~ \Phi_{\text{WAW}/\oplus}
     \end{equation}
 \end{itemize}
 
-The sequentiality query identifies fully sequential loops. A loop is fully sequential if and only if a carried read-after-write dependence joins every adjacent pair of iterations:
+The sequentiality query states full sequentiality (\Cref{ssec:essential-deps}) as a formula:
 \begin{equation}
 \Phi_{\mathrm{FS}}^{\mathcal{D},\mathcal{B}} \equiv
   \forall k \in \mathcal{B} : (k+1) \in \mathcal{B} \implies \Phi_{\mathrm{RAW}}(k, k+1)
 \end{equation}
-Renaming removes write-after-read and write-after-write dependences except where storage reuse depends on data (\Cref{ssec:essential-deps}), so the query uses $\Phi_{\mathrm{RAW}}$, and a loop with such remaining dependences gets outcome unknown. Neither the data nor the bound is fixed in general, so the query quantifies over both:
+A loop whose remaining write-after-read or write-after-write dependences renaming cannot remove gets outcome unknown. Neither the data nor the bound is fixed in general, so the query quantifies over both:
 \begin{equation}
 \Phi_{\mathrm{FS/B}} \equiv
   \exists\, \mathcal{D} \;\text{such that}\; \forall \mathcal{B} : \Phi_{\mathrm{FS}}^{\mathcal{D},\mathcal{B}}
 \end{equation}
-\sat means some input makes the loop fully sequential. \unsat refutes only the distance-one claim: $\Phi_{\mathrm{FS}}$ constrains pairs at distance 1, so its refutation says nothing about a dependence carried from an earlier, non-adjacent iteration; a loop where every iteration $k$ depends on iteration $k-2$ refutes $\Phi_{\mathrm{FS}}$ yet admits at most two-way parallelism. The query is $\exists \mathcal{D}$ such that $\forall \mathcal{B} : \Phi_{\mathrm{FS}}^{\mathcal{D},\mathcal{B}}$, so \unsat is $\forall \mathcal{D}\, \exists \mathcal{B}$: for every input, some iteration domain exists in which some adjacent pair is independent, which is weaker than a statement about the domain the program actually runs on. \unsat establishes exactly this and no more: no input makes every adjacent pair dependent across every iteration domain, so the loop is not sequential in the sense of $\Phi_{\mathrm{FS}}$. Index-set splitting applies when the break point is a function of symbols and loop indices, as in the hybrid kernel of \Cref{ssec:walkthrough}; a data-dependent break point gives no static split, and even where a static split point exists, the adjacent-pair refutation alone does not bound how much parallelism the split exposes. An unknown result keeps the loop sequential with outcome unknown. \Cref{sec:examples} evaluates these queries by hand.
+\sat means some input makes the loop fully sequential. \unsat refutes only the distance-one claim: $\Phi_{\mathrm{FS}}$ constrains pairs at distance 1, so its refutation says nothing about a dependence carried from an earlier, non-adjacent iteration; a loop where every iteration $k$ depends on iteration $k-2$ refutes $\Phi_{\mathrm{FS}}$ yet admits at most two-way parallelism. The query is $\exists \mathcal{D}$ such that $\forall \mathcal{B} : \Phi_{\mathrm{FS}}^{\mathcal{D},\mathcal{B}}$, so \unsat is $\forall \mathcal{D}\, \exists \mathcal{B}$: for every input, some iteration domain exists in which some adjacent pair is independent, which is weaker than a statement about the domain the program actually runs on. Index-set splitting applies when the break point is a function of symbols and loop indices, as in the hybrid kernel of \Cref{ssec:walkthrough}; a data-dependent break point gives no static split, and even where a static split point exists, the adjacent-pair refutation alone does not bound how much parallelism the split exposes. An unknown result keeps the loop sequential with outcome unknown. \Cref{sec:examples} evaluates these queries by hand.

@@ -5,5 +5,5 @@ The analysis has three sources of complexity:
 \begin{enumerate}
     \item \textbf{Path explosion.} A body with $x$ sequential two-way branches has up to $2^x$ paths. Scientific kernels have few branches, but pruning statically false paths does not remove the worst case.
     \item \textbf{Quadratic constraints.} With $M$ paths, every pair of paths contributes constraints, giving $O(M^2)$ constraints, less the pairs statically shown infeasible or conflict-free.
-    \item \textbf{Solver complexity.} Satisfiability of quantifier-free linear integer arithmetic is NP-complete, deciding Presburger arithmetic with quantifier alternation takes at least doubly exponential time~\cite{fischer_super_1974}, and non-linear integer arithmetic is undecidable~\cite{matijasevic_enumerable_2003}. A fixed resource budget bounds each query, and a query that exhausts it returns unknown.
+    \item \textbf{Solver complexity.} Satisfiability of quantifier-free linear integer arithmetic is NP-complete, deciding Presburger arithmetic with quantifier alternation takes at least doubly exponential time~\cite{fischer_super_1974}, and non-linear integer arithmetic is undecidable~\cite{matijasevic_enumerable_2003}.
 \end{enumerate}

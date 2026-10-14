@@ -1,7 +1,7 @@
 \subsection{Dependences in the Value Domain}
 \label{ssec:value-domain}
 
-This analysis is implemented and not yet consumed by any transformation, so no loop in the evaluation is parallelized on its outcome; a reader arriving here from a cross-reference should read it as a capability under development, not as a contributor to a reported result.
+This analysis is implemented and not yet consumed by any transformation, so no loop in the evaluation is parallelized on its outcome.
 
 The analyses of \Cref{sec:stage-two} reason about the \emph{index} domain, meaning which elements an iteration accesses. Some loop-carried dependences are visible only in the \emph{value} domain, meaning which values an iteration computes. A loop chaining through one scalar,
 \begin{equation}

@@ -1,7 +1,7 @@
 \subsection{Work, Depth, and Optimality in Full}
 \label{sec:depth-analysis}
 
-Work counts operations and depth counts the longest chain of dependent ones~\cite{blumofe_space-efficient_1998, mccool_structured_2012}. The exact depth of a general program with input-dependent control flow is undecidable~\cite{conway_unpredictable_1972}, and the \ppg's structural restrictions let us derive parametric bounds instead: $W$ and $D$ come out as functions of the symbolic parameters $\Sigma$ and of the data governing control flow, which gives closed forms for countable loops and worst-case estimates for data-dependent branches. Both are defined recursively over the hierarchy, so a \ppg of any depth has a symbolic work and a symbolic depth. \Cref{tab:work-depth} gives the rules, which ignore the constant control overhead of structure nodes. Average parallelism is their ratio, $\pi_{\mathrm{avg}}(g) = W(g)/D(g)$, the average available parallelism and an upper bound on the speed-up of any schedule~\cite{brent_parallel_1974}. Its growth in $N$ classifies the algorithm: $\pi_{\mathrm{avg}} \propto N$ is scalable parallelism; $\pi_{\mathrm{avg}} \approx 1$ is inherently serial.
+Work counts operations and depth counts the longest chain of dependent ones~\cite{blumofe_space-efficient_1998, mccool_structured_2012}. The exact depth of a general program with input-dependent control flow is undecidable~\cite{conway_unpredictable_1972}, and the \ppg's structural restrictions let us derive parametric bounds instead: $W$ and $D$ come out as functions of the symbolic parameters $\Sigma$ and of the data governing control flow, which gives closed forms for countable loops and worst-case estimates for data-dependent branches. Both are defined recursively over the hierarchy, so a \ppg of any depth has a symbolic work and a symbolic depth. \Cref{tab:work-depth} gives the rules, which ignore the constant control overhead of structure nodes. Average parallelism is their ratio, $\pi_{\mathrm{avg}}(g) = W(g)/D(g)$, an upper bound on the speed-up of any schedule~\cite{brent_parallel_1974}. Its growth in $N$ classifies the algorithm: $\pi_{\mathrm{avg}} \propto N$ is scalable parallelism; $\pi_{\mathrm{avg}} \approx 1$ is inherently serial.
 
 \begin{table}[!htbp]
 \centering
@@ -53,23 +53,19 @@ loop-invariant code motion, and the idiom rules that replace a computation with 
 W(g^\ast) - W_{\mathrm{copy}}(g^\ast) \leq W(g) \qquad \forall\, g \in \mathcal{G}_{\mathcal{A}}(P).
 \end{equation}
 
-The second hypothesis is not established. The schedule is a flat list applied once and its rewrites
+The second hypothesis is not established. The schedule is a fixed sequence of phases applied once and its rewrites
 are not confluent (\Cref{ssec:schedule-invariants}), so a different firing order can reach a $g$
-that folded or lifted more than $g^\ast$ did. We therefore state the work bound as a design goal of
-the schedule rather than as a theorem, and we report it here so that a reader can see which
-hypothesis would have to be discharged.
+that folded or lifted more than $g^\ast$ did, so the work bound is a design goal of the schedule, not a theorem.
 
 We make no claim about depth. Level two tests skews only from a fixed list (\Cref{sec:limits}), so
 a nest whose parallelizing wavefront lies outside that list stays sequential in $g^\ast$ while an
 equivalent graph reached by an allowed partition of the loop's instances
 (\Cref{ssec:xform-categories}) has shorter depth. When every dependence distance is uniform such a
 graph always exists for a nest of depth two or more (\Cref{ssec:limits-full}), so a
-depth-minimality claim over $\mathcal{G}_{\mathcal{A}}(P)$ would be false. It would also contradict
-\Cref{ssec:not-claimed}, which declines maximal parallelism because local completeness is not
-established.
+depth-minimality claim over $\mathcal{G}_{\mathcal{A}}(P)$ would be false.
 
 \subsubsection*{\textbf{The Hybrid Sparse Kernel of \Cref{ssec:walkthrough-full}}}
-We revisit the example from \Cref{ssec:walkthrough-full} and quantify what reaching \cpf buys, using the parametric work and depth metrics of \Cref{tab:work-depth}. Work counts every accumulation, so it takes the average number of non-zero elements per row, $\bar{M}$; depth is a longest chain, so it takes the maximum, $M_{\max}$. The walkthrough assumes $K \ge 2$. Each iteration performs the initialization, its row's accumulations and one assignment, and scalar expansion adds no work, so
+Work counts every accumulation, so it takes the average number of non-zero elements per row, $\bar{M}$; depth is a longest chain, so it takes the maximum, $M_{\max}$. The walkthrough assumes $K \ge 2$. Each iteration performs the initialization, its row's accumulations and one assignment, and scalar expansion adds no work, so
 \begin{equation}
 W(g_0) = W(g_{\cpf}) \approx N \times (\bar{M} + 2).
 \end{equation}

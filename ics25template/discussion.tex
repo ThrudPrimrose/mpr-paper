@@ -1,13 +1,13 @@
 \section{Limitations}
 \label{sec:limits}
 
-\cpf has four design limitations, and \extref{ssec:limits-full} discusses each with the future work it suggests. The measurements add one of their own, stated at the end of this section.
+\cpf has four design limitations, and the measurements add one of their own, stated at the end of this section. \Extref{app:limits} discusses each with the future work it suggests.
 
 \begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
-    \item \emph{No maximality.} \cpf does not claim maximal parallelism. A loop with outcome unknown may be parallel, and a transformation outside the fixed pass schedule may parallelize a proven sequential loop (see \extref{ssec:not-claimed}).
+    \item \emph{No maximality.} \cpf does not claim maximal parallelism. A loop with outcome unknown may be parallel, and a transformation outside the fixed pass schedule may parallelize a proven sequential loop.
     \item \emph{Fixed skews.} Level two tries skews only from a fixed list of two-dimensional skews, so a loop proven sequential in its written coordinates may still be parallel under another change of basis.
-    \item \emph{First-order queries.} The \smt queries are first-order formulas over iterations of a loop, so properties that need induction over the iteration order, such as the value a recurrence computes, are outside what they can prove. A value-domain analysis that recovers such a recurrence is implemented and is not yet consulted by any transformation, so no loop in the evaluation is parallelized on its outcome (see \extref{ssec:value-domain}).
-    \item \emph{Compile time.} Four passes run to a fixed point with no ranking function (see \extref{sssec:convergence}), and each \smt query runs under a resource budget, so canonicalization can spend an unbounded number of rounds on a kernel and can return unknown when the budget is exhausted.
+    \item \emph{First-order queries.} The \smt queries are first-order formulas over iterations of a loop, so properties that need induction over the iteration order, such as the value a recurrence computes, are outside what they can prove. A value-domain analysis that recovers such a recurrence is implemented and is not yet consulted by any transformation, so no loop in the evaluation is parallelized on its outcome.
+    \item \emph{Compile time.} Four passes run to a fixed point with no ranking function, and each \smt query runs under a resource budget, so canonicalization can spend an unbounded number of rounds on a kernel and can return unknown when the budget is exhausted.
 \end{itemize}
 
 The measurements have limits of their own. The compiler comparison measures each kernel and compiler in one job on one machine, so a per-kernel point reflects the spread within that job and none across jobs; only the summary over kernels carries an interval. Each polyhedral comparator answers a subset it selects itself, Pluto 121 of the 248 and PPCG 78, and that subset is the one every compiler handles well (\Cref{ssec:eval-discussion}). Both comparators read a C translation whose static control parts our emitter chose, and both run at their own defaults, PPCG with 32-wide tiles and a CUDA target whose thread block is sized for a 32-lane warp, translated to HIP for a 64-lane wavefront, so part of its GPU deficit is a tuning mismatch rather than a difference in derived parallelism.
