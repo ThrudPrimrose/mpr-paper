@@ -9,7 +9,7 @@ equivalent spellings (\Cref{prop:normal-form}).
 Current architectures reward exposing parallelism: neither a modern CPU nor a GPU
 reaches its performance potential while a loop runs sequentially, so a compiler must prove the parallelism of every loop it can. Specialized from one \cpf, we reach 4.39$\times$ over
 Numba on the 24-core CPU of an AMD MI300A and 25.37$\times$ on its GPU, against
-1.52$\times$ and 2.85$\times$ for the parallelization pipeline \dace already provides. On the affine subset of the kernels, which Pluto and PPCG accept, \cpf is 1.91$\times$ and
-1.48$\times$ faster than they are. For the rare cases an existing optimizer wins, the gap comes from tiling, which is a device specialization.
+1.52$\times$ and 2.85$\times$ for the parallelization pipeline \dace already provides. On the kernels each of Pluto and PPCG accepts, \cpf is 1.91$\times$ and
+1.48$\times$ faster than they are. Where Pluto wins by more than ten percent on the focus set, the gap comes from tiling, which is a device specialization (\Cref{ssec:eval-discussion}).
 
 Because the pipeline is deterministic, one program yields one form. \todo{Agent results pending: rerun with \cpf as the starting source and \cpf as a tool.}
