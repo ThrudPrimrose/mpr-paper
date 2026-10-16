@@ -171,10 +171,11 @@ python3 scripts/cpf_parallel_rate.py $SCRATCH/.hpcagentbench-cache/.cpf-prerende
 
 It prints both counts the section quotes: loops by construct (a loop is parallel when the rendered C
 carries an OpenMP parallel-for pragma) and loops by the outcome the form annotates them with. Expected
-over the 248: parallel 281, guarded 14, simd 70, sequential 107; outcomes parallel 252, sequential 27,
-undecided 17, unclassified 17; 221 kernels parallelized, 174 fully parallelized, 74 with a sequential
-loop left, 27 with no parallel construct at all. The speed-ups quoted beside them (1.07x on those 27,
-37.35x on the other 221, both GPU) come from `eval_numbers_full.py`'s own columns grouped by that CSV.
+over the 262 loop-level kernels of release-v0.2, rendered at dace extended eb55755cdc: parallel 319,
+guarded 20, inner 13, simd 137, sequential 163, trivial 3; outcomes parallel 432, sequential 69, unsure 28,
+never examined 16; 240 kernels parallelized, 158 fully parallelized, 104 with a sequential loop. A local
+render: `python3 -m hpcagent_bench.cpf_prerender --cache C --view V --kernels <all loop_level_reasoning>
+--target cpu`, then `scripts/cpf_parallel_rate.py V --cache C`.
 
 ## Building the paper
 
