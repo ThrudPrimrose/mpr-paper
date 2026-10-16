@@ -7,6 +7,8 @@ Each background theory of \Cref{ssec:logical-system} covers one kind of constrai
 
 \textbf{Level three: \smt queries.} Level three poses four two-iteration checks over one loop's iterator, each discharged by refuting its negation: write injectivity, disjointness of two write ranges, disjointness of two access boxes, and whether a read at one iteration observes a write from another. Array contents are free constants in every check, so an \unsat result holds for all data. Only the sequentiality query $\Phi_{\mathrm{FS}/\mathcal{B}}$ of \Cref{ssec:parallelizability-queries} alternates quantifiers. The resource budget is 50 million Z3 resource units per query.
 
+\textbf{Sequential witness.} A loop the levels refuse is labelled sequential only on a proof. Besides a constant distance and a self-updating scalar, the proof can be a satisfying assignment of one existential query: two iterations $i < i'$ of the loop, each with its own copy of every inner iterator inside its bounds, at which a write and another access of the same argument array name one element. The only other symbols the solver may assign are array sizes, constrained nonnegative. The accesses must run on every iteration, so an access under a branch, inside a loop with an early exit, or on a privatizable temporary is left out. An array copy contributes every element of its range. A model names the conflict and the values, for example \texttt{x[0:i]} at $N = 2$, $i = 0$ and $i = 1$ in \texttt{trisolv}.
+
 The table below maps each formula of \Cref{ssec:parallelizability-queries} to the check that discharges it.
 \begin{center}
 \begin{tabular}{@{}p{0.42\columnwidth}p{0.52\columnwidth}@{}}
