@@ -1,7 +1,7 @@
 \subsection{Work, Depth, and Optimality in Full}
 \label{sec:depth-analysis}
 
-Work counts operations and depth counts the longest chain of dependent ones~\cite{blumofe_space-efficient_1998, mccool_structured_2012}. The exact depth of a general program with input-dependent control flow is undecidable~\cite{conway_unpredictable_1972}, and the \ppg's structural restrictions let us derive parametric bounds instead: $W$ and $D$ come out as functions of the symbolic parameters $\Sigma$ and of the data governing control flow, which gives closed forms for countable loops and worst-case estimates for data-dependent branches. Both are defined recursively over the hierarchy, so a \ppg of any depth has a symbolic work and a symbolic depth. \Cref{tab:work-depth} gives the rules, which ignore the constant control overhead of structure nodes. Average parallelism is their ratio, $\pi_{\mathrm{avg}}(g) = W(g)/D(g)$, an upper bound on the speed-up of any schedule~\cite{brent_parallel_1974}. Its growth in $N$ classifies the algorithm: $\pi_{\mathrm{avg}} \propto N$ is scalable parallelism; $\pi_{\mathrm{avg}} \approx 1$ is inherently serial.
+Work counts operations and depth counts the longest chain of dependent ones~\cite{blumofe_space-efficient_1998, mccool_structured_2012}. The exact depth of a general program with input-dependent control flow is undecidable~\cite{conway_unpredictable_1972}, and the \ppg's structural restrictions let us derive parametric bounds instead: $W$ and $D$ come out as functions of the symbolic parameters $\Sigma$ and of the data governing control flow, which gives closed forms for countable loops and worst-case estimates for data-dependent branches. Both are defined recursively over the hierarchy, so a \ppg of any depth has a symbolic work and a symbolic depth. \Cref{tab:work-depth} gives the rules, which ignore the constant control overhead of structure nodes. Within one graph $g'$, work sums over the nodes and depth follows the longest path: $W(g') = \sum_{v \in V(g')} W(v)$ and $D(g') = \max_{\pi} \sum_{v \in \pi} D(v)$ over the paths $\pi$ of $g'$. Average parallelism is their ratio, $\pi_{\mathrm{avg}}(g) = W(g)/D(g)$, an upper bound on the speed-up of any schedule~\cite{brent_parallel_1974}. Its growth in $N$ classifies the algorithm: $\pi_{\mathrm{avg}} \propto N$ is scalable parallelism; $\pi_{\mathrm{avg}} \approx 1$ is inherently serial.
 
 \begin{table}[!htbp]
 \centering
@@ -65,7 +65,7 @@ graph always exists for a nest of depth two or more (\Cref{ssec:limits-full}), s
 depth-minimality claim over $\mathcal{G}_{\mathcal{A}}(P)$ would be false.
 
 \subsubsection*{\textbf{The Hybrid Sparse Kernel of \Cref{ssec:walkthrough-full}}}
-Work counts every accumulation, so it takes the average number of non-zero elements per row, $\bar{M}$; depth is a longest chain, so it takes the maximum, $M_{\max}$. The walkthrough assumes $K \ge 2$. Each iteration performs the initialization, its row's accumulations and one assignment, and scalar expansion adds no work, so
+Work counts every accumulation, so it takes the average number of non-zero elements per row, $\bar{M}$; depth is a longest chain, so it takes the maximum, $M_{\max}$. The walkthrough assumes $2 \le K \le N$. Each iteration performs the initialization, its row's accumulations and one assignment, and scalar expansion adds no work, so
 \begin{equation}
 W(g_0) = W(g_{\cpf}) \approx N \times (\bar{M} + 2).
 \end{equation}

@@ -7,13 +7,13 @@ Let $\Phi$ be the disjunction of the three conflict conditions of \Cref{ssec:smt
 \begin{equation}
 \Phi \equiv \Phi_{\text{RAW}} ~\lor~ \Phi_{\text{WAR}} ~\lor~ \Phi_{\text{WAW}}
 \end{equation}
-We write $\Phi(i, j)$ for the formula restricted to the specific iterations $i$ and $j$. The following two formulae identify the parallel and reduction-parallel outcomes of \Cref{ssec:loop-class}.
+We write $\Phi(j, k)$ for the formula restricted to the specific iterations $j$ and $k$. The following two formulae identify the parallel and reduction-parallel outcomes of \Cref{ssec:loop-class}.
 \begin{itemize}
     \item \textbf{Full Parallelizability:} A loop is parallel if no loop-carried dependences of any kind exist.
     \begin{equation}
     \Phi_{\text{PAR}} \equiv \forall j, k \in \mathcal{B} : j < k \implies \neg\Phi(j, k)
     \end{equation}
-    \item \textbf{Reduction-Parallelizability:} A loop is reduction-parallel if its only loop-carried dependences match a known reduction pattern ($IsReduction$ of \Cref{ssec:smt-construction} is true).
+    \item \textbf{Reduction-Parallelizability:} A loop is reduction-parallel if its only loop-carried dependences match a known reduction pattern ($\mathit{IsReduction}$ of \Cref{ssec:smt-construction} is true).
     \begin{equation}
     \Phi_{\text{RED}} \equiv \forall j, k \in \mathcal{B} : j < k \implies \neg \Phi^{\oplus}(j, k)
     \end{equation}
@@ -30,7 +30,7 @@ The sequentiality query states full sequentiality (\Cref{ssec:essential-deps}) a
 \end{equation}
 A loop whose remaining write-after-read or write-after-write dependences renaming cannot remove gets outcome unknown. Neither the data nor the bound is fixed in general, so the query quantifies over both:
 \begin{equation}
-\Phi_{\mathrm{FS/B}} \equiv
+\Phi_{\mathrm{FS}/\mathcal{B}} \equiv
   \exists\, \mathcal{D} \;\text{such that}\; \forall \mathcal{B} : \Phi_{\mathrm{FS}}^{\mathcal{D},\mathcal{B}}
 \end{equation}
 \sat means some input makes the loop fully sequential. \unsat refutes only the distance-one claim: $\Phi_{\mathrm{FS}}$ constrains pairs at distance 1, so its refutation says nothing about a dependence carried from an earlier, non-adjacent iteration; a loop where every iteration $k$ depends on iteration $k-2$ refutes $\Phi_{\mathrm{FS}}$ yet admits at most two-way parallelism. The query is $\exists \mathcal{D}$ such that $\forall \mathcal{B} : \Phi_{\mathrm{FS}}^{\mathcal{D},\mathcal{B}}$, so \unsat is $\forall \mathcal{D}\, \exists \mathcal{B}$: for every input, some iteration domain exists in which some adjacent pair is independent, which is weaker than a statement about the domain the program actually runs on. Index-set splitting applies when the break point is a function of symbols and loop indices, as in the hybrid kernel of \Cref{ssec:walkthrough}; a data-dependent break point gives no static split, and even where a static split point exists, the adjacent-pair refutation alone does not bound how much parallelism the split exposes. An unknown result keeps the loop sequential with outcome unknown. \Cref{sec:examples} evaluates these queries by hand.

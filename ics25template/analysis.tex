@@ -90,11 +90,11 @@ else:                      # every write hits a[0]
 
 \textbf{Guarded loops.}\phantomsection\label{ssec:contract} Some proofs hold only under a predicate evaluable at loop entry. For \texttt{s171} both versions are emitted behind $\mathit{inc} \neq 0$ (\Cref{sfig:s171-guarded}), classically loop versioning, and each is correct under its own condition. Other predicates state that an index array is injective over the range, or that the offset $K$ in \texttt{a[(i+K) \% N]} is below $N$. When no original version remains after canonicalization, the program checks the predicate at entry and traps if it fails, which narrows the admissible inputs (\Cref{ssec:semantic-equivalence}). Signed integer parameters are assumed nonnegative, a premise the entry check enforces.
 
-\begin{proposition}\label{prop:outcome}
+\begin{proposition}\label[proposition]{prop:outcome}
 Let $L$ be a loop in the \acd and $I$ an input in the admissible domain. If the pipeline marks $L$ parallel, every order of its iterations produces the observable outputs of the sequential $L$ on $I$; if reduction-parallel, every order and every association of the recognized operator does, up to the reassociation the operator table permits; if guarded, the version the entry check selects does.
 \end{proposition}
 
-\begin{proposition}\label{prop:acd}
+\begin{proposition}\label[proposition]{prop:acd}
 For a loop in the \acd, every dependence query is a first-order formula in $\mathcal{A}$ over $\Sigma$ and read-only arrays. Levels one and two accept only access functions affine in the iteration variables, and the \acd contains guarded loops whose access functions are not affine, such as \texttt{s171} (\Cref{fig:s171}) and the scatter \texttt{s4113}.
 \end{proposition}
 

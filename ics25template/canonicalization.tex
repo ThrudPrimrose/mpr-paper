@@ -19,7 +19,7 @@ We exclude transformations that change the computed function on the admissible i
 
 Induction-variable substitution closes \texttt{k} in \texttt{s122} of the Test Suite for Vectorizing Compilers (TSVC)~\cite{callahan_vectorizing_1988, maleki_evaluation_2011}, and rerolling recovers the reduction in \texttt{s31111}. Distribution splits a loop along the strongly connected components of its statement dependence graph, at any nest depth, so each resulting loop is analyzed on its own; its legality test uses the dependence queries of \Cref{ssec:distribution-smt}. Splitting can expose parallelism that the fused source hid. Privatization and scalar expansion remove ordering caused only by storage reuse, and read-after-write dependences remain.
 
-\begin{proposition}\label{prop:normal-form}
+\begin{proposition}\label[proposition]{prop:normal-form}
 For each lifted operator, normalization rewrites a temporary copy chain, a negative stride, a Parallel Do-All Loop with an accumulating write, an unrolled or tiled loop, and a strength-reduced index, alone or combined, into the single shape that operator's matcher accepts, and every rewrite on the way preserves the observable outputs.
 \end{proposition}
 
@@ -32,7 +32,7 @@ The rule set also covers scans, conditional reductions, argmax, stream compactio
 
 Each lifting rule pairs a syntactic pattern with side conditions: the accumulator is read nowhere else, the scanned array is not written, and the body equals the operator's algebraic form. Most matchers compare graph shape and access subsets, and the scan, rank-$k$ and \texttt{symm} matchers also evaluate the body symbolically. The conditions are first-order formulas over the loop's accesses, so the solver of \Cref{sec:loop-analysis} could also check them under its resource budget, as solver-backed synthesis does for divide-and-conquer parallelism~\cite{farzan_synthesis_2017, fedyukovich_gradual_2017}; our matchers do not use it.
 
-\begin{proposition}\label{prop:lifting}
+\begin{proposition}\label[proposition]{prop:lifting}
 When a lifting rule's side conditions hold, replacing the loop with the rule's operator preserves the observable outputs, up to the reassociation the operator table permits.
 \end{proposition}
 

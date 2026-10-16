@@ -5,7 +5,7 @@ Each background theory of \Cref{ssec:logical-system} covers one kind of constrai
 
 \label{ssec:bag-of-tricks}\textbf{Level one: subscript tests.} Level one applies the classical subscript tests~\cite{banerjee_dependence_1988} to each pair of accesses: the ZIV test for subscripts that do not depend on the loop index, the SIV test for subscripts affine in one index, which shows a write whose index has a nonzero constant coefficient on the loop variable to be injective, and the GCD test for general affine subscripts, applied per dimension. Each test is sound: the ZIV and SIV tests are exact on the forms they accept, while the GCD test ignores loop bounds and can report a dependence that does not occur, which passes the loop to the next level.
 
-\textbf{Level three: \smt queries.} Level three poses four two-iteration checks over one loop's iterator, each discharged by refuting its negation: write injectivity, disjointness of two write ranges, disjointness of two access boxes, and whether a read at one iteration observes a write from another. Array contents are free constants in every check, so an \unsat result holds for all data. Only the sequentiality query $\Phi_{\mathrm{FS/B}}$ of \Cref{ssec:parallelizability-queries} alternates quantifiers. The resource budget is measured in solver resource units.
+\textbf{Level three: \smt queries.} Level three poses four two-iteration checks over one loop's iterator, each discharged by refuting its negation: write injectivity, disjointness of two write ranges, disjointness of two access boxes, and whether a read at one iteration observes a write from another. Array contents are free constants in every check, so an \unsat result holds for all data. Only the sequentiality query $\Phi_{\mathrm{FS}/\mathcal{B}}$ of \Cref{ssec:parallelizability-queries} alternates quantifiers. The resource budget is measured in solver resource units.
 
 The table below maps each formula of \Cref{ssec:parallelizability-queries} to the check that discharges it.
 \begin{center}
@@ -21,4 +21,4 @@ $\Phi_{\mathrm{WAW}}$, distinct write statements & disjointness of two write ran
 \end{tabular}
 \end{center}
 
-The queries are discharged by Z3~\cite{de_moura_z3_2008}, which uses CDCL(T)~\cite{nieuwenhuis_solving_2006} with a simplex core for linear arithmetic~\cite{dutertre_fast_2006}. Solvers handle quantified queries such as $\Phi_{\mathrm{FS/B}}$ with E-matching~\cite{detlefs_simplify_2005}, model-based instantiation~\cite{ge_complete_2009}, and conflict-driven instantiation~\cite{reynolds_finding_2014}.
+The queries are discharged by Z3~\cite{de_moura_z3_2008}, which uses CDCL(T)~\cite{nieuwenhuis_solving_2006} with a simplex core for linear arithmetic~\cite{dutertre_fast_2006}. Solvers handle quantified queries such as $\Phi_{\mathrm{FS}/\mathcal{B}}$ with E-matching~\cite{detlefs_simplify_2005}, model-based instantiation~\cite{ge_complete_2009}, and conflict-driven instantiation~\cite{reynolds_finding_2014}.

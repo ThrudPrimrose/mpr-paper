@@ -24,7 +24,7 @@ for i in [0:N]:
 Scalar expansion gives each iteration its own accumulator, so every \texttt{sum} in $g_0$ becomes \texttt{sum[i]} in $g_1$.
 
 \begin{pseudocode}
-# g1: after scalar expansion, the accumulator is addressed by iteration
+# g1: after scalar expansion, sum is indexed by i
 for i in [0:N]:
     sum[i] = 0
     for k in [row_ptr[i]:row_ptr[i+1]]:
@@ -35,7 +35,7 @@ for i in [0:N]:
         y[i] = sum[i] + y[i-1]       # [3] recurrence
 \end{pseudocode}
 
-\noindent \textbf{Result for $g_1$.} $g_1$ is not in \cpf. The inner bounds read \texttt{row\_ptr}, so the nest is not affine and passes to level three. The affine guard \texttt{i < K} is a static predicate on the loop index, so it gives the index-set split point directly and needs no \smt query. With the scalar conflict gone, the sequentiality query $\Phi_{\mathrm{FS/B}}$ is refuted: the dependence $y[i] \leftarrow y[i-1]$ holds only on the \texttt{else} branch, so iterations $0$ and $1$ are an independent adjacent pair, a concrete instance of the refutation under the assumed $K \ge 2$ rather than the general $\exists \mathcal{D}\ \forall \mathcal{B}$ formula, and the loop is partitionable.
+\noindent \textbf{Result for $g_1$.} $g_1$ is not in \cpf. The inner bounds read \texttt{row\_ptr}, so the nest is not affine and passes to level three. The affine guard \texttt{i < K} is a static predicate on the loop index, so it gives the index-set split point directly and needs no \smt query. With the scalar conflict gone, the sequentiality query $\Phi_{\mathrm{FS}/\mathcal{B}}$ is refuted: the dependence $y[i] \leftarrow y[i-1]$ holds only on the \texttt{else} branch, so for $K \ge 2$ and $N \ge 2$ iterations $0$ and $1$ are an independent adjacent pair. That pair is a concrete instance of the negation, whose prefix is $\forall \mathcal{D}\ \exists \mathcal{B}$, and the loop is partitionable.
 
 \subsubsection*{\textbf{Step 3: Index-Set Splitting}}
 Splitting at $K$ gives two loops ($g_2$), with the split point clamped to $\min(K, N)$: in the source the guard alone keeps every write in range, and after the split the clamp does, so the first partition does not write past the array bound when $K > N$.

@@ -6020,7 +6020,7 @@
      id="g816"
      transform="translate(-3,-14.898238)">
     <use
-       xlink:href="#glyph-3-0"
+       xlink:href="#glyph-3-27"
        x="320.85132"
        y="86.450974"
        id="use811" />
@@ -6029,24 +6029,20 @@
        x="324.01538"
        y="86.450974"
        id="use812" />
-    <use
-       xlink:href="#glyph-3-2"
-       x="327.17941"
-       y="86.450974"
-       id="use813" />
+    
     <use
        xlink:href="#glyph-3-13"
-       x="330.34344"
+       x="327.179380"
        y="86.450974"
        id="use814" />
     <use
        xlink:href="#glyph-3-28"
-       x="333.50748"
+       x="330.343420"
        y="86.450974"
        id="use815" />
     <use
        xlink:href="#glyph-3-28"
-       x="336.67154"
+       x="333.507480"
        y="86.450974"
        id="use816" />
   </g>
@@ -6057,7 +6053,7 @@
      transform="translate(-3,-14.898238)">
     <use
        xlink:href="#glyph-3-4"
-       x="342.9978"
+       x="339.833740"
        y="86.450974"
        id="use817" />
   </g>
@@ -6068,12 +6064,12 @@
      transform="translate(-3,-14.898238)">
     <use
        xlink:href="#glyph-3-4"
-       x="349.33008"
+       x="346.166020"
        y="86.450974"
        id="use818" />
     <use
        xlink:href="#glyph-3-5"
-       x="352.49411"
+       x="349.330050"
        y="86.450974"
        id="use819" />
   </g>
@@ -6084,7 +6080,7 @@
      transform="translate(-3,-14.898238)">
     <use
        xlink:href="#glyph-3-6"
-       x="358.8204"
+       x="355.656340"
        y="86.450974"
        id="use820" />
   </g>
@@ -6095,7 +6091,7 @@
      transform="translate(-3,-14.898238)">
     <use
        xlink:href="#glyph-3-7"
-       x="361.98444"
+       x="358.820380"
        y="86.450974"
        id="use821" />
   </g>
@@ -6106,7 +6102,7 @@
      transform="translate(-3,-14.898238)">
     <use
        xlink:href="#glyph-3-8"
-       x="365.14847"
+       x="361.984410"
        y="86.450974"
        id="use822" />
   </g>
@@ -6117,7 +6113,7 @@
      transform="translate(-3,-14.898238)">
     <use
        xlink:href="#glyph-3-9"
-       x="368.31253"
+       x="365.148470"
        y="86.450974"
        id="use823" />
   </g>
@@ -6128,12 +6124,12 @@
      transform="translate(-3,-14.898238)">
     <use
        xlink:href="#glyph-3-11"
-       x="371.47656"
+       x="368.312500"
        y="86.450974"
        id="use824" />
     <use
        xlink:href="#glyph-3-8"
-       x="374.64059"
+       x="371.476530"
        y="86.450974"
        id="use825" />
   </g>
