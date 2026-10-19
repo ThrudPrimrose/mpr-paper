@@ -6,7 +6,7 @@
 \begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
     \item \emph{No maximality.} \cpf does not claim maximal parallelism. A loop with outcome unknown may be parallel, and a transformation outside the fixed pass schedule may parallelize a sequential loop.
     \item \emph{Fixed skews.} Level two tries skews only from a fixed list of two-dimensional skews, so a loop sequential in its written coordinates may still be parallel under another change of basis.
-    \item \emph{First-order queries.} The \smt queries are first-order formulas over iterations of a loop, so properties that need induction over the iteration order, such as the value a recurrence computes, are outside what they can prove. Lifting recovers two such recurrences outside the queries, a state with finitely many values and a GF(2)-affine state such as a CRC register (\Cref{ssec:value-domain}); any other recurrence through a scalar stays sequential.
+    \item \emph{First-order queries.} The \smt queries are first-order formulas over iterations of a loop, so properties that need induction over the iteration order, such as the value a recurrence computes, are outside what they can prove. The value-domain scans of \Cref{ssec:value-scan} recover two classes of recurrence, finite-state and GF(2)-affine; a recurrence of any other kind, such as a floating-point accumulation with a data-dependent multiplier, stays sequential.
     \item \emph{Compile time.} Four passes run to a fixed point with no ranking function, and each \smt query runs under a resource budget, so canonicalization can spend an unbounded number of rounds on a kernel and can return unknown when the budget is exhausted.
 \end{itemize}
 

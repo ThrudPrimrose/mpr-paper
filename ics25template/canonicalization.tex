@@ -28,7 +28,7 @@ Semantic lifting recognizes operators before parallelism is derived. It is a spe
 % formula and are hard to follow. Restore it once the notation is clearer.
 % {\setlength{\abovedisplayskip}{0.5em}
 %  \setlength{\belowdisplayskip}{0.5em} \begin{equation} x \leftarrow x \oplus \bigoplus_{i \in \mathcal{B}} A[a\,i + b]. \end{equation}}%
-The rule set also covers scans, state recurrences with finitely many or GF(2)-affine states, conditional reductions, argmax, stream compaction, the BLAS updates \texttt{syrk}, \texttt{syr2k} and \texttt{symm}, einsum, and transposition.
+The rule set also covers scans, state recurrences with finitely many or GF(2)-affine states, conditional reductions, argmax, stream compaction, the BLAS updates \texttt{syrk}, \texttt{syr2k} and \texttt{symm}, LU factorization without pivoting, einsum, and transposition.
 
 Each lifting rule pairs a syntactic pattern with side conditions: the accumulator is read nowhere else, the scanned array is not written, and the body equals the operator's algebraic form. Most matchers compare graph shape and access subsets, and the scan, rank-$k$ and \texttt{symm} matchers also evaluate the body symbolically. The conditions are first-order formulas over the loop's accesses, so the solver of \Cref{sec:loop-analysis} could also check them under its resource budget, as solver-backed synthesis does for divide-and-conquer parallelism~\cite{farzan_synthesis_2017, fedyukovich_gradual_2017}; our matchers do not use it.
 
