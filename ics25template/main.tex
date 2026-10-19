@@ -181,6 +181,8 @@
 \newcommand{\extref}[1]{\ifsubmission the extended version\else\Cref{#1}\fi}
 \newcommand{\Extref}[1]{\ifsubmission The extended version\else\Cref{#1}\fi}
 \newcommand{\todo}[1]{\ifdraftnotes\textcolor{red}{\textbf{TODO:} #1}\fi}
+% A measured value to be refreshed from the 262-kernel rerun: red in the draft, plain in the submission.
+\newcommand{\rerun}[1]{\ifdraftnotes\textcolor{red}{#1}\else #1\fi}
 \usepackage{overpic}
 
 % Define custom styles based on the book's notation
@@ -295,11 +297,11 @@ contractions, and by deriving parallelism in three levels ordered by decidabilit
 syntactic subscript tests, exact affine dependence tests over integer sets, and \smt
 queries over non-linear integer arithmetic, which also admit parallelism guarded behind
 a runtime check. Heuristics can then specialize the canonical form for each
-architecture. Across 248 loop-level reasoning kernels on an AMD MI300A, \cpf reaches
-4.4$\times$ over Numba on its 24 Zen~4 cores and 25.4$\times$ on its CDNA~3 GPU.
-Against the other auto-parallelizing optimizers, \cpf is 2.9$\times$ faster on the CPU
-and 8.7$\times$ on the GPU than \dace's own auto-parallelizer, 1.9$\times$ faster than
-Pluto on the CPU and 1.5$\times$ faster than PPCG on the GPU, on the 121 and 78 kernels each accepts. \todo{Agent results pending: rerun with \cpf as the starting source and \cpf as a tool.}
+architecture. \todo{Rerun on all 262 kernels; every red value comes from the 248-kernel run.} Across 248 loop-level reasoning kernels on an AMD MI300A, \cpf reaches
+\rerun{4.4$\times$} over Numba on its 24 Zen~4 cores and \rerun{25.4$\times$} on its CDNA~3 GPU.
+Against the other auto-parallelizing optimizers, \cpf is \rerun{2.9$\times$} faster on the CPU
+and \rerun{8.7$\times$} on the GPU than \dace's own auto-parallelizer, \rerun{1.9$\times$} faster than
+Pluto on the CPU and \rerun{1.5$\times$} faster than PPCG on the GPU, on the 121 and 78 kernels each accepts. \todo{Agent results pending: rerun with \cpf as the starting source and \cpf as a tool.}
 \end{abstract}
 
 \maketitle
