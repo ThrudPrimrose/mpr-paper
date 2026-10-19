@@ -50,4 +50,3 @@ On a CPU, specialization emits the chunked form for a constant $K$; we have not 
 
 \textbf{Choices left to agentic optimizers.} The remaining specialization choices depend on the machine and the workload, so we leave them to an optimizer that can measure their cost. Load balancing of a triangular nest, the loop order of a distributed nest, and hoisting of parallel regions are implemented in \dace but are not part of the shipped specialization. \cpf is offered to such optimizers as a tool (\Cref{sec:agentic}).
 
-\Extref{app:specialization} works the anti-dependence example and its chunked form through, and covers load imbalance, the loop order of a freed level, the other target-dependent choices, the offloading heuristics, and the alternatives we recorded.
