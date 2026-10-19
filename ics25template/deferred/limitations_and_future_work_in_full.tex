@@ -1,19 +1,9 @@
 \subsection{Limitations and Future Work in Full}
 \label{ssec:limits-full}
 
-\subsubsection*{\textbf{Sequentiality Under a Change of Basis}}
+\subsubsection*{\textbf{Sequential Only in the Written Coordinates}}
 
-The sequentiality query of \Cref{ssec:loop-class} proves a loop fully sequential only in its current coordinates, and level two tries only two-dimensional skews. PolyBench's \texttt{seidel-2d} with its time loop needs a three-dimensional skew to expose its wavefront (\Cref{fig:seidel}), so the query proves the nest fully sequential.
-
-Write $\vec{u}$ for the iteration vector of a $d$-deep loop nest and $\mathbb{M}$ for the set of valid integer transformation matrices. The nest is fully sequential in every basis when
-\begin{equation}
-\Phi_{\mathrm{FS}/\mathcal{B}}^{\forall M} \equiv \exists\, \mathcal{D}\ \forall \mathcal{B}\ \forall M \in \mathbb{M} : \Phi_{\mathrm{FS}}^{M}
-\end{equation}
-where $\Phi_{\mathrm{FS}}^{M}$ states that every iteration $\vec{u}$ and its immediate successor in the basis $M$ are dependent:
-\begin{equation}
-\Phi_{\mathrm{FS}}^{M} \equiv \forall \vec{u} \in \mathcal{B} : \mathrm{Succ}_M(\vec{u}) \in \mathcal{B} \implies \Phi(\vec{u}, \mathrm{Succ}_M(\vec{u}))
-\end{equation}
-Unlike $\Phi_{\mathrm{FS}/\mathcal{B}}$, this query quantifies over the basis and defines adjacency through $\mathrm{Succ}_M$ instead of the written iteration order. With a symbolic basis the constraints fall in non-linear integer arithmetic (NIA), which is undecidable, and the query adds a quantifier alternation over $M$. Restricting $\mathbb{M}$ to unimodular transformations, which excludes tiling and strip-mining, gives a test in one direction. When every dependence distance is uniform, a unimodular transformation makes the nest fully permutable~\cite{wolf_loop_1991}, so a nest of depth two or more is not fully sequential in every basis. The test does not cover nests with non-uniform distances.
+A witness of $\Phi_{\mathrm{SEQ}}$ (\Cref{ssec:parallelizability-queries}) proves that a loop carries a dependence in the coordinates it is written in. It does not show that no change of loop coordinates exposes parallelism: in \texttt{seidel-2d} with its time loop every loop carries a dependence, and a three-dimensional skew still finds a wavefront, which level two misses because it tries only two-dimensional skews (\Cref{fig:seidel}). A sequential outcome therefore does not claim that a nest is sequential in every basis. When every dependence distance of a nest is uniform, a unimodular transformation makes it fully permutable~\cite{wolf_loop_1991}, so a nest of depth two or more always has a wavefront; with non-uniform distances the question is open. A candidate list of three-dimensional skews tested by \isl, as level two tests two-dimensional ones, is the direct extension.
 
 \subsubsection*{\textbf{From Analysis to Performance}}
 The \cpf fixes no data placement or thread schedule, so performance depends on the optimization framework the \cpf is embedded in (\Cref{sec:implementation}). \Cref{sec:specialization} lowers the \cpf to each device with a small set of heuristics. Further tuning is left to an optimizer that can measure its effect (\Cref{sec:agentic}).

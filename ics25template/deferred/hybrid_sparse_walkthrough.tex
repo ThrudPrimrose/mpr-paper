@@ -2,7 +2,7 @@
 \label{ssec:walkthrough-full}
 \label{ssec:walkthrough}
 
-This walkthrough follows the schedule from the program as given to its \cpf. The kernel is synthetic: a sparse dot product through indirect access (SpMV) followed by a recurrence taken only for $i \ge K$. It uses scalar expansion, index-set splitting, the subscript tests of level one, and the sequentiality query of level three. For exposition, the walkthrough assumes $K \ge 2$, so that the split at Step 3 leaves a nonempty independent partition. $K \ge 2$ is not a premise a query may use (\Cref{ssec:contract-full}), so the case $K < 2$ is not covered here.
+This walkthrough follows the schedule from the program as given to its \cpf. The kernel is synthetic: a sparse dot product through indirect access (SpMV) followed by a recurrence taken only for $i \ge K$. It uses scalar expansion, distribution, index-set splitting, the subscript tests of level one, and a pattern witness. The listings follow what the implementation produces for this kernel. The walkthrough assumes $1 \le K \le N$: for $K \le 0$ the source itself reads \texttt{y[-1]}. The assumption is not a premise any query uses (\Cref{ssec:contract-full}).
 
 \subsubsection*{\textbf{Step 1: The Program as Given}}
 
@@ -35,45 +35,39 @@ for i in [0:N]:
         y[i] = sum[i] + y[i-1]       # [3] recurrence
 \end{pseudocode}
 
-\noindent \textbf{Result for $g_1$.} $g_1$ is not in \cpf. The inner bounds read \texttt{row\_ptr}, so the nest is not affine and passes to level three. The affine guard \texttt{i < K} is a static predicate on the loop index, so it gives the index-set split point directly and needs no \smt query. With the scalar conflict gone, the sequentiality query $\Phi_{\mathrm{FS}/\mathcal{B}}$ is refuted: the dependence $y[i] \leftarrow y[i-1]$ holds only on the \texttt{else} branch, so for $K \ge 2$ and $N \ge 2$ iterations $0$ and $1$ are an independent adjacent pair. That pair is a concrete instance of the negation, whose prefix is $\forall \mathcal{D}\ \exists \mathcal{B}$, and the loop is partitionable.
+\noindent \textbf{Result for $g_1$.} $g_1$ is not in \cpf. The inner bounds read \texttt{row\_ptr}, so the nest is not affine. The statement dependence graph of the outer body has two components: the initialization and the inner loop write only \texttt{sum[i]} and read nothing another iteration writes, while the branch reads \texttt{y[i-1]}, which the previous iteration wrote. The only edge between them runs from \texttt{sum[i]} to the branch, within one iteration, so distribution (\Cref{ssec:distribution-smt}) splits the loop in two, the sparse product first.
 
-\subsubsection*{\textbf{Step 3: Index-Set Splitting}}
-Splitting at $K$ gives two loops ($g_2$), with the split point clamped to $\min(K, N)$: in the source the guard alone keeps every write in range, and after the split the clamp does, so the first partition does not write past the array bound when $K > N$.
+\subsubsection*{\textbf{Step 3: Distribution and Index-Set Splitting}}
+The second loop holds only the branch. Its guard \texttt{i < K} compares the loop index with a parameter, so index-set splitting reads the split point $K$ off the body and cuts the loop there, before any level decides it; in each part the guard is constant and the branch disappears.
 
 \begin{pseudocode}
-# g2: after partitioning at min(K, N)
-# partition 1: independent sparse update
+# g2: distributed, then split at K
+for i in [0:N]:
+    sum[i] = 0
+    for k in [row_ptr[i]:row_ptr[i+1]]:
+        sum[i] += val[k]*x[col[k]]   # [1] indirection
 for i in [0:min(K, N)]:
-    sum[i] = 0
-    for k in [row_ptr[i]:row_ptr[i+1]]:
-        sum[i] += val[k]*x[col[k]]   # [1] indirection
     y[i] = sum[i]                    # [2] independent
-# partition 2: recurrence update
-for i in [min(K, N):N]:
-    sum[i] = 0
-    for k in [row_ptr[i]:row_ptr[i+1]]:
-        sum[i] += val[k]*x[col[k]]   # [1] indirection
+for i in [max(K, 0):N]:
     y[i] = sum[i] + y[i-1]           # [3] recurrence
 \end{pseudocode}
 
 \subsubsection*{\textbf{Step 4: Parallelism Derivation}}
-\noindent \textbf{Result for $g_2$.} In partition 1 every write is indexed by \texttt{i} and \texttt{val}, \texttt{x}, \texttt{col} and \texttt{row\_ptr} are only read, so the subscript tests of level one prove the outer loop parallel. Partition 2 reads \texttt{y[i-1]} at every iteration, so the sequentiality query holds on $[\min(K, N), N)$ and its outer loop is proven sequential. In both partitions the inner loop accumulates an arbitrary increment into \texttt{sum[i]}, so by the reduction rule of \Cref{ssec:lifting-full} it keeps its loop, the accumulator becomes a reduction variable, and the loop is reduction-parallel. The result is $g_{\cpf}$.
+\noindent \textbf{Result for $g_2$.} In the first loop every write is indexed by \texttt{i}, and \texttt{val}, \texttt{x}, \texttt{col} and \texttt{row\_ptr} are only read, so level one proves it parallel. Its inner loop accumulates an increment into \texttt{sum[i]}, so by the reduction rule of \Cref{ssec:lifting-full} it becomes reduction-parallel. The second loop is a copy, which lifting replaces with a copy node. The third loop writes \texttt{y[i]} and reads \texttt{y[i-1]}, both unconditional, a constant distance of one apart: it is sequential, with the pattern witness $i = K$ and $i = K + 1$ (\Cref{ssec:parallelizability-queries}). The result is $g_{\cpf}$.
 
 \begin{pseudocode}
 # g_cpf: the canonical parallel form
-doall i in [0:min(K, N)]:
+doall i in [0:N]:
     sum[i] = 0
     @reduce(+, sum[i])
     doall k in [row_ptr[i]:row_ptr[i+1]]:
         sum[i] += val[k]*x[col[k]]
-    y[i] = sum[i]
-for i in [min(K, N):N]:               # proven sequential
-    sum[i] = 0
-    @reduce(+, sum[i])
-    doall k in [row_ptr[i]:row_ptr[i+1]]:
-        sum[i] += val[k]*x[col[k]]
+y[0:min(K, N)] = sum[0:min(K, N)]
+# sequential -- carried: RAW on y[i - 1]
+#   (witness: i=K and i=K+1)
+for i in [max(K, 0):N]:
     y[i] = sum[i] + y[i-1]
 \end{pseudocode}
 
 \subsubsection*{\textbf{Result}}
-The only Sequential Loop in $g_{\cpf}$ is the outer loop over $[\min(K, N), N)$, and every other loop is a Parallel Do-All Loop.
+The only Sequential Loop in $g_{\cpf}$ is the recurrence over $[K, N)$, one add per iteration; the sparse product runs as one Parallel Do-All Loop over all $N$ rows. The recurrence has the shape of the scan rule of \Cref{ssec:lifting-full}, an inclusive scan of \texttt{sum} seeded with \texttt{y[K-1]}, but lifting runs before the split, when the loop still holds the branch, and the implementation leaves it a Sequential Loop. A lifting round after splitting would turn it into a Scan.

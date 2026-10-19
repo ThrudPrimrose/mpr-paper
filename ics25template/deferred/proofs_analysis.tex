@@ -10,7 +10,9 @@ Inside the \acd every guard, bound and access function of $L$ is a term over $\S
 
 \emph{Guarded.} Each version is parallel or reduction-parallel under its predicate by the two cases above, with the predicate added as a premise of the query, and the entry check evaluates the predicate on $I$ before the loop runs.
 
-The argument assumes that the solver's \unsat answers are correct and that the input meets the model assumptions of \Cref{sec:ppg-appendix}.
+\emph{Sequential.} The pipeline marks $L$ sequential only on a model of $\Phi_{\mathrm{SEQ}}$ (\Cref{ssec:parallelizability-queries}), or on a constant distance or carried scalar, which are models found without the solver. The accesses of $\Phi^{u}$ have path predicate true, so every input runs them in every iteration, and their access functions and bounds mention only iteration variables and sizes, so their values are fixed by the sizes alone. An input with the witness sizes therefore runs both iterations, and both accesses name the same element.
+
+The argument assumes that the solver's \unsat answers and models are correct and that the input meets the model assumptions of \Cref{sec:ppg-appendix}.
 \end{proof}
 
 \begin{proof}[Proof of \Cref{prop:acd}]

@@ -7,7 +7,7 @@ The analyses of \Cref{sec:stage-two} reason about the \emph{index} domain, meani
 \begin{equation}
 s_{k+1} = f(s_k, d_k)
 \end{equation}
-has a carried read-after-write dependence on every adjacent pair, and no test on access subsets can remove it. The loop accesses only that scalar, so \Cref{tab:npbench_results} reports \emph{crc16} fully sequential. That result is correct for the accesses, but the loop can still be parallelized as a scan.
+has a carried read-after-write dependence on every adjacent pair, and no test on access subsets can remove it. The loop accesses only that scalar, so \Cref{tab:npbench_results} reports \emph{crc16} sequential. That result is correct for the accesses, but the loop can still be parallelized as a scan.
 
 Composition of the transitions $s \mapsto f(s, d_k)$ is associative, so every such loop can be written as a scan. The scan is profitable only when composed transitions have a representation of bounded size that is cheaper to compose than to execute. One such case, which a static test recognizes, is $f$ affine over $\mathrm{GF}(2)$, $s_{k+1} = A s_k \oplus c(d_k)$, with the linear part $A$ \emph{loop-invariant}. $A^{\ell}$ then depends only on $A$ and the block length $\ell$, and repeated squaring computes it in $O(w^3 \log \ell)$ for state width $w$. A block of $\ell$ iterations needs only its accumulated offset $\tilde{c}$, obtained by running from the zero state at the sequential per-element cost. Total work is $N + P \cdot \mathit{compose}$ on a $P$-way split. When $A$ reads the loop's data, each block needs a full matrix product per element, so the scan does more work than the sequential loop. CRC and LFSR feedback networks are fixed and only the injected word varies, so $A$ is loop-invariant.
 

@@ -5,9 +5,9 @@ Each background theory of \Cref{ssec:logical-system} covers one kind of constrai
 
 \label{ssec:bag-of-tricks}\textbf{Level one: subscript tests.} Level one applies the classical subscript tests~\cite{banerjee_dependence_1988} to each pair of accesses: the ZIV test for subscripts that do not depend on the loop index, the SIV test for subscripts affine in one index, which shows a write whose index has a nonzero constant coefficient on the loop variable to be injective, and the GCD test for general affine subscripts, applied per dimension. Each test is sound: the ZIV and SIV tests are exact on the forms they accept, while the GCD test ignores loop bounds and can report a dependence that does not occur, which passes the loop to the next level.
 
-\textbf{Level three: \smt queries.} Level three poses four two-iteration checks over one loop's iterator, each discharged by refuting its negation: write injectivity, disjointness of two write ranges, disjointness of two access boxes, and whether a read at one iteration observes a write from another. Array contents are free constants in every check, so an \unsat result holds for all data. Only the sequentiality query $\Phi_{\mathrm{FS}/\mathcal{B}}$ of \Cref{ssec:parallelizability-queries} alternates quantifiers. The resource budget is 50 million Z3 resource units per query.
+\textbf{Level three: \smt queries.} Level three poses four checks over two distinct iterations of one loop, taken in either order, each discharged by refuting its negation: write injectivity, disjointness of the inclusive write ranges of two iterations, disjointness of two access boxes, and whether a read at one iteration observes a write from another. A box gives one inclusive interval per dimension as a function of the iteration, and a point access is a box of one element, so the box check is exact per element: reading \texttt{A[2*i]} and writing \texttt{A[2*i+1]} pass it. Because it compares both orders, the box check proves the absence of both a write-after-read and a read-after-write; a pair it cannot separate goes to the read-ahead check, which orders the two iterations and lets the snapshot of \Cref{ssec:antidep-full} remove a pure write-after-read. Array contents are free constants in every check, so an \unsat result holds for all data. Every query, the witness query included, is existential, so none alternates quantifiers. The resource budget is 50 million Z3 resource units per query.
 
-\textbf{Sequential witness.} A loop the levels refuse is labelled sequential only on a proof. Besides a constant distance and a self-updating scalar, the proof can be a satisfying assignment of one existential query: two iterations $i < i'$ of the loop, each with its own copy of every inner iterator inside its bounds, at which a write and another access of the same argument array name one element. The only other symbols the solver may assign are array sizes, constrained nonnegative. The accesses must run on every iteration, so an access under a branch, inside a loop with an early exit, or on a privatizable temporary is left out. An array copy contributes every element of its range. A model names the conflict and the values, for example \texttt{x[0:i]} at $N = 2$, $i = 0$ and $i = 1$ in \texttt{trisolv}.
+\textbf{Sequential witness.} $\Phi_{\mathrm{SEQ}}$ (\Cref{ssec:parallelizability-queries}) is posed on the loops the levels refuse. Each iteration gets its own copy of every inner iterator, bounded by its range; an array copy contributes every element of its range; sizes are constrained nonnegative. A read meeting a write is tried before two writes, since it names the dependence a reader acts on. A model names the access and the values, for example \texttt{x[0:i]} at $N = 2$, $i = 0$ and $i = 1$ in \texttt{trisolv}.
 
 The table below maps each formula of \Cref{ssec:parallelizability-queries} to the check that discharges it.
 \begin{center}
@@ -16,11 +16,12 @@ The table below maps each formula of \Cref{ssec:parallelizability-queries} to th
 \textbf{Formula} & \textbf{Implemented check} \\
 \midrule
 $\Phi_{\mathrm{RAW}}$ & read at one iteration observes a write from another \\
-$\Phi_{\mathrm{WAR}}$ & disjointness of two access boxes \\
+$\Phi_{\mathrm{WAR}}$, $\Phi_{\mathrm{RAW}}$ & disjointness of two access boxes; read-ahead \\
 $\Phi_{\mathrm{WAW}}$, same write statement & write injectivity \\
 $\Phi_{\mathrm{WAW}}$, distinct write statements & disjointness of two write ranges \\
+$\Phi_{\mathrm{SEQ}}$ & one existential query over sizes and two iterations \\
 \bottomrule
 \end{tabular}
 \end{center}
 
-The queries are discharged by Z3~\cite{de_moura_z3_2008}, which uses CDCL(T)~\cite{nieuwenhuis_solving_2006} with a simplex core for linear arithmetic~\cite{dutertre_fast_2006}. Solvers handle quantified queries such as $\Phi_{\mathrm{FS}/\mathcal{B}}$ with E-matching~\cite{detlefs_simplify_2005}, model-based instantiation~\cite{ge_complete_2009}, and conflict-driven instantiation~\cite{reynolds_finding_2014}.
+The queries are discharged by Z3~\cite{de_moura_z3_2008}, which uses CDCL(T)~\cite{nieuwenhuis_solving_2006} with a simplex core for linear arithmetic~\cite{dutertre_fast_2006}.
