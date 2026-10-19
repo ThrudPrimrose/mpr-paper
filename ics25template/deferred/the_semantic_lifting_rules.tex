@@ -25,6 +25,8 @@ c = \frac{\partial v}{\partial x}, \qquad d = v\big|_{x = 0},
 \end{equation}
 and accepts when neither mentions $x$ and $v - (c\,x + d)$ simplifies to zero. Composing affine maps is associative, so the loop becomes an affine Scan. A scalar carry whose updated value is stored on every iteration, $s \leftarrow s \oplus \delta(i);\ O[i + k] \leftarrow s$ (TSVC \texttt{s3112}), matches as the inclusive Scan of $\delta$ seeded with $s$, under the same conditions on $\oplus$, $\delta$ and the other writes.
 
+\textbf{State recurrences.} A loop whose only carried symbol besides sum and product reductions is a state $s \leftarrow f(s, i)$ lifts to a StateScan when $s$ is finite or GF(2)-affine (\Cref{ssec:value-domain}). The step $f$ is the slice of the body that $s$ depends on through data and guards, and it may read only arrays the loop does not write, so running it from any start state reads what the loop read. The StateScan writes the state before each iteration into a new array, each iteration reads its start state from that array, and the loop no longer carries $s$.
+
 \textbf{Conditional reductions.} A guarded accumulation $\textbf{if } p(i)\textbf{:}\ x \leftarrow x \oplus g(i)$ with $\oplus \in \{+, -, \times\}$, and the accumulator on the left for $-$, is rewritten as
 \begin{equation}
 x \leftarrow x \oplus \bigl(p(i)\ ?\ g(i) : \mathbf{1}_\oplus\bigr),

@@ -5,7 +5,7 @@ Work counts operations and depth counts the longest chain of dependent ones~\cit
 
 \begin{table}[!htbp]
 \centering
-\caption{Recursive work and depth metrics for \ppg nodes, where $g'$ is the nested graph. A computation node counts its operations, and its depth is its longest chain of them. In the Reduce and Scan rows $g'$ computes one contribution and $\oplus$ is the combining operator, counted separately; both fold $N$ contributions into the value held before the loop. A reduction-parallel Parallel Do-All Loop takes the Reduce row. A guarded loop and a loop with outcome unknown take the Sequential Loop row, which is the conservative choice. Scan assumes the work-efficient algorithm~\cite{mccool_structured_2012}.}
+\caption{Recursive work and depth metrics for \ppg nodes, where $g'$ is the nested graph. A computation node counts its operations, and its depth is its longest chain of them. In the Reduce and Scan rows $g'$ computes one contribution and $\oplus$ is the combining operator, counted separately; both fold $N$ contributions into the value held before the loop. A reduction-parallel Parallel Do-All Loop takes the Reduce row. A guarded loop and a loop with outcome unknown take the Sequential Loop row, which is the conservative choice. Scan assumes the work-efficient algorithm~\cite{mccool_structured_2012}. StateScan counts the blocked algorithm the implementation runs with $C$ blocks: $f$ is the step, $\circ$ composes two block summaries, $E$ is the number of states of a finite scan and $w$ the state width of a GF(2) scan.}
 \label{tab:work-depth}
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{|l|c|c|}
@@ -28,6 +28,10 @@ Reduce & $N \times W(g') + N\,W(\oplus)$ & $D(g') + \lceil \log_2 (N+1) \rceil \
 \hline
 Scan & $N \times W(g') + (2N-1)\,W(\oplus)$ & $D(g') + 2\lceil \log_2 (N+1) \rceil \, D(\oplus)$ \\
 \hline
+StateScan, finite & $(E+1)N\,W(f) + C\,W(\circ)$ & $2\lceil N/C \rceil\,D(f) + C\,D(\circ)$ \\
+\hline
+StateScan, GF(2) & $(2N + w + 1)\,W(f) + w^2 \log_2 N$ & $2\lceil N/C \rceil\,D(f) + C\,D(\circ)$ \\
+\hline
 \end{tabular}}
 \end{table}
 
@@ -35,7 +39,7 @@ A nested graph aggregates its nodes as a directed acyclic graph does: $W(g) = \s
 
 \subsubsection*{\textbf{The Work Bound and What It Does Not Claim}}
 
-Let $g^\ast$ be the \cpf the fixed pass schedule of \Cref{sec:schedule-detail} produces from a program $P$, with every dependence query resolved under the resource budget of \Cref{ssec:logical-system}. Every rewrite on the path from $P$ to $g^\ast$ falls in one of three groups. Most preserve the computed function and the operation count. Some remove operations: dead-code elimination, constant folding, loop-invariant code motion, and the idiom rules that replace a computation with a library node (\Cref{ssec:lifting-full}). Two add bounded work: renaming adds the copies it needs, such as the snapshot of an anti-dependence (\Cref{ssec:antidep-full}), and lifting a recurrence adds the extra combines of a Scan, while a conditional reduction or a stream compaction also evaluates the iterations whose guard is false (\Cref{ssec:lifting-full}). Writing $W_{\mathrm{copy}}(g^\ast)$ and $W_{\mathrm{lift}}(g^\ast)$ for the work the last two groups add,
+Let $g^\ast$ be the \cpf the fixed pass schedule of \Cref{sec:schedule-detail} produces from a program $P$, with every dependence query resolved under the resource budget of \Cref{ssec:logical-system}. Every rewrite on the path from $P$ to $g^\ast$ falls in one of three groups. Most preserve the computed function and the operation count. Some remove operations: dead-code elimination, constant folding, loop-invariant code motion, and the idiom rules that replace a computation with a library node (\Cref{ssec:lifting-full}). Two add bounded work: renaming adds the copies it needs, such as the snapshot of an anti-dependence (\Cref{ssec:antidep-full}), and lifting a recurrence adds the extra combines of a Scan and the extra steps of a StateScan, a factor $E+1$ for $E$ states, while a conditional reduction or a stream compaction also evaluates the iterations whose guard is false (\Cref{ssec:lifting-full}). Writing $W_{\mathrm{copy}}(g^\ast)$ and $W_{\mathrm{lift}}(g^\ast)$ for the work the last two groups add,
 \begin{equation}
 W(g^\ast) \leq W(P) + W_{\mathrm{copy}}(g^\ast) + W_{\mathrm{lift}}(g^\ast).
 \end{equation}
