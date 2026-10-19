@@ -45,7 +45,7 @@ The only carried dependence runs through \texttt{c}, and it needs the two arms i
 Synthetic, and deliberately so. The guard and the subscript are the same non-linear term, which no affine test can represent and no vectorizer benchmark contains.
 \begin{pseudocode}
 for i in [1:N]:
-    if ip[i]*ip[i-1] > i:        # guard and subscript share one term
+    if ip[i]*ip[i-1] > i:        # guard = subscript term
         a[i] = a[ip[i]*ip[i-1]] + 1
     else:
         a[i] = 0
@@ -70,7 +70,7 @@ Since \texttt{a} and \texttt{b} are distinct containers (\Cref{sec:ppg-appendix}
     \item \textbf{Formulation.} A carried conflict is a collision in the write set.
     \begin{equation} \exists\, j,k,\ j < k :\ \text{ip}[j] = \text{ip}[k] \end{equation}
     \item \textbf{Witness.} The query is \sat. With \texttt{ip} an unconstrained read-only array the answer is \sat by construction, so it carries no information about this kernel; what decides the emitted form is the structural rule that a scatter takes injectivity of its index array over $[0, N)$ as an entry predicate (\Cref{ssec:contract}). The predicate is checked at loop entry and is not added to the solver's premises.
-    \item \textbf{Result.} The loop is guarded. Both versions are emitted, and the entry check selects the sequential loop when \texttt{ip} is not injective. The check runs in $O(N)$ time with a tag array the size of \texttt{a} (\Cref{ssec:contract-full}). This is the only case here whose emitted form differs from what a standard dependence test produces, and the rule that produces it is structural rather than solver-driven. Its outcome is guarded.
+    \item \textbf{Result.} The loop is guarded. Both versions are emitted, and the entry check selects the sequential loop when \texttt{ip} is not injective. The check runs in $O(N)$ time with a tag array the size of \texttt{a} (\Cref{ssec:contract-full}). Unlike Case 3, where the solver decides, the rule that produces this form is structural. Its outcome is guarded.
 \end{itemize}
 
 \input{deferred/hybrid_sparse_walkthrough}

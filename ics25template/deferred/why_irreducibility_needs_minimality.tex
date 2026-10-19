@@ -1,4 +1,4 @@
-\subsection{Why Full Sequentiality Needs Minimality}
+\subsection{Why Sequentiality Needs Minimality}
 \label{ssec:minimality}
 
 Without minimality, the second \cpf property is satisfied too easily. Take the three statements of TSVC \texttt{s222}, an in-place update of \texttt{a}, a recurrence on \texttt{e}, and the inverse update of \texttt{a}. The recurrence gives the fused loop a witness, two consecutive iterations that touch one element of \texttt{e}, so the loop is proven sequential. An artifact that never distributed would satisfy the second property without its minimality clause, while leaving two of its three statements sequential although their iterations are independent. The iteration axis has the same problem: a loop whose first half carries a recurrence and whose second half is independent has a witness in its first half, and only a split at the boundary gives the second half its own outcome.

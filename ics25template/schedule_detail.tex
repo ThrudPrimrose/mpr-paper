@@ -47,7 +47,7 @@ The derivation pass runs four times in step 5, and the guarded derivation runs o
 \subsection{Wavefront Skewing Inside Derivation}
 \label{ssec:skew-earlier}
 
-Skewing is the last step of derivation, and the derivation that follows it tests the skewed nest with all three levels. The skew depends on the iteration polyhedron alone, so every target starts from one device-neutral artifact, and tiling the skewed nest is left to specialization (\Cref{ssec:early-specialization-full}).
+Skewing is the last step of derivation, and the derivation that follows it tests the skewed nest with all three levels. The skew depends on the iteration polyhedron alone. The skewed nest is tiled in the same step with a fixed $64 \times 64$ tile (\Cref{ssec:skew-gating}), the one place where canonicalization fixes a size a target would choose.
 
 \subsection{Guards and Fusion on Both Sides of the Boundary}
 

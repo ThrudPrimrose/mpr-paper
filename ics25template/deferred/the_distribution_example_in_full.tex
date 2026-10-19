@@ -48,7 +48,7 @@ for i in [0:N-1]:
 # canonicalized: node splitting copies the value S2 reads,
 # which removes the anti edge and the cycle it closed
 doall i in [0:N-1]:
-    a_next[i] = a[i + 1]             # the copy node splitting adds
+    a_next[i] = a[i + 1]             # node splitting adds it
 doall i in [0:N-1]:
     a[i] = b[i] * c[i] * d[i]        # S1
 doall i in [0:N-1]:
