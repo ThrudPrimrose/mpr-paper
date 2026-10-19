@@ -1,11 +1,11 @@
 \subsection{Work, Depth, and Optimality in Full}
 \label{sec:depth-analysis}
 
-Work counts operations and depth counts the longest chain of dependent ones~\cite{blumofe_space-efficient_1998, mccool_structured_2012}. The exact depth of a general program with input-dependent control flow is undecidable~\cite{conway_unpredictable_1972}, and the \ppg's structural restrictions let us derive parametric bounds instead: $W$ and $D$ come out as functions of the symbolic parameters $\Sigma$ and of the data governing control flow, which gives closed forms for countable loops and worst-case estimates for data-dependent branches. Both are defined recursively over the hierarchy, so a \ppg of any depth has a symbolic work and a symbolic depth. \Cref{tab:work-depth} gives the rules, which ignore the constant control overhead of structure nodes. Average parallelism is their ratio, $\pi_{\mathrm{avg}}(g) = W(g)/D(g)$, an upper bound on the speed-up of any schedule~\cite{brent_parallel_1974}. Its growth in $N$ classifies the algorithm: $\pi_{\mathrm{avg}} \propto N$ is scalable parallelism; $\pi_{\mathrm{avg}} \approx 1$ is inherently serial.
+Work counts operations and depth counts the longest chain of dependent ones~\cite{blumofe_space-efficient_1998, mccool_structured_2012}. The exact depth of a general program with input-dependent control flow is undecidable~\cite{conway_unpredictable_1972}, and the \ppg's structural restrictions let us derive parametric bounds instead: $W$ and $D$ come out as functions of the symbolic parameters $\Sigma$ and of the data governing control flow, which gives closed forms for countable loops and worst-case estimates for data-dependent branches. Both are defined recursively over the hierarchy, so a \ppg of any depth has a symbolic work and a symbolic depth. \Cref{tab:work-depth} gives the rules, which ignore the constant control overhead of structure nodes. Within one graph $g'$, work sums over the nodes and depth follows the longest path: $W(g') = \sum_{v \in V(g')} W(v)$ and $D(g') = \max_{\pi} \sum_{v \in \pi} D(v)$ over the paths $\pi$ of $g'$. Average parallelism is their ratio, $\pi_{\mathrm{avg}}(g) = W(g)/D(g)$, an upper bound on the speed-up of any schedule~\cite{brent_parallel_1974}. Its growth in $N$ classifies the algorithm: $\pi_{\mathrm{avg}} \propto N$ is scalable parallelism; $\pi_{\mathrm{avg}} \approx 1$ is inherently serial.
 
 \begin{table}[!htbp]
 \centering
-\caption{Recursive work and depth metrics for \ppg nodes, where $g'$ is the nested graph and $\oplus$ the combining operator. A reduction-parallel Parallel Do-All Loop takes the Reduce row. A guarded loop and a loop with outcome unknown take the Sequential Loop row, which is the conservative choice. Scan assumes the work-efficient algorithm~\cite{mccool_structured_2012}.}
+\caption{Recursive work and depth metrics for \ppg nodes, where $g'$ is the nested graph. A computation node counts its operations, and its depth is its longest chain of them. In the Reduce and Scan rows $g'$ computes one contribution and $\oplus$ is the combining operator, counted separately; both fold $N$ contributions into the value held before the loop. A reduction-parallel Parallel Do-All Loop takes the Reduce row. A guarded loop and a loop with outcome unknown take the Sequential Loop row, which is the conservative choice. Scan assumes the work-efficient algorithm~\cite{mccool_structured_2012}. StateScan counts the blocked algorithm the implementation runs with $C$ blocks: $f$ is the step, $\circ$ composes two block summaries, $E$ is the number of states of a finite scan and $w$ the state width of a GF(2) scan.}
 \label{tab:work-depth}
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{|l|c|c|}
@@ -15,7 +15,7 @@ Work counts operations and depth counts the longest chain of dependent ones~\cit
 \hline
 Data & $0$ & $0$ \\
 \hline
-Computation & $1$ & $1$ \\
+Computation & operations & longest chain \\
 \hline
 \hline
 Branch & $\max\limits_{i} W(g'_i)$ & $\max\limits_{i} D(g'_i)$ \\
@@ -24,64 +24,52 @@ Parallel Do-All Loop & $N \times W(g')$ & $D(g')$ \\
 \hline
 Sequential Loop & $N \times W(g')$ & $N \times D(g')$ \\
 \hline
-Reduce & $N \times W(g') + (N-1)\,W(\oplus)$ & $D(g') + \lceil \log_2 N \rceil \, D(\oplus)$ \\
+Reduce & $N \times W(g') + N\,W(\oplus)$ & $D(g') + \lceil \log_2 (N+1) \rceil \, D(\oplus)$ \\
 \hline
-Scan & $N \times W(g') + 2(N-1)\,W(\oplus)$ & $D(g') + 2\lceil \log_2 N \rceil \, D(\oplus)$ \\
+Scan & $N \times W(g') + (2N-1)\,W(\oplus)$ & $D(g') + 2\lceil \log_2 (N+1) \rceil \, D(\oplus)$ \\
+\hline
+StateScan, finite & $(E+1)N\,W(f) + C\,W(\circ)$ & $(E+1)\lceil N/C \rceil\,D(f) + C\,D(\circ)$ \\
+\hline
+StateScan, GF(2) & $(2N + w + 1)\,W(f) + w^2 \log_2 N$ & $2\lceil N/C \rceil\,D(f) + C\,D(\circ)$ \\
 \hline
 \end{tabular}}
 \end{table}
 
+A nested graph aggregates its nodes as a directed acyclic graph does: $W(g) = \sum_{v \in V(g)} W(v)$, and $D(g)$ is the largest sum of $D(v)$ along a directed path of $g$. A Sequential Loop whose body accumulates into $x$ with $\oplus$ performs the same $N$ combines inside $g'$ that the Reduce row counts apart, so lifting it to a Reduce leaves its work unchanged; a Scan adds $N - 1$ combines.
+
 \subsubsection*{\textbf{The Work Bound and What It Does Not Claim}}
 
-Let $g^\ast$ be a \cpf of a program $P$. The set the bound quantifies over is operational.
-$\mathcal{G}_{\mathcal{A}}(P) \subseteq \mathcal{G}(P)$ collects the equivalent \ppg{}s that the
-fixed pass schedule of \Cref{sec:schedule-detail} reaches from $P$ when every dependence query is
-resolved under the resource budget of \Cref{ssec:logical-system}. Membership therefore depends on
-the budget, on the solver, and on the pass order, and not on the theory alone: non-linear integer
-arithmetic is undecidable (\Cref{ssec:complexity}), so a set defined by what $\mathcal{A}$
-decides would not be well defined, and a graph carrying one undecided dependence would fall outside
-it, including $g^\ast$ itself whenever a loop has outcome unknown.
-
-Two hypotheses bound the work of $g^\ast$. First, every transformation on the path to $g^\ast$
-leaves the computed function and the operation count unchanged, apart from the copies renaming
-introduces, such as the snapshot of an anti-dependence (\Cref{ssec:antidep-full}); we write
-$W_{\mathrm{copy}}(g^\ast)$ for that copy work. Second, $g^\ast$ is a fixed point of every
-work-reducing rewrite the schedule contains: dead-code elimination, constant folding,
-loop-invariant code motion, and the idiom rules that replace a computation with a library node
-(\Cref{ssec:lifting-full}). Under both hypotheses
+Let $g^\ast$ be the \cpf the fixed pass schedule of \Cref{sec:schedule-detail} produces from a program $P$, with every dependence query resolved under the resource budget of \Cref{ssec:logical-system}. Every rewrite on the path from $P$ to $g^\ast$ falls in one of three groups. Most preserve the computed function and the operation count. Some remove operations: dead-code elimination, constant folding, loop-invariant code motion, and the idiom rules that replace a computation with a library node (\Cref{ssec:lifting-full}). Two add bounded work: renaming adds the copies it needs, such as the snapshot of an anti-dependence (\Cref{ssec:antidep-full}), and lifting a recurrence adds the extra combines of a Scan and the extra steps of a StateScan, a factor $E+1$ for $E$ states, while a conditional reduction or a stream compaction also evaluates the iterations whose guard is false (\Cref{ssec:lifting-full}). Writing $W_{\mathrm{copy}}(g^\ast)$ and $W_{\mathrm{lift}}(g^\ast)$ for the work the last two groups add,
 \begin{equation}
-W(g^\ast) - W_{\mathrm{copy}}(g^\ast) \leq W(g) \qquad \forall\, g \in \mathcal{G}_{\mathcal{A}}(P).
+W(g^\ast) \leq W(P) + W_{\mathrm{copy}}(g^\ast) + W_{\mathrm{lift}}(g^\ast).
 \end{equation}
-
-The second hypothesis is not established. The schedule is a fixed sequence of phases applied once and its rewrites
-are not confluent (\Cref{ssec:schedule-invariants}), so a different firing order can reach a $g$
-that folded or lifted more than $g^\ast$ did, so the work bound is a design goal of the schedule, not a theorem.
+The bound compares $g^\ast$ with $P$ only. It does not compare $g^\ast$ with the other programs equivalent to $P$: the rewrites are not confluent (\Cref{ssec:schedule-invariants}), so another firing order can reach a normal form that folded or lifted more, and $g^\ast$ being a fixed point of every work-reducing rewrite in the schedule does not make it the least-work normal form.
 
 We make no claim about depth. Level two tests skews only from a fixed list (\Cref{sec:limits}), so
 a nest whose parallelizing wavefront lies outside that list stays sequential in $g^\ast$ while an
 equivalent graph reached by an allowed partition of the loop's instances
 (\Cref{ssec:xform-categories}) has shorter depth. When every dependence distance is uniform such a
 graph always exists for a nest of depth two or more (\Cref{ssec:limits-full}), so a
-depth-minimality claim over $\mathcal{G}_{\mathcal{A}}(P)$ would be false.
+depth-minimality claim would be false.
 
 \subsubsection*{\textbf{The Hybrid Sparse Kernel of \Cref{ssec:walkthrough-full}}}
-Work counts every accumulation, so it takes the average number of non-zero elements per row, $\bar{M}$; depth is a longest chain, so it takes the maximum, $M_{\max}$. The walkthrough assumes $K \ge 2$. Each iteration performs the initialization, its row's accumulations and one assignment, and scalar expansion adds no work, so
+Work counts every operation, so it takes the average number of non-zero elements per row, $\bar{M}$; depth is a longest chain, so it takes the maximum, $M_{\max}$. The walkthrough assumes $1 \le K \le N$. Each combine, multiply and assignment is one operation of depth one. Per row the source performs the initialization, $\bar{M}$ multiplies and $\bar{M}$ adds, and one assignment or add into \texttt{y}; the \cpf performs the same operations in other places (the Reduce row with $W(g') = W(\oplus) = 1$), so
 \begin{equation}
-W(g_0) = W(g_{\cpf}) \approx N \times (\bar{M} + 2).
+W(g_0) = W(g_{\cpf}) \approx N \times (2\bar{M} + 2).
 \end{equation}
-The depths differ, with each computation node contributing $D = 1$:
+The depths differ:
 
 \begin{itemize}
-    \item \textbf{Input ($g_0$).} The outer loop is sequential. Its body is the initialization ($1$), the sequential inner loop ($M_{\max}$), and the branch, whose arms are one assignment each ($1$):
-    \begin{equation} D(g_0) \approx N \times (M_{\max} + 2) \end{equation}
-    The depth then scales as $\mathcal{O}(N \times M_{\max})$, so $\pi_{\mathrm{avg}}(g_0) \approx 1$ and execution is effectively serial.
+    \item \textbf{Input ($g_0$).} The outer loop is sequential. Its body is the initialization, the sequential inner loop of $M_{\max}$ multiply-add pairs, and one assignment:
+    \begin{equation} D(g_0) \approx N \times (2M_{\max} + 2) \end{equation}
+    so $\pi_{\mathrm{avg}}(g_0) \approx \bar{M} / M_{\max} \le 1$ and execution is effectively serial.
 
-    \item \textbf{\cpf ($g_{\cpf}$).} Partition 1 ($i < K$) is a Parallel Do-All Loop whose depth is that of its body: the initialization ($1$), the reduction-parallel inner loop, which by the Reduce row contributes its body's depth plus the combining tree ($1 + \lceil \log_2 M_{\max} \rceil$), and the assignment ($1$). Partition 2 ($i \ge K$) is a Sequential Loop over $N - K$ iterations with the same body depth $d = 3 + \lceil \log_2 M_{\max} \rceil$:
-    \begin{equation} D(g_{\cpf}) \approx \underbrace{d}_{\text{Partition 1}} + \underbrace{(N-K)\,d}_{\text{Partition 2}} = (N - K + 1)\,d \end{equation}
+    \item \textbf{\cpf ($g_{\cpf}$).} The Parallel Do-All Loop over all $N$ rows contributes the initialization and the Reduce, $2 + \lceil \log_2 (M_{\max} + 1) \rceil$; the copy into the first $K$ elements of \texttt{y} contributes $1$; the Sequential Loop over the remaining $N - K$ iterations contributes one add each:
+    \begin{equation} D(g_{\cpf}) \approx (N - K) + 3 + \lceil \log_2 (M_{\max} + 1) \rceil \end{equation}
 \end{itemize}
 
 \noindent The average parallelism of the \cpf is
 \begin{equation}
-\pi_{\mathrm{avg}}(g_{\cpf}) = \frac{W}{D} \approx \frac{N \times (\bar{M} + 2)}{(N - K + 1)\left(3 + \lceil \log_2 M_{\max} \rceil\right)}
+\pi_{\mathrm{avg}}(g_{\cpf}) = \frac{W}{D} \approx \frac{N \times (2\bar{M} + 2)}{(N - K) + 3 + \lceil \log_2 (M_{\max} + 1) \rceil}
 \end{equation}
-When the recurrence covers few iterations ($K \to N$), the denominator reduces to $\mathcal{O}(\log M_{\max})$ and $\pi_{\mathrm{avg}}$ grows linearly in $N$. When it covers almost all of them ($K = 2$), the \cpf still exposes the inner parallelism, with $\pi_{\mathrm{avg}} \approx \mathcal{O}(\bar{M} / \log M_{\max})$ against $\mathcal{O}(1)$ for $g_0$.
+When the recurrence covers few iterations ($K \to N$), the denominator reduces to $\mathcal{O}(\log M_{\max})$ and $\pi_{\mathrm{avg}}$ grows linearly in $N$. When it covers almost all of them ($K = 1$), $\pi_{\mathrm{avg}} \approx 2\bar{M} + 2$: the recurrence costs one add per row and the sparse product runs in parallel beside it, against $\pi_{\mathrm{avg}} \le 1$ for $g_0$.

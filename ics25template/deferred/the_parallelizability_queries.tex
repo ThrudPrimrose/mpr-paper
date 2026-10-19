@@ -1,36 +1,29 @@
 \subsection{The Parallelizability Queries}
 \label{ssec:parallelizability-queries}
 
-Write $\mathcal{B}$ for a loop's parametric iteration domain, so that \texttt{for i in [0:N]} gives $\mathcal{B} \equiv \{i \in \mathbb{N} : 0 \leq i < N\}$, and $\mathcal{D}$ for the data that influences its control flow or dependence structure. This section reserves $\mathcal{B}$ for the iteration domain and $\mathcal{D}$ for the influencing data, unlike \Cref{ssec:program-model}, where $\mathcal{D}$ denotes the iteration domain.
-
 Let $\Phi$ be the disjunction of the three conflict conditions of \Cref{ssec:smt-construction}:
 \begin{equation}
-\Phi \equiv \Phi_{\text{RAW}} ~\lor~ \Phi_{\text{WAR}} ~\lor~ \Phi_{\text{WAW}}
+\Phi(j, k) \equiv \Phi_{\text{RAW}}(j, k) ~\lor~ \Phi_{\text{WAR}}(j, k) ~\lor~ \Phi_{\text{WAW}}(j, k)
 \end{equation}
-We write $\Phi(i, j)$ for the formula restricted to the specific iterations $i$ and $j$. The following two formulae identify the parallel and reduction-parallel outcomes of \Cref{ssec:loop-class}.
+Three queries give the outcomes of \Cref{ssec:loop-class}. The first two are validity statements over every input, each discharged by refuting its negation; the third is satisfiable on one input, and its model is the proof.
 \begin{itemize}
-    \item \textbf{Full Parallelizability:} A loop is parallel if no loop-carried dependences of any kind exist.
+    \item \textbf{Parallel:} no two iterations conflict, for any input.
     \begin{equation}
     \Phi_{\text{PAR}} \equiv \forall j, k \in \mathcal{B} : j < k \implies \neg\Phi(j, k)
     \end{equation}
-    \item \textbf{Reduction-Parallelizability:} A loop is reduction-parallel if its only loop-carried dependences match a known reduction pattern ($IsReduction$ of \Cref{ssec:smt-construction} is true).
+    \item \textbf{Reduction-parallel:} every conflict between two iterations is a recognized reduction ($\mathrm{IsReduction}$ of \Cref{ssec:smt-construction} is true).
     \begin{equation}
-    \Phi_{\text{RED}} \equiv \forall j, k \in \mathcal{B} : j < k \implies \neg \Phi^{\oplus}(j, k)
+    \Phi_{\text{RED}} \equiv \forall j, k \in \mathcal{B} : j < k \implies \neg \Phi^{\oplus}(j, k),
+    \qquad
+    \Phi^{\oplus} \equiv \Phi_{\text{RAW}/\oplus} \lor \Phi_{\text{WAR}/\oplus} \lor \Phi_{\text{WAW}/\oplus}
     \end{equation}
-    where
+    \item \textbf{Sequential:} some input makes two iterations conflict, and the input is an execution the program performs whatever the data.
     \begin{equation}
-    \Phi^{\oplus} \equiv \Phi_{\text{RAW}/\oplus} ~\lor~ \Phi_{\text{WAR}/\oplus} ~\lor~ \Phi_{\text{WAW}/\oplus}
+    \Phi_{\text{SEQ}} \equiv \exists\, \sigma \in \mathbb{N}^{S},\ j, k \in \mathcal{B}(\sigma) : j < k \wedge \Phi^{u}(j, k)
     \end{equation}
 \end{itemize}
+In $\Phi_{\text{SEQ}}$, $S$ is the set of array sizes, the symbols the argument arrays' shapes are written in and the program never assigns, and $\Phi^{u}$ is $\Phi$ restricted to unconditional accesses: those whose path predicate is true, which excludes accesses under a branch, in a loop with an early exit or without a constant-stride counter, and on a temporary the loop may privatize. The query is posed only when every access function and bound of $\Phi^{u}$ is written over iteration variables and $S$. A model fixes the sizes $\sigma$ and two iterations $j < k$ of $\mathcal{B}(\sigma)$. Every input with those sizes runs both iterations and both accesses, and the accesses name the same element, so on every such input iteration $k$ must follow iteration $j$: the loop is parallel on no input of sizes $\sigma$, and no schedule that ignores the order is valid on the whole admissible domain. The CPF records the model with the outcome, as the witness of the loop.
 
-The sequentiality query states full sequentiality (\Cref{ssec:essential-deps}) as a formula:
-\begin{equation}
-\Phi_{\mathrm{FS}}^{\mathcal{D},\mathcal{B}} \equiv
-  \forall k \in \mathcal{B} : (k+1) \in \mathcal{B} \implies \Phi_{\mathrm{RAW}}(k, k+1)
-\end{equation}
-A loop whose remaining write-after-read or write-after-write dependences renaming cannot remove gets outcome unknown. Neither the data nor the bound is fixed in general, so the query quantifies over both:
-\begin{equation}
-\Phi_{\mathrm{FS/B}} \equiv
-  \exists\, \mathcal{D} \;\text{such that}\; \forall \mathcal{B} : \Phi_{\mathrm{FS}}^{\mathcal{D},\mathcal{B}}
-\end{equation}
-\sat means some input makes the loop fully sequential. \unsat refutes only the distance-one claim: $\Phi_{\mathrm{FS}}$ constrains pairs at distance 1, so its refutation says nothing about a dependence carried from an earlier, non-adjacent iteration; a loop where every iteration $k$ depends on iteration $k-2$ refutes $\Phi_{\mathrm{FS}}$ yet admits at most two-way parallelism. The query is $\exists \mathcal{D}$ such that $\forall \mathcal{B} : \Phi_{\mathrm{FS}}^{\mathcal{D},\mathcal{B}}$, so \unsat is $\forall \mathcal{D}\, \exists \mathcal{B}$: for every input, some iteration domain exists in which some adjacent pair is independent, which is weaker than a statement about the domain the program actually runs on. Index-set splitting applies when the break point is a function of symbols and loop indices, as in the hybrid kernel of \Cref{ssec:walkthrough}; a data-dependent break point gives no static split, and even where a static split point exists, the adjacent-pair refutation alone does not bound how much parallelism the split exposes. An unknown result keeps the loop sequential with outcome unknown. \Cref{sec:examples} evaluates these queries by hand.
+The solver may choose only sizes. Any other parameter, such as $k$ in \texttt{a[i] = a[i-k]}, is a value the input fixes and an entry check could test, and $k = 0$ carries nothing, so a conflict at one chosen value would not settle the loop; such a loop stays unknown. A model needs two iterations in $\mathcal{B}(\sigma)$, so the solver picks sizes large enough for both, and $j$ and $k$ range over the loop's own domain, stride included. The two pattern proofs of \Cref{ssec:loop-class} are instances of $\Phi_{\text{SEQ}}$ that need no solver: unconditional accesses $A[i]$ and $A[i-d]$ with a constant $d$ meet at the first iteration and the one $d$ iterations later, and a scalar the loop updates from itself meets at two consecutive iterations. A sequential outcome says nothing about how much parallelism remains. \texttt{a[i] = a[i-2] + b[i]} is a scan of carry distance two, which lifting turns into two independent Scans, one per residue class (\Cref{ssec:lifting-full}); \texttt{a[i] = a[i-2]*a[i-2] + b[i]} matches no scan rule and is sequential with the witness $N = 5$, $i = 2$ and $i = 4$, although it also holds two independent chains, since the schedule splits by residue class only when it lifts a scan.
+
+A loop that no query settles keeps outcome unknown: the levels refuse it, a query exhausts its budget, the loop lies outside the \acd, or its conflicts involve a guarded access or a parameter other than a size. \Cref{sec:examples} evaluates the queries by hand.

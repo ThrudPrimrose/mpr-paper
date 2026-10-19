@@ -5,7 +5,7 @@ The analyses of \Cref{sec:stage-two} reason about the \emph{index} domain, meani
 \begin{equation}
 s_{k+1} = f(s_k, d_k),
 \end{equation}
-has a carried read-after-write dependence on every adjacent pair, and no test on access subsets removes it. Composition of the transitions $s \mapsto f(s, d_k)$ is associative, so the loop is a scan~\cite{mytkowicz_data-parallel_2014}. The scan is profitable only when a composed transition has a representation of bounded size that is cheaper to compose than to execute. \cpf recognizes two such representations.
+has a carried read-after-write dependence on every adjacent pair, and no test on access subsets removes it. Composition of the transitions $s \mapsto f(s, d_k)$ is associative, so the loop is a scan~\cite{mytkowicz_data-parallel_2014}. The scan is profitable only when a composed transition has a representation of bounded size that is cheaper to compose than to execute. \cpf recognizes two such representations and lifts the loop to a StateScan (\Cref{ssec:lifting-full}).
 
 \textbf{The step.} The pipeline first slices the loop body to the \emph{step}: the definitions $s$ depends on, through data and through the conditions and loop bounds that guard them, together with the containers they read. The step must read no other carried value, and every container it reads must be one the loop does not write, so running the step from any state reads the values the loop would have read. The rest of the body, such as the histogram update of a DFA, stays in the loop. Inner loops and branches stay in the step, which is how \emph{kmp}, whose fallback is a \texttt{while} loop, qualifies.
 

@@ -13,8 +13,9 @@ initializer a reduction writes into one buffer element) and is counted apart. A 
 ``sequential`` one.
 
 **Outcomes.** The form also annotates each loop the pipeline analyzed with the outcome it reached --
-``parallel``, ``sequential`` (naming the carried dependence), ``undecided`` (not proven either way) or
-``unclassified`` (never examined) -- so the second count says why a loop was left sequential. It covers
+``parallel`` (a guarded arm names its guard), ``sequential`` (naming the proof: a constant distance, a carried
+symbol or a solver witness), ``unsure`` (not proven either way) or ``never examined`` (an ``unsure`` loop no level
+looked at) -- so the second count says why a loop was left sequential. It covers
 the annotated loops only: a loop the renderer describes by the operator it lifted carries no outcome.
 
 Usage: python3 scripts/cpf_parallel_rate.py <view-dir> [--csv <out.csv>]
@@ -38,8 +39,8 @@ TRIVIAL = re.compile(r"for\s*\(.*?;\s*\w+\s*<\s*1\s*;")
 FOR = re.compile(r"\bfor\s*\(")
 
 BUCKETS = ("parallel", "guarded", "inner", "simd", "sequential", "trivial")
-#: The outcomes a rendered loop comment can carry.
-OUTCOMES = ("parallel", "sequential", "undecided", "unclassified")
+#: The outcomes a rendered loop comment can carry; ``never examined`` is an ``unsure`` loop no level looked at.
+OUTCOMES = ("parallel", "sequential", "unsure", "never examined")
 
 
 def classify(source: str) -> tuple[collections.Counter, collections.Counter, list[str]]:
@@ -52,12 +53,15 @@ def classify(source: str) -> tuple[collections.Counter, collections.Counter, lis
     parallel_depths: list[int] = []
     for line in source.splitlines():
         stripped = line.strip()
-        if stripped.startswith("//") and " -- " in stripped:
-            outcome, reason = stripped[2:].split(" -- ", 1)
-            if outcome.strip() in OUTCOMES:
-                outcomes[outcome.strip()] += 1
-                if outcome.strip() != "parallel":
-                    reasons.append(f"{outcome.strip()}: {reason.strip()}")
+        # A loop's label is ``// <class> -- ...``; the header's legend is indented further and names no loop.
+        if stripped.startswith("// ") and not stripped.startswith("//  ") and " -- " in stripped:
+            outcome, reason = (part.strip() for part in stripped[2:].split(" -- ", 1))
+            if outcome == "unsure" and reason.startswith("never examined"):
+                outcome = "never examined"
+            if outcome in OUTCOMES:
+                outcomes[outcome] += 1
+                if outcome != "parallel":
+                    reasons.append(f"{outcome}: {reason}")
             continue
         if stripped.startswith("#pragma omp"):
             pragma = stripped
@@ -89,13 +93,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("view", help="prerender view directory (holds entries/)")
     parser.add_argument("--csv", help="write one row per kernel here")
+    parser.add_argument("--cache", help="prerender cache root (default: $SCRATCH/.hpcagentbench-cache/.cpf-prerender/cache)")
     args = parser.parse_args()
 
-    cache = pathlib.Path(os.environ["SCRATCH"]) / ".hpcagentbench-cache" / ".cpf-prerender" / "cache"
+    default = pathlib.Path(os.environ.get("SCRATCH", "")) / ".hpcagentbench-cache" / ".cpf-prerender" / "cache"
+    cache = pathlib.Path(args.cache) if args.cache else default
     rows = []
     for entry in sorted(pathlib.Path(args.view).glob("entries/*_cpf.c.json")):
         meta = json.loads(entry.read_text())
-        key = meta.get("modes", {}).get("form", {}).get("key")
+        # Older views nest the key under the render mode; current ones keep it at the top.
+        key = meta.get("key") or meta.get("modes", {}).get("form", {}).get("key")
         if not key:
             continue
         path = cache / key[:2] / key / f"{meta['kernel']}_{meta['precision']}_cpf.c"
