@@ -1,5 +1,5 @@
 \subsection{Evaluation Against \dace for Real-World Scientific Workloads}
-\todo{Replace this prototype table with the pipeline outcomes and canonicalization times of the current runs; $\Phi_{\mathrm{FS}/\mathcal{B}}$ is no longer a query of the pipeline (\Cref{ssec:parallelizability-queries}).}
+\todo{Replace this prototype table with canonicalize outcomes on all 180 scientific-computing kernels (velocity\_tendencies, the cloudsc kernels and channel\_flow named as rows) plus the 262 loop-level kernels: per kernel the loops in, parallel / reduction / guarded / sequential with witness / unknown, and canonicalization time. Drop the old NPBench subset and the custom Array SSA comparison.}
 \label{ssec:dace-integration}
 
 The micro-benchmarks in \Cref{tab:npbench_results} say nothing about large codes, so we also run the analysis on realistic scientific workloads. A code such as the ICON weather and climate model~\cite{icon1,icon2} produces a volume of constraints that can overwhelm a solver, and dataflow frameworks such as \dace~\cite{ben-nun_stateful_2020} have parallelized applications at that scale~\cite{klocke_computing_2025}.
