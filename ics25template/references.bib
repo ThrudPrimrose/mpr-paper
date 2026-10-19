@@ -67,15 +67,14 @@
 	pages = {4425--4441},
 }
 
-@inproceedings{pop_graphite_2006,
-	title = {{GRAPHITE}: {Polyhedral} {Analyses} and {Optimizations} for {GCC}},
-	shorttitle = {{GRAPHITE}},
-	booktitle = {Proceedings of the 2006 {GCC} {Developers}' {Summit}},
-	address = {Ottawa, Ontario, Canada},
-	author = {Pop, Sebastian and Cohen, Albert and Bastoul, Cédric and Girbal, Sylvain and Silber, Georges-André and Vasilache, Nicolas},
-	year = {2006},
-	pages = {179--198},
-	note = {See also the GCC wiki summary: https://gcc.gnu.org/wiki/Graphite},
+@inproceedings{trifunovic_polyhedral_2009,
+	title = {Polyhedral-Model Guided Loop-Nest Auto-Vectorization},
+	doi = {10.1109/PACT.2009.18},
+	booktitle = {2009 18th International Conference on Parallel Architectures and Compilation Techniques},
+	publisher = {IEEE},
+	author = {Trifunovic, Konrad and Nuzman, Dorit and Cohen, Albert and Zaks, Ayal and Rosen, Ira},
+	year = {2009},
+	pages = {327--337},
 }
 
 @inproceedings{moura_lean_2021,
@@ -280,20 +279,15 @@
 	pages = {35--56},
 }
 
-@inproceedings{khaldi_spire_2013,
-	title = {{SPIRE}: {A} {Methodology} for {Sequential} to {Parallel} {Intermediate} {Representation} {Extension}},
-	shorttitle = {{SPIRE}},
-	url = {https://minesparis-psl.hal.science/hal-00823324},
-	abstract = {SPIRE is a new methodology for the design of parallel extensions of the intermediate repre- sentations used in compilation frameworks of sequential languages. It can be used to leverage existing infrastructures for sequential languages to address both control and data parallel constructs while pre- serving as much as possible existing analyses for sequential and parallel code. We suggest to view this upgrade process as an "intermediate representation transformer" at the syntactic and semantic levels; we show this can be done via the introduction of only ten new concepts, collected in three groups, namely execution, synchronization and data distribution, and precisely defined via a formal semantics and rewriting rules. We use the sequential intermediate representation of PIPS, a comprehensive source-to-source compila- tion platform, as a use case for our approach. We introduce our SPIRE parallel primitives, extend PIPS intermediate representation and show how example code snippets from the OpenCL, Cilk, OpenMP, X10, Habanero-Java, MPI and Chapel parallel programming languages can be represented this way. A formal definition of SPIRE operational semantics is provided, built on top of the one used for the sequential intermediate representation. We assess the generality of our proposal by (1) showing how a different sequential IR, namely LLVM, can be extended to handle parallelism using the SPIRE method- ology and (2) providing implementation and run-time performance data of a SPIRE-derived paralleliza- tion process. Our primary goal with the development of SPIRE is to provide, at a low cost, powerful parallel program representations that will ease the design of efficient automatic parallelization algorithms. More gener- ally, our work provides a possible roadmap for the compiler designers who need to introduce parallel features into their own infrastructures.},
-	language = {en},
-	urldate = {2025-10-07},
-	address = {Lyon, France},
-	booktitle = {17th {Workshop} on {Compilers} for {Parallel} {Computing} ({CPC} 2013)},
-	author = {Khaldi, Dounia and Jouvelot, Pierre and Irigoin, François and Ancourt, Corinne},
-	month = jul,
-	year = {2013},
-	note = {CPC is an informal workshop with no formal published proceedings; cited from the HAL deposit above},
-	keywords = {Compilation, Parallelisation},
+@inproceedings{khaldi_llvm_2015,
+	title = {{LLVM} parallel intermediate representation: design and evaluation using {OpenSHMEM} communications},
+	doi = {10.1145/2833157.2833158},
+	booktitle = {Proceedings of the Second Workshop on the {LLVM} Compiler Infrastructure in {HPC} ({LLVM} '15)},
+	publisher = {Association for Computing Machinery},
+	address = {New York, NY, USA},
+	author = {Khaldi, Dounia and Jouvelot, Pierre and Irigoin, François and Ancourt, Corinne and Chapman, Barbara},
+	year = {2015},
+	pages = {2:1--2:8},
 }
 
 @inproceedings{lopes_alive2_2021,
