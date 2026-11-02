@@ -175,9 +175,9 @@
 % Usage: \gls{key} for first use, \gls{key} subsequently
 % \ifsubmission follows \icssubmission: the ICS PDF drops the appendices (the call allows
 % none) and every reference into them reads "the extended version". The arXiv build keeps
-% them. \draftnotes governs the \todo and \warn markers and is off in both. Nothing is deleted.
+% them. \draftnotes governs the \todo and \warn markers and is off in both; `make draft' sets it. Nothing is deleted.
 \newif\ifsubmission\ifdefined\icssubmission\submissiontrue\else\submissionfalse\fi
-\newif\ifdraftnotes\draftnotestrue
+\newif\ifdraftnotes\ifdefined\draftbuild\draftnotestrue\else\draftnotesfalse\fi
 \newcommand{\extref}[1]{\ifsubmission the extended version\else\Cref{#1}\fi}
 \newcommand{\Extref}[1]{\ifsubmission The extended version\else\Cref{#1}\fi}
 \newcommand{\todo}[1]{\ifdraftnotes\textcolor{red}{\textbf{TODO:} #1}\fi}

@@ -5,7 +5,7 @@ SOURCES	= \
 # of stopping at a `?' prompt.
 LATEX = pdflatex -shell-escape -interaction=nonstopmode
 
-.PHONY: default all submission arxiv quick rebuild refs palette colourcheck clean
+.PHONY: default all submission draft arxiv quick rebuild refs palette colourcheck clean
 
 # Default is the arXiv build: named authors, no ICS or ACM metadata, appendices
 # included, no draft markers. Bibtex plus enough passes to settle references.
@@ -23,6 +23,10 @@ submission: palette
 	bibtex main
 	$(LATEX) "\def\icssubmission{}\input{main}"
 	$(LATEX) "\def\icssubmission{}\input{main}"
+
+# The working draft: red \todo notes and \rerun values.
+draft: palette
+	$(LATEX) "\def\draftbuild{}\input{main}"
 
 # The arXiv upload package: build/arxiv/ plus build/mpr-arxiv.tar.gz.
 arxiv:
