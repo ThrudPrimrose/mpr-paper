@@ -2,7 +2,7 @@
 \label{ssec:walkthrough-full}
 \label{ssec:walkthrough}
 
-This walkthrough follows the schedule from the program as given to its \cpf. The kernel is synthetic: a sparse dot product through indirect access (SpMV) followed by a recurrence taken only for $i \ge K$. It uses scalar expansion, distribution, index-set splitting, the subscript tests of level one, and a pattern witness. The listings follow what the implementation produces for this kernel. The walkthrough assumes $1 \le K \le N$: for $K \le 0$ the source itself reads \texttt{y[-1]}. The assumption is not a premise any query uses (\Cref{ssec:contract-full}).
+This walkthrough follows the schedule from the program as given to its \cpf. The kernel is synthetic: a sparse matrix-vector product through indirect access (SpMV) followed by a recurrence taken only for $i \ge K$. It uses scalar expansion, distribution, index-set splitting, the subscript tests of level one, and a pattern witness. The listings follow what the implementation produces for this kernel. The walkthrough assumes $1 \le K \le N$: for $K \le 0$ the source itself reads \texttt{y[-1]}. The assumption is not a premise any query uses (\Cref{ssec:contract-full}).
 
 \subsubsection*{\textbf{Step 1: The Program as Given}}
 

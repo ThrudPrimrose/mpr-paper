@@ -294,14 +294,14 @@ the Canonical Parallel Form (\cpf), a device-neutral program state from which ev
 ordering constraint our analyses prove unnecessary has been removed. \cpf is reached by
 output-preserving normalization, by lifting semantic operations such as tensor
 contractions, and by deriving parallelism in three levels ordered by decidability:
-syntactic subscript tests, exact affine dependence tests over integer sets, and \smt
+syntactic subscript tests, exact affine dependence tests over integer sets, and Satisfiability Modulo Theories (\smt)
 queries over non-linear integer arithmetic, which also admit parallelism guarded behind
 a runtime check. Heuristics can then specialize the canonical form for each
 architecture. \todo{Rerun on all 262 kernels; every red value comes from the 248-kernel run.} Across 248 loop-level reasoning kernels on an AMD MI300A, \cpf reaches
 \rerun{4.4$\times$} over Numba on its 24 Zen~4 cores and \rerun{25.4$\times$} on its CDNA~3 GPU.
 Against the other auto-parallelizing optimizers, \cpf is \rerun{2.9$\times$} faster on the CPU
-and \rerun{8.7$\times$} on the GPU than \dace's own auto-parallelizer, \rerun{1.9$\times$} faster than
-Pluto on the CPU and \rerun{1.5$\times$} faster than PPCG on the GPU, on the 121 and 78 kernels each accepts. \todo{Agent results pending: rerun with \cpf as the starting source and \cpf as a tool.}
+and \rerun{8.7$\times$} on the GPU than the \dace compiler's own auto-parallelizer, \rerun{1.9$\times$} faster than
+the polyhedral compiler Pluto on the CPU and \rerun{1.5$\times$} faster than the polyhedral compiler PPCG on the GPU, on the 121 and 78 kernels each accepts. \todo{Agent results pending: rerun with \cpf as the starting source and \cpf as a tool.}
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}

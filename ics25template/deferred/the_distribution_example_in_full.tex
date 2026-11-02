@@ -43,7 +43,7 @@ for i in [0:N-1]:
 #   S1 -> S2  flow, same iteration, on a[i]      ESSENTIAL
 #   S1 -> S2  anti, same iteration, on b[i]      STORAGE ONLY
 #   S2 -> S1  anti, distance 1, on a[i + 1]      STORAGE ONLY
-# the pair is one SCC over all edges, and two over the flow edge
+# one strongly connected component over all edges, two over flow
 
 # canonicalized: node splitting copies the value S2 reads,
 # which removes the anti edge and the cycle it closed
