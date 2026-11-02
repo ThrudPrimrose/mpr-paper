@@ -12,7 +12,7 @@
 \midrule
 temporary copy chain \texttt{t = x + e; x = t} & scalar-copy folding (step 1) \\
 negative stride \texttt{for i in [N-1:-1:-1]} & stride normalization (step 1) \\
-Parallel Do-All Loop with an accumulating write & loop lowering, accumulation normalization (step 3) \\
+Parallel Do-All Loop over one iteration variable with an accumulating write & loop lowering, accumulation normalization (step 3) \\
 unrolled by a constant, with a partial accumulator & rerolling (step 3) \\
 strip-mined or tiled & untiling (step 3) \\
 strength-reduced index \texttt{k = k + c; A[k]} & induction-variable substitution (step 3) \\
