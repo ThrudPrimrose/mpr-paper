@@ -48,6 +48,7 @@ y[K:N] = scan(+, sum[K:N], seed=y[K-1])
 \caption{Running example. Canonicalization removes the two ordering constraints the computation does not need
 and lifts the third into a parallel scan.}
 \label{fig:running}
+\Description{Pseudocode of the running example before and after canonicalization.}
 \end{figure}
 
 Few representations define a parallel end state, and those that do define it within one analysis domain: a
@@ -77,12 +78,12 @@ This paper makes the following contributions:
 \begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
     \item \cpf, a canonical program state defined over statements, loops, and accessed subsets, and the
           four-stage canonicalization that reaches it (\Cref{sec:model,sec:canon}).
-    \item A derivation of parallelism in three levels ordered by cost, whose \smt level covers polynomial
+    \item A derivation of parallelism in three levels, from subscript tests to \smt queries, whose \smt level covers polynomial
           subscripts, indirect accesses, and data-dependent guards, and emits a guarded loop when a proof needs a
           predicate checked at run time (\Cref{ssec:derive}).
     \item Specialization of \cpf to the CPU and the GPU, implemented in \dace (\Cref{sec:specialization}) and
           evaluated against the \dace auto-optimizer, Numba, C compilers with automatic parallelization, the
-          polyhedral compilers Pluto and PPCG, and Triton (\Cref{ssec:eval-compilers}).
+          polyhedral compilers Pluto and PPCG, and Triton (\Cref{ssec:eval-autoopt,ssec:eval-compilers}).
     \item \cpf as a skill and a tool for LLM agents (\Cref{sec:agents}), evaluated with three open-weight models on
           loop-level and scientific kernels (\Cref{ssec:eval-agents}).
 \end{enumerate}

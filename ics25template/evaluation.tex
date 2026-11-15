@@ -12,8 +12,9 @@ We evaluate both uses of \cpf and the cost of reaching it, with four questions:
 \subsection{Setup}
 \label{ssec:setup}
 
-\paragraph{Hardware.} Every measurement runs on one AMD MI300A: CPU code on its 24 Zen~4 cores, GPU code on its CDNA~3
-GPU with inputs and outputs resident in device memory. One kernel runs at a time.
+\paragraph{Hardware.} Every measurement runs on a node with four AMD MI300A. A kernel runs alone on one of them: CPU
+code on its 24 Zen~4 cores with memory bound to its NUMA domain, and GPU code on its CDNA~3 GPU with inputs and
+outputs resident in device memory. The other three MI300A of the node time other kernels in the meantime.
 
 \paragraph{Kernels.} We use two corpora of HPCAgent-Bench, whose kernels are NumPy references with C translations and
 generated inputs. The loop-level corpus holds 262 kernels of one to a few loop nests whose parallelism turns on
@@ -32,13 +33,13 @@ scientific corpus, hand-written Triton kernels~\cite{tillet_triton_2019} at thei
 PPCG, and Polly read the C translations and accept a subset of the kernels.
 
 \paragraph{Measurement.} A system's time on a kernel is the median of 10 timed runs after a warmup, and a result
-counts only if it matches the reference within the benchmark's tolerance. We report the \emph{success rate}, the
-kernels a system answers correctly, apart from the speed-up, the geometric mean of the per-kernel ratios over the
-best of sequential GCC, auto-parallelized GCC, and Numba, with a 95\% interval in log
-space~\cite{hoefler_scientific_2015}. A ratio between two systems is taken over the kernels both answer.
+counts only if it matches the reference within the benchmark's tolerance. We report two metrics separately. The
+\emph{success rate} is the share of kernels a system answers correctly. The \emph{speed-up} is the geometric mean,
+over the kernels the system answers, of its per-kernel ratio to the fastest of sequential GCC, auto-parallelized
+GCC, and Numba, with a 95\% interval in log space~\cite{hoefler_scientific_2015}. A ratio between two systems is taken over the kernels both answer.
 
 \paragraph{Agents.} Three open-weight models, GLM-5.3, Qwen3.8-27B, and gpt-oss-120b, served on the same machine,
-each run one agent per kernel under the benchmark's limits on turns, time, and tokens. Each model runs in three
+each run one agent per kernel, in C on the CPU, under the benchmark's limits on turns, time, and tokens. Each model runs in three
 configurations: \emph{none}, which starts from the reference; \emph{source}, which starts from \cpf; and \emph{tool},
 which starts from the reference with the \cpf tool (\Cref{sec:agents}). The benchmark's judge compiles and times
 every submission against the reference; we report the kernels solved, the speed-up of the solved kernels, and the

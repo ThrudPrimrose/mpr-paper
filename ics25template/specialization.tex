@@ -52,6 +52,7 @@ doall c in [0:T]:
 \caption{Specializing an anti-dependence. \cpf keeps the snapshot (b), and CPU specialization rewrites it into
 chunks (c).}
 \label{fig:specialize-antidep}
+\Description{Pseudocode of an anti-dependence as input, as a snapshot, and as CPU chunks.}
 \end{figure}
 
 \paragraph{CPU.}
@@ -77,6 +78,6 @@ size move to the stack, and transients that live across calls are allocated once
 uses the same generator settings, the defaults of the \dace version we evaluate.
 
 \paragraph{Left to the optimizer.}
-The remaining choices depend on the machine and the workload: tile sizes for the cache, the loop order of a
+The remaining choices depend on the machine and the workload: tile sizes fitted to a cache, the loop order of a
 distributed nest, and load balancing of a triangular nest. The shipped specialization applies none of them, and
 \cpf leaves them to an optimizer that can measure their cost, such as an LLM agent (\Cref{sec:agents}).
