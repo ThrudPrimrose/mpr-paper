@@ -1,4 +1,0 @@
-\subsection{The Rendered Translation Unit}
-\label{ssec:rendering-detail}
-
-The standalone unit of \Cref{ssec:rendering} exposes one calling convention. The CPU code generator emits the unit in C23 or C++20 under a flag, which changes the spelling of runtime functions, the entry signature and the type names. Read-only arrays arrive as \texttt{const} pointers marked \texttt{restrict}, and a written scalar in the signature becomes a length-one array, which keeps the application binary interface uniform. The emitted \texttt{restrict} qualifiers encode the model's No Aliasing assumption (\Cref{sec:ppg-appendix}) and are not verified by any entry check, so a caller that aliases two containers gets undefined behavior.

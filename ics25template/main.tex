@@ -243,11 +243,12 @@
 %%
 %% end of the preamble, start of the body of the document source.
 \begin{document}
+\setlength{\emergencystretch}{1.5em}
 
 %%
 %% The "title" command has an optional parameter,
 %% allowing the author to define a "short title" to be used in page headers.
-\title{The Canonical Parallel Form as a Substrate for Parallelizing Compilers and Agentic Optimizers}
+\title{The Canonical Parallel Form: A Shared Starting Point for Parallelizing Compilers and LLM Agents}
 
 \author{Yakup Koray Budanaz}
 \email{yakupkoray.budanaz@inf.ethz.ch}
@@ -288,52 +289,34 @@
 \renewcommand{\shortauthors}{Y. K. Budanaz, P. Mazumder, A. Calotoiu, T. Hoefler}
 
 \begin{abstract}
-Imperative code fixes an execution order the computation does not require, and a
-parallelizing compiler must prove which parts of that order it can remove. We introduce
-the Canonical Parallel Form (\cpf), a device-neutral program state from which every
-ordering constraint our analyses prove unnecessary has been removed. \cpf is reached by
-output-preserving normalization, by lifting semantic operations such as tensor
-contractions, and by deriving parallelism in three levels ordered by decidability:
-syntactic subscript tests, exact affine dependence tests over integer sets, and Satisfiability Modulo Theories (\smt)
-queries over non-linear integer arithmetic, which also admit parallelism guarded behind
-a runtime check. Heuristics can then specialize the canonical form for each
-architecture. \todo{Rerun on all 262 kernels; every red value comes from the 248-kernel run.} Across 248 loop-level reasoning kernels on an AMD MI300A, \cpf reaches
-\rerun{4.4$\times$} over Numba on its 24 Zen~4 cores and \rerun{25.4$\times$} on its CDNA~3 GPU.
-Against the other auto-parallelizing optimizers, \cpf is \rerun{2.9$\times$} faster on the CPU
-and \rerun{8.7$\times$} on the GPU than the \dace compiler's own auto-parallelizer, \rerun{1.9$\times$} faster than
-the polyhedral compiler Pluto on the CPU and \rerun{1.5$\times$} faster than the polyhedral compiler PPCG on the GPU, on the 121 and 78 kernels each accepts. \todo{Agent results pending: rerun with \cpf as the starting source and \cpf as a tool.}
+Parallelizing compilers and large language model (LLM) agents that optimize code both start from imperative
+source, which fixes an execution order the computation does not require. We present the Canonical Parallel Form
+(\cpf), a program state reached before any target-specific optimization: every loop the analyses prove
+independent is a parallel loop, every recognized reduction, scan, or contraction is a library operator, and every
+loop that stays sequential records why. Canonicalization derives this state with subscript tests, exact affine
+dependence tests, and Satisfiability Modulo Theories (\smt) queries that also admit loops parallel under a runtime
+check. Specialized to the CPU and the GPU of an AMD MI300A, \cpf is \rerun{X$\times$} and \rerun{Y$\times$} faster than
+the \dace auto-optimizer on 262 loop-level kernels. Given to three open-weight LLM agents as their starting source
+or as a tool, \cpf \rerun{changes the agents' speed-up from A$\times$ to B$\times$ at C\% of the tokens}.
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}
 \ccsdesc[300]{Computing methodologies~Parallel programming languages}
 \ccsdesc[100]{Theory of computation~Automated reasoning}
-\keywords{parallelizing compilers, dependence analysis, intermediate representations, loop parallelization, satisfiability modulo theories}
+\keywords{Dependence analysis, intermediate representations, large language model agents, loop parallelization, parallelizing compilers, satisfiability modulo theories}
 
 \maketitle
 
 \input{introduction}
 \input{ppg}
 \input{canonicalization}
-\input{analysis}
 \input{specialization}
 \input{implementation}
 \input{evaluation}
-\input{discussion}
 \input{related_work}
 \input{conclusion}
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{references}
-
-\ifsubmission\else
-\appendix
-\input{appendix}
-\input{appendix_lifting}
-\input{appendix_analysis}
-\input{appendix_specialization}
-\input{schedule_detail}
-\input{microbenchmarks}
-\input{appendix_limits}
-\fi
 
 \end{document}

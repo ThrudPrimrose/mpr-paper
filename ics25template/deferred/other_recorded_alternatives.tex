@@ -1,6 +1,0 @@
-\subsection{Other Target-Dependent Alternatives}
-\label{ssec:other-alternatives}
-
-A recognized scan (\Cref{ssec:lifting-full}) has a second target-dependent alternative, separate from where its carry lives (\Cref{ssec:early-specialization-full}): the work-efficient parallel scan or a Sequential Loop over Parallel Do-All Loops. Canonicalization emits the work-efficient parallel scan, whose span is logarithmic in the input length. A Sequential Loop over Parallel Do-All Loops is also correct and can be faster on a CPU whose cores the Parallel Do-All Loop already occupies, since the scan does about twice the work of the sequential loop and that extra work gains nothing when no thread is idle. As for the anti-dependence, the rendering records the sequential alternative next to the scan (\Cref{ssec:rendering}), and specialization chooses between the two.
-
-

@@ -1,35 +1,93 @@
 \section{Introduction}
+\label{sec:intro}
 
-Parallelizing compilers analyze programs written in imperative languages, in which the developer has already fixed a sequential order that the algorithm does not require. A \emph{statement} is one sequential computation with its iteration space, reads, and writes; statements let us separate computations that happen to share a loop nest. Most intermediate representations (IRs) analyze the loop structure as written, so they inherit the dependences that fused statements, reused scalars, and hand-written reductions introduce. We separate two concerns. Parallelism is derived on a device-neutral form of the program, and hardware-specific scheduling and data layout are chosen per target afterwards. The device-neutral form is reached by normalization passes that preserve the observable outputs on the inputs the source accepts (\Cref{ssec:semantic-equivalence}) and never read the target (\Cref{sec:mpr-intro}). We express it over the Parametric Program Graph (\ppg, \Cref{ssec:pppg-def}), which uses the statement model of the static control parts polyhedral compilers accept~\cite{feautrier_polyhedron_2011}, as the Simple Overlap Access Program (\soap) model does~\cite{kwasniewski_pebbles_2021}.
+Imperative source fixes an execution order that the computation does not require, and every optimizer that
+parallelizes it must first prove which parts of that order it can remove. A parallelizing compiler answers this
+with dependence analysis. A large language model (LLM) agent that rewrites a kernel answers it by reasoning
+about the source, and LLMs write parallel code less reliably than serial code~\cite{nichols_can_2024}. Both start
+from the order the programmer happened to write.
 
-The few prior representations that define a parallel end state define it within one analysis domain: a given dependence graph~\cite{ftnautovec} or the affine fragment~\cite{feautrier_affine_1992b, lim_maximizing_1997}. Value-based graph IRs such as \son~\cite{click_simple_1995, click_global_1995, demange_semantic_2018} drop the statement structure that distribution and interchange operate on; affine models decide dependence exactly only within Presburger arithmetic (first-order integer arithmetic without multiplication of variables), and their extensions over-approximate or assume at runtime~\cite{benabderrahmane_polyhedral_2010, doerfert_optimistic_2017, venkat_nonaffine_2014}; and dataflow IRs such as the Stateful Dataflow multiGraph (\sdfg)~\cite{ben-nun_stateful_2020} transform non-affine programs but do not define a state that admits no further parallelism. We keep the statement structure and combine these forms of reasoning in one ordered pipeline.
+\Cref{fig:running} shows a kernel with three ordering constraints. The scalar \texttt{sum} is reused by every
+row, so consecutive iterations write the same location. The guard \texttt{i < K} keeps two computations in one
+loop. The recurrence on \texttt{y} reads the value the previous iteration wrote. Only the recurrence is a
+dependence of the computation, and it is a prefix sum. A compiler that analyzes the loop as written sees a loop
+whose every iteration depends on the one before, and an agent that reads it has to discover the same three
+facts before it can write a parallel version.
 
-We call the resulting state the Canonical Parallel Form (\cpf). \cpf is a device-neutral \ppg that keeps only the dependences that the pipeline could not remove, leaves the loops proven to be sequential or the loops whose outcome is unknown as sequential loops, and contains no dead code (\Cref{ssec:mpr-def}). \cpf is a property of an existing representation and adds no new IR: we implement the pipeline in the data-centric compiler framework \dace~\cite{ben-nun_stateful_2020}, with its \sdfg representation as the dataflow substrate; any representation that expresses parametric parallelism could host the pipeline.
+\begin{figure}[t]
+\centering
+\begin{subfigure}{\linewidth}
+\begin{lstlisting}[style=codekernel]
+for i in [0:N]:
+    sum = 0
+    for k in [row_ptr[i]:row_ptr[i+1]]:
+        sum += val[k] * x[col[k]]
+    if i < K:
+        y[i] = sum
+    else:
+        y[i] = sum + y[i-1]
+\end{lstlisting}
+\caption{Source, for $1 \le K \le N$: a sparse matrix-vector product, then a recurrence for $i \ge K$.}
+\label{sfig:running-source}
+\end{subfigure}
 
-We derive parallelism in three levels of one pipeline, ordered by decidability, and a loop that one level cannot classify passes to the next (\Cref{fig:ppg-types}). Before the levels run, semantic lifting replaces common computations such as reductions, scans (prefix computations), stream compaction, and Einstein-summation (einsum) contractions with their parallel operators (\Cref{sec:mpr-intro}). Level one applies syntactic subscript tests~\cite{banerjee_dependence_1988} (\Cref{sec:recognition}). Level two computes the exact dependence relation of an affine nest with the integer set library \isl~\cite{verdoolaege_isl_2010} and tests wavefront skews, changes of loop coordinates that leave one loop parallel, from a fixed list (\Cref{sec:exact}). Level three poses dependence as a Satisfiability Modulo Theories (\smt) query~\cite{monniaux_survey_2016} over non-linear integer arithmetic, covering polynomial subscripts, indirect accesses, and data-dependent guards inside the Analyzable Control Domain (\acd, \Cref{ssec:analytic-domain}). Every loop that reaches the levels leaves the pipeline parallel (a Parallel Do-All Loop, whose iterations may run in any order), reduction-parallel, guarded (parallel under a predicate checked at loop entry, with both versions emitted), sequential, only on a proof that two of its iterations conflict, or unknown; the last two stay Sequential Loops.
-
-\begin{figure}[!htbp]
-    \centering
-    % The fourth panel's label was drawn before MPR was renamed to CPF, and the
-    % figure carries no live text, so the corrected name is set over the old one.
-    % The box is measured from the rendered PDF: the label occupies x 86.9--100.0
-    % and the bottom 4\% of the image. overpic units are 1/100 of the image width.
-    \begin{overpic}[width=\linewidth]{figs/ppg-types.pdf}
-        \put(85.2,0){\colorbox{white}{\makebox[14.8\unitlength][r]{%
-            \fontfamily{phv}\fontseries{b}\selectfont\fontsize{7.3}{8}\selectfont CPF-PPG}}}
-    \end{overpic}
-    \caption{The same program in four representations: a control flow graph (CFG), a program dependence graph (PDG), a \ppg, and a \cpf. RAW marks a read-after-write dependence. Over the \ppg, whose control flow is structured, the three levels of \Cref{sec:recognition,sec:exact,sec:loop-analysis} classify each loop, and the loops proven parallel become Parallel Do-All Loops.}
-    \label{fig:ppg-types}
+\vspace{0.4em}
+\begin{subfigure}{\linewidth}
+\begin{lstlisting}[style=codekernel]
+doall i in [0:N]:            # parallel
+    sum[i] = 0
+    @reduce(+, sum[i])
+    doall k in [row_ptr[i]:row_ptr[i+1]]:
+        sum[i] += val[k] * x[col[k]]
+y[0:K] = sum[0:K]            # copy
+y[K:N] = scan(+, sum[K:N], seed=y[K-1])
+\end{lstlisting}
+\caption{\cpf: scalar expansion, distribution, and a split at $K$ leave a parallel loop, a copy, and a scan.}
+\label{sfig:running-cpf}
+\end{subfigure}
+\caption{Running example. Canonicalization removes the two ordering constraints the computation does not need
+and lifts the third into a parallel scan.}
+\label{fig:running}
 \end{figure}
 
-The target device enters only after this point, when specialization turns the one \cpf of a program into code for each target (\Cref{sec:specialization}). One specialization hint applies earlier: a loop over a size the program declares SMALL, a handful of values, stays sequential without entering the levels (\Cref{ssec:mpr-def}). The \cpf can also be emitted as a self-contained translation unit in C23 or C++20, or in CUDA or HIP for GPU kernels, with each loop annotated with its outcome and the evidence for it: the skew that makes a wavefront legal, the predicate a guarded loop runs under, or the witness, two iterations that touch one element, that proves a loop sequential (\Cref{sec:implementation}).
+Few representations define a parallel end state, and those that do define it within one analysis domain: a
+given dependence graph~\cite{ftnautovec} or the affine fragment~\cite{feautrier_affine_1992b,
+lim_maximizing_1997}. The kernel of \Cref{fig:running} is outside the affine fragment, since its inner bounds
+read \texttt{row\_ptr}. Dataflow representations such as the Stateful Dataflow multiGraph
+(\sdfg)~\cite{ben-nun_stateful_2020} transform such programs, but their optimizers start from the loops as
+parsed. LLM agents start from the source alone.
 
-\subsubsection*{\textbf{Contributions}}
-\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
-    \item A canonical program form and the transformations that reach it, defined over the statements of the \ppg (\Cref{sec:mpr-intro}).
-    \item A parallelization pipeline of subscript tests, exact affine dependence tests, and \smt-based dependence tests, ordered by decidability, whose \smt level covers non-affine subscripts and data-dependent control flow inside the \acd (\Cref{sec:recognition,sec:exact,sec:loop-analysis}); a loop that no level proves parallel stays sequential.
-    \item A device-neutral \cpf, specialized once per target hardware (\Cref{sec:specialization,sec:implementation}).
-    \item An evaluation on the CPU and the GPU of one AMD MI300A against sequential C, Numba~\cite{lam_numba_2015}, \dace's own parallelization, and the polyhedral compilers Pluto and PPCG, together with a study of \cpf as the starting source and as a tool of agentic optimizers (large language model agents that rewrite a kernel and measure the result) \todo{rerun} (\Cref{sec:evaluation,sec:agentic}).
-\end{itemize}
+We define the Canonical Parallel Form (\cpf), a program state reached before any target-specific optimization
+runs. In \cpf, every loop the analyses prove independent is a parallel loop, every recognized reduction, scan,
+or contraction is a library operator, and every loop that stays sequential carries the reason: two iterations
+that conflict, a predicate under which a parallel version runs, or an open question. Canonicalization reaches
+\cpf in four stages. It normalizes statements so that equivalent spellings meet, lifts semantic operators,
+derives parallelism with three levels of dependence tests (syntactic subscript tests, exact affine tests with
+\isl~\cite{verdoolaege_isl_2010}, and Satisfiability Modulo Theories (\smt) queries~\cite{de_moura_z3_2008}),
+and recomposes the loops that distribution split. \Cref{sfig:running-cpf} is the result for the running
+example: no loop of it is sequential.
 
-The proofs of the propositions, the complete lifting rules and query constructions, and further worked examples are in the appendix\ifsubmission\ of the extended version\fi.
+\cpf serves two consumers. A compiler specializes it to a device: for the CPU, it decides which parallel loops
+open a thread team, and for the GPU, which become kernels; it then generates code with \dace's backend. An LLM
+agent receives \cpf as its starting source or from a tool it calls, rendered as C or HIP in which a comment above
+every loop states its class and the evidence. A \emph{parallel} or \emph{sequential} loop is settled, so the agent
+can spend its effort on schedule, tiling, and data layout, or on an algorithmic change around a named dependence.
+
+This paper makes the following contributions:
+\begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
+    \item \cpf, a canonical program state defined over statements, loops, and accessed subsets, and the
+          four-stage canonicalization that reaches it (\Cref{sec:model,sec:canon}).
+    \item A derivation of parallelism in three levels ordered by cost, whose \smt level covers polynomial
+          subscripts, indirect accesses, and data-dependent guards, and emits a guarded loop when a proof needs a
+          predicate checked at run time (\Cref{ssec:derive}).
+    \item Specialization of \cpf to the CPU and the GPU, implemented in \dace (\Cref{sec:specialization}) and
+          evaluated against the \dace auto-optimizer, Numba, C compilers with automatic parallelization, the
+          polyhedral compilers Pluto and PPCG, and Triton (\Cref{ssec:eval-compilers}).
+    \item \cpf as a skill and a tool for LLM agents (\Cref{sec:agents}), evaluated with three open-weight models on
+          loop-level and scientific kernels (\Cref{ssec:eval-agents}).
+\end{enumerate}
+
+\Cref{sec:model} defines the program model and \cpf, \Cref{sec:canon} the canonicalization stages,
+\Cref{sec:specialization} the specialization to a device, and \Cref{sec:agents} the interface for agents.
+\Cref{sec:evaluation} evaluates both uses, \Cref{sec:related} discusses related work, and \Cref{sec:conclusion}
+concludes.

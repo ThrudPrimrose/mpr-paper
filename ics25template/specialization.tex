@@ -1,52 +1,82 @@
-\section{Specializing to a Device}
+\section{Specialization and Code Generation}
 \label{sec:specialization}
 
-Canonicalization reads no target: it names no thread count, memory space or execution model. Specialization lowers \cpf once per device, and most of that work is standard code generation. Where two correct forms with different degrees of parallelism exist, canonicalization takes the one of lower depth, the length of the longest chain of dependent operations, at the cost of the extra work and memory that form needs. The rule makes the output independent of the device, and it does not produce the fastest form on a given device. The anti-dependence of \Cref{sfig:spec-input} is the clearest case, and \Cref{fig:specialize-antidep} shows both lowerings of it.
+\cpf leaves every open choice between a parallel and a sequential form on the parallel side, because a CPU, a GPU,
+and an agent can each still specialize from it. Specialization gives parallelism back where a device cannot use
+it and then generates code with \dace's backend. Where two correct forms with different depths exist,
+canonicalization keeps the one of lower depth, the length of the longest chain of dependent operations, at the
+cost of extra work or memory; specialization may trade it back.
 
-\begin{figure}[!htbp]
+\paragraph{One form, two lowerings.}
+The anti-dependence of \Cref{sfig:spec-input} is the clearest case. Canonicalization copies the elements the loop
+reads ahead, \texttt{A[K:N]}, before the loop (\Cref{sfig:spec-snap}), which leaves no ordering inside it. The GPU
+keeps this form. The CPU rewrites it into $T$ chunks of $C = \max(K, \lceil (N - 2K)/T \rceil)$ iterations that run
+in parallel and in order inside each chunk (\Cref{sfig:spec-cpu}). Only the reads that cross a chunk boundary need a
+saved value, so the CPU form buffers $K (T + 1)$ seam elements, independent of $N$, where the snapshot copies
+$N - K$.
+
+\begin{figure}[t]
 \centering
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
 for i in [0:N-K]:
     A[i] = f(A[i], A[i+K])
 \end{lstlisting}
-\caption{Input: iteration $i-K$ reads \texttt{A[i]} before iteration $i$ overwrites it.}
+\caption{Input: iteration $i$ reads \texttt{A[i+K]} before iteration $i+K$ overwrites it.}
 \label{sfig:spec-input}
 \end{subfigure}
 
 \vspace{0.4em}
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
-doall c in [0:T]:          # seam of c: the K cells
-    hi = min((c+1)*C, N-K) # after chunk c, saved first
-    seam[c, 0:K] = A[hi:hi+K]
-doall c in [0:T]:
-    lo, hi = c*C, min((c+1)*C, N-K)
-    for i in [lo:hi]:      # in order inside a chunk
-        r = A[i+K] if i+K < hi else seam[c, i+K-hi]
-        A[i] = f(A[i], r)
+snap[K:N] = A[K:N]
+doall i in [0:N-K]:
+    A[i] = f(A[i], snap[i+K])
 \end{lstlisting}
-\caption{CPU: chunks run in parallel and each chunk runs in order. Only reads that cross a chunk boundary need a saved value, so $T \cdot K$ seam cells are buffered, independent of $N$.}
-\label{sfig:spec-cpu}
+\caption{\cpf and the GPU form: a snapshot of the read-ahead elements.}
+\label{sfig:spec-snap}
 \end{subfigure}
 
 \vspace{0.4em}
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
-snap = copy(A)
-doall i in [0:N-K]:
-    A[i] = f(snap[i], snap[i+K])
+doall c in [0:T+1]:        # save the K cells after
+    seam[c, 0:K] = A[...]  # each chunk first
+doall c in [0:T]:
+    for i in chunk(c):     # in order inside a chunk
+        A[i] = f(A[i], A[i+K] if inside else seam[...])
 \end{lstlisting}
-\caption{GPU, and the \cpf default: one full copy leaves no ordering inside the loop.}
-\label{sfig:spec-gpu}
+\caption{CPU form: chunks in parallel, each in order, with seam buffers.}
+\label{sfig:spec-cpu}
 \end{subfigure}
-\caption{Specializing an anti-dependence with $T$ chunks, one per thread, of $C = \max(\lceil (N-K)/T \rceil, K)$ iterations. \cpf keeps the snapshot (c), and CPU specialization rewrites it into chunks (b).}
+\caption{Specializing an anti-dependence. \cpf keeps the snapshot (b), and CPU specialization rewrites it into
+chunks (c).}
 \label{fig:specialize-antidep}
 \end{figure}
 
-Canonicalization resolves the anti-dependence by copying \texttt{A} before the loop (\Cref{sfig:spec-gpu}). The copy leaves a loop with no carried dependence. The chunked form (\Cref{sfig:spec-cpu}) buffers only the seams. The last $K$ iterations of chunk $c$ read the $K$ cells that follow the chunk, called the seam of chunk $c$. The following chunks may already have overwritten them, so every seam is copied before the chunks run. One chunk per thread keeps the seam at $T \cdot K$ cells whatever $N$ is, and a chunk of at least $K$ iterations keeps each seam inside the next chunk. The chunked form is expected to perform better on a CPU, where each chunk runs in order on its own thread, and worse on a GPU, where the order inside each chunk and the barrier between the copy and the update require synchronization between threads. Specialization ships a fixed rule in two situations: when one form is expected to win on every target we consider, and, as here, when choosing between two forms would need a cost model the shipped pipeline does not evaluate.
+\paragraph{CPU.}
+The CPU specialization decides, from the top of each nest down, which Parallel Do-All Loops open an OpenMP team.
+A loop whose iteration count is provably below 256 runs sequentially, because it cannot pay for the fork and join
+of its own region; a symbolic count is assumed large enough. A loop nested in a parallel region runs inside its
+team. A reduction shares out the axes its output is indexed by and walks the reduced axes inside each thread, and a
+scatter through data-dependent indices reduces into private copies. A loop whose iterations do data-dependent work,
+such as the row loop of the running example, is scheduled \texttt{guided}. Last, a sequential loop over Parallel
+Do-All Loops is strip-mined where its carried nest can be tiled, and otherwise opens its team once around the loop,
+so each trip costs a barrier instead of a fork and join.
 
-On a CPU, specialization emits the chunked form for a constant or symbolic $K$ on a one-dimensional array under unit stride; we have not measured its crossover with the snapshot in $K$ and $N$. A fork/join cost model makes a Parallel Do-All Loop sequential when its own iteration count is provably below 32 iterations per physical core (768 on the 24 cores of the MI300A), decided at compile time on the symbolic count, or when an enclosing Parallel Do-All Loop already opened a parallel region. The SMALL hint (\Cref{ssec:mpr-def}) feeds the same decisions. A Parallel Do-All Loop whose iteration count is SMALL, or a literal below 64, runs sequentially, and a leading SMALL axis of a nest is shared out together with the first larger axis. Canonicalization applies the hint early, on every target, to loops whose range spans only SMALL parameters. It reads a declaration on the program and no target, so the form stays independent of the device; for those loops it gives up the parallel form. On a GPU, the current implementation offloads the outermost Parallel Do-All Loop of a nest, which puts the largest workload into each launch. A multi-level mapping onto grid and block dimensions is possible and not implemented. A data-location analysis places each array on the host or the device, and scalars stay on the host.
+\paragraph{GPU.}
+The GPU path first fuses producer chains into their consumers, so that intermediates stay in registers, then moves
+the program to the device: the outermost Parallel Do-All Loop of each nest becomes a kernel, nested parallel scopes
+run inside it, and a data-placement analysis keeps each array on the device or the host. Lifted operators select a
+device implementation, such as a block-level reduction or a vendor BLAS call.
 
-\textbf{Choices left to agentic optimizers.} The remaining specialization choices depend on the machine and the workload, so we leave them to an optimizer that can measure their cost. Load balancing of a triangular nest, the loop order of a distributed nest, and hoisting of parallel regions are implemented in \dace but are not part of the shipped specialization. \cpf is offered to such optimizers as a tool (\Cref{sec:agentic}).
+\paragraph{Code generation.}
+The library operators stay unexpanded through canonicalization, so one shape per computation reaches the backend,
+which expands each node once with the implementation that specialization selected. Small transients of constant
+size move to the stack, and transients that live across calls are allocated once. Every kernel of the evaluation
+uses the same generator settings, the defaults of the \dace version we evaluate.
 
+\paragraph{Left to the optimizer.}
+The remaining choices depend on the machine and the workload: tile sizes for the cache, the loop order of a
+distributed nest, and load balancing of a triangular nest. The shipped specialization applies none of them, and
+\cpf leaves them to an optimizer that can measure their cost, such as an LLM agent (\Cref{sec:agents}).

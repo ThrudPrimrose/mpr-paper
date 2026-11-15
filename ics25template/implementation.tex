@@ -1,60 +1,71 @@
-\section{Implementation in \dace}
-\label{sec:implementation}
+\section{\cpf for LLM Agents}
+\label{sec:agents}
 
-We implement \cpf in \dace as a fixed sequence of passes over its Stateful Dataflow multiGraph (\sdfg)~\cite{ben-nun_stateful_2020}. The \sdfg is a dataflow representation, which is what the \ppg needs, and it keeps loops and branches as explicit regions, which is what the \acd needs.
+An LLM agent that optimizes a kernel edits source, compiles it, and measures it, and it reads every loop of the
+source to decide what it may change. \cpf gives the agent the result of canonicalization in the language it
+already edits, with the proof status of every loop written next to the loop. This section describes the
+implementation the agent's form comes from, the form itself, and the two ways an agent receives it.
 
-\textbf{The \ppg as an \sdfg.} Each \ppg element has a direct \sdfg counterpart. An access node is a data reference node, and a write to a container produces a new access node, so the access nodes of one container form its version chain. A tasklet is a computation node, and a memlet, the edge annotation of an \sdfg, gives the accessed subset as a symbolic range over the iteration variables and the \sdfg's symbols, which play the role of $\Sigma$. A Map is a Parallel Do-All Loop, and library nodes carry the lifted operators: Reduce, Scan, StateScan, ArgReduce, stream compaction, the BLAS updates, and LU factorization. The containers that outlive the program, non-transient in \dace, are the candidates for the observable outputs $\Omega$.
+\paragraph{Implementation in \dace.}
+We implement canonicalization and specialization as passes over the \sdfg of \dace~\cite{ben-nun_stateful_2020}.
+Each \ppg element has a direct counterpart. An access node is a data reference, and a write to a container produces
+a new access node. A tasklet is a statement body, and a memlet, the edge annotation of an \sdfg, gives the accessed
+subset as a symbolic range. A Map is a Parallel Do-All Loop, library nodes carry the lifted operators, and loop
+regions and conditional blocks are the Sequential Loops and Branches. Level one extends \dace's loop-to-map
+transformation, level two calls \isl through islpy, and level three encodes memlets as Z3 terms. The pipeline runs
+on any \sdfg, so every frontend of \dace feeds it; the evaluation parses NumPy kernels.
 
-\textbf{The \acd from structured control flow.} An \sdfg may express control flow as a state machine with conditional transitions, which states no loop or branch. Canonicalization first raises it into structured regions, a loop region with one counter and its bounds, or a conditional block with its predicates, and stops with an error on any region it cannot structure. Every loop the levels examine is therefore a loop region whose bounds, guards and memlets are terms over symbols, iteration variables and containers, the form the \acd of \Cref{ssec:analytic-domain} asks for. A loop region without a single counter, such as a while loop the raising keeps, is left unknown and labeled \emph{never examined}.
-
-\textbf{The passes.} Normalization and lifting are pattern-matching passes on the \sdfg: each lifting rule of \Cref{sec:mpr-intro} is one pass that replaces a matched loop region with a library node. Level one is \dace's loop-to-map transformation with the subscript tests added; level two calls \isl~\cite{verdoolaege_isl_2010} through islpy and rewrites a skewed nest in place; level three encodes the memlets of a loop as Z3~\cite{de_moura_z3_2008} terms and runs each query under a budget of 50 million resource units. Every symbol is built nonnegative, and a pass that relies on a predicate records it, so that the emitted program checks it at entry.
-
-\textbf{Every loop names its outcome and its evidence.}\phantomsection\label{ssec:rendering} \cpf is emitted as ordinary source: a self-contained translation unit in C23 or C++20, plus a CUDA or HIP unit for GPU kernels. Before emission one pass visits every loop and writes its outcome as a comment, asking the same queries the pipeline used, so the comment and the code cannot disagree. A comment starts with the class, \emph{parallel}, \emph{sequential} or \emph{unsure}, followed by the evidence, and its second line says whether the question is settled and where further effort should go. The class \emph{unsure} renders outcome unknown. \Cref{fig:rendered} shows the two cases an optimizer most needs explained. In \texttt{wavefront2d} every loop of the input carries a dependence, and the comments name the skew $t = i + j$ that level two proved legal, the $64 \times 64$ tile it walks, and which axis is parallel. In TSVC \texttt{s118} the outer loop is sequential, and its comment gives the witness: at $N = 3$, iteration $i = 1$ writes \texttt{a[1]}, and iteration $i = 2$ reads it through \texttt{a[i-j-1]} at $j = 0$. Both accesses run on every iteration, so every input with $N \ge 3$ orders these two iterations, and no annotation can make the loop parallel. The inner loop over $j$ still runs as a parallel reduction. A loop no level settled is \emph{unsure}, and its comment names the access that blocked the proof. A loop a SMALL hint held back also renders as \emph{unsure}, and its comment gives the SMALL range in place of an access.
+\paragraph{The rendered form.}
+\cpf is emitted as one self-contained translation unit in C23 or C++20 with OpenMP, or as a host and a device unit
+in HIP or CUDA. A bare host compiler builds it, with no \dace runtime and no include path; a form that calls a
+library such as BLAS states which one. Its entry point has the signature of the kernel it replaces. Before emission, one pass visits every loop and writes
+its class as a comment. It asks the same dependence queries the pipeline used, so the comment and the code cannot
+disagree. The first line names the class, \emph{parallel}, \emph{sequential}, or \emph{unknown}, with its evidence;
+the second line says whether the question is settled and where further effort should go (\Cref{fig:rendered}).
 
 \begin{figure}[t]
-\centering
-\begin{subfigure}{\linewidth}
-\begin{lstlisting}[style=codekernel]
-// sequential -- wavefront tile diagonal (t = i + j)
-//   [64x64]: the tile diagonal carries every dependence
-for (t = 0; t <= 2*ceil((N-1)/64) - 2; t++) {
-  // parallel -- wavefront tile column [64x64]:
-  //   the tiles on one diagonal are independent
-  #pragma omp for
-  for (p = max(0, t-ceil((N-1)/64)+1);
-       p <= min(t, ceil((N-1)/64)-1); p++)
-    tile(a, N, t, p);  // source order inside a tile
-}
-\end{lstlisting}
-\caption{\texttt{wavefront2d}: \texttt{a[i,j]} reads \texttt{a[i-1,j]}, \texttt{a[i,j-1]} and \texttt{a[i-1,j-1]}.}
-\label{sfig:rendered-wavefront}
-\end{subfigure}
-
-\vspace{0.4em}
-\begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
 // sequential -- carried: RAW on a[i - j - 1]
 //   (witness: N=3, i=1 and i=2)
-// settled: proven, an iteration reads what an earlier
-//   one wrote; focus: restructure around the dependence
-for (i = 1; i < N; i++) {
+// settled: proven, an iteration reads what an
+//   earlier one wrote; ... rewrite the recurrence
+//   as a scan or reduction, otherwise optimize
+//   the work inside
+for (int64_t i = 1; i < N; i += 1) {
   s = a[i];
   // parallel -- the iterations are independent
+  // settled: proven, no need to re-check; focus:
+  //   schedule, tiling, vectorization, fusion
   #pragma omp parallel for simd reduction(+:s)
-  for (j = 0; j < i; j++)
-    s += bb[j][i] * a[i - j - 1];
+  for (int64_t j = 0; j < i; j += 1)
+    s += bb[j*N + i] * a[i - j - 1];
   a[i] = s;
 }
 \end{lstlisting}
-\caption{TSVC \texttt{s118}: \texttt{a[i] += bb[j][i] * a[i-j-1]} for $j < i$.}
-\label{sfig:rendered-s118}
-\end{subfigure}
-\caption{Excerpts of rendered \cpf, with names shortened and comments abbreviated. Each loop states its class and the evidence for it: the skew and tile that make a wavefront legal (a), and the witness that proves a loop sequential (b).}
+\caption{Rendered CPU \cpf of TSVC \texttt{s118}, with names shortened. The outer loop is sequential with a
+witness, and the inner loop is a parallel reduction.}
 \label{fig:rendered}
 \end{figure}
 
-\subsection{Use by Agentic Optimizers}
-\label{sec:agentic}
+\paragraph{What the comments tell an agent.}
+A \emph{parallel} loop is proven independent, possibly under predicates the program checks at entry, so its
+parallelism needs no further reasoning, and the comment points the agent to schedule, tiling, vectorization, fusion,
+and data layout. A \emph{sequential} loop is proven to carry a dependence, and its comment names the access and the
+witness, so the agent knows that no annotation makes it parallel and that only an algorithmic change, such as
+rewriting the recurrence as a scan, removes the dependence. A guarded loop states the predicate, and the fallback
+arm says when it runs. A wavefront states its skew and the axis that is parallel. An \emph{unknown} loop is the
+only one whose parallelism is open, and its comment names the access that blocked the proof. A header at the top of
+the unit repeats this reading, so an agent that reads only the source still learns which loops are worth its
+reasoning.
 
-We provide \cpf as a tool and as a skill, an instruction file the agent loads, to agentic optimizers: large language model (LLM) agents that rewrite a kernel and measure the result. LLMs generate parallel code less reliably than serial code~\cite{nichols_can_2024}. Our hypothesis is that establishing the legality of each loop before the agent starts removes work the agent is unreliable at. \Cref{ssec:agentic-eval} tests that hypothesis. \todo{Agent results pending: rerun with \cpf as the starting source and \cpf as a tool.}
-An agent receives \cpf either as its starting source or from a tool it calls per kernel. The pass schedule is fixed, so the agent selects no passes. The comments of \Cref{fig:rendered} are written for it: a \emph{parallel} or \emph{sequential} loop is settled and needs no further dependence reasoning, so the agent can spend its effort on schedule, tiling and data layout, or on an algorithmic change around a named dependence; an \emph{unsure} loop is the only one whose parallelism is still open, and one whose comment names a SMALL range was held back for its size, with no dependence known to block it.
+\paragraph{Two configurations.}
+An agent receives \cpf in one of two ways, which our evaluation compares with an agent that sees only the
+source. In the \emph{source} configuration, the kernel's file the agent starts from is the \cpf of the kernel,
+specialized for the device of the task. In the \emph{tool} configuration, the agent starts from the hand-written
+reference and may call a tool, \texttt{canonical\_parallel\_form}, that returns the \cpf of the kernel together
+with its build requirements. Both come with a skill, an instruction file the agent loads, that explains the loop
+comments and states that the form is a correct drop-in to score before any change. The forms are rendered and
+verified against the reference before the agents start, so a call returns at once and every agent sees the same
+form for a kernel. The agent selects no passes and sets no options. It receives a program whose legality questions
+are answered or named, and it spends its own effort where \cpf leaves the choice open: the schedule, the data
+layout, and the loops whose comment says \emph{unknown}.
