@@ -121,10 +121,10 @@ tiles on it; otherwise, the element diagonal is the sequential loop.
 Level three takes the loops whose subscripts or guards are not affine. It encodes the accesses of a loop in the
 \acd as a query to Z3~\cite{de_moura_z3_2008} in non-linear integer arithmetic with uninterpreted functions, with
 read-only index and guard arrays as \smt arrays. The theory is undecidable in general, so each query runs under a
-budget of 50 million resource units, and an exhausted budget leaves the loop unknown. TSVC
-\texttt{s171}~\cite{maleki_evaluation_2011} writes \texttt{a[i*inc]}: the query for $j \neq k$ with
-$j \cdot \mathit{inc} = k \cdot \mathit{inc}$ is satisfiable exactly when $\mathit{inc} = 0$. The loop therefore
-becomes a guarded loop (\Cref{fig:s171}).
+budget of 50 million resource units, and an exhausted budget leaves the loop unknown. The inner loop of TSVC
+\texttt{s118}~\cite{maleki_evaluation_2011} (\Cref{fig:rendered}) reads \texttt{bb[j*N + i]}, whose subscript
+multiplies an iteration variable by a parameter and is therefore not affine. Level three proves that no read
+\texttt{a[i-j-1]} meets the write \texttt{a[i]}, so the loop becomes a parallel reduction.
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codekernel]
@@ -135,8 +135,8 @@ else:               # sequential -- fallback
     for i in [0:N]:
         a[i*inc] += b[i]
 \end{lstlisting}
-\caption{TSVC \texttt{s171} in \cpf. Level three proves the write injective when $\mathit{inc} \neq 0$, and the
-original loop runs otherwise.}
+\caption{TSVC \texttt{s171} in \cpf. The write is injective when $\mathit{inc} \neq 0$, and the original loop
+runs otherwise.}
 \label{fig:s171}
 \Description{Pseudocode of a guarded loop with a parallel version and a sequential fallback.}
 \end{figure}
@@ -146,8 +146,8 @@ original loop runs otherwise.}
 iterations that access one element on every input with the witness's sizes, from accesses that run on every
 iteration. Refuting independence shows only that some input conflicts, so a loop without a witness is unknown.
 A witness may choose values only for array sizes, so \texttt{a[i] = a[i-k]} stays unknown, since $k = 0$ carries
-nothing. In TSVC \texttt{s118}, the outer loop reads \texttt{a[i-j-1]}, and the witness is $N = 3$ with iterations
-$i = 1$ and $i = 2$; its inner loop is a parallel reduction.
+nothing. The outer loop of \texttt{s118} reads \texttt{a[i-j-1]}, and its witness is $N = 3$ with iterations
+$i = 1$ and $i = 2$.
 
 \begin{table}[t]
 \caption{How a loop leaves derivation}
@@ -168,9 +168,10 @@ unknown & no level decided, or outside the \acd & the blocking access \\
 \end{table}
 
 \paragraph{Guarded loops and facts.}
-Some proofs hold only under a predicate that can be evaluated at loop entry: $\mathit{inc} \neq 0$ in
-\texttt{s171}, an index array that is injective over the range, or an offset below the array extent. The stage
-then emits both versions behind the check, classically loop versioning. A property of an index array, such as a
+Some proofs hold only under a predicate that can be evaluated at loop entry, such as an index array that is
+injective over the range or an offset below the array extent. The stage then emits both versions behind the check,
+classically loop versioning. TSVC \texttt{s171} writes \texttt{a[i*inc]}, and two iterations write one element
+exactly when $\mathit{inc} = 0$, so its loop becomes a guarded loop (\Cref{fig:s171}). A property of an index array, such as a
 nondecreasing \texttt{row\_ptr}, can also enter the solver's premises as a fact, proven on the code that produced
 the array or declared on the input. Signed integer parameters that size an array or index an access are assumed
 nonnegative, and the program traps at entry on a negative one, which narrows the admissible inputs.
