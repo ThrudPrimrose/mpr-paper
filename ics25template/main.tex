@@ -296,8 +296,9 @@ independent is a parallel loop, every recognized reduction, scan, or contraction
 loop that stays sequential records why. Canonicalization derives this state with subscript tests, exact affine
 dependence tests, and Satisfiability Modulo Theories (\smt) queries that also admit loops parallel under a runtime
 check. Specialized to the CPU and the GPU of an AMD MI300A, \cpf is \rerun{X$\times$} and \rerun{Y$\times$} faster than
-the \dace auto-optimizer on 262 loop-level kernels. Given to three open-weight LLM agents as their starting source
-or as a tool, \cpf \rerun{changes the agents' speed-up from A$\times$ to B$\times$ at C\% of the tokens}.
+the \dace auto-optimizer on 262 loop-level kernels. Given to three open-weight LLM agents as their starting source,
+\cpf reduced their tokens per kernel to between \rerun{0.19$\times$} and \rerun{0.52$\times$} with at least as many
+kernels solved, and raised the score of one model by \rerun{1.37$\times$}.
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}

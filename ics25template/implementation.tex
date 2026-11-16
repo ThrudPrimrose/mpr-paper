@@ -4,7 +4,7 @@
 An LLM agent that optimizes a kernel edits source, compiles it, and measures it, and it reads every loop of the
 source to decide what it may change. \cpf gives the agent the result of canonicalization in the language it
 already edits, with the proof status of every loop written next to the loop. This section describes the
-implementation the agent's form comes from, the form itself, and the two ways an agent receives it.
+implementation the agent's form comes from, the form itself, and how an agent receives it.
 
 \paragraph{Implementation in \dace.}
 We implement canonicalization and specialization as passes over the \sdfg of \dace~\cite{ben-nun_stateful_2020}.
@@ -59,14 +59,11 @@ only one whose parallelism is open, and its comment names the access that blocke
 the unit repeats this reading, so an agent that reads only the source still learns which loops are worth its
 reasoning.
 
-\paragraph{Two configurations.}
-An agent receives \cpf in one of two ways, which our evaluation compares with an agent that sees only the
-source. In the \emph{source} configuration, the kernel's file the agent starts from is the \cpf of the kernel,
-specialized for the device of the task. In the \emph{tool} configuration, the agent starts from the hand-written
-reference and may call a tool, \texttt{canonical\_parallel\_form}, that returns the \cpf of the kernel together
-with its build requirements. Both come with a skill, an instruction file the agent loads, that explains the loop
-comments and states that the form is a correct drop-in to score before any change. The forms are rendered and
-verified against the reference before the agents start, so a call returns at once and every agent sees the same
-form for a kernel. The agent selects no passes and sets no options. It receives a program whose legality questions
+\paragraph{The starting source.}
+An agent receives \cpf as the file it starts from: the kernel's source file is the \cpf of the kernel, specialized
+for the device of the task, and our evaluation compares this \emph{source} configuration with an agent that starts
+from the reference. A skill, an instruction file the agent loads, explains the loop comments and states that the
+form is a correct drop-in to score before any change. The forms are rendered before the agents start, so every
+agent sees the same form for a kernel. The agent selects no passes and sets no options. It receives a program whose legality questions
 are answered or named, and it spends its own effort where \cpf leaves the choice open: the schedule, the data
 layout, and the loops whose comment says \emph{unknown}.

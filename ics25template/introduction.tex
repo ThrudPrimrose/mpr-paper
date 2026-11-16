@@ -70,8 +70,8 @@ example: no loop of it is sequential.
 
 \cpf serves two consumers. A compiler specializes it to a device: for the CPU, it decides which parallel loops
 open a thread team, and for the GPU, which become kernels; it then generates code with \dace's backend. An LLM
-agent receives \cpf as its starting source or from a tool it calls, rendered as C or HIP in which a comment above
-every loop states its class and the evidence. A \emph{parallel} or \emph{sequential} loop is settled, so the agent
+agent receives \cpf as its starting source, rendered as C or HIP in which a comment above every loop states its
+class and the evidence. A \emph{parallel} or \emph{sequential} loop is settled, so the agent
 can spend its effort on schedule, tiling, and data layout, or on an algorithmic change around a named dependence.
 
 This paper makes the following contributions:
@@ -85,8 +85,8 @@ This paper makes the following contributions:
     \item Specialization of \cpf to the CPU and the GPU, implemented in \dace (\Cref{sec:specialization}) and
           evaluated against the \dace auto-optimizer, Numba, C compilers with automatic parallelization, the
           polyhedral compilers Pluto and PPCG, and Triton (\Cref{ssec:eval-autoopt,ssec:eval-compilers}).
-    \item \cpf as a skill and a tool for LLM agents (\Cref{sec:agents}), evaluated with three open-weight models on
-          loop-level and scientific kernels (\Cref{ssec:eval-agents}).
+    \item \cpf as the starting source of LLM agents (\Cref{sec:agents}), evaluated with three open-weight models on
+          loop-level kernels (\Cref{ssec:eval-agents}).
 \end{enumerate}
 
 \Cref{sec:model} defines the program model and \cpf, \Cref{sec:canon} the canonicalization stages,

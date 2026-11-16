@@ -5,7 +5,7 @@ We evaluate both uses of \cpf and the cost of reaching it, with four questions:
 \begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
     \item[\textbf{RQ1}] Is specialized \cpf faster than the \dace auto-optimizer on the same backend?
     \item[\textbf{RQ2}] How does it compare with other optimizing compilers and languages?
-    \item[\textbf{RQ3}] Do LLM agents optimize better when they start from \cpf or can request it?
+    \item[\textbf{RQ3}] Do LLM agents that start from \cpf optimize better, or at lower cost?
     \item[\textbf{RQ4}] What does canonicalization cost, and which stage settles which loops?
 \end{enumerate}
 
@@ -14,8 +14,9 @@ We evaluate both uses of \cpf and the cost of reaching it, with four questions:
 
 \paragraph{Hardware.} Every measurement runs on a node with four AMD MI300A. A kernel runs alone on one of them: CPU
 code on its 24 Zen~4 cores with memory bound to its NUMA domain, and GPU code on its CDNA~3 GPU with inputs and
-outputs resident in device memory. The other three MI300A of the node time other kernels in the meantime. A second
-agent study runs on NVIDIA GH200 nodes, where a kernel runs on one Grace CPU of 72 cores or on one H100 GPU.
+outputs resident in device memory. The other three MI300A of the node time other kernels in the meantime.
+% PLANNED: A second agent study runs on NVIDIA GH200 nodes, where a kernel runs on one Grace CPU of 72 cores or on
+% one H100 GPU.
 
 \paragraph{Kernels.} We use two corpora of HPCAgent-Bench, whose kernels are NumPy references with C translations and
 generated inputs. The loop-level corpus holds 262 kernels of one to a few loop nests whose parallelism turns on
@@ -45,20 +46,30 @@ the runs; or \emph{inconclusive}, reported with the smallest ratio the data coul
 are $1.1\times$ for compilers, $1.2\times$ for agents, and 10 percentage points for success rates. P-values are
 corrected within each declared family of comparisons~\cite{benjamini_controlling_1995}.
 
-\paragraph{Agents.} Agents write C for the CPU under one limit on turns, time, and tokens for every configuration.
-There are three configurations: \emph{none}, which starts from the reference; \emph{source}, which starts from \cpf;
-and \emph{tool}, which starts from the reference with the \cpf tool (\Cref{sec:agents}). A kernel without a verified
-form starts from the reference in \emph{source}, and the tool reports that it has no form. The primary comparison,
-fixed before the runs, is \emph{source} against \emph{none} with gpt-oss-120b on all 262 loop-level kernels, one
-agent per kernel. Its outcome is the paired ratio of the per-kernel score, the speed-up of the final answer when the
-judge grades it correct and 1 otherwise; the success rate and the cost are co-primary. Secondary comparisons add
-GLM-5.3 and Qwen3.8-27B on the 40-kernel subsets, in all three configurations on the loop-level subset and in
-\emph{none} and \emph{source} on the scientific one. Three agents per kernel of gpt-oss-120b on the loop-level subset
-measure the variation between agents. On the GH200 nodes, gpt-oss-120b and Qwen3.8-27B run \emph{none} and
-\emph{source} on one corpus of 141 kernels, in C for the CPU and in CUDA for the GPU: the 80 loop-level kernels of the
-benchmark's two 40-kernel draws, the 40 scientific kernels, the 20 single-node machine-learning kernels of the
-benchmark's machine-learning subset, and scaled dot-product attention. The models are served on the same machine as
-the judge, and the cost prices input tokens below output tokens.
+\paragraph{Agents.} Agents write C for the CPU of one MI300A, each driven by Claude Code with one open-weight
+model: gpt-oss-120b, Qwen3.8-27B, or Kimi-K2.7. There are two configurations: \emph{none}, which starts from the
+reference, and \emph{source}, which starts from \cpf (\Cref{sec:agents}). Each runs one agent on each kernel of the
+benchmark's 40-kernel loop-level subset. An agent that ends without submitting is graded on the file in its
+workspace. The score of a kernel is the speed-up of the final answer when the judge grades it correct and 1
+otherwise, and the tokens of a kernel are the input tokens without a cache hit plus the output tokens. The two
+configurations of gpt-oss-120b and of Kimi-K2.7 ran at revisions of the benchmark a few days apart, and the forms
+were served without a correctness filter.
+
+% PLANNED (E3 and E3-GH200, swap in when the runs land):
+% \paragraph{Agents.} Agents write C for the CPU under one limit on turns, time, and tokens for every configuration.
+% There are three configurations: \emph{none}, which starts from the reference; \emph{source}, which starts from \cpf;
+% and \emph{tool}, which starts from the reference with the \cpf tool (\Cref{sec:agents}). A kernel without a verified
+% form starts from the reference in \emph{source}, and the tool reports that it has no form. The primary comparison,
+% fixed before the runs, is \emph{source} against \emph{none} with gpt-oss-120b on all 262 loop-level kernels, one
+% agent per kernel. Its outcome is the paired ratio of the per-kernel score, the speed-up of the final answer when the
+% judge grades it correct and 1 otherwise; the success rate and the cost are co-primary. Secondary comparisons add
+% GLM-5.3 and Qwen3.8-27B on the 40-kernel subsets, in all three configurations on the loop-level subset and in
+% \emph{none} and \emph{source} on the scientific one. Three agents per kernel of gpt-oss-120b on the loop-level subset
+% measure the variation between agents. On the GH200 nodes, gpt-oss-120b and Qwen3.8-27B run \emph{none} and
+% \emph{source} on one corpus of 141 kernels, in C for the CPU and in CUDA for the GPU: the 80 loop-level kernels of the
+% benchmark's two 40-kernel draws, the 40 scientific kernels, the 20 single-node machine-learning kernels of the
+% benchmark's machine-learning subset, and scaled dot-product attention. The models are served on the same machine as
+% the judge, and the cost prices input tokens below output tokens.
 
 \subsection{RQ1: \cpf and the \dace Auto-Optimizer}
 \label{ssec:eval-autoopt}
@@ -75,27 +86,43 @@ answers; where Pluto or Triton wins and why.}
 \subsection{RQ3: LLM Agents}
 \label{ssec:eval-agents}
 
-\todo{Draft written before the runs, in the direction the September pilot points to; every sentence is rewritten
-to the verdicts once E3 is in.}
+\Cref{tab:agents} compares the two configurations kernel by kernel.
 
-\paragraph{Primary comparison.} Starting from \cpf, gpt-oss-120b reached a paired score ratio of
-\rerun{R$\times$} (95\% interval \rerun{L--H}) over starting from the reference on the 262 loop-level kernels,
-\rerun{a difference}. It solved \rerun{S} kernels where the reference start solved \rerun{T}, at \rerun{C\%} of the
-billed cost per kernel. We attribute the lower cost to the legality reasoning \cpf removes: an agent that
-starts from the reference spends its first turns finding which loops are independent, and an agent that starts from
-\cpf reads each loop's class from the comment above it. \rerun{U\%} of the final answers keep the form unchanged,
-and the others change the schedule, the data layout, or a loop the form marks \emph{unknown}.
+\begin{table*}[t]
+\caption{Agents starting from \cpf against agents starting from the reference, 40 loop-level kernels, MI300A CPU.
+Ratios are \emph{source} over \emph{none}, paired per kernel, with 95\% intervals and verdicts at the $1.2\times$
+margin; D: different, I: inconclusive, with the smallest ratio the data could detect}
+\label{tab:agents}
+\centering
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Model & \multicolumn{2}{c}{Solved} & Score & Tokens & Billed \\
+ & none & source & & & \\
+\midrule
+gpt-oss-120b & \rerun{36} & \rerun{38} & \rerun{1.37 (1.07--1.75) D} & \rerun{0.52 (0.42--0.65) D} & \rerun{0.48 (0.31--0.73) D} \\
+Qwen3.8-27B & \rerun{38} & \rerun{38} & \rerun{1.10 (0.85--1.40) I 1.43} & \rerun{0.19 (0.15--0.25) D} & \rerun{0.16 (0.10--0.26) D} \\
+Kimi-K2.7 & \rerun{40} & \rerun{40} & \rerun{0.91 (0.73--1.14) I 1.38} & \rerun{0.50 (0.41--0.60) D} & \rerun{0.56 (0.43--0.72) D} \\
+\bottomrule
+\end{tabular}
+\end{table*}
 
-\paragraph{Models, corpora, and machines.} The direction holds for \rerun{all three} models on the loop-level
-subset and on the scientific subset, with ratios between \rerun{A$\times$} and
-\rerun{B$\times$}. On the GH200 nodes, the 141-kernel corpus gives \rerun{verdicts} for both models on the CPU and the
-GPU, so the comparison covers a second machine, both devices, and three kernel families.
+\paragraph{Cost.} Starting from \cpf reduced the tokens per kernel for every model, to \rerun{$0.52\times$} for
+gpt-oss-120b, \rerun{$0.19\times$} for Qwen3.8-27B, and \rerun{$0.50\times$} for Kimi-K2.7, each with an interval
+below $0.65\times$. The billed cost, which also counts cached input, fell to between \rerun{$0.16\times$} and
+\rerun{$0.56\times$}.
 
-\paragraph{The tool.} Agents that may call the tool called it in \rerun{V\%} of the episodes, first at turn
-\rerun{W} in the median. The tool configuration is reported for completeness and carries no claim.
+\paragraph{Score.} The agents solved at least as many kernels from \cpf as from the reference. The score of
+gpt-oss-120b rose by \rerun{$1.37\times$}, a difference. For Qwen3.8-27B and Kimi-K2.7 the score comparison is
+inconclusive at \rerun{$1.10\times$} and \rerun{$0.91\times$}: with 40 kernels, the data could detect only
+ratios beyond \rerun{$1.43\times$} and \rerun{$1.38\times$}.
 
-\paragraph{Variation between agents.} Three agents per kernel on the loop-level subset differ by \rerun{a factor of
-F} in their per-kernel score, \rerun{less} than the effect of the starting source.
+\paragraph{How the agents used the form.} An agent that starts from a correct form can stop early. Qwen3.8-27B
+ended without a submission on \rerun{17} of its \rerun{38} solved kernels when it started from \cpf, against
+\rerun{4} when it started from the reference, so those kernels were graded on its workspace file, which began as the
+form. gpt-oss-120b did so on \rerun{2} kernels and Kimi-K2.7 on none. We attribute the lower cost to the legality
+reasoning \cpf removes: an agent that starts from the reference spends its first turns finding which loops are
+independent, and an agent that starts from \cpf reads each loop's class from the comment above it.
 
 \subsection{RQ4: Cost and Coverage}
 \label{ssec:eval-cost}
