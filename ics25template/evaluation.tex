@@ -1,8 +1,8 @@
 \section{Evaluation}
 \label{sec:evaluation}
 
-We ask four questions about the shared starting point, from the compiler's side and the agent's, and about the
-cost of the proofs it records:
+We ask four questions about the shared starting point, two from the compiler's side, one from the agent's, and
+one about the cost of the proofs:
 \begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
     \item[\textbf{RQ1}] Is specialized \cpf faster than the \dace auto-optimizer on the same backend?
     \item[\textbf{RQ2}] How does it compare with other optimizing compilers and languages?
@@ -34,6 +34,9 @@ Clang (\texttt{-polly -polly-parallel})~\cite{grosser_polly_2012}; and Pluto~\ci
 other GPU systems are PPCG~\cite{Verdoolaege2013PPCG}, whose CUDA output is translated to HIP, and, on the
 scientific corpus, hand-written Triton kernels~\cite{tillet_triton_2019} at their full autotuning lists. Pluto,
 PPCG, and Polly read the C translations and accept a subset of the kernels.
+
+\todo{Software versions, from the run records: the \dace commit, GCC, Clang and Polly, Pluto, PPCG, Numba, Z3,
+\isl, Claude Code, vLLM, and the model checkpoints.}
 
 \paragraph{Measurement.} A system's time on a kernel is the median of 10 timed runs after a warmup. An answer counts
 only if it matches the reference output within the benchmark's tolerance. Compilers and agents share one
@@ -88,14 +91,14 @@ answers; where Pluto or Triton wins and why.}
 \subsection{RQ3: LLM Agents}
 \label{ssec:eval-agents}
 
-\Cref{tab:agents} compares the two configurations kernel by kernel, by the score and the tokens defined in
-\Cref{ssec:setup}.
+Agents that started from \cpf used fewer tokens with all three models, without a detectable change in solved
+kernels (\Cref{tab:agents}). The score and the tokens are defined in \Cref{ssec:setup}.
 
 \begin{table*}[t]
 \caption{Agents starting from \cpf against agents starting from the reference, 40 loop-level kernels, MI300A CPU.
 Ratios are \emph{source} over \emph{none}, paired per kernel, with 95\% intervals and verdicts at the $1.2\times$
 margin (10 points for solved kernels); D: different, I: inconclusive, with the smallest ratio the data could detect.
-All input counts cached input tokens too and no output tokens}
+The All-input column includes cached input tokens and excludes output tokens}
 \label{tab:agents}
 \centering
 \small
@@ -116,8 +119,8 @@ for gpt-oss-120b, \rerun{$0.19\times$} for Qwen3.8-27B, and \rerun{$0.50\times$}
 difference with an interval that ends at or below \rerun{$0.65\times$}. Counting cached input as well, the input
 tokens fell to between \rerun{$0.16\times$} and \rerun{$0.56\times$}.
 
-\paragraph{Score.} Each model solved at least as many kernels from \cpf as from the reference, by counts that
-differ by at most \rerun{two} kernels and that 40 kernels cannot test. The score of gpt-oss-120b rose by a factor
+\paragraph{Score.} The number of solved kernels did not change detectably: the counts differ by at most
+\rerun{two} kernels per model, which 40 kernels cannot test. The score of gpt-oss-120b rose by a factor
 of \rerun{1.37}, a difference. For Qwen3.8-27B and Kimi-K2.7-Code the score comparison is
 inconclusive at \rerun{$1.10\times$} and \rerun{$0.91\times$}: with 40 kernels, the data could detect only
 ratios beyond \rerun{$1.43\times$} and \rerun{$1.38\times$}.
@@ -126,8 +129,8 @@ ratios beyond \rerun{$1.43\times$} and \rerun{$1.38\times$}.
 Qwen3.8-27B
 ended without a submission on \rerun{17} of its \rerun{38} solved kernels when it started from \cpf, against
 \rerun{4} when it started from the reference, so those kernels were graded on its workspace file, which began as the
-form. gpt-oss-120b did so on \rerun{2} kernels and Kimi-K2.7-Code on none. We attribute the lower cost to the legality
-reasoning \cpf removes: an agent that starts from the reference spends its first turns finding which loops are
+form. gpt-oss-120b did so on \rerun{2} kernels and Kimi-K2.7-Code on none. Part of the reduction therefore comes
+from agents that stop early on the form. We attribute the rest to the legality reasoning \cpf removes: an agent that starts from the reference spends its first turns finding which loops are
 independent, and an agent that starts from \cpf reads each loop's class from the comment above it.
 
 \subsection{RQ4: Cost and Coverage}

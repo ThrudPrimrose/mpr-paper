@@ -8,8 +8,8 @@ Do-All Loop, every recognized operator is a library node, and every remaining Se
 Canonicalization reaches it in four fixed stages, deriving parallelism with subscript tests, exact affine tests,
 and \smt queries that also produce guarded loops. Specialized to the CPU and the GPU of an AMD MI300A, \cpf was
 \rerun{X$\times$} and \rerun{Y$\times$} faster than the \dace auto-optimizer on the loop-level kernels. LLM agents
-that started from \cpf solved at least as many kernels as agents that started from the reference, with
-\rerun{0.19$\times$} to \rerun{0.52$\times$} of their tokens.
+that started from \cpf used \rerun{0.19$\times$} to \rerun{0.52$\times$} of the tokens of agents that started from
+the original source, without a detectable change in solved kernels.
 
 \paragraph{Limitations.}
 \cpf claims no maximality. A loop with unknown outcome may be parallel, level two tries only six two-dimensional

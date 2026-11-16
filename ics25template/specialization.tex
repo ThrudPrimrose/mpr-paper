@@ -56,7 +56,7 @@ chunks (c).}
 \Description{Pseudocode of an anti-dependence as input, as a snapshot, and as CPU chunks.}
 \end{figure}
 
-\paragraph{CPU.}
+\paragraph{CPU\@.}
 The CPU specialization decides, from the top of each nest down, which Parallel Do-All Loops open an OpenMP team.
 A loop whose iteration count is provably below 256 runs sequentially, because it cannot pay for the fork and join
 of its own region; a symbolic count is assumed large enough. A loop nested in a parallel region runs inside its
@@ -66,14 +66,14 @@ such as the row loop of the running example, is scheduled \texttt{guided}. Last,
 Do-All Loops is strip-mined where its carried nest can be tiled, and otherwise opens its team once around the loop,
 so each trip costs a barrier instead of a fork and join.
 
-\paragraph{GPU.}
+\paragraph{GPU\@.}
 The GPU path first fuses producer chains into their consumers, so that intermediates stay in registers. It then
 moves the program to the device: the outermost Parallel Do-All Loop of each nest becomes a kernel, nested parallel scopes
 run inside it, and a data-placement analysis keeps each array on the device or the host. Lifted operators select a
 device implementation, such as a block-level reduction or a vendor BLAS call.
 
 \paragraph{Code generation.}
-The library operators stay unexpanded through canonicalization, so one shape per computation reaches the backend,
+The library nodes stay unexpanded through canonicalization, so one shape per computation reaches the backend,
 which expands each node once with the implementation that specialization selected. Small transients of constant
 size move to the stack, and transients that live across calls are allocated once. Every kernel of the evaluation
 uses the same generator settings, the defaults of the \dace version we evaluate.

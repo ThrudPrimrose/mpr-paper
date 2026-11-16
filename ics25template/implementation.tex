@@ -4,15 +4,15 @@
 An LLM agent that optimizes a kernel edits source, compiles it, and measures it, and it reads every loop of the
 source to decide what it may change. From the reference, the agent must establish legality before it optimizes. \cpf gives the agent the result of
 canonicalization in the language it already edits, with the proof status of every loop written next to the loop,
-so the agent starts where specialization starts. This section describes the form
-and how an agent receives it.
+so the agent starts where specialization starts.
 
 \paragraph{The rendered form.}
 \cpf is emitted as one self-contained translation unit in C23 or C++20 with OpenMP, or as a host and a device unit
 in HIP or CUDA. A bare host compiler builds it, with no \dace runtime and no include path; a form that calls a
 library such as BLAS states which one. Its entry point has the signature of the kernel it replaces. Before emission, one pass visits every loop and writes
-its class as a comment. It runs the same dependence queries the pipeline used, so the comment and the code cannot
-disagree. The first line names the class, \emph{parallel}, \emph{sequential}, or \emph{unknown}, with its evidence;
+its class as a comment. It runs the same dependence queries the pipeline used, so the comment states the verdict the
+pipeline acted on. The first line names the class, \emph{parallel} (which includes a reduction and a guarded loop),
+\emph{sequential}, or \emph{unknown}, with its evidence;
 the second line says whether the question is settled and where further effort should go (\Cref{fig:rendered}).
 
 \begin{figure}[t]
@@ -51,7 +51,7 @@ only one whose parallelism is open, and its comment names the access that blocke
 the unit repeats this reading, so an agent that reads only the source still learns which loops are worth its
 reasoning.
 
-\paragraph{The starting source.}
+\paragraph{The starting point.}
 An agent receives \cpf as its starting point: the source file of the task is the kernel's \cpf, specialized for
 the task's device. Our evaluation compares this \emph{source} configuration with an agent that starts from the
 reference. A skill, an instruction file the agent loads, explains the loop comments and states that the

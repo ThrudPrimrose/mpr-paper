@@ -20,8 +20,8 @@ rejected. After them, dead data is removed and the entry checks are emitted.
 \toprule
 Stage & What it does & \Cref{fig:running} \\
 \midrule
-Normalize statements & lower parallel loops to loops; reroll, untile; substitute induction variables; split statements; privatize; distribute into perfect nests & \texttt{sum} becomes \texttt{sum[i]}; the loop splits in two \\
-Lift semantics & replace matched loops with library operators & inner loop becomes a Reduce \\
+Normalize statements & lower Parallel Do-All Loops to loops; reroll, untile; substitute induction variables; split statements; privatize; distribute into perfect nests & \texttt{sum} becomes \texttt{sum[i]}; the loop splits in two \\
+Lift semantics & replace matched loops with library nodes & inner loop becomes a Reduce \\
 Derive parallelism & three levels of dependence tests; renaming; index-set splitting; guarded loops; wavefront skews & row loop parallel; split at $K$; copy; scan \\
 Recompose & fuse loops and states to a fixpoint; lift what fusion exposes & no change \\
 \bottomrule
@@ -104,7 +104,7 @@ levels in order of cost, and a loop that one level cannot decide passes to the n
 distinct iterations conflict, that is, whether one writes an element the other reads or writes.
 
 \paragraph{Level one: subscript tests.}
-In \texttt{A[i] = B[i] + A[i]*C[i]} every access to \texttt{A} uses the subscript \texttt{i}, so the loop is
+In \texttt{A[i] = B[i] + A[i]*C[i]}, every access to \texttt{A} uses the subscript \texttt{i}, so the loop is
 parallel without a solver. \texttt{A[2*i]} and \texttt{A[2*i+1]} are disjoint because $2i = 2i' + 1$ has no integer
 solution~\cite{banerjee_dependence_1988}. Level one decides the row loop of the running example, whose only write is
 \texttt{sum[i]}.
@@ -112,7 +112,7 @@ solution~\cite{banerjee_dependence_1988}. Level one decides the row loop of the 
 \paragraph{Level two: exact affine tests.}
 When subscripts and bounds are affine, level two computes each loop's dependence relation exactly with \isl, and an
 empty relation makes the loop parallel. Level two also finds wavefronts: a nest in which every loop carries a
-dependence can still be parallel along a diagonal. In one sweep of \texttt{seidel-2d}, each point reads its
+dependence can still be parallel along a diagonal. In one sweep of \texttt{seidel-2d} from PolyBench~\cite{pouchet_polybench_2016}, each point reads its
 neighbors, some already updated in this sweep, so both loops are sequential as written. Every dependence distance,
 $(0,1)$, $(1,-1)$, $(1,0)$, and $(1,1)$, has a positive dot product with $(2,1)$, so the points on one line
 $2i + j = t$ are independent of each other. The skewed nest walks the lines in order and the points of a line in
@@ -172,7 +172,7 @@ Outcome & Condition & Evidence recorded \\
 parallel & no two iterations conflict & the level that proved it \\
 reduction & every conflict is a recognized reduction & the operator \\
 guarded & parallel under a predicate checked at entry & the predicate \\
-sequential & two iterations conflict on every input & the witness \\
+sequential & two iterations conflict on every input with the witness's sizes & the witness \\
 unknown & no level decided, or outside the \acd & the blocking access \\
 \bottomrule
 \end{tabular}
@@ -219,5 +219,4 @@ bounds them: simplification, dead-dataflow elimination, and the two loop-fusion 
 
 Canonicalization takes the target device as a parameter only where two parallel forms of one loop exist. The
 device decides whether a carried loop moves inside an enclosing Parallel Do-All Loop (yes for the CPU), the chunk a
-find-first search scans, how a scan is laid out, and the code inside a wavefront tile. Canonicalization names no
-thread count, memory space, or launch configuration.
+find-first search scans, how a scan is laid out, and the code inside a wavefront tile.

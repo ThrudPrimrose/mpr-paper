@@ -12,8 +12,8 @@ commutativity~\cite{su_parallel-semantics_2026}, and fork-join in LLVM~\cite{sch
 khaldi_llvm_2015}. Value-centric graphs expose fine-grained parallelism and give up the statement
 structure~\cite{click_simple_1995, click_global_1995, demange_semantic_2018, reissmann_rvsdg_2020}, while the
 \sdfg~\cite{ben-nun_stateful_2020} and MLIR~\cite{lattner_mlir_2021} are substrates with several lowering targets.
-\cpf is a state of such a substrate. Its derivation is not restricted to the affine fragment, and it claims no
-maximality.
+\cpf is a state of such a substrate. It records the derived state for loops outside the affine fragment and names
+the reason for every loop it leaves sequential.
 
 \paragraph{Normalization and recognition.}
 Privatization~\cite{tu_automatic_1994, mohammadi_expanding_2022}, static single assignment
@@ -46,6 +46,5 @@ sequential only when it can name two conflicting iterations.
 Halide separates the algorithm from its schedule~\cite{ragan-kelley_halide_2013}, and Triton~\cite{tillet_triton_2019}
 lets a kernel author enumerate tile configurations for an autotuner. \cpf moves the boundary: canonicalization derives
 the parallel structure, and specialization or a later optimizer chooses its schedule. LLMs have been benchmarked as
-kernel optimizers~\cite{ouyang_kernelbench_2025} and as writers of parallel code, which they produce less reliably than
-serial code~\cite{nichols_can_2024}. These agents start from the source and must establish the legality of every
+kernel optimizers~\cite{ouyang_kernelbench_2025} and as writers of parallel code~\cite{nichols_can_2024}. These agents start from the source and must establish the legality of every
 parallel loop themselves. \cpf gives them a starting point whose loops already carry a proof or a named open question.

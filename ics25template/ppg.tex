@@ -14,8 +14,8 @@ $\phi_k$ are first-order terms over the symbolic parameters and the enclosing it
 (\texttt{A[2*i+1]}), polynomial (\texttt{A[i*i]}), and indirect (\texttt{A[idx[i]]}) subscripts are all
 expressible. A structure node holds a nested graph: a Sequential Loop, a Branch, a Parallel Do-All Loop (whose
 iterations may run in any order; \texttt{doall} in our listings), a Scan, a Reduce, or a library node such as a
-matrix product. Each edge is a read or a write annotated with the subset it accesses. A loop orders its iterations
-and a Branch evaluates its predicate first; otherwise, nodes without a path between them may run in either order.
+matrix product. Each edge is a read or a write annotated with the subset it accesses. A loop orders its iterations,
+and a Branch evaluates its predicate first. Otherwise, nodes without a path between them may run in either order.
 The model is sound while distinct containers do not alias, the loop and branch structure is static, and control
 flow is explicit.
 
@@ -36,7 +36,7 @@ loop is a first-order formula over integers, read-only arrays, and the parameter
 
 \paragraph{The Canonical Parallel Form.}
 A program is in \cpf when three properties hold:
-\begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
+\begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt,topsep=2pt]
     \item The only dependences it enforces are RAW dependences that may hold, and WAR or WAW dependences that no
           renaming removed.
     \item Every loop is a Parallel Do-All Loop, a Scan, a Reduce, or a library node, except the loops that stay
