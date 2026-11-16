@@ -78,7 +78,7 @@ This paper makes the following contributions:
 \begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
     \item \cpf, a canonical program state defined over statements, loops, and accessed subsets, and the
           four-stage canonicalization that reaches it (\Cref{sec:model,sec:canon}).
-    \item A derivation of parallelism in three levels, from subscript tests to \smt queries, whose \smt level covers polynomial
+    \item A derivation of parallelism in three levels ordered by cost, whose \smt level covers polynomial
           subscripts, indirect accesses, and data-dependent guards, and emits a guarded loop when a proof needs a
           predicate checked at run time (\Cref{ssec:derive}).
     \item Specialization of \cpf to the CPU and the GPU, implemented in \dace (\Cref{sec:specialization}) and

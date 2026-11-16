@@ -93,11 +93,9 @@ outputs, up to the reassociation of the operator table.
 \subsection{Derive Parallelism}
 \label{ssec:derive}
 
-The third stage decides, for every loop that remains, whether its iterations can run in any order. It uses three
-levels of tests, numbered by the theory each needs. Level one runs first on every loop, level three takes the loops
-that level one leaves, and level two runs last, on the affine nests in which every loop still carries a dependence.
-Every query asks whether two distinct iterations conflict, that is, whether one writes an element the other reads
-or writes.
+The third stage decides, for every loop that remains, whether its iterations can run in any order. It applies three
+levels in order of cost, and a loop that one level cannot decide passes to the next. Every query asks whether two
+distinct iterations conflict, that is, whether one writes an element the other reads or writes.
 
 \paragraph{Level one: subscript tests.}
 In \texttt{A[i] = B[i] + A[i]*C[i]} every access to \texttt{A} uses the subscript \texttt{i}, so the loop is
@@ -106,8 +104,9 @@ solution~\cite{banerjee_dependence_1988}. Level one decides the row loop of the 
 \texttt{sum[i]}.
 
 \paragraph{Level two: exact affine tests.}
-A nest in which every loop carries a dependence can still be parallel along another direction. When the subscripts
-and bounds of such a nest are affine, level two computes its dependence relation exactly with \isl. In one sweep of \texttt{seidel-2d}, the distance vectors $(0,1)$, $(1,-1)$, $(1,0)$, and
+When subscripts and bounds are affine, level two computes each loop's dependence relation exactly with \isl. An
+empty relation makes the loop parallel. A nest in which every loop carries a dependence can still be parallel
+along another direction. In one sweep of \texttt{seidel-2d}, the distance vectors $(0,1)$, $(1,-1)$, $(1,0)$, and
 $(1,1)$ all have a positive dot product with $(2,1)$, so the iterations on a line $2i + j = t$ are independent. Level
 two tries the schedules $t = a\,i + b\,j$ for $(a, b) \in \{(1, \pm 1), (2, \pm 1), (1, \pm 2)\}$ and tests each as
 the emptiness of the dependent pairs it would not order. When every dependence is nonnegative along both skewed
