@@ -11,10 +11,12 @@ shallower one at the cost of extra work or memory, and specialization may trade 
 \paragraph{One form, two lowerings.}
 The anti-dependence of \Cref{sfig:spec-input} is the clearest case. Canonicalization copies the elements the loop
 reads ahead, \texttt{A[K:N]}, before the loop (\Cref{sfig:spec-snap}), which leaves no ordering inside it. The GPU
-keeps this form. The CPU rewrites it into $T$ chunks of $C = \max(K, \lceil (N - 2K)/T \rceil)$ iterations that run
-in parallel and in order inside each chunk (\Cref{sfig:spec-cpu}). Only the reads that cross a chunk boundary need a
-saved value, so the CPU form buffers $K (T + 1)$ seam elements, independent of $N$, where the snapshot copies
-$N - K$.
+keeps this form. The CPU rewrites it into a first piece of $K$ iterations and $T$ chunks of
+$C = \max(K, \lceil (N - 2K)/T \rceil)$ iterations, which together cover the $N - K$ iterations
+(\Cref{sfig:spec-cpu}). The chunks run in parallel and in order inside each. Only the reads that cross a chunk
+boundary need a saved value: the first $K$ cells of each chunk, read by the first piece or the chunk before, and the
+$K$ cells after the last chunk, which no iteration writes. The CPU form therefore buffers $K (T + 1)$ seam
+elements, independent of $N$, where the snapshot copies $N - K$.
 
 \begin{figure}[t]
 \centering
@@ -34,20 +36,26 @@ snap[K:N] = A[K:N]
 doall i in [0:N-K]:
     A[i] = f(A[i], snap[i+K])
 \end{lstlisting}
-\caption{\cpf, which is also the GPU form, copies the read-ahead elements into a snapshot.}
+\caption{\cpf, which is also the GPU form, copies the read-ahead elements into a snapshot indexed like
+\texttt{A}. A symbolic $K$ is checked nonnegative at entry.}
 \label{sfig:spec-snap}
 \end{subfigure}
 
 \vspace{0.4em}
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
-doall c in [0:T+1]:        # save the K cells after
-    seam[c, 0:K] = A[...]  # each chunk first
-doall c in [0:T]:
+doall c in [0:T]:          # first, save the first
+    seam[c, 0:K] = A[K+c*C : 2*K+c*C]  # K cells of chunk c
+seam[T, 0:K] = A[N-K:N]    # read, not written
+doall i in [0:K]:          # the first piece
+    A[i] = f(A[i], seam[0, i])
+doall c in [0:T]:          # chunk(c) = [K+c*C : K+(c+1)*C]
     for i in chunk(c):     # in order inside a chunk
-        A[i] = f(A[i], A[i+K] if inside else seam[...])
+        A[i] = f(A[i], A[i+K] if i+K in chunk(c)
+                       else seam[c+1, i-(c+1)*C])
 \end{lstlisting}
-\caption{The CPU form runs chunks in parallel, each in order, with seam buffers.}
+\caption{The CPU form runs chunks in parallel, each in order, with seam buffers. The last chunk ends at
+$N - K$.}
 \label{sfig:spec-cpu}
 \end{subfigure}
 \caption{Specializing an anti-dependence. \cpf keeps the snapshot (b), and CPU specialization rewrites it into
@@ -59,12 +67,16 @@ chunks (c).}
 \paragraph{CPU\@.}
 The CPU specialization decides, from the top of each nest down, which Parallel Do-All Loops open an OpenMP team.
 A loop whose iteration count is provably below 256 runs sequentially, because it cannot pay for the fork and join
-of its own region; a symbolic count is assumed large enough. A loop nested in a parallel region runs inside its
+of its own region; a symbolic count, such as the $i$ iterations of the inner loop in \Cref{fig:rendered}, is
+assumed large enough. A loop nested in a parallel region runs inside its
 team. A reduction shares out the axes its output is indexed by and walks the reduced axes inside each thread, and a
-scatter through data-dependent indices reduces into private copies. A loop whose iterations do data-dependent work,
+scatter through data-dependent indices reduces into private copies of only the rows each thread's chunk writes,
+found by evaluating the indices of the chunk first. A loop whose iterations do data-dependent work,
 such as the row loop of the running example, is scheduled \texttt{guided}. Last, a sequential loop over Parallel
-Do-All Loops is strip-mined where its carried nest can be tiled, and otherwise opens its team once around the loop,
-so each trip costs a barrier instead of a fork and join.
+Do-All Loops is strip-mined where its carried nest can be tiled, with a strip sized to half of one core's L2 cache.
+Otherwise it opens its team once around the loop, so each trip costs a barrier instead of a fork and join. This
+needs every other statement of the body to run as a worksharing loop of one iteration; a body that holds another
+library node or a nested program keeps one team per parallel loop and trip, as in \Cref{fig:rendered}.
 
 \paragraph{GPU\@.}
 The GPU path first fuses producer chains into their consumers, so that intermediates stay in registers. It then
@@ -75,10 +87,11 @@ device implementation, such as a block-level reduction or a vendor BLAS call.
 \paragraph{Code generation.}
 The library nodes stay unexpanded through canonicalization, so one shape per computation reaches the backend,
 which expands each node once with the implementation that specialization selected. Small transients of constant
-size move to the stack, and transients that live across calls are allocated once. Every kernel of the evaluation
+size move to the stack. A transient that lives across calls is allocated by the first call and reallocated by a
+call that needs more, so the unit holds state between calls and is not re-entrant across host threads. Every kernel of the evaluation
 uses the same generator settings, the defaults of the \dace version we evaluate.
 
 \paragraph{Left to the optimizer.}
-The remaining choices depend on the machine and the workload. They are (i) the tile sizes fitted to a cache,
+The remaining choices depend on the machine and the workload. They are (i) the cache tiles of nests other than the strip-mined ones above,
 (ii) the loop order of a distributed nest, and (iii) the load balancing of a triangular nest. The shipped specialization applies none of them, and
 \cpf leaves them to an optimizer that can measure their cost, such as an LLM agent (\Cref{sec:agents}).

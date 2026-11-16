@@ -9,11 +9,10 @@ so the agent starts where specialization starts.
 \paragraph{The rendered form.}
 \cpf is emitted as one self-contained translation unit in C23 or C++20 with OpenMP, or as a host and a device unit
 in HIP or CUDA. A bare host compiler builds it, with no \dace runtime and no include path; a form that calls a
-library such as BLAS states which one. Its entry point has the signature of the kernel it replaces. Before emission, one pass visits every loop and writes
-its class as a comment. It runs the same dependence queries the pipeline used, so the comment states the verdict the
+library such as BLAS states which one. Its entry point has the signature of the kernel it replaces. Every loop carries its class as a comment, the verdict the
 pipeline acted on. The first line names the class, \emph{parallel} (which includes a reduction and a guarded loop),
-\emph{sequential}, or \emph{unknown}, with its evidence;
-the second line says whether the question is settled and where further effort should go (\Cref{fig:rendered}).
+\emph{sequential}, or \emph{unknown}, with its evidence; a loop that specialization creates, such as the in-order
+loop of a chunk, states why it is sequential. The second line says whether the question is settled and where further effort should go (\Cref{fig:rendered}).
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codekernel]
@@ -35,14 +34,14 @@ for (int64_t i = 1; i < N; i += 1) {
 }
 \end{lstlisting}
 \caption{Rendered CPU \cpf of TSVC \texttt{s118}, with names shortened. The outer loop is sequential with a
-witness, and the inner loop is a parallel reduction.}
+witness, and the inner loop is a parallel reduction that opens its own team on each trip.}
 \label{fig:rendered}
 \Description{C source of a loop nest with a comment above each loop that states its class.}
 \end{figure}
 
 \paragraph{What the comments tell an agent.}
-A \emph{parallel} loop is proven independent, possibly under predicates the program checks at entry, so its
-parallelism needs no further reasoning. Its comment points the agent to schedule, tiling, vectorization, fusion,
+A \emph{parallel} loop is proven independent, or a reduction whose operator its OpenMP clause names, possibly
+under predicates the program checks at entry, so its parallelism needs no further reasoning. Its comment points the agent to schedule, tiling, vectorization, fusion,
 and data layout. A \emph{sequential} loop is proven to carry a dependence, and its comment names the access and the
 witness, so the agent knows that no annotation makes it parallel and that only an algorithmic change, such as
 rewriting the recurrence as a scan, removes the dependence. A guarded loop states the predicate, and its fallback

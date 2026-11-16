@@ -295,7 +295,7 @@ they may remove before they optimize. We present the Canonical Parallel Form (\c
 records this proof once: every loop the analyses prove independent is a parallel loop, every recognized
 reduction, scan, or contraction is a library operator, and every loop that stays sequential records why. \cpf
 names no thread count, memory space, or launch configuration, so it is a shared starting point for compilers and
-agents. Canonicalization derives this state with subscript tests, exact affine
+agents; an agent receives it specialized to its device. Canonicalization derives this state with subscript tests, exact affine
 dependence tests, and Satisfiability Modulo Theories queries that also admit loops parallel under a runtime
 check. Specialized to the CPU and the GPU of an AMD MI300A, \cpf was \rerun{X$\times$} and \rerun{Y$\times$} faster than
 the \dace auto-optimizer on 262 loop-level kernels. Given to three open-weight LLM agents as their starting point,

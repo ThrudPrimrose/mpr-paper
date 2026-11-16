@@ -26,7 +26,8 @@ for i in [0:N]:
     else:
         y[i] = sum + y[i-1]
 \end{lstlisting}
-\caption{The source, for $1 \le K \le N$, computes a sparse matrix-vector product and then a recurrence for $i \ge K$.}
+\caption{The source computes a sparse matrix-vector product and then a recurrence for $i \ge K$. Its admissible
+inputs have $1 \le K \le N$.}
 \label{sfig:running-source}
 \end{subfigure}
 
@@ -75,8 +76,8 @@ example: no loop of it is sequential.
 \cpf serves two consumers, and each decides only how to run what the form proves parallel. A compiler
 specializes it to a device: for the CPU, it decides which Parallel Do-All
 Loops open a thread team, and for the GPU, which become kernels; it then generates code with \dace's backend. An LLM
-agent receives \cpf as its starting point, rendered as C or HIP in which a comment above every loop states its
-class and the evidence. A \emph{parallel} or \emph{sequential} loop is settled, so the agent
+agent receives \cpf as its starting point, specialized to its device and rendered as C or HIP, in which a comment
+above every loop states its class and the evidence. A \emph{parallel} or \emph{sequential} loop is settled, so the agent
 can spend its effort on schedule, tiling, and data layout, or on an algorithmic change around a named dependence.
 
 On 262 loop-level kernels, \cpf specialized to the CPU and the GPU of an AMD MI300A was \rerun{X$\times$} and

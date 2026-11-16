@@ -10,7 +10,9 @@ and write is an explicit edge that names the subset it accesses, which is what d
 analyses reason over a view of it, the program graph. Its nodes are data
 references, statements, and structure nodes. A \emph{statement} is one sequential computation with its iteration
 space and the data it reads and writes, $A_0[\phi_0] \leftarrow f(A_1[\phi_1], \dots)$. Its access functions
-$\phi_k$ are first-order terms over the symbolic parameters and the enclosing iteration variables, so affine
+$\phi_k$ are integer terms over the symbolic parameters and the enclosing iteration variables, built from constants,
+$+$, $-$, $\times$, powers, $\min$, $\max$, division and modulo by a constant, reads of arrays, and other pure
+integer functions, so affine
 (\texttt{A[2*i+1]}), polynomial (\texttt{A[i*i]}), and indirect (\texttt{A[idx[i]]}) subscripts are all
 expressible. A structure node holds a nested graph: a Sequential Loop, a Branch, a Parallel Do-All Loop (whose
 iterations may run in any order; \texttt{doall} in our listings), a Scan, a Reduce, or a library node such as a
@@ -21,10 +23,15 @@ flow is explicit.
 
 \paragraph{Equivalence.}
 The parameters are the immutable inputs that fix sizes and access patterns, together with the arrays a loop reads
-and does not write. The observable outputs are the containers that outlive the program. Two programs are
-equivalent when they produce the same observable outputs for every admissible input: exactly for integer values,
-and up to reassociation of the lifted operators for floating-point ones. The admissible inputs are those the source
-accepts, narrowed by the predicates a rewrite checks at program entry (\Cref{ssec:derive}). Read-after-write (RAW)
+and does not write. The observable outputs are the containers that outlive the program. An input is admissible
+when the source runs on it without error and every signed integer parameter that sizes an array or indexes an
+access is nonnegative. The program checks this condition at entry and traps otherwise. Index arithmetic is assumed
+not to overflow its integer type, and a property declared on an input array (\Cref{ssec:derive}) is a precondition
+the caller guarantees. Two programs are equivalent when they produce the same observable outputs for every
+admissible input: exactly for integer values, and for floating-point values up to the reassociation of the lifted
+operators, the reordering of one element's arithmetic that a lifting rule's symbolic match admits, and the rounding
+of a library implementation (\Cref{ssec:lift}). Lifted $\min$, $\max$, argmin, and argmax assume inputs without NaN.
+Read-after-write (RAW)
 dependences are essential. Write-after-read (WAR) and write-after-write (WAW) dependences come from storage reuse,
 and renaming removes them unless the reused location depends on data.
 
@@ -32,20 +39,24 @@ and renaming removes them unless the reused location depends on data.
 In the Analyzable Control Domain (\acd), a loop's bounds, guards, and subscripts read only parameters, enclosing
 iteration variables, and arrays the loop does not write. The loop of \Cref{sfig:running-source} is in
 the \acd: its inner bounds read \texttt{row\_ptr}, which no statement writes. Every dependence question about such a
-loop is a first-order formula over integers, read-only arrays, and the parameters, which an \smt solver can take.
+loop is a first-order formula over integers, read-only arrays, and the parameters, in the signature above. An \smt
+solver takes it with read-only arrays as \smt arrays and the other pure functions as uninterpreted functions.
 
 \paragraph{The Canonical Parallel Form.}
 A program is in \cpf when three properties hold:
 \begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt,topsep=2pt]
-    \item The only dependences it enforces are RAW dependences that may hold, and WAR or WAW dependences that no
-          renaming removed.
+    \item The only dependences it enforces are RAW dependences not proven absent, and WAR or WAW dependences that
+          the renaming rules do not cover, such as the reuse of a location that depends on data.
     \item Every loop is a Parallel Do-All Loop, a Scan, a Reduce, or a library node, except the loops that stay
           Sequential Loops: a loop with two iterations proven to conflict, the fallback version of a guarded loop,
-          and a loop whose outcome is unknown.
-    \item Every computation lies on a path to an observable output.
+          the line loop of a wavefront, whose points on one line run in parallel, and a loop whose outcome is
+          unknown.
+    \item Every computation lies on a dataflow path to an observable output. This is reachability in the
+          graph, not liveness on every input.
 \end{enumerate}
 The form is defined by a fixed sequence of rewrites, and we claim no maximality. A loop with unknown outcome may be
 parallel, and a transformation outside the sequence, such as a skew the second level does not try, may parallelize
 a loop that stays sequential. \cpf guarantees that every Sequential Loop states why it is sequential. The form names no thread count, memory
 space, or launch configuration, so it is a starting point for every device and for agents. The device enters canonicalization only where one loop has two parallel forms
-(\Cref{ssec:recompose}).
+(\Cref{ssec:recompose}). A compiler specializes \cpf to its device (\Cref{sec:specialization}), and an agent
+receives \cpf after that specialization (\Cref{sec:agents}).

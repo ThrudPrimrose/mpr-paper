@@ -47,4 +47,8 @@ Halide separates the algorithm from its schedule~\cite{ragan-kelley_halide_2013}
 lets a kernel author enumerate tile configurations for an autotuner. \cpf moves the boundary: canonicalization derives
 the parallel structure, and specialization or a later optimizer chooses its schedule. LLMs have been benchmarked as
 kernel optimizers~\cite{ouyang_kernelbench_2025} and as writers of parallel code~\cite{nichols_can_2024}. These agents start from the source and must establish the legality of every
-parallel loop themselves. \cpf gives them a starting point whose loops already carry a proof or a named open question.
+parallel loop themselves. Other systems keep a verifier in the agent's loop: LLM-Vectorizer checks each vectorized
+loop with an \smt-based equivalence checker~\cite{taneja_llm-vectorizer_2024}, and ComPilot has a compiler check the
+legality of each loop schedule an LLM proposes~\cite{merouani_agentic_2025}. They check legality after every
+proposal. \cpf establishes it once, before the agent starts, and gives the agent a starting point whose loops
+already carry a proof or a named open question.

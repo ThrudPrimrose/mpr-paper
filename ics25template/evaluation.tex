@@ -21,7 +21,7 @@ outputs resident in device memory. The other three MI300A of the node time other
 
 \paragraph{Kernels.} We use two corpora of HPCAgent-Bench, whose kernels are NumPy references with C translations and
 generated inputs. The loop-level corpus holds 262 kernels of one to a few loop nests whose parallelism turns on
-dependence reasoning, 150 adapted from TSVC-2~\cite{maleki_evaluation_2011} and the rest written to exercise
+dependence reasoning, 150 adapted from TSVC~\cite{maleki_evaluation_2011} and the rest written to exercise
 fusion, wavefront skewing, scans, argmax, anti-dependences, and scatters. The scientific corpus holds 179 kernels
 from scientific applications. The agent study uses the benchmark's fixed subset of 40 loop-level kernels, which
 the benchmark draws at random under a quota per difficulty level.
@@ -39,23 +39,28 @@ PPCG, and Polly read the C translations and accept a subset of the kernels.
 \isl, Claude Code, vLLM, and the model checkpoints.}
 
 \paragraph{Measurement.} A system's time on a kernel is the median of 10 timed runs after a warmup. An answer counts
-only if it matches the reference output within the benchmark's tolerance. Compilers and agents share one
-reference time per kernel, the benchmark's: the faster of Numba and auto-parallelized GCC. The \emph{speed-up} of
+only if it matches the reference output within the benchmark's tolerance. Compilers share one
+reference time per kernel, the benchmark's: the faster of Numba and auto-parallelized GCC. The agent study of RQ3
+used Numba's time alone. The \emph{speed-up} of
 an answer is the reference time over the answer's time. For compilers we report the \emph{success rate}, the share
 of kernels answered correctly, and apart from it the geometric-mean speed-up over the answered kernels, with a 95\%
 interval in log space~\cite{hoefler_scientific_2015}. A ratio between two compilers is taken over the kernels both
 answer. Agents are compared by the \emph{score} of each kernel, its speed-up when the answer is correct and 1
-otherwise, so a kernel an agent fails still enters the comparison. Every comparison ends with one of three verdicts: \emph{different}; \emph{equivalent},
+otherwise, so a kernel an agent fails still enters the comparison. A correct answer slower than the reference
+scores below 1, below a failed kernel, so we also report the speed-up over the kernels both configurations
+solve. Every comparison ends with one of three verdicts: \emph{different}; \emph{equivalent},
 when a two one-sided tests procedure~\cite{schuirmann_comparison_1987} places the ratio inside a margin fixed before
 the runs; or \emph{inconclusive}, reported with the smallest ratio the data could detect at 80\% power. The margins
-are $1.1\times$ for compilers, $1.2\times$ for agents, and 10 percentage points for success rates. P-values are
-corrected within each declared family of comparisons~\cite{benjamini_controlling_1995}.
+are $1.1\times$ for compilers, $1.2\times$ for agents, and 10 percentage points for success rates. Ratios are tested on
+their logarithms with a paired test, and solved counts with a score test on the discordant kernels. P-values are
+corrected with the Benjamini--Hochberg procedure~\cite{benjamini_controlling_1995} within each family, one per
+measure and pair of configurations across the models: each column of \Cref{tab:agents} is one family.
 
 \paragraph{Agents.} Agents write C for the CPU of one MI300A, each running in Claude Code with one open-weight
 model: gpt-oss-120b, Qwen3.8-27B, or Kimi-K2.7-Code. There are two configurations: \emph{none}, which starts from the
 reference, and \emph{source}, which starts from \cpf (\Cref{sec:agents}). Each runs one agent on each kernel of the
 subset. An agent that ends without submitting is graded on the file in its
-workspace. In this campaign the reference time was Numba's alone. The tokens of a kernel are the input tokens
+workspace. The reference time of this campaign was Numba's alone, shared by both configurations of a model. The tokens of a kernel are the input tokens
 without a cache hit plus the output tokens. The two
 configurations of gpt-oss-120b and of Kimi-K2.7-Code ran at revisions of the benchmark a few days apart, and the forms
 were served without a correctness filter.
@@ -98,18 +103,19 @@ kernels (\Cref{tab:agents}). The score and the tokens are defined in \Cref{ssec:
 \caption{Agents starting from \cpf against agents starting from the reference, 40 loop-level kernels, MI300A CPU.
 Ratios are \emph{source} over \emph{none}, paired per kernel, with 95\% intervals and verdicts at the $1.2\times$
 margin (10 points for solved kernels); D: different, I: inconclusive, with the smallest ratio the data could detect.
-The All-input column includes cached input tokens and excludes output tokens}
+Speed-up is over the kernels both configurations solved. The All-input column includes cached input tokens and
+excludes output tokens.}
 \label{tab:agents}
 \centering
 \small
-\begin{tabular}{@{}lcccccc@{}}
+\begin{tabular}{@{}lccccccc@{}}
 \toprule
-Model & \multicolumn{3}{c}{Solved} & Score & Tokens & All input \\
- & none & source & change & & & \\
+Model & \multicolumn{3}{c}{Solved} & Score & Speed-up & Tokens & All input \\
+ & none & source & change & & & & \\
 \midrule
-gpt-oss-120b & \rerun{36} & \rerun{38} & \rerun{+3/$-$1 I} & \rerun{1.37 (1.07--1.75) D} & \rerun{0.52 (0.42--0.65) D} & \rerun{0.48 (0.31--0.73) D} \\
-Qwen3.8-27B & \rerun{38} & \rerun{38} & \rerun{+2/$-$2 I} & \rerun{1.10 (0.85--1.40) I 1.43} & \rerun{0.19 (0.15--0.25) D} & \rerun{0.16 (0.10--0.26) D} \\
-Kimi-K2.7-Code & \rerun{40} & \rerun{40} & \rerun{+0/$-$0 I} & \rerun{0.91 (0.73--1.14) I 1.38} & \rerun{0.50 (0.41--0.60) D} & \rerun{0.56 (0.43--0.72) D} \\
+gpt-oss-120b & \rerun{36} & \rerun{38} & \rerun{+3/$-$1 I} & \rerun{1.37 (1.07--1.75) D} & \rerun{1.36 (1.13--1.63) D} & \rerun{0.52 (0.42--0.65) D} & \rerun{0.48 (0.31--0.73) D} \\
+Qwen3.8-27B & \rerun{38} & \rerun{38} & \rerun{+2/$-$2 I} & \rerun{1.10 (0.85--1.40) I 1.43} & \rerun{0.99 (0.81--1.20) I 1.34} & \rerun{0.19 (0.15--0.25) D} & \rerun{0.16 (0.10--0.26) D} \\
+Kimi-K2.7-Code & \rerun{40} & \rerun{40} & \rerun{+0/$-$0 I} & \rerun{0.91 (0.73--1.14) I 1.38} & \rerun{0.91 (0.73--1.14) I 1.38} & \rerun{0.50 (0.41--0.60) D} & \rerun{0.56 (0.43--0.72) D} \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -123,7 +129,10 @@ tokens fell to between \rerun{$0.16\times$} and \rerun{$0.56\times$}.
 \rerun{two} kernels per model, which 40 kernels cannot test. The score of gpt-oss-120b rose by a factor
 of \rerun{1.37}, a difference. For Qwen3.8-27B and Kimi-K2.7-Code the score comparison is
 inconclusive at \rerun{$1.10\times$} and \rerun{$0.91\times$}: with 40 kernels, the data could detect only
-ratios beyond \rerun{$1.43\times$} and \rerun{$1.38\times$}.
+ratios beyond \rerun{$1.43\times$} and \rerun{$1.38\times$}. Over the \rerun{35} kernels both configurations of
+gpt-oss-120b solved, the speed-up rose by \rerun{$1.36\times$}, also a difference, so its score gain does not come
+from the solved counts alone. At most \rerun{four} correct answers per configuration were slower than the
+reference.
 
 \paragraph{How the agents used the form.} An agent that starts from a form the judge accepts can stop early.
 Qwen3.8-27B
