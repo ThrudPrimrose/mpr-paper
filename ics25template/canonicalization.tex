@@ -89,6 +89,10 @@ creates. The scan rules run again on the pieces that index-set splitting cuts of
 When a lifting rule's side conditions hold, replacing the loop with the rule's operator preserves the observable
 outputs, up to the reassociation of the operator table.
 \end{proposition}
+Each rule's side conditions are the hypotheses of its operator's definition. A reduction or scan rule requires an
+operator of the table or a composition the solver proved associative, and a scan, rank-$k$, or \texttt{symm} rule
+requires the stored value to equal the operator's formula, which the symbolic check establishes. The loop and the
+operator then compute the same function, possibly in another association.
 
 \subsection{Derive Parallelism}
 \label{ssec:derive}
@@ -186,7 +190,10 @@ marks $L$ sequential, every input with the sizes of its witness runs two iterati
 and at least one of them writes it.
 \end{proposition}
 The parallel case follows from Bernstein's conditions~\cite{bernstein_analysis_1966}: when no two iterations
-conflict, every order is a product of swaps of commuting iterations.
+conflict, every order is a product of swaps of commuting iterations. A reduction accumulates with an operator of the
+table, which is associative and commutative. A guarded loop runs its parallel version only when the entry predicate
+holds, and the predicate implies that the conflict query has no solution. A sequential verdict carries a witness, a
+model of the conflict query whose free symbols are the sizes.
 
 \subsection{Recompose}
 \label{ssec:recompose}
