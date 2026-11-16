@@ -45,18 +45,18 @@ doall i in [0:N-K]:
 \vspace{0.4em}
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
-doall c in [0:T]:          # first, save the first
-    seam[c, 0:K] = A[K+c*C : 2*K+c*C]  # K cells of chunk c
-seam[T, 0:K] = A[N-K:N]    # read, not written
+# s(c) = min(K + c*C, N-K): the start of chunk c
+doall c in [0:T+1]:        # first, save the K cells
+    seam[c, 0:K] = A[s(c) : s(c)+K]  # at each start
 doall i in [0:K]:          # the first piece
     A[i] = f(A[i], seam[0, i])
-doall c in [0:T]:          # chunk(c) = [K+c*C : K+(c+1)*C]
+doall c in [0:T]:          # chunk(c) = [s(c) : s(c+1)]
     for i in chunk(c):     # in order inside a chunk
-        A[i] = f(A[i], A[i+K] if i+K in chunk(c)
-                       else seam[c+1, i-(c+1)*C])
+        A[i] = f(A[i], A[i+K] if i+K < s(c+1)
+                       else seam[c+1, i+K-s(c+1)])
 \end{lstlisting}
-\caption{The CPU form runs chunks in parallel, each in order, with seam buffers. The last chunk ends at
-$N - K$.}
+\caption{The CPU form runs chunks in parallel, each in order, with seam buffers. The cells saved at
+$s(T) = N - K$ are only read.}
 \label{sfig:spec-cpu}
 \end{subfigure}
 \caption{Specializing an anti-dependence. \cpf keeps the snapshot (b), and CPU specialization rewrites it into

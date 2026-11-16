@@ -65,26 +65,24 @@ measure and pair of configurations across the models: each column of \Cref{tab:a
 model: gpt-oss-120b, Qwen3.8-27B, or Kimi-K2.7-Code. There are two configurations: \emph{none}, which starts from the
 reference, and \emph{source}, which starts from \cpf (\Cref{sec:agents}). Each runs one agent on each kernel of the
 subset. An agent that ends without submitting is graded on the file in its
-workspace. The reference time of this campaign was Numba's alone, shared by both configurations of a model. The tokens of a kernel are the input tokens
+workspace. Both configurations of a model share the reference time. The tokens of a kernel are the input tokens
 without a cache hit plus the output tokens. The two
 configurations of gpt-oss-120b and of Kimi-K2.7-Code ran at revisions of the benchmark a few days apart, and the forms
 were served without a correctness filter.
 
-% PLANNED (E3 and E3-GH200, swap in when the runs land):
-% \paragraph{Agents.} Agents write C for the CPU under one limit on turns, time, and tokens for every configuration.
-% There are three configurations: \emph{none}, which starts from the reference; \emph{source}, which starts from \cpf;
-% and \emph{tool}, which starts from the reference with the \cpf tool (\Cref{sec:agents}). A kernel without a verified
-% form starts from the reference in \emph{source}, and the tool reports that it has no form. The primary comparison,
-% fixed before the runs, is \emph{source} against \emph{none} with gpt-oss-120b on all 262 loop-level kernels, one
-% agent per kernel. Its outcome is the paired ratio of the per-kernel score, the speed-up of the final answer when the
-% judge grades it correct and 1 otherwise; the success rate and the cost are co-primary. Secondary comparisons add
-% GLM-5.3 and Qwen3.8-27B on the 40-kernel subsets, in all three configurations on the loop-level subset and in
-% \emph{none} and \emph{source} on the scientific one. Three agents per kernel of gpt-oss-120b on the loop-level subset
-% measure the variation between agents. On the GH200 nodes, gpt-oss-120b and Qwen3.8-27B run \emph{none} and
-% \emph{source} on one corpus of 141 kernels, in C for the CPU and in CUDA for the GPU: the 80 loop-level kernels of the
-% benchmark's two 40-kernel draws, the 40 scientific kernels, the 20 single-node machine-learning kernels of the
-% benchmark's machine-learning subset, and scaled dot-product attention. The models are served on the same machine as
-% the judge, and the cost prices input tokens below output tokens.
+% PLANNED (E3, swap in when the runs land; the September numbers above may not ship):
+% \paragraph{Agents.} Agents write C for the CPU of one MI300A under one limit on turns, time, and tokens for every
+% configuration, at one benchmark revision. There are two configurations: \emph{none}, which starts from the
+% reference, and \emph{source}, which starts from \cpf. A kernel without a verified form starts from the reference
+% in \emph{source}. The agents run on the benchmark's three fixed subsets of 40 kernels each: loop-level, scientific,
+% and machine-learning. The 20 distributed kernels of the machine-learning subset have no form and are reported
+% apart. The primary comparison, fixed before the runs, is \emph{source} against \emph{none} with gpt-oss-120b on the
+% other 100 kernels, one agent per kernel. Its outcome is the paired ratio of the per-kernel score; the solved count
+% and the billed cost are co-primary. Secondary comparisons repeat it with the other models. Three agents per kernel
+% of gpt-oss-120b on the loop-level subset measure the variation between agents. One row gives the form alone, graded
+% as a submission, and the table separates the final files an agent left unchanged from those it edited.
+% (E3-GH200, if run: Qwen3.8-27B, the scientific subset, \emph{none} and \emph{source}, C on the Grace CPU and CUDA on
+% the H100; never pooled with the MI300A rows.)
 
 \subsection{RQ1: \cpf and the \dace Auto-Optimizer}
 \label{ssec:eval-autoopt}
