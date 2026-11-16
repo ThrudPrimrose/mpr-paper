@@ -20,14 +20,16 @@ outputs resident in device memory. The other three MI300A of the node time other
 generated inputs. The loop-level corpus holds 262 kernels of one to a few loop nests whose parallelism turns on
 dependence reasoning, 150 adapted from TSVC-2~\cite{maleki_evaluation_2011} and the rest written to exercise
 fusion, wavefront skewing, scans, argmax, anti-dependences, and scatters. The scientific corpus holds 179 kernels
-from scientific applications. The agent study uses fixed subsets of 40 kernels of each corpus, restricted to the
-kernels whose \cpf verified (\Cref{ssec:eval-agents}).
+from scientific applications. Besides the full loop-level corpus, the agent study uses the benchmark's fixed subsets
+of 40 kernels of each corpus, which the benchmark draws at random under a quota per difficulty level. Every agent
+configuration runs on every kernel of its set, whether or not the kernel's \cpf verified.
 
 \paragraph{Compilers.} \cpf runs through canonicalization, specialization, and \dace's code generator, with lifting
 and every level on. The \dace auto-optimizer (\texttt{auto\_optimize}) runs on the same \sdfg and backend. The other
 CPU systems are Numba~\cite{lam_numba_2015} with \texttt{parallel=True}, with and without \texttt{fastmath}; GCC at
 \texttt{-O3}, alone and with its auto-parallelizer (\texttt{-ftree-parallelize-loops} with Graphite); Polly in
-Clang (\texttt{-polly -polly-parallel})~\cite{grosser_polly_2012}; and Pluto~\cite{bondhugula_practical_2008}. The
+Clang (\texttt{-polly -polly-parallel})~\cite{grosser_polly_2012}; and Pluto~\cite{bondhugula_practical_2008}. Two
+ablations run \cpf without lifting and without the \smt solver. The
 other GPU systems are PPCG~\cite{Verdoolaege2013PPCG}, whose CUDA output is translated to HIP, and, on the
 scientific corpus, hand-written Triton kernels~\cite{tillet_triton_2019} at their full autotuning lists. Pluto,
 PPCG, and Polly read the C translations and accept a subset of the kernels.
@@ -36,14 +38,24 @@ PPCG, and Polly read the C translations and accept a subset of the kernels.
 counts only if it matches the reference within the benchmark's tolerance. We report two metrics separately. The
 \emph{success rate} is the share of kernels a system answers correctly. The \emph{speed-up} is the geometric mean,
 over the kernels the system answers, of its per-kernel ratio to the fastest of sequential GCC, auto-parallelized
-GCC, and Numba, with a 95\% interval in log space~\cite{hoefler_scientific_2015}. A ratio between two systems is taken over the kernels both answer.
+GCC, and Numba, with a 95\% interval in log space~\cite{hoefler_scientific_2015}. A ratio between two systems is taken
+over the kernels both answer. Every comparison ends with one of three verdicts: \emph{different}; \emph{equivalent},
+when a two one-sided tests procedure~\cite{schuirmann_comparison_1987} places the ratio inside a margin fixed before
+the runs; or \emph{inconclusive}, reported with the smallest ratio the data could detect at 80\% power. The margins
+are $1.1\times$ for compilers, $1.2\times$ for agents, and 10 percentage points for success rates. P-values are
+corrected within each declared family of comparisons~\cite{benjamini_controlling_1995}.
 
-\paragraph{Agents.} Three open-weight models, GLM-5.3, Qwen3.8-27B, and gpt-oss-120b, served on the same machine,
-each run one agent per kernel, in C on the CPU, under the benchmark's limits on turns, time, and tokens. Each model runs in three
-configurations: \emph{none}, which starts from the reference; \emph{source}, which starts from \cpf; and \emph{tool},
-which starts from the reference with the \cpf tool (\Cref{sec:agents}). The benchmark's judge compiles and times
-every submission against the reference; we report the kernels solved, the speed-up of the solved kernels, and the
-tokens spent.
+\paragraph{Agents.} Agents write C for the CPU under one limit on turns, time, and tokens for every configuration.
+There are three configurations: \emph{none}, which starts from the reference; \emph{source}, which starts from \cpf;
+and \emph{tool}, which starts from the reference with the \cpf tool (\Cref{sec:agents}). A kernel without a verified
+form starts from the reference in \emph{source}, and the tool reports that it has no form. The primary comparison,
+fixed before the runs, is \emph{source} against \emph{none} with gpt-oss-120b on all 262 loop-level kernels, one
+agent per kernel. Its outcome is the paired ratio of the per-kernel score, the speed-up of the final answer when the
+judge grades it correct and 1 otherwise; the success rate and the cost are co-primary. Secondary comparisons add
+GLM-5.3 and Qwen3.8-27B on the 40-kernel subsets, in all three configurations on the loop-level subset and in
+\emph{none} and \emph{source} on the scientific one. Three agents per kernel of gpt-oss-120b on the loop-level subset
+measure the variation between agents. The models are served on the same machine, and the cost prices input tokens
+below output tokens.
 
 \subsection{RQ1: \cpf and the \dace Auto-Optimizer}
 \label{ssec:eval-autoopt}
@@ -60,8 +72,8 @@ answers; where Pluto or Triton wins and why.}
 \subsection{RQ3: LLM Agents}
 \label{ssec:eval-agents}
 
-\todo{E3 results: per model and configuration, kernels solved, speed-up of solved kernels, tokens; paired against
-\emph{none}.}
+\todo{E3 results: the primary comparison first (score ratio, success rate, cost, each with its verdict); then the
+secondary comparisons by model and corpus, the tool's use, and the variation between agents.}
 
 \subsection{RQ4: Cost and Coverage}
 \label{ssec:eval-cost}
