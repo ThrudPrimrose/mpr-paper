@@ -18,7 +18,7 @@ outputs resident in device memory. The other three MI300A of the node time other
 
 \paragraph{Kernels.} We use two corpora of HPCAgent-Bench, whose kernels are NumPy references with C translations and
 generated inputs. The loop-level corpus holds 262 kernels of one to a few loop nests whose parallelism turns on
-dependence reasoning, \rerun{150} adapted from TSVC-2~\cite{maleki_evaluation_2011} and the rest written to exercise
+dependence reasoning, 150 adapted from TSVC-2~\cite{maleki_evaluation_2011} and the rest written to exercise
 fusion, wavefront skewing, scans, argmax, anti-dependences, and scatters. The scientific corpus holds 179 kernels
 from scientific applications. The agent study uses fixed subsets of 40 kernels of each corpus, restricted to the
 kernels whose \cpf verified (\Cref{ssec:eval-agents}).
