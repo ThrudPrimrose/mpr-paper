@@ -1,8 +1,8 @@
 \section{Evaluation}
 \label{sec:evaluation}
 
-We evaluate the shared starting point from both sides, the compiler's and the agent's, and the cost of the proofs
-it records, with four questions:
+We ask four questions about the shared starting point, from the compiler's side and the agent's, and about the
+cost of the proofs it records:
 \begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
     \item[\textbf{RQ1}] Is specialized \cpf faster than the \dace auto-optimizer on the same backend?
     \item[\textbf{RQ2}] How does it compare with other optimizing compilers and languages?
@@ -14,7 +14,7 @@ it records, with four questions:
 \label{ssec:setup}
 
 \paragraph{Hardware.} Every measurement runs on a node with four AMD MI300A. A kernel runs alone on one of them: CPU
-code on its 24 Zen~4 cores with memory bound to its non-uniform memory access domain, and GPU code on its CDNA~3 GPU with inputs and
+code on its 24 Zen~4 cores with memory bound to its non-uniform memory access domain, and GPU code on its GPU with inputs and
 outputs resident in device memory. The other three MI300A of the node time other kernels in the meantime.
 % PLANNED: A second agent study runs on NVIDIA GH200 nodes, where a kernel runs on one Grace CPU of 72 cores or on
 % one H100 GPU.
@@ -35,8 +35,8 @@ other GPU systems are PPCG~\cite{Verdoolaege2013PPCG}, whose CUDA output is tran
 scientific corpus, hand-written Triton kernels~\cite{tillet_triton_2019} at their full autotuning lists. Pluto,
 PPCG, and Polly read the C translations and accept a subset of the kernels.
 
-\paragraph{Measurement.} A system's time on a kernel is the median of 10 timed runs after a warmup, and an answer
-counts only if it matches the reference output within the benchmark's tolerance. Compilers and agents share one
+\paragraph{Measurement.} A system's time on a kernel is the median of 10 timed runs after a warmup. An answer counts
+only if it matches the reference output within the benchmark's tolerance. Compilers and agents share one
 reference time per kernel, the benchmark's: the faster of Numba and auto-parallelized GCC. The \emph{speed-up} of
 an answer is the reference time over the answer's time. For compilers we report the \emph{success rate}, the share
 of kernels answered correctly, and apart from it the geometric-mean speed-up over the answered kernels, with a 95\%
@@ -111,8 +111,8 @@ Kimi-K2.7-Code & \rerun{40} & \rerun{40} & \rerun{+0/$-$0 I} & \rerun{0.91 (0.73
 \end{tabular}
 \end{table*}
 
-\paragraph{Cost.} Starting from \cpf reduced the tokens per kernel for every model, to \rerun{$0.52\times$} for
-gpt-oss-120b, \rerun{$0.19\times$} for Qwen3.8-27B, and \rerun{$0.50\times$} for Kimi-K2.7-Code, each a
+\paragraph{Cost.} Starting from \cpf reduced the tokens per kernel for every model. The ratios were \rerun{$0.52\times$}
+for gpt-oss-120b, \rerun{$0.19\times$} for Qwen3.8-27B, and \rerun{$0.50\times$} for Kimi-K2.7-Code, each a
 difference with an interval that ends at or below \rerun{$0.65\times$}. Counting cached input as well, the input
 tokens fell to between \rerun{$0.16\times$} and \rerun{$0.56\times$}.
 

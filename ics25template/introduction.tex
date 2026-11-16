@@ -26,7 +26,7 @@ for i in [0:N]:
     else:
         y[i] = sum + y[i-1]
 \end{lstlisting}
-\caption{Source, for $1 \le K \le N$: a sparse matrix-vector product, then a recurrence for $i \ge K$.}
+\caption{The source, for $1 \le K \le N$, computes a sparse matrix-vector product and then a recurrence for $i \ge K$.}
 \label{sfig:running-source}
 \end{subfigure}
 
@@ -45,7 +45,7 @@ y[K:N] = scan(+, sum[K:N], seed=y[K-1])
 \label{sfig:running-cpf}
 \end{subfigure}
 \caption{Running example. Canonicalization removes the two ordering constraints the computation does not need
-and lifts the third into a parallel scan.}
+and lifts the third into a parallel scan, so no loop of the result stays sequential.}
 \label{fig:running}
 \Description{Pseudocode of the running example before and after canonicalization.}
 \end{figure}
@@ -92,7 +92,7 @@ This paper makes the following contributions:
           (\Cref{ssec:eval-cost}).
     \item Specialization of \cpf to the CPU and the GPU, implemented in \dace (\Cref{sec:specialization}) and
           evaluated against the \dace auto-optimizer, Numba, C compilers with automatic parallelization, the
-          polyhedral compilers Pluto and PPCG, and Triton (\Cref{ssec:eval-autoopt,ssec:eval-compilers}).
+          polyhedral compilers Pluto and the Polyhedral Parallel Code Generator (PPCG), and Triton (\Cref{ssec:eval-autoopt,ssec:eval-compilers}).
     \item \cpf as the starting source of LLM agents (\Cref{sec:agents}), evaluated with three open-weight models on
           loop-level kernels (\Cref{ssec:eval-agents}).
 \end{enumerate}

@@ -5,7 +5,7 @@
 and the equivalence every rewrite preserves.
 
 \paragraph{Statements and structure.}
-We implement \cpf in \dace~\cite{ben-nun_stateful_2020}, whose \sdfg represents a program as dataflow: every read
+We implement \cpf in \dace~\cite{ben-nun_stateful_2020}, whose \sdfg represents a program as dataflow. Every read
 and write is an explicit edge that names the subset it accesses, which is what dependence analysis needs. The
 analyses reason over a view of it, the program graph. Its nodes are data
 references, statements, and structure nodes. A \emph{statement} is one sequential computation with its iteration
@@ -29,8 +29,8 @@ dependences are essential. Write-after-read (WAR) and write-after-write (WAW) de
 and renaming removes them unless the reused location depends on data.
 
 \paragraph{The analyzable control domain.}
-A loop lies in the Analyzable Control Domain (\acd) when its bounds, guards, and subscripts read only parameters,
-enclosing iteration variables, and arrays the loop does not write. The loop of \Cref{sfig:running-source} is in
+In the Analyzable Control Domain (\acd), a loop's bounds, guards, and subscripts read only parameters, enclosing
+iteration variables, and arrays the loop does not write. The loop of \Cref{sfig:running-source} is in
 the \acd: its inner bounds read \texttt{row\_ptr}, which no statement writes. Every dependence question about such a
 loop is a first-order formula over integers, read-only arrays, and the parameters, which an \smt solver can take.
 
@@ -47,5 +47,5 @@ A program is in \cpf when three properties hold:
 The form is defined by a fixed sequence of rewrites, and we claim no maximality. A loop with unknown outcome may be
 parallel, and a transformation outside the sequence, such as a skew the second level does not try, may parallelize
 a loop that stays sequential. \cpf guarantees that every Sequential Loop states why it is sequential. The form names no thread count, memory
-space, or launch configuration. The device enters canonicalization only where one loop has two parallel forms
+space, or launch configuration, so it is a starting point for every device and for agents. The device enters canonicalization only where one loop has two parallel forms
 (\Cref{ssec:recompose}).

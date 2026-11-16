@@ -34,7 +34,7 @@ snap[K:N] = A[K:N]
 doall i in [0:N-K]:
     A[i] = f(A[i], snap[i+K])
 \end{lstlisting}
-\caption{\cpf and the GPU form: a snapshot of the read-ahead elements.}
+\caption{\cpf, which is also the GPU form, copies the read-ahead elements into a snapshot.}
 \label{sfig:spec-snap}
 \end{subfigure}
 
@@ -47,7 +47,7 @@ doall c in [0:T]:
     for i in chunk(c):     # in order inside a chunk
         A[i] = f(A[i], A[i+K] if inside else seam[...])
 \end{lstlisting}
-\caption{CPU form: chunks in parallel, each in order, with seam buffers.}
+\caption{The CPU form runs chunks in parallel, each in order, with seam buffers.}
 \label{sfig:spec-cpu}
 \end{subfigure}
 \caption{Specializing an anti-dependence. \cpf keeps the snapshot (b), and CPU specialization rewrites it into
@@ -67,8 +67,8 @@ Do-All Loops is strip-mined where its carried nest can be tiled, and otherwise o
 so each trip costs a barrier instead of a fork and join.
 
 \paragraph{GPU.}
-The GPU path first fuses producer chains into their consumers, so that intermediates stay in registers, then moves
-the program to the device: the outermost Parallel Do-All Loop of each nest becomes a kernel, nested parallel scopes
+The GPU path first fuses producer chains into their consumers, so that intermediates stay in registers. It then
+moves the program to the device: the outermost Parallel Do-All Loop of each nest becomes a kernel, nested parallel scopes
 run inside it, and a data-placement analysis keeps each array on the device or the host. Lifted operators select a
 device implementation, such as a block-level reduction or a vendor BLAS call.
 
@@ -79,6 +79,6 @@ size move to the stack, and transients that live across calls are allocated once
 uses the same generator settings, the defaults of the \dace version we evaluate.
 
 \paragraph{Left to the optimizer.}
-The remaining choices depend on the machine and the workload: tile sizes fitted to a cache, the loop order of a
-distributed nest, and load balancing of a triangular nest. The shipped specialization applies none of them, and
+The remaining choices depend on the machine and the workload. They are (i) the tile sizes fitted to a cache,
+(ii) the loop order of a distributed nest, and (iii) the load balancing of a triangular nest. The shipped specialization applies none of them, and
 \cpf leaves them to an optimizer that can measure their cost, such as an LLM agent (\Cref{sec:agents}).

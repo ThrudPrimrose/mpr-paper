@@ -1,7 +1,8 @@
 \section{Canonicalization}
 \label{sec:canon}
 
-Canonicalization answers the legality questions once, for every later consumer. It rewrites a program into \cpf
+Canonicalization answers the legality questions once, and its result is the starting point every later consumer
+shares. It rewrites a program into \cpf
 in four stages, each run once in a fixed order (\Cref{tab:stages}).
 The first stage undoes the programmer's spelling choices, the second replaces known computations with operators,
 the third decides which loops are parallel, and the fourth fuses the pieces back. The order matters because the
@@ -37,9 +38,9 @@ tiling to a cache. A fixpoint of at most three rounds then substitutes induction
 statements, privatizes scalars, and moves loop-invariant code. Induction-variable substitution precedes every
 dependence test, because a live induction variable puts its loop outside the \acd.
 
-Distribution then splits each loop along the strongly connected components of its statement dependence
-graph~\cite{wolfe_optimizing_1990, padua_advanced_1986}, at any depth, so that each statement sits in the deepest
-perfect nest its dependences permit. The edges of that graph come from the same queries the third level poses
+Distribution then splits each loop, at any depth, along the strongly connected components of its statement
+dependence graph~\cite{wolfe_optimizing_1990, padua_advanced_1986}. Each statement is left in the deepest perfect
+nest its dependences permit. The edges of that graph come from the same queries the third level poses
 (\Cref{ssec:derive}), restricted to two statements, so indirect and data-dependent accesses produce edges as affine
 ones do. An unknown answer counts as an edge, which can only merge components and keeps the split legal. A last
 permutation puts the loop that walks the contiguous stride innermost. In the running example, scalar expansion
@@ -67,7 +68,7 @@ Operator & Loop it replaces \\
 \midrule
 Reduce & accumulation into one element with a table operator; argmax and argmin; a conditional accumulation \\
 Scan & accumulation into an array element that reads the previous element \\
-State scan & a scalar recurrence $s_{k+1} = f(s_k, d_k)$ over finitely many states, or affine over GF(2) \\
+State scan & a scalar recurrence $s_{k+1} = f(s_k, d_k)$ over finitely many states, or affine over the two-element field \\
 Find first & a loop that exits on its first hit \\
 Stream compaction & appending the elements that pass a test to a dense output \\
 Einsum, transpose & tensor contractions and permutations \\
@@ -82,7 +83,7 @@ symbolically and require its difference from the operator's definition to simpli
 spelling such as \texttt{C[i,j] += A[j,k] * (alpha * A[i,k])} still matches. A scalar recurrence is a scan because
 composing its transitions is associative~\cite{mytkowicz_data-parallel_2014}. The composition stays cheap in two
 cases the solver proves. If the state takes one of $E$ values, a block of iterations is summarized by a table of $E$
-end states. If the step is affine over the two-element field GF(2), as in a cyclic redundancy check, two steps
+end states. If the step is affine over the two-element field, as in a cyclic redundancy check, two steps
 compose to another affine step. Some rules match only a shape that a later stage creates. The scan rules run again on the pieces that index-set splitting cuts off, which is how the recurrence of
 \Cref{fig:running} becomes a scan once the split at $K$ has removed its branch.
 
@@ -178,8 +179,8 @@ unknown & no level decided, or outside the \acd & the blocking access \\
 \end{table}
 
 \paragraph{Guarded loops and facts.}
-Some proofs hold only under a predicate that can be evaluated at loop entry, such as an index array that is
-injective over the range or an offset below the array extent. The stage then emits both versions behind the check,
+Some proofs hold only under a predicate checked at loop entry. Examples are an index array that is injective
+over the range and an offset below the array extent. The stage then emits both versions behind the check,
 classically loop versioning. TSVC \texttt{s171} writes \texttt{a[i*inc]}, and two iterations write one element
 exactly when $\mathit{inc} = 0$, so its loop becomes a guarded loop (\Cref{fig:s171}). A property of an index array, such as a
 nondecreasing \texttt{row\_ptr}, can also enter the solver's premises as a fact, proven on the code that produced
@@ -187,8 +188,8 @@ the array or declared on the input. Signed integer parameters that size an array
 nonnegative, and the program traps at entry on a negative one, which narrows the admissible inputs.
 
 \paragraph{Renaming and splitting.}
-Before the levels run, renaming breaks the WAR and WAW dependences that storage reuse causes, with a copy of the
-read data when a loop reads ahead of its own writes. Index-set splitting cuts a loop at points read off its body,
+Before the levels run, renaming breaks the WAR and WAW dependences that storage reuse causes. When a loop reads
+ahead of its own writes, renaming copies the read data. Index-set splitting cuts a loop at points read off its body,
 such as the bound of a guard \texttt{if i < K}, and keeps a cut when a level then proves a piece parallel. In the
 running example, the split at $K$ leaves a copy and a recurrence, which the scan rule lifts
 (\Cref{ssec:lift}).

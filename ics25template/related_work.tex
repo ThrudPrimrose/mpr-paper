@@ -1,10 +1,11 @@
 \section{Related Work}
 \label{sec:related}
 
-\paragraph{Parallel end states.}
-Three prior analyses define a parallel end state within one domain: maximal parallelism in a given dependence
-graph~\cite{ftnautovec} and, within the affine fragment, a schedule of minimal latency~\cite{feautrier_efficient_1992,
-feautrier_affine_1992b} or maximal parallelism~\cite{lim_maximizing_1997}. The Program Dependence
+\paragraph{Parallel states.}
+Three prior analyses define a parallel state, each within one domain. Allen and Kennedy find maximal parallelism in a
+given dependence graph~\cite{ftnautovec}. Within the affine fragment, Feautrier computes a schedule of minimal
+latency~\cite{feautrier_efficient_1992, feautrier_affine_1992b}, and Lim and Lam maximize
+parallelism~\cite{lim_maximizing_1997}. The Program Dependence
 Graph~\cite{pdg} and its extensions record parallelism already known: parallel and synchronization
 semantics~\cite{sarkar_parallel_1994}, nested granularities~\cite{girkar_hierarchical_1994}, programmer-supplied
 commutativity~\cite{su_parallel-semantics_2026}, and fork-join in LLVM~\cite{schardl_tapir_2017,
@@ -47,4 +48,4 @@ lets a kernel author enumerate tile configurations for an autotuner. \cpf moves 
 the parallel structure, and specialization or a later optimizer chooses its schedule. LLMs have been benchmarked as
 kernel optimizers~\cite{ouyang_kernelbench_2025} and as writers of parallel code, which they produce less reliably than
 serial code~\cite{nichols_can_2024}. These agents start from the source and must establish the legality of every
-parallel loop themselves. \cpf gives them a program whose loops already carry a proof or a named open question.
+parallel loop themselves. \cpf gives them a starting point whose loops already carry a proof or a named open question.

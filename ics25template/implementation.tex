@@ -42,7 +42,7 @@ witness, and the inner loop is a parallel reduction.}
 
 \paragraph{What the comments tell an agent.}
 A \emph{parallel} loop is proven independent, possibly under predicates the program checks at entry, so its
-parallelism needs no further reasoning, and the comment points the agent to schedule, tiling, vectorization, fusion,
+parallelism needs no further reasoning. Its comment points the agent to schedule, tiling, vectorization, fusion,
 and data layout. A \emph{sequential} loop is proven to carry a dependence, and its comment names the access and the
 witness, so the agent knows that no annotation makes it parallel and that only an algorithmic change, such as
 rewriting the recurrence as a scan, removes the dependence. A guarded loop states the predicate, and its fallback
@@ -52,9 +52,9 @@ the unit repeats this reading, so an agent that reads only the source still lear
 reasoning.
 
 \paragraph{The starting source.}
-An agent receives \cpf as the file it starts from: the kernel's source file is the \cpf of the kernel, specialized
-for the device of the task, and our evaluation compares this \emph{source} configuration with an agent that starts
-from the reference. A skill, an instruction file the agent loads, explains the loop comments and states that the
+An agent receives \cpf as its starting point: the source file of the task is the kernel's \cpf, specialized for
+the task's device. Our evaluation compares this \emph{source} configuration with an agent that starts from the
+reference. A skill, an instruction file the agent loads, explains the loop comments and states that the
 form is a correct drop-in to score before any change. The forms are rendered before the agents start, so every
 agent sees the same form for a kernel. The agent selects no passes and sets no options. It receives a program
 whose legality questions are answered or named, and it spends its own effort where \cpf leaves the choice open: the schedule, the data
