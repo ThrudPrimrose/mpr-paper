@@ -22,9 +22,8 @@ outputs resident in device memory. The other three MI300A of the node time other
 generated inputs. The loop-level corpus holds 262 kernels of one to a few loop nests whose parallelism turns on
 dependence reasoning, 150 adapted from TSVC-2~\cite{maleki_evaluation_2011} and the rest written to exercise
 fusion, wavefront skewing, scans, argmax, anti-dependences, and scatters. The scientific corpus holds 179 kernels
-from scientific applications. Besides the full loop-level corpus, the agent study uses the benchmark's fixed subsets
-of 40 kernels of each corpus, which the benchmark draws at random under a quota per difficulty level. Every agent
-configuration runs on every kernel of its set, whether or not the kernel's \cpf verified.
+from scientific applications. The agent study uses the benchmark's fixed subset of 40 loop-level kernels, which
+the benchmark draws at random under a quota per difficulty level.
 
 \paragraph{Compilers.} \cpf runs through canonicalization, specialization, and \dace's code generator, with lifting
 and every level on. The \dace auto-optimizer (\texttt{auto\_optimize}) runs on the same \sdfg and backend. The other
@@ -47,12 +46,12 @@ are $1.1\times$ for compilers, $1.2\times$ for agents, and 10 percentage points 
 corrected within each declared family of comparisons~\cite{benjamini_controlling_1995}.
 
 \paragraph{Agents.} Agents write C for the CPU of one MI300A, each driven by Claude Code with one open-weight
-model: gpt-oss-120b, Qwen3.8-27B, or Kimi-K2.7. There are two configurations: \emph{none}, which starts from the
+model: gpt-oss-120b, Qwen3.8-27B, or Kimi-K2.7-Code. There are two configurations: \emph{none}, which starts from the
 reference, and \emph{source}, which starts from \cpf (\Cref{sec:agents}). Each runs one agent on each kernel of the
-benchmark's 40-kernel loop-level subset. An agent that ends without submitting is graded on the file in its
+subset. An agent that ends without submitting is graded on the file in its
 workspace. The score of a kernel is the speed-up of the final answer when the judge grades it correct and 1
 otherwise, and the tokens of a kernel are the input tokens without a cache hit plus the output tokens. The two
-configurations of gpt-oss-120b and of Kimi-K2.7 ran at revisions of the benchmark a few days apart, and the forms
+configurations of gpt-oss-120b and of Kimi-K2.7-Code ran at revisions of the benchmark a few days apart, and the forms
 were served without a correctness filter.
 
 % PLANNED (E3 and E3-GH200, swap in when the runs land):
@@ -91,36 +90,39 @@ answers; where Pluto or Triton wins and why.}
 \begin{table*}[t]
 \caption{Agents starting from \cpf against agents starting from the reference, 40 loop-level kernels, MI300A CPU.
 Ratios are \emph{source} over \emph{none}, paired per kernel, with 95\% intervals and verdicts at the $1.2\times$
-margin; D: different, I: inconclusive, with the smallest ratio the data could detect}
+margin (10 points for solved kernels); D: different, I: inconclusive, with the smallest ratio the data could detect.
+All input counts cached input tokens too and no output tokens}
 \label{tab:agents}
 \centering
 \small
-\begin{tabular}{@{}lccccc@{}}
+\begin{tabular}{@{}lcccccc@{}}
 \toprule
-Model & \multicolumn{2}{c}{Solved} & Score & Tokens & Billed \\
- & none & source & & & \\
+Model & \multicolumn{3}{c}{Solved} & Score & Tokens & All input \\
+ & none & source & change & & & \\
 \midrule
-gpt-oss-120b & \rerun{36} & \rerun{38} & \rerun{1.37 (1.07--1.75) D} & \rerun{0.52 (0.42--0.65) D} & \rerun{0.48 (0.31--0.73) D} \\
-Qwen3.8-27B & \rerun{38} & \rerun{38} & \rerun{1.10 (0.85--1.40) I 1.43} & \rerun{0.19 (0.15--0.25) D} & \rerun{0.16 (0.10--0.26) D} \\
-Kimi-K2.7 & \rerun{40} & \rerun{40} & \rerun{0.91 (0.73--1.14) I 1.38} & \rerun{0.50 (0.41--0.60) D} & \rerun{0.56 (0.43--0.72) D} \\
+gpt-oss-120b & \rerun{36} & \rerun{38} & \rerun{+3/$-$1 I} & \rerun{1.37 (1.07--1.75) D} & \rerun{0.52 (0.42--0.65) D} & \rerun{0.48 (0.31--0.73) D} \\
+Qwen3.8-27B & \rerun{38} & \rerun{38} & \rerun{+2/$-$2 I} & \rerun{1.10 (0.85--1.40) I 1.43} & \rerun{0.19 (0.15--0.25) D} & \rerun{0.16 (0.10--0.26) D} \\
+Kimi-K2.7-Code & \rerun{40} & \rerun{40} & \rerun{+0/$-$0 I} & \rerun{0.91 (0.73--1.14) I 1.38} & \rerun{0.50 (0.41--0.60) D} & \rerun{0.56 (0.43--0.72) D} \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
 \paragraph{Cost.} Starting from \cpf reduced the tokens per kernel for every model, to \rerun{$0.52\times$} for
-gpt-oss-120b, \rerun{$0.19\times$} for Qwen3.8-27B, and \rerun{$0.50\times$} for Kimi-K2.7, each with an interval
-below $0.65\times$. The billed cost, which also counts cached input, fell to between \rerun{$0.16\times$} and
-\rerun{$0.56\times$}.
+gpt-oss-120b, \rerun{$0.19\times$} for Qwen3.8-27B, and \rerun{$0.50\times$} for Kimi-K2.7-Code, each a
+difference with an interval that ends at or below \rerun{$0.65\times$}. Counting cached input as well, the input
+tokens fell to between \rerun{$0.16\times$} and \rerun{$0.56\times$}.
 
-\paragraph{Score.} The agents solved at least as many kernels from \cpf as from the reference. The score of
-gpt-oss-120b rose by \rerun{$1.37\times$}, a difference. For Qwen3.8-27B and Kimi-K2.7 the score comparison is
+\paragraph{Score.} Each model solved at least as many kernels from \cpf as from the reference, by counts that
+differ by at most \rerun{two} kernels and that 40 kernels cannot test. The score of gpt-oss-120b rose by a factor
+of \rerun{1.37}, a difference. For Qwen3.8-27B and Kimi-K2.7-Code the score comparison is
 inconclusive at \rerun{$1.10\times$} and \rerun{$0.91\times$}: with 40 kernels, the data could detect only
 ratios beyond \rerun{$1.43\times$} and \rerun{$1.38\times$}.
 
-\paragraph{How the agents used the form.} An agent that starts from a correct form can stop early. Qwen3.8-27B
+\paragraph{How the agents used the form.} An agent that starts from a form the judge accepts can stop early.
+Qwen3.8-27B
 ended without a submission on \rerun{17} of its \rerun{38} solved kernels when it started from \cpf, against
 \rerun{4} when it started from the reference, so those kernels were graded on its workspace file, which began as the
-form. gpt-oss-120b did so on \rerun{2} kernels and Kimi-K2.7 on none. We attribute the lower cost to the legality
+form. gpt-oss-120b did so on \rerun{2} kernels and Kimi-K2.7-Code on none. We attribute the lower cost to the legality
 reasoning \cpf removes: an agent that starts from the reference spends its first turns finding which loops are
 independent, and an agent that starts from \cpf reads each loop's class from the comment above it.
 
