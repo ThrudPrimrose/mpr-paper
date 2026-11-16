@@ -52,7 +52,7 @@ The second stage replaces loops that compute a known operator with a library nod
 side conditions, which are first-order conditions on the loop's accesses: the accumulator is read nowhere else, the
 scanned array is not written, and the body equals the operator's algebraic form. \Cref{tab:lifts} lists the
 operators. A reduction folds with an operator from a fixed table ($+$, $\times$, $\min$, $\max$, and the bitwise
-and logical conjunction, disjunction, and exclusive or), each treated as associative and commutative. This permits
+and logical conjunction, disjunction, and exclusive or), each treated as associative and commutative. Treating them so permits
 the floating-point reassociation the equivalence admits; for $\min$ and $\max$ it also assumes inputs without NaN.
 
 \begin{table}[t]
@@ -131,7 +131,7 @@ becomes a guarded loop (\Cref{fig:s171}).
 if inc != 0:        # parallel -- under guard
     doall i in [0:N]:
         a[i*inc] += b[i]
-else:               # sequential -- fallback arm
+else:               # sequential -- fallback
     for i in [0:N]:
         a[i*inc] += b[i]
 \end{lstlisting}
@@ -201,8 +201,8 @@ model of the conflict query whose free symbols are the sizes.
 Distribution leaves many small loops, and the last stage fuses them back where the dependence queries allow:
 adjacent Parallel Do-All Loops over the same range, collapsed nests, and states without a dependence between them,
 in a fixpoint of at most three outer and four inner rounds. Each round ends by lifting what fusion exposed. The
-stages run once and every inner fixpoint is capped, except four passes that run to a fixpoint for which we have no
-ranking function: simplification, dead-dataflow elimination, and the two loop-fusion passes.
+stages run once and every inner fixpoint is capped. Four passes run to a fixpoint without a ranking function that
+bounds them: simplification, dead-dataflow elimination, and the two loop-fusion passes.
 
 Canonicalization takes the target device as a parameter at a few sites that choose between two parallel forms
 of one loop: whether a carried loop is interchanged with an enclosing Parallel Do-All Loop (on for the CPU), the

@@ -28,15 +28,14 @@ configuration runs on every kernel of its set, whether or not the kernel's \cpf 
 and every level on. The \dace auto-optimizer (\texttt{auto\_optimize}) runs on the same \sdfg and backend. The other
 CPU systems are Numba~\cite{lam_numba_2015} with \texttt{parallel=True}, with and without \texttt{fastmath}; GCC at
 \texttt{-O3}, alone and with its auto-parallelizer (\texttt{-ftree-parallelize-loops} with Graphite); Polly in
-Clang (\texttt{-polly -polly-parallel})~\cite{grosser_polly_2012}; and Pluto~\cite{bondhugula_practical_2008}. Two
-ablations run \cpf without lifting and without the \smt solver. The
+Clang (\texttt{-polly -polly-parallel})~\cite{grosser_polly_2012}; and Pluto~\cite{bondhugula_practical_2008}. The
 other GPU systems are PPCG~\cite{Verdoolaege2013PPCG}, whose CUDA output is translated to HIP, and, on the
 scientific corpus, hand-written Triton kernels~\cite{tillet_triton_2019} at their full autotuning lists. Pluto,
 PPCG, and Polly read the C translations and accept a subset of the kernels.
 
 \paragraph{Measurement.} A system's time on a kernel is the median of 10 timed runs after a warmup, and a result
-counts only if it matches the reference within the benchmark's tolerance. We report two metrics separately. The
-\emph{success rate} is the share of kernels a system answers correctly. The \emph{speed-up} is the geometric mean,
+counts only if it matches the reference within the benchmark's tolerance. The \emph{success rate} is the share of
+kernels a system answers correctly, and we report it apart from the \emph{speed-up}, the geometric mean,
 over the kernels the system answers, of its per-kernel ratio to the fastest of sequential GCC, auto-parallelized
 GCC, and Numba, with a 95\% interval in log space~\cite{hoefler_scientific_2015}. A ratio between two systems is taken
 over the kernels both answer. Every comparison ends with one of three verdicts: \emph{different}; \emph{equivalent},

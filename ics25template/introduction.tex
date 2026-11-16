@@ -80,7 +80,8 @@ This paper makes the following contributions:
           four-stage canonicalization that reaches it (\Cref{sec:model,sec:canon}).
     \item A derivation of parallelism in three levels ordered by cost, whose \smt level covers polynomial
           subscripts, indirect accesses, and data-dependent guards, and emits a guarded loop when a proof needs a
-          predicate checked at run time (\Cref{ssec:derive}).
+          predicate checked at run time (\Cref{ssec:derive}), with the share of loops each level settles
+          (\Cref{ssec:eval-cost}).
     \item Specialization of \cpf to the CPU and the GPU, implemented in \dace (\Cref{sec:specialization}) and
           evaluated against the \dace auto-optimizer, Numba, C compilers with automatic parallelization, the
           polyhedral compilers Pluto and PPCG, and Triton (\Cref{ssec:eval-autoopt,ssec:eval-compilers}).
