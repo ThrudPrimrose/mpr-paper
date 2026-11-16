@@ -2,8 +2,9 @@
 \label{sec:agents}
 
 An LLM agent that optimizes a kernel edits source, compiles it, and measures it, and it reads every loop of the
-source to decide what it may change. \cpf gives the agent the result of canonicalization in the language it
-already edits, with the proof status of every loop written next to the loop. This section describes the form
+source to decide what it may change. From the reference, the agent must establish legality before it optimizes. \cpf gives the agent the result of
+canonicalization in the language it already edits, with the proof status of every loop written next to the loop,
+so the agent starts where specialization starts. This section describes the form
 and how an agent receives it.
 
 \paragraph{The rendered form.}

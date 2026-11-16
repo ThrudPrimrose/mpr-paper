@@ -2,7 +2,8 @@
 \label{sec:conclusion}
 
 Parallelizing compilers and LLM agents both start from source that fixes an execution order the computation does
-not require. We defined \cpf, a program state in which every loop the analyses prove independent is a Parallel
+not require, and both must prove which parts of it they may remove. We defined \cpf, a program state that records
+this proof once as their shared starting point: in it, every loop the analyses prove independent is a Parallel
 Do-All Loop, every recognized operator is a library node, and every remaining Sequential Loop names its reason.
 Canonicalization reaches it in four fixed stages, deriving parallelism with subscript tests, exact affine tests,
 and \smt queries that also produce guarded loops. Specialized to the CPU and the GPU of an AMD MI300A, \cpf was

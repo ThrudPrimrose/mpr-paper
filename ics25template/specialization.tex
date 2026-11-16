@@ -1,8 +1,9 @@
 \section{Specialization and Code Generation}
 \label{sec:specialization}
 
-\cpf leaves every open choice between a parallel and a sequential form on the parallel side, because a CPU, a GPU,
-and an agent can each still specialize from it. Specialization gives parallelism back where a device cannot use
+Specialization is the compiler's use of the shared starting point: legality is settled, and it decides only what
+is profitable on a device. \cpf leaves every open choice between a parallel and a sequential form on the parallel
+side, because a CPU, a GPU, and an agent can each still specialize from it. Specialization gives parallelism back where a device cannot use
 it and then generates code with \dace's backend. Where two correct forms of
 different depth (the length of the longest chain of dependent operations) exist, canonicalization keeps the
 shallower one at the cost of extra work or memory, and specialization may trade it back.

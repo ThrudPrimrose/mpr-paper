@@ -1,8 +1,8 @@
 \section{Program Model and the Canonical Parallel Form}
 \label{sec:model}
 
-\cpf is a state of a program representation, so we first fix the representation the analyses reason over and
-the equivalence every rewrite preserves.
+\cpf records in the program which loops may run in parallel, so we first fix the representation that records it
+and the equivalence every rewrite preserves.
 
 \paragraph{Statements and structure.}
 We implement \cpf in \dace~\cite{ben-nun_stateful_2020}, whose \sdfg represents a program as dataflow: every read
@@ -46,4 +46,6 @@ A program is in \cpf when three properties hold:
 \end{enumerate}
 The form is defined by a fixed sequence of rewrites, and we claim no maximality. A loop with unknown outcome may be
 parallel, and a transformation outside the sequence, such as a skew the second level does not try, may parallelize
-a loop that stays sequential. \cpf guarantees that every Sequential Loop states why it is sequential.
+a loop that stays sequential. \cpf guarantees that every Sequential Loop states why it is sequential. The form names no thread count, memory
+space, or launch configuration. The device enters canonicalization only where one loop has two parallel forms
+(\Cref{ssec:recompose}).

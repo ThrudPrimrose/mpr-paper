@@ -1,7 +1,8 @@
 \section{Canonicalization}
 \label{sec:canon}
 
-Canonicalization rewrites a program into \cpf in four stages, each run once in a fixed order (\Cref{tab:stages}).
+Canonicalization answers the legality questions once, for every later consumer. It rewrites a program into \cpf
+in four stages, each run once in a fixed order (\Cref{tab:stages}).
 The first stage undoes the programmer's spelling choices, the second replaces known computations with operators,
 the third decides which loops are parallel, and the fourth fuses the pieces back. The order matters because the
 rewrites do not commute. Once fusion merges a scan loop into its neighbor, the scan rule no longer matches, and a

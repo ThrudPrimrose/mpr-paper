@@ -50,15 +50,18 @@ and lifts the third into a parallel scan.}
 \Description{Pseudocode of the running example before and after canonicalization.}
 \end{figure}
 
-Few representations define a parallel end state, and those that do define it within one analysis domain: a
-given dependence graph~\cite{ftnautovec} or the affine fragment~\cite{feautrier_affine_1992b,
-lim_maximizing_1997}. The kernel of \Cref{fig:running} is outside the affine fragment, since its inner bounds
-read \texttt{row\_ptr}. Dataflow representations such as the Stateful Dataflow multiGraph
-(\sdfg)~\cite{ben-nun_stateful_2020} transform such programs, but their optimizers start from the loops as
-parsed. LLM agents start from the source alone.
+Neither optimizer can start from a program in which these facts are already established. Few representations
+define a parallel state, and those that do define it within one analysis domain: a given dependence
+graph~\cite{ftnautovec} or the affine fragment~\cite{feautrier_affine_1992b, lim_maximizing_1997}. The kernel of
+\Cref{fig:running} is outside the affine fragment, since its inner bounds read \texttt{row\_ptr}. Production
+compilers normalize loops to a canonical shape, such as the loops of LLVM~\cite{lattner_llvm_2004} with one
+preheader and one latch, so that each pass matches fewer cases. That shape records no parallelism, so each pass
+reruns its own dependence tests and discards the result. Dataflow representations such as the Stateful Dataflow
+multiGraph (\sdfg)~\cite{ben-nun_stateful_2020} also start their optimizers from the loops as parsed. An LLM agent
+starts from the source alone and must establish every legality fact itself.
 
-We define the Canonical Parallel Form (\cpf), a program state reached before any target-specific optimization
-runs. In \cpf, every loop the analyses prove independent is a parallel loop, and every recognized reduction, scan, or
+We define the Canonical Parallel Form (\cpf), a program state that records these facts once, as a starting point
+both optimizers share. \cpf names no thread count, memory space, or launch configuration. In \cpf, every loop the analyses prove independent is a parallel loop, and every recognized reduction, scan, or
 contraction is a library operator. Every loop that stays sequential carries the reason: two iterations that
 conflict, a predicate under which a parallel version runs, or an open question. Canonicalization reaches
 \cpf in four stages. It normalizes statements so that equivalent spellings meet, lifts semantic operators, derives parallelism, and
@@ -67,11 +70,17 @@ syntactic subscript tests, exact affine tests with \isl~\cite{verdoolaege_isl_20
 Theories (\smt) queries~\cite{de_moura_z3_2008}. \Cref{sfig:running-cpf} is the result for the running
 example: no loop of it is sequential.
 
-\cpf serves two consumers. A compiler specializes it to a device: for the CPU, it decides which parallel loops
+\cpf serves two consumers, and each decides only how to run what the form proves parallel. A compiler
+specializes it to a device: for the CPU, it decides which parallel loops
 open a thread team, and for the GPU, which become kernels; it then generates code with \dace's backend. An LLM
 agent receives \cpf as its starting source, rendered as C or HIP in which a comment above every loop states its
 class and the evidence. A \emph{parallel} or \emph{sequential} loop is settled, so the agent
 can spend its effort on schedule, tiling, and data layout, or on an algorithmic change around a named dependence.
+
+On 262 loop-level kernels, \cpf specialized to the CPU and the GPU of an AMD MI300A was \rerun{X$\times$} and
+\rerun{Y$\times$} faster than the \dace auto-optimizer. Three open-weight LLM agents that started from \cpf used
+\rerun{0.19$\times$} to \rerun{0.52$\times$} of the tokens per kernel of agents that started from the reference
+and solved at least as many kernels, and the score of one model rose by a factor of \rerun{1.37}.
 
 This paper makes the following contributions:
 \begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
