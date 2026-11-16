@@ -24,9 +24,11 @@ flow is explicit.
 \paragraph{Equivalence.}
 The parameters are the immutable inputs that fix sizes and access patterns, together with the arrays a loop reads
 and does not write. The observable outputs are the containers that outlive the program. An input is admissible
-when the source runs on it without error and every signed integer parameter that sizes an array or indexes an
-access is nonnegative. The program checks this condition at entry and traps otherwise. We assume that index arithmetic does not overflow its integer type, and a property declared on an input array
-(\Cref{ssec:derive}) is a precondition the caller guarantees. Two programs are equivalent when they produce the same observable outputs for every admissible input. Integer
+when the source runs on it without error, it satisfies the preconditions the kernel declares, and every signed
+integer parameter that sizes an array or indexes an access is nonnegative. The program checks the signs at entry
+and traps otherwise. The caller guarantees a declared precondition, such as a bound on a parameter or a property of
+an input array (\Cref{ssec:derive}), and the program does not check it. We assume that index arithmetic does not
+overflow its integer type. Two programs are equivalent when they produce the same observable outputs for every admissible input. Integer
 values match exactly. Floating-point values may differ by the reassociation of the lifted operators, by the
 reordering of one element's arithmetic that a lifting rule's symbolic match admits, and by the rounding of a
 library implementation (\Cref{ssec:lift}). Lifted $\min$, $\max$, argmin, and argmax assume inputs without NaN.

@@ -47,8 +47,8 @@ for i in [0:N]:
     else:
         y[i] = sum + y[i-1]
 \end{lstlisting}
-\caption{The source computes a sparse matrix-vector product and then a recurrence for $i \ge K$. Its admissible
-inputs have $1 \le K \le N$.}
+\caption{The source computes a sparse matrix-vector product and then a recurrence for $i \ge K$. The kernel
+declares $1 \le K \le N$ as a precondition.}
 \label{sfig:running-source}
 \end{subfigure}
 
