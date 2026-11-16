@@ -71,8 +71,9 @@ configurations of gpt-oss-120b and of Kimi-K2.7-Code ran at revisions of the ben
 were served without a correctness filter.
 
 % PLANNED (E3, swap in when the runs land; the September numbers above may not ship):
-% \paragraph{Agents.} Agents write C for the CPU of one MI300A under one limit on turns, time, and tokens for every
-% configuration, at one benchmark revision. There are two configurations: \emph{none}, which starts from the
+% \paragraph{Agents.} Agents write C for the CPU of one MI300A on the loop-level and scientific subsets, and HIP for one
+% GPU of an AMD MI250X node (mi200) on the machine-learning subset, under one limit on turns, time, and tokens for
+% every configuration, at one benchmark revision. A kernel's two configurations always run on the same machine. There are two configurations: \emph{none}, which starts from the
 % reference, and \emph{source}, which starts from \cpf. A kernel without a verified form starts from the reference
 % in \emph{source}. The agents run on the benchmark's three fixed subsets of 40 kernels each: loop-level, scientific,
 % and machine-learning. The 20 distributed kernels of the machine-learning subset have no form and are reported
