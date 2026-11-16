@@ -5,7 +5,9 @@
 the equivalence every rewrite preserves.
 
 \paragraph{Statements and structure.}
-The Parametric Program Graph (\ppg) is the view of an \sdfg that canonicalization reasons over. Its nodes are data
+We implement \cpf in \dace~\cite{ben-nun_stateful_2020}, whose \sdfg represents a program as dataflow: every read
+and write is an explicit edge that names the subset it accesses, which is what dependence analysis needs. The
+analyses reason over a view of it, the program graph. Its nodes are data
 references, statements, and structure nodes. A \emph{statement} is one sequential computation with its iteration
 space and the data it reads and writes, $A_0[\phi_0] \leftarrow f(A_1[\phi_1], \dots)$. Its access functions
 $\phi_k$ are first-order terms over the symbolic parameters and the enclosing iteration variables, so affine

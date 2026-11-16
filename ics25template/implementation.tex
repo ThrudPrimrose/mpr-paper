@@ -3,17 +3,8 @@
 
 An LLM agent that optimizes a kernel edits source, compiles it, and measures it, and it reads every loop of the
 source to decide what it may change. \cpf gives the agent the result of canonicalization in the language it
-already edits, with the proof status of every loop written next to the loop. This section describes the
-implementation the agent's form comes from, the form itself, and how an agent receives it.
-
-\paragraph{Implementation in \dace.}
-We implement canonicalization and specialization as passes over the \sdfg of \dace~\cite{ben-nun_stateful_2020}.
-Each \ppg element has a direct counterpart. An access node is a data reference, and a write to a container produces
-a new access node. A tasklet is a statement body, and a memlet, the edge annotation of an \sdfg, gives the accessed
-subset as a symbolic range. A Map is a Parallel Do-All Loop, library nodes carry the lifted operators, and loop
-regions and conditional blocks are the Sequential Loops and Branches. Level one extends \dace's loop-to-map
-transformation, level two calls \isl through islpy, and level three encodes memlets as Z3 terms. The pipeline runs
-on any \sdfg, so every frontend of \dace feeds it; the evaluation parses NumPy kernels.
+already edits, with the proof status of every loop written next to the loop. This section describes the form
+and how an agent receives it.
 
 \paragraph{The rendered form.}
 \cpf is emitted as one self-contained translation unit in C23 or C++20 with OpenMP, or as a host and a device unit

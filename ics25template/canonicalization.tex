@@ -1,13 +1,13 @@
 \section{Canonicalization}
 \label{sec:canon}
 
-Canonicalization rewrites a program into \cpf in four stages, each run once in a fixed order
-(\Cref{tab:stages}); \dace labels them \texttt{normalize\_statements}, \texttt{lift\_semantics},
-\texttt{derive\_parallelism}, and \texttt{recompose}. The order is part of the definition, because the rewrites are not confluent: a loop that
-fusion has merged into its neighbor no longer matches the scan rule, and a loop that distribution has not yet split
-cannot be proven parallel. Three bookkeeping steps surround the stages. Ingest raises the control flow of the parsed
-program into loops and branches and stops with an error on any region it cannot structure, a cleanup between stages
-folds symbols and inlines single-state nested graphs, and finish removes dead data and emits the entry checks.
+Canonicalization rewrites a program into \cpf in four stages, each run once in a fixed order (\Cref{tab:stages}).
+The first stage undoes the programmer's spelling choices, the second replaces known computations with operators,
+the third decides which loops are parallel, and the fourth fuses the pieces back. The order matters because the
+rewrites do not commute. Once fusion merges a scan loop into its neighbor, the scan rule no longer matches, and a
+loop can be proven parallel only after distribution separates it from the statements it depends on. Before the
+stages, the control flow of the input is raised into loops and branches, and a region that cannot be structured is
+rejected. After them, dead data is removed and the entry checks are emitted.
 
 \begin{table}[t]
 \caption{Stages of canonicalization and their effect on the running example}
@@ -70,7 +70,7 @@ State scan & a scalar recurrence $s_{k+1} = f(s_k, d_k)$ over finitely many stat
 Find first & a loop that exits on its first hit \\
 Stream compaction & appending the elements that pass a test to a dense output \\
 Einsum, transpose & tensor contractions and permutations \\
-BLAS and LAPACK & \texttt{syrk}, \texttt{syr2k}, \texttt{symm}, rank-$k$ updates, LU without pivoting \\
+Dense linear algebra & \texttt{syrk}, \texttt{syr2k}, \texttt{symm}, rank-$k$ updates, LU factorization without pivoting \\
 Copy and fill & element-wise copies and constant stores \\
 \bottomrule
 \end{tabular}
@@ -79,10 +79,10 @@ Copy and fill & element-wise copies and constant stores \\
 Two kinds of rule need more than a shape match. The scan, rank-$k$, and \texttt{symm} rules evaluate one iteration's stored value
 symbolically and require its difference from the operator's definition to simplify to zero, so a reordered
 spelling such as \texttt{C[i,j] += A[j,k] * (alpha * A[i,k])} still matches. A scalar recurrence is a scan because
-composing its transitions is associative~\cite{mytkowicz_data-parallel_2014}; the solver proves the composition
-cheap when the state indexes a table of $E$ entries, so a block of iterations is a table of $E$ end states, or when
-the step is affine over GF(2), as in a cyclic redundancy check. Some rules match only a shape that a later stage
-creates. The scan rules run again on the pieces that index-set splitting cuts off, which is how the recurrence of
+composing its transitions is associative~\cite{mytkowicz_data-parallel_2014}. The composition stays cheap in two
+cases the solver proves. If the state takes one of $E$ values, a block of iterations is summarized by a table of $E$
+end states. If the step is affine over the two-element field GF(2), as in a cyclic redundancy check, two steps
+compose to another affine step. Some rules match only a shape that a later stage creates. The scan rules run again on the pieces that index-set splitting cuts off, which is how the recurrence of
 \Cref{fig:running} becomes a scan once the split at $K$ has removed its branch.
 
 \begin{proposition}\label[proposition]{prop:lifting}
@@ -90,7 +90,7 @@ When a lifting rule's side conditions hold, replacing the loop with the rule's o
 outputs, up to the reassociation of the operator table.
 \end{proposition}
 Each rule's side conditions are the hypotheses of its operator's definition. A reduction or scan rule requires an
-operator of the table or a composition the solver proved associative, and a scan, rank-$k$, or \texttt{symm} rule
+operator of the table or a composition the solver proved associative. A scan, rank-$k$, or \texttt{symm} rule also
 requires the stored value to equal the operator's formula, which the symbolic check establishes. The loop and the
 operator then compute the same function, possibly in another association.
 
@@ -108,21 +108,30 @@ solution~\cite{banerjee_dependence_1988}. Level one decides the row loop of the 
 \texttt{sum[i]}.
 
 \paragraph{Level two: exact affine tests.}
-When subscripts and bounds are affine, level two computes each loop's dependence relation exactly with \isl. An
-empty relation makes the loop parallel. A nest in which every loop carries a dependence can still be parallel
-along another direction. In one sweep of \texttt{seidel-2d}, the distance vectors $(0,1)$, $(1,-1)$, $(1,0)$, and
-$(1,1)$ all have a positive dot product with $(2,1)$, so the iterations on a line $2i + j = t$ are independent. Level
-two tries the schedules $t = a\,i + b\,j$ for $(a, b) \in \{(1, \pm 1), (2, \pm 1), (1, \pm 2)\}$ and tests each as
-the emptiness of the dependent pairs it would not order. When every dependence is nonnegative along both skewed
-axes, it tiles the nest into $64 \times 64$ tiles, a sequential diagonal of tiles over a Parallel Do-All Loop of the
-tiles on it; otherwise, the element diagonal is the sequential loop.
+When subscripts and bounds are affine, level two computes each loop's dependence relation exactly with \isl, and an
+empty relation makes the loop parallel. Level two also finds wavefronts: a nest in which every loop carries a
+dependence can still be parallel along a diagonal. In one sweep of \texttt{seidel-2d}, each point reads its
+neighbors, some already updated in this sweep, so both loops are sequential as written. Every dependence distance,
+$(0,1)$, $(1,-1)$, $(1,0)$, and $(1,1)$, has a positive dot product with $(2,1)$, so the points on one line
+$2i + j = t$ are independent of each other. The skewed nest walks the lines in order and the points of a line in
+parallel:
+\begin{lstlisting}[style=codekernel]
+for t in [3:3*N-5]:              # sequential: one line
+    doall i in on_line(t):       # parallel: its points
+        j = t - 2*i
+        A[i,j] = (A[i-1,j-1] + ... + A[i+1,j+1]) / 9
+\end{lstlisting}
+Level two tries six schedules $t = a\,i + b\,j$, with $(a, b)$ in $(1, \pm 1)$, $(2, \pm 1)$, and $(1, \pm 2)$, and
+keeps the first under which no two dependent points share a line. When every dependence is also nonnegative along
+both skewed axes, the nest is tiled into $64 \times 64$ tiles, and the lines run over tiles instead of points.
 
 \paragraph{Level three: \smt queries.}
 Level three takes the loops whose subscripts or guards are not affine. It encodes the accesses of a loop in the
 \acd as a query to Z3~\cite{de_moura_z3_2008} in non-linear integer arithmetic with uninterpreted functions, with
 read-only index and guard arrays as \smt arrays. The theory is undecidable in general, so each query runs under a
-budget of 50 million resource units, and an exhausted budget leaves the loop unknown. The inner loop of TSVC
-\texttt{s118}~\cite{maleki_evaluation_2011} (\Cref{fig:rendered}) reads \texttt{bb[j*N + i]}, whose subscript
+budget of 50 million resource units, and an exhausted budget leaves the loop unknown. The inner loop of
+\texttt{s118} from the Test Suite for Vectorizing Compilers (TSVC)~\cite{maleki_evaluation_2011}
+(\Cref{fig:rendered}) reads \texttt{bb[j*N + i]}, whose subscript
 multiplies an iteration variable by a parameter and is therefore not affine. Level three proves that no read
 \texttt{a[i-j-1]} meets the write \texttt{a[i]}, so the loop becomes a parallel reduction.
 
@@ -142,19 +151,19 @@ runs otherwise.}
 \end{figure}
 
 \paragraph{Outcomes and evidence.}
-\Cref{tab:outcomes} lists how a loop leaves the stage. A loop is marked sequential only on a witness: two
-iterations that access one element on every input with the witness's sizes, from accesses that run on every
-iteration. Refuting independence shows only that some input conflicts, so a loop without a witness is unknown.
-A witness may choose values only for array sizes, so \texttt{a[i] = a[i-k]} stays unknown, since $k = 0$ carries
-nothing. The outer loop of \texttt{s118} reads \texttt{a[i-j-1]}, and its witness is $N = 3$ with iterations
-$i = 1$ and $i = 2$.
+\Cref{tab:outcomes} lists how a loop leaves the stage. A loop is marked sequential only with a witness: array
+sizes and two iterations that access the same element, one of them writing it, on every input with those sizes. The
+outer loop of \texttt{s118} has one. Iteration $i$ writes \texttt{a[i]}, and iteration $i + 1$ reads it as
+\texttt{a[i-j-1]} with $j = 0$, so the witness is $N = 3$ with iterations $i = 1$ and $i = 2$. A conflict that
+depends on other inputs is no witness. The loop \texttt{a[i] = a[i-k]} conflicts for every $k > 0$ but not for
+$k = 0$, and a witness may fix only sizes, so this loop stays unknown.
 
 \begin{table}[t]
 \caption{How a loop leaves derivation}
 \label{tab:outcomes}
 \centering
 \small
-\begin{tabular}{@{}p{0.19\linewidth}p{0.43\linewidth}p{0.26\linewidth}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.43\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}@{}}
 \toprule
 Outcome & Condition & Evidence recorded \\
 \midrule
@@ -199,13 +208,14 @@ model of the conflict query whose free symbols are the sizes.
 \subsection{Recompose}
 \label{ssec:recompose}
 
-Distribution leaves many small loops, and the last stage fuses them back where the dependence queries allow:
-adjacent Parallel Do-All Loops over the same range, collapsed nests, and states without a dependence between them,
-in a fixpoint of at most three outer and four inner rounds. Each round ends by lifting what fusion exposed. The
+Distribution leaves many small loops, and the last stage fuses them back where the dependence queries allow. It
+fuses adjacent Parallel Do-All Loops over the same range, collapses nests, and merges states without a dependence
+between them, in a fixpoint of at most three outer and four inner rounds. Each round ends by lifting what fusion
+exposed. The
 stages run once and every inner fixpoint is capped. Four passes run to a fixpoint without a ranking function that
 bounds them: simplification, dead-dataflow elimination, and the two loop-fusion passes.
 
-Canonicalization takes the target device as a parameter at a few sites that choose between two parallel forms
-of one loop: whether a carried loop is interchanged with an enclosing Parallel Do-All Loop (on for the CPU), the
-chunk a find-first search scans, how a scan is laid out, and the code inside a wavefront tile. It names no thread
-count, memory space, or launch configuration.
+Canonicalization takes the target device as a parameter only where two parallel forms of one loop exist. The
+device decides whether a carried loop moves inside an enclosing Parallel Do-All Loop (yes for the CPU), the chunk a
+find-first search scans, how a scan is laid out, and the code inside a wavefront tile. Canonicalization names no
+thread count, memory space, or launch configuration.

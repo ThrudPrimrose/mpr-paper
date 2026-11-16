@@ -13,7 +13,7 @@ We evaluate both uses of \cpf and the cost of reaching it, with four questions:
 \label{ssec:setup}
 
 \paragraph{Hardware.} Every measurement runs on a node with four AMD MI300A. A kernel runs alone on one of them: CPU
-code on its 24 Zen~4 cores with memory bound to its NUMA domain, and GPU code on its CDNA~3 GPU with inputs and
+code on its 24 Zen~4 cores with memory bound to its non-uniform memory access domain, and GPU code on its CDNA~3 GPU with inputs and
 outputs resident in device memory. The other three MI300A of the node time other kernels in the meantime.
 % PLANNED: A second agent study runs on NVIDIA GH200 nodes, where a kernel runs on one Grace CPU of 72 cores or on
 % one H100 GPU.
@@ -34,12 +34,14 @@ other GPU systems are PPCG~\cite{Verdoolaege2013PPCG}, whose CUDA output is tran
 scientific corpus, hand-written Triton kernels~\cite{tillet_triton_2019} at their full autotuning lists. Pluto,
 PPCG, and Polly read the C translations and accept a subset of the kernels.
 
-\paragraph{Measurement.} A system's time on a kernel is the median of 10 timed runs after a warmup, and a result
-counts only if it matches the reference within the benchmark's tolerance. The \emph{success rate} is the share of
-kernels a system answers correctly, and we report it apart from the \emph{speed-up}, the geometric mean,
-over the kernels the system answers, of its per-kernel ratio to the fastest of sequential GCC, auto-parallelized
-GCC, and Numba, with a 95\% interval in log space~\cite{hoefler_scientific_2015}. A ratio between two systems is taken
-over the kernels both answer. Every comparison ends with one of three verdicts: \emph{different}; \emph{equivalent},
+\paragraph{Measurement.} A system's time on a kernel is the median of 10 timed runs after a warmup, and an answer
+counts only if it matches the reference output within the benchmark's tolerance. Compilers and agents share one
+reference time per kernel, the benchmark's: the faster of Numba and auto-parallelized GCC. The \emph{speed-up} of
+an answer is the reference time over the answer's time. For compilers we report the \emph{success rate}, the share
+of kernels answered correctly, and apart from it the geometric-mean speed-up over the answered kernels, with a 95\%
+interval in log space~\cite{hoefler_scientific_2015}. A ratio between two compilers is taken over the kernels both
+answer. Agents are compared by the \emph{score} of each kernel, its speed-up when the answer is correct and 1
+otherwise, so a kernel an agent fails still enters the comparison. Every comparison ends with one of three verdicts: \emph{different}; \emph{equivalent},
 when a two one-sided tests procedure~\cite{schuirmann_comparison_1987} places the ratio inside a margin fixed before
 the runs; or \emph{inconclusive}, reported with the smallest ratio the data could detect at 80\% power. The margins
 are $1.1\times$ for compilers, $1.2\times$ for agents, and 10 percentage points for success rates. P-values are
@@ -49,8 +51,8 @@ corrected within each declared family of comparisons~\cite{benjamini_controlling
 model: gpt-oss-120b, Qwen3.8-27B, or Kimi-K2.7-Code. There are two configurations: \emph{none}, which starts from the
 reference, and \emph{source}, which starts from \cpf (\Cref{sec:agents}). Each runs one agent on each kernel of the
 subset. An agent that ends without submitting is graded on the file in its
-workspace. The score of a kernel is the speed-up of the final answer when the judge grades it correct and 1
-otherwise, and the tokens of a kernel are the input tokens without a cache hit plus the output tokens. The two
+workspace. In this campaign the reference time was Numba's alone. The tokens of a kernel are the input tokens
+without a cache hit plus the output tokens. The two
 configurations of gpt-oss-120b and of Kimi-K2.7-Code ran at revisions of the benchmark a few days apart, and the forms
 were served without a correctness filter.
 
@@ -85,7 +87,8 @@ answers; where Pluto or Triton wins and why.}
 \subsection{RQ3: LLM Agents}
 \label{ssec:eval-agents}
 
-\Cref{tab:agents} compares the two configurations kernel by kernel.
+\Cref{tab:agents} compares the two configurations kernel by kernel, by the score and the tokens defined in
+\Cref{ssec:setup}.
 
 \begin{table*}[t]
 \caption{Agents starting from \cpf against agents starting from the reference, 40 loop-level kernels, MI300A CPU.

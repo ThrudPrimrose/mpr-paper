@@ -6,17 +6,17 @@ not require. We defined \cpf, a program state in which every loop the analyses p
 Do-All Loop, every recognized operator is a library node, and every remaining Sequential Loop names its reason.
 Canonicalization reaches it in four fixed stages, deriving parallelism with subscript tests, exact affine tests,
 and \smt queries that also produce guarded loops. Specialized to the CPU and the GPU of an AMD MI300A, \cpf was
-\rerun{X$\times$} and \rerun{Y$\times$} faster than the \dace auto-optimizer on the loop-level kernels, and LLM agents
-that started from \cpf solved at least as many kernels with \rerun{0.19$\times$} to \rerun{0.52$\times$} the tokens of
-agents that started from the reference.
+\rerun{X$\times$} and \rerun{Y$\times$} faster than the \dace auto-optimizer on the loop-level kernels. LLM agents
+that started from \cpf solved at least as many kernels as agents that started from the reference, with
+\rerun{0.19$\times$} to \rerun{0.52$\times$} of their tokens.
 
 \paragraph{Limitations.}
 \cpf claims no maximality. A loop with unknown outcome may be parallel, level two tries only six two-dimensional
 skews, and a transformation outside the fixed stage order may parallelize a loop that stays sequential. The \smt
-queries are first-order formulas over pairs of iterations, so a property that needs induction over the iteration
-order, such as the value a recurrence computes, is out of their reach; the state scans recover two classes of
+queries are first-order formulas over pairs of iterations. A property that needs induction over the iteration order,
+such as the value a recurrence computes, is out of their reach, and the state scans recover only two classes of
 recurrence. Four passes run to a fixpoint without a ranking function, and a query that exhausts its budget leaves
-its loop unknown. The evaluation measures one machine and kernels of one to a few loop nests, and the agent study
+its loop unknown. The evaluation measures one machine and kernels of one to a few loop nests. The agent study
 runs one agent per kernel on 40 kernels, too few to detect a score ratio closer to 1 than \rerun{$1.38\times$}.
 
 \paragraph{Future work.}
