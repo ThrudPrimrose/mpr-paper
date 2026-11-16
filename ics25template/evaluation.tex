@@ -15,7 +15,8 @@ one about the cost of the proofs:
 
 \paragraph{Hardware.} Every measurement runs on a node with four AMD MI300A. A kernel runs alone on one of them: CPU
 code on its 24 Zen~4 cores with memory bound to its non-uniform memory access domain, and GPU code on its GPU with inputs and
-outputs resident in device memory. The other three MI300A of the node time other kernels in the meantime.
+outputs resident in device memory. The other three MI300A of the node time other kernels in the meantime. Clock frequencies and power limits are not
+locked.
 % PLANNED: A second agent study runs on NVIDIA GH200 nodes, where a kernel runs on one Grace CPU of 72 cores or on
 % one H100 GPU.
 
@@ -33,7 +34,9 @@ CPU systems are Numba~\cite{lam_numba_2015} with \texttt{parallel=True}, with an
 Clang (\texttt{-polly -polly-parallel})~\cite{grosser_polly_2012}; and Pluto~\cite{bondhugula_practical_2008}. The
 other GPU systems are PPCG~\cite{Verdoolaege2013PPCG}, whose CUDA output is translated to HIP, and, on the
 scientific corpus, hand-written Triton kernels~\cite{tillet_triton_2019} at their full autotuning lists. Pluto,
-PPCG, and Polly read the C translations and accept a subset of the kernels.
+PPCG, and Polly read the C translations and accept a subset of the kernels. We do not run
+Polygeist~\cite{moses_polygeist_2021} separately: its polyhedral path reschedules with Pluto's algorithm, so Pluto
+stands for its schedules.
 
 \todo{Software versions, from the run records: the \dace commit, GCC, Clang and Polly, Pluto, PPCG, Numba, Z3,
 \isl, Claude Code, vLLM, and the model checkpoints.}
