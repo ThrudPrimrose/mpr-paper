@@ -16,6 +16,7 @@ loop of a chunk, states why it is sequential. The second line says whether the q
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codekernel]
+#pragma omp parallel  // one team for the nest
 // sequential -- carried: RAW on a[i - j - 1]
 //   (witness: N=3, i=1 and i=2)
 // settled: proven, an iteration reads what an
@@ -23,24 +24,28 @@ loop of a chunk, states why it is sequential. The second line says whether the q
 //   as a scan or reduction, otherwise optimize
 //   the work inside
 for (int64_t i = 1; i < N; i += 1) {
+  #pragma omp single
   s = a[i];
-  // parallel -- the iterations are independent
+  // parallel -- reduction: + into s; every
+  //   other access is independent
   // settled: proven, no need to re-check; focus:
   //   schedule, tiling, vectorization, fusion
-  #pragma omp parallel for simd reduction(+:s)
+  #pragma omp for simd reduction(+:s)
   for (int64_t j = 0; j < i; j += 1)
     s += bb[j*N + i] * a[i - j - 1];
+  #pragma omp single
   a[i] = s;
 }
 \end{lstlisting}
-\caption{Rendered CPU \cpf of TSVC \texttt{s118}, with names shortened. The outer loop is sequential with a
-witness, and the inner loop is a parallel reduction that opens its own team on each trip.}
+\caption{Rendered CPU \cpf of TSVC \texttt{s118} as pseudocode: names are shortened, and the worksharing loops of
+one iteration are written as \texttt{omp single}. The outer loop is sequential with a witness and runs in one team,
+and the inner loop is a parallel reduction.}
 \label{fig:rendered}
 \Description{C source of a loop nest with a comment above each loop that states its class.}
 \end{figure}
 
 \paragraph{What the comments tell an agent.}
-A \emph{parallel} loop is proven independent, or a reduction whose operator its OpenMP clause names, possibly
+A \emph{parallel} loop is proven independent, or a reduction, whose comment names its operator and accumulator, possibly
 under predicates the program checks at entry, so its parallelism needs no further reasoning. Its comment points the agent to schedule, tiling, vectorization, fusion,
 and data layout. A \emph{sequential} loop is proven to carry a dependence, and its comment names the access and the
 witness, so the agent knows that no annotation makes it parallel and that only an algorithmic change, such as

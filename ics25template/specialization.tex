@@ -16,7 +16,8 @@ $C = \max(K, \lceil (N - 2K)/T \rceil)$ iterations, which together cover the $N 
 (\Cref{sfig:spec-cpu}). The chunks run in parallel and in order inside each. Only the reads that cross a chunk
 boundary need a saved value: the first $K$ cells of each chunk, read by the first piece or the chunk before, and the
 $K$ cells after the last chunk, which no iteration writes. The CPU form therefore buffers $K (T + 1)$ seam
-elements, independent of $N$, where the snapshot copies $N - K$.
+elements, independent of $N$, where the snapshot copies $N - K$. CPU specialization finds the snapshot by its shape:
+a transient copy of a one-dimensional array that one Parallel Do-All Loop alone reads.
 
 \begin{figure}[t]
 \centering
@@ -74,9 +75,10 @@ scatter through data-dependent indices reduces into private copies of only the r
 found by evaluating the indices of the chunk first. A loop whose iterations do data-dependent work,
 such as the row loop of the running example, is scheduled \texttt{guided}. Last, a sequential loop over Parallel
 Do-All Loops is strip-mined where its carried nest can be tiled, with a strip sized to half of one core's L2 cache.
-Otherwise it opens its team once around the loop, so each trip costs a barrier instead of a fork and join. This
-needs every other statement of the body to run as a worksharing loop of one iteration; a body that holds another
-library node or a nested program keeps one team per parallel loop and trip, as in \Cref{fig:rendered}.
+Otherwise it opens its team once around the loop, so each trip costs a barrier instead of a fork and join. Every
+other statement of the body then runs once, on one thread, as a worksharing loop of one iteration
+(\Cref{fig:rendered}). A body that holds another library node or a nested program keeps one team per parallel loop
+and trip.
 
 \paragraph{GPU\@.}
 The GPU path first fuses producer chains into their consumers, so that intermediates stay in registers. It then

@@ -21,7 +21,7 @@ locked.
 % one H100 GPU.
 
 \paragraph{Kernels.} We use two corpora of HPCAgent-Bench, whose kernels are NumPy references with C translations and
-generated inputs. The loop-level corpus holds 262 kernels of one to a few loop nests whose parallelism turns on
+generated inputs. The loop-level corpus holds 262 kernels of one to \rerun{four} loop nests (\rerun{249} of them one) whose parallelism turns on
 dependence reasoning, 150 adapted from TSVC~\cite{maleki_evaluation_2011} and the rest written to exercise
 fusion, wavefront skewing, scans, argmax, anti-dependences, and scatters. The scientific corpus holds 179 kernels
 from scientific applications. The agent study uses the benchmark's fixed subset of 40 loop-level kernels, which
@@ -38,11 +38,13 @@ PPCG, and Polly read the C translations and accept a subset of the kernels. We d
 Polygeist~\cite{moses_polygeist_2021} separately: its polyhedral path reschedules with Pluto's algorithm, so Pluto
 stands for its schedules.
 
-\todo{Software versions, from the run records: the \dace commit, GCC, Clang and Polly, Pluto, PPCG, Numba, Z3,
-\isl, Claude Code, vLLM, and the model checkpoints.}
+\todo{Software versions, from the run records: the \dace commit, GCC, Clang and Polly, Pluto, PPCG, Numba, Triton,
+ROCm, Z3, \isl, Claude Code, vLLM, and the model checkpoints with their quantization.}
 
 \paragraph{Measurement.} A system's time on a kernel is the median of 10 timed runs after a warmup. An answer counts
-only if it matches the reference output within the benchmark's tolerance. Compilers share one
+only if it matches the reference output within the benchmark's tolerance: a relative and absolute error of
+$10^{-9}$ in double precision, widened only for a kernel whose manifest records a measured ill-conditioning. A
+reassociated reduction or scan is graded against the same bound. Compilers share one
 reference time per kernel, the benchmark's: the faster of Numba and auto-parallelized GCC. The agent study of RQ3
 used Numba's time alone. The \emph{speed-up} of
 an answer is the reference time over the answer's time. For compilers we report the \emph{success rate}, the share
@@ -55,7 +57,7 @@ solve. Every comparison ends with one of three verdicts: \emph{different}; \emph
 when a two one-sided tests procedure~\cite{schuirmann_comparison_1987} places the ratio inside a margin fixed before
 the runs; or \emph{inconclusive}, reported with the smallest ratio the data could detect at 80\% power. The margins
 are $1.1\times$ for compilers, $1.2\times$ for agents, and 10 percentage points for success rates. Ratios are tested on
-their logarithms with a paired test, and solved counts with a score test on the discordant kernels. P-values are
+their logarithms with a paired test, and their 95\% intervals are not adjusted for multiplicity, and solved counts with a score test on the discordant kernels. P-values are
 corrected with the Benjamini--Hochberg procedure~\cite{benjamini_controlling_1995} within each family, one per
 measure and pair of configurations across the models: each column of \Cref{tab:agents} is one family.
 
@@ -88,13 +90,16 @@ were served without a correctness filter.
 \label{ssec:eval-autoopt}
 
 \todo{E1 results (llr, scicomp40, scicomp; CPU and GPU): success rate and geometric-mean speed-up of
-\texttt{dace\_*\_canon} and \texttt{dace\_*\_autoopt}, their paired ratio, and two explained outliers.}
+\texttt{dace\_*\_canon} and \texttt{dace\_*\_autoopt} over each one's answered kernels with 95\% intervals, the
+causes of failures (build, wrong output, time limit), their paired ratio over the kernels both answer with its
+verdict at $1.1\times$, and two explained outliers. Fill X and Y in the abstract, introduction, and conclusion.}
 
 \subsection{RQ2: Other Compilers and Languages}
 \label{ssec:eval-compilers}
 
-\todo{E2 results: Table of success rate and speed-up per system and device; \cpf ratio on the kernels each system
-answers; where Pluto or Triton wins and why.}
+\todo{E2 results: Table of success rate and speed-up per system and device, with the number of kernels each system
+answers and why the others fail (front end or SCoP rejection, build, wrong output); \cpf ratio on the kernels each
+system answers; where Pluto or Triton wins and why.}
 
 \subsection{RQ3: LLM Agents}
 \label{ssec:eval-agents}
@@ -148,5 +153,6 @@ independent, and an agent that starts from \cpf reads each loop's class from the
 \subsection{RQ4: Cost and Coverage}
 \label{ssec:eval-cost}
 
-\todo{E4 results: canonicalization time (median, p90, max), Z3 and isl share, and the share of loops each level,
-lifting, guarding, and renaming settled; the loops left sequential and unknown.}
+\todo{E4 results: canonicalization time (median, p90, max), Z3 and isl share, the number of Z3 queries that exhaust their
+budget and of fixpoints that reach their cap, and the share of loops each level, lifting, guarding, and renaming settled;
+the loops left sequential and unknown, the unknown ones split by budget and by being outside the \acd.}
