@@ -10,9 +10,8 @@ from the order the programmer happened to write.
 \Cref{fig:running} shows a kernel with three ordering constraints. The scalar \texttt{sum} is reused by every
 row, so consecutive iterations write the same location. The guard \texttt{i < K} keeps two computations in one
 loop. The recurrence on \texttt{y} reads the value the previous iteration wrote. Only the recurrence is a
-dependence of the computation, and it is a prefix sum. A compiler that analyzes the loop as written sees a loop
-whose every iteration depends on the one before, and an agent that reads it has to discover the same three
-facts before it can write a parallel version.
+dependence of the computation, and it is a prefix sum. A compiler that analyzes the loop as written sees every iteration depend on the one before. An agent that reads
+it has to discover the same three facts before it can write a parallel version.
 
 \begin{figure}[t]
 \centering
@@ -59,13 +58,13 @@ read \texttt{row\_ptr}. Dataflow representations such as the Stateful Dataflow m
 parsed. LLM agents start from the source alone.
 
 We define the Canonical Parallel Form (\cpf), a program state reached before any target-specific optimization
-runs. In \cpf, every loop the analyses prove independent is a parallel loop, every recognized reduction, scan,
-or contraction is a library operator, and every loop that stays sequential carries the reason: two iterations
-that conflict, a predicate under which a parallel version runs, or an open question. Canonicalization reaches
-\cpf in four stages. It normalizes statements so that equivalent spellings meet, lifts semantic operators,
-derives parallelism with three levels of dependence tests (syntactic subscript tests, exact affine tests with
-\isl~\cite{verdoolaege_isl_2010}, and Satisfiability Modulo Theories (\smt) queries~\cite{de_moura_z3_2008}),
-and recomposes the loops that distribution split. \Cref{sfig:running-cpf} is the result for the running
+runs. In \cpf, every loop the analyses prove independent is a parallel loop, and every recognized reduction, scan, or
+contraction is a library operator. Every loop that stays sequential carries the reason: two iterations that
+conflict, a predicate under which a parallel version runs, or an open question. Canonicalization reaches
+\cpf in four stages. It normalizes statements so that equivalent spellings meet, lifts semantic operators, derives parallelism, and
+recomposes the loops that distribution split. Parallelism is derived with three levels of dependence tests:
+syntactic subscript tests, exact affine tests with \isl~\cite{verdoolaege_isl_2010}, and Satisfiability Modulo
+Theories (\smt) queries~\cite{de_moura_z3_2008}. \Cref{sfig:running-cpf} is the result for the running
 example: no loop of it is sequential.
 
 \cpf serves two consumers. A compiler specializes it to a device: for the CPU, it decides which parallel loops
