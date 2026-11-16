@@ -56,8 +56,8 @@ scores below 1, below a failed kernel, so we also report the speed-up over the k
 solve. Every comparison ends with one of three verdicts: \emph{different}; \emph{equivalent},
 when a two one-sided tests procedure~\cite{schuirmann_comparison_1987} places the ratio inside a margin fixed before
 the runs; or \emph{inconclusive}, reported with the smallest ratio the data could detect at 80\% power. The margins
-are $1.1\times$ for compilers, $1.2\times$ for agents, and 10 percentage points for success rates. Ratios are tested on
-their logarithms with a paired test, and their 95\% intervals are not adjusted for multiplicity, and solved counts with a score test on the discordant kernels. P-values are
+are $1.1\times$ for compilers, $1.2\times$ for agents, and 10 percentage points for success rates. Ratios are tested on their logarithms with a paired test, and solved counts with a score test on the discordant
+kernels. The 95\% intervals are not adjusted for multiplicity. P-values are
 corrected with the Benjamini--Hochberg procedure~\cite{benjamini_controlling_1995} within each family, one per
 measure and pair of configurations across the models: each column of \Cref{tab:agents} is one family.
 

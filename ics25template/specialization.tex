@@ -13,7 +13,7 @@ The anti-dependence of \Cref{sfig:spec-input} is the clearest case. Canonicaliza
 reads ahead, \texttt{A[K:N]}, before the loop (\Cref{sfig:spec-snap}), which leaves no ordering inside it. The GPU
 keeps this form. The CPU rewrites it into a first piece of $K$ iterations and $T$ chunks of
 $C = \max(K, \lceil (N - 2K)/T \rceil)$ iterations, which together cover the $N - K$ iterations
-(\Cref{sfig:spec-cpu}). The chunks run in parallel and in order inside each. Only the reads that cross a chunk
+(\Cref{sfig:spec-cpu}). The chunks run in parallel, each in order. Only the reads that cross a chunk
 boundary need a saved value: the first $K$ cells of each chunk, read by the first piece or the chunk before, and the
 $K$ cells after the last chunk, which no iteration writes. The CPU form therefore buffers $K (T + 1)$ seam
 elements, independent of $N$, where the snapshot copies $N - K$. CPU specialization finds the snapshot by its shape:

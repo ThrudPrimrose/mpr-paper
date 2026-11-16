@@ -51,12 +51,10 @@ separates the sparse product from the branch.
 \label{ssec:lift}
 
 The second stage replaces loops that compute a known operator with a library node. Each rule pairs a pattern with
-side conditions, which are first-order conditions on the loop's accesses: the accumulator is read nowhere else, a scan's input
-is not written (only its output, the recurrence target, is), and the body equals the operator's algebraic form. \Cref{tab:lifts} lists the
+side conditions, which are first-order conditions on the loop's accesses: the accumulator is read nowhere else, a scan writes its output, the recurrence target, and not its input, and
+the body equals the operator's algebraic form. \Cref{tab:lifts} lists the
 operators. A reduction folds with an operator from a fixed table ($+$, $\times$, $\min$, $\max$, and the bitwise
-and logical conjunction, disjunction, and exclusive or), each treated as associative and commutative. Treating them so permits
-the floating-point reassociation the equivalence admits; for $\min$, $\max$, argmin, and argmax it also assumes
-inputs without NaN. Argmin and argmax reduce pairs of value and index and keep the tie rule of the loop's
+and logical conjunction, disjunction, and exclusive or), each treated as associative and commutative. Treating them so permits the floating-point reassociation the equivalence admits (\Cref{sec:model}). Argmin and argmax reduce pairs of value and index and keep the tie rule of the loop's
 comparison: the first index for a strict comparison, the last for a non-strict one.
 
 \begin{table}[t]
@@ -90,7 +88,7 @@ compose to another affine step. Three rules match control flow or a whole nest. 
 exit whose test reads nothing the loop writes. It searches for the smallest hit in parallel and runs the body below
 the hit as the loop did. Stream compaction replaces the output cursor with its closed form, an exclusive prefix sum
 of the test, so the writes land on disjoint slots in the input order. Lower-upper factorization without pivoting is
-recognized by the values one outer iteration stores, so every spelling of the elimination matches. Some rules match
+recognized by the values one outer iteration stores, so differently spelled eliminations match. Some rules match
 only a shape that a later stage creates. The scan rules run again on the pieces that index-set splitting cuts off, which is how the recurrence of
 \Cref{fig:running} becomes a scan once the split at $K$ has removed its branch.
 
@@ -99,8 +97,8 @@ When a lifting rule's side conditions hold, replacing the loop with the rule's o
 outputs, up to the reassociation of the operator table.
 \end{proposition}
 Each rule's side conditions are the hypotheses of its operator's definition. A reduction or scan rule requires an
-operator of the table. A state-scan rule requires transitions whose compositions the solver proved to stay in one
-of the two cheap classes; composing transitions is associative. A scan, rank-$k$, or \texttt{symm} rule also
+operator of the table. A state-scan rule requires transitions whose compositions the solver proved to stay in one of the two cheap
+classes. Composing transitions is associative. A scan, rank-$k$, or \texttt{symm} rule also
 requires the stored value to equal the operator's formula, which the symbolic check establishes. The loop and the
 operator then compute the same function, possibly in another association.
 
@@ -109,9 +107,8 @@ operator then compute the same function, possibly in another association.
 
 The third stage decides, for every loop that remains, whether its iterations can run in any order. It applies three
 levels in order of cost, and a loop that one level cannot decide passes to the next. Every query asks whether two
-distinct iterations conflict, that is, whether one writes an element the other reads or writes. A loop is parallel
-when this query has no solution for any sizes, parameters, contents of the read-only arrays, and pair of
-iterations.
+distinct iterations conflict, that is, whether one writes an element the other reads or writes. A loop is parallel when this query has no solution, whatever the sizes, the parameters, the contents of the
+read-only arrays, and the pair of iterations.
 
 \paragraph{Level one: subscript tests.}
 In \texttt{A[i] = B[i] + A[i]*C[i]}, every access to \texttt{A} uses the subscript \texttt{i}, so the loop is
@@ -169,11 +166,10 @@ runs otherwise.}
 sizes and two iterations that access the same element, one of them writing it, on every input with those sizes.
 The witness query admits only accesses that run on every iteration and whose subscripts and bounds name iteration
 variables and sizes. The sizes are the symbols in the shapes of the argument arrays and the symbols that only bound
-a loop. A model of the query is therefore a conflict on every input with its sizes, and a query that names another
-parameter or reads an array is refused. The outer loop of \texttt{s118} has one. Iteration $i$ writes \texttt{a[i]}, and iteration $i + 1$ reads it as
+a loop. A model of the query is therefore a conflict on every input with its sizes. A query that names another parameter
+or reads an array is refused. The outer loop of \texttt{s118} has one. Iteration $i$ writes \texttt{a[i]}, and iteration $i + 1$ reads it as
 \texttt{a[i-j-1]} with $j = 0$, so the witness is $N = 3$ with iterations $i = 1$ and $i = 2$. The loop
-\texttt{a[i] = a[i-k]} conflicts for every $k > 0$ but not for $k = 0$. Since $k$ is no size, the loop gets no
-witness and is not marked sequential.
+\texttt{a[i] = a[i-k]} conflicts for every $k > 0$ but not for $k = 0$. Because $k$ is not a size, the loop gets no witness and is not marked sequential.
 
 \begin{table}[t]
 \caption{How a loop leaves derivation}
@@ -197,9 +193,9 @@ unknown & no level decided, or outside the \acd & the blocking access \\
 \paragraph{Guarded loops and facts.}
 Some proofs hold only under a predicate checked at loop entry. Examples are an index array that is injective
 over the range and an offset below the array extent. The stage then emits both versions behind the check,
-classically loop versioning. The predicate comes from a fixed set of forms, such as a nonzero symbolic stride, an
-offset below the array extent, and an index array injective over the range, and is kept when it makes the
-conflict query unsatisfiable. TSVC \texttt{s171} writes \texttt{a[i*inc]}, and two iterations write one element
+classically loop versioning. The predicate comes from a fixed set of forms, such as a nonzero symbolic stride, an offset below the array
+extent, and an index array injective over the range. The stage keeps a form that makes the conflict query
+unsatisfiable. TSVC \texttt{s171} writes \texttt{a[i*inc]}, and two iterations write one element
 exactly when $\mathit{inc} = 0$, so its loop becomes a guarded loop (\Cref{fig:s171}). A property of an index array, such as a
 nondecreasing \texttt{row\_ptr}, can also enter the solver's premises as a fact, proven on the code that produced
 the array or declared on the input. A declared fact is a precondition of the caller (\Cref{sec:model}) and is not

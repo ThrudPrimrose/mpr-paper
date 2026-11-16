@@ -25,12 +25,11 @@ flow is explicit.
 The parameters are the immutable inputs that fix sizes and access patterns, together with the arrays a loop reads
 and does not write. The observable outputs are the containers that outlive the program. An input is admissible
 when the source runs on it without error and every signed integer parameter that sizes an array or indexes an
-access is nonnegative. The program checks this condition at entry and traps otherwise. Index arithmetic is assumed
-not to overflow its integer type, and a property declared on an input array (\Cref{ssec:derive}) is a precondition
-the caller guarantees. Two programs are equivalent when they produce the same observable outputs for every
-admissible input: exactly for integer values, and for floating-point values up to the reassociation of the lifted
-operators, the reordering of one element's arithmetic that a lifting rule's symbolic match admits, and the rounding
-of a library implementation (\Cref{ssec:lift}). Lifted $\min$, $\max$, argmin, and argmax assume inputs without NaN.
+access is nonnegative. The program checks this condition at entry and traps otherwise. We assume that index arithmetic does not overflow its integer type, and a property declared on an input array
+(\Cref{ssec:derive}) is a precondition the caller guarantees. Two programs are equivalent when they produce the same observable outputs for every admissible input. Integer
+values match exactly. Floating-point values may differ by the reassociation of the lifted operators, by the
+reordering of one element's arithmetic that a lifting rule's symbolic match admits, and by the rounding of a
+library implementation (\Cref{ssec:lift}). Lifted $\min$, $\max$, argmin, and argmax assume inputs without NaN.
 Read-after-write (RAW)
 dependences are essential. Write-after-read (WAR) and write-after-write (WAW) dependences come from storage reuse,
 and renaming removes them unless the reused location depends on data.
@@ -51,8 +50,8 @@ A program is in \cpf when three properties hold:
           Sequential Loops: a loop with two iterations proven to conflict, the fallback version of a guarded loop,
           the line loop of a wavefront, whose points on one line run in parallel, and a loop whose outcome is
           unknown.
-    \item Every computation lies on a dataflow path to an observable output. This is reachability in the
-          graph, not liveness on every input.
+    \item Every computation lies on a dataflow path to an observable output. A path in the graph suffices: the
+          computation need not run on every input.
 \end{enumerate}
 The form is defined by a fixed sequence of rewrites, and we claim no maximality. A loop with unknown outcome may be
 parallel, and a transformation outside the sequence, such as a skew the second level does not try, may parallelize

@@ -45,8 +45,8 @@ and the inner loop is a parallel reduction.}
 \end{figure}
 
 \paragraph{What the comments tell an agent.}
-A \emph{parallel} loop is proven independent, or a reduction, whose comment names its operator and accumulator, possibly
-under predicates the program checks at entry, so its parallelism needs no further reasoning. Its comment points the agent to schedule, tiling, vectorization, fusion,
+A \emph{parallel} loop is proven independent, possibly under predicates the program checks at entry, or proven a
+reduction, whose comment names the operator and the accumulator. Its parallelism needs no further reasoning. Its comment points the agent to schedule, tiling, vectorization, fusion,
 and data layout. A \emph{sequential} loop is proven to carry a dependence, and its comment names the access and the
 witness, so the agent knows that no annotation makes it parallel and that only an algorithmic change, such as
 rewriting the recurrence as a scan, removes the dependence. A guarded loop states the predicate, and its fallback

@@ -5,8 +5,7 @@ Imperative source fixes an execution order that the computation does not require
 parallelizes it must first prove which parts of that order it can remove. A parallelizing compiler answers this
 with dependence analysis. A large language model (LLM) agent that rewrites a kernel answers it by reasoning
 about the source, and LLMs write parallel code less reliably than serial code~\cite{nichols_can_2024}. Both start
-from the order the programmer happened to write, and the representations they analyze keep it
-(\Cref{fig:ppg-types}).
+from the order the programmer happened to write, and the usual representations of a program keep it (\Cref{fig:ppg-types}).
 
 \begin{figure}[t]
     \centering
