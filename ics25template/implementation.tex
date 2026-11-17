@@ -59,7 +59,7 @@ comments again, so an agent that reads only the source still learns which loops 
 
 \paragraph{The starting point.}
 An agent receives \cpf as its starting point: the source file of the task is the kernel's \cpf, specialized for
-the task's device. Our evaluation compares this \emph{source} configuration with an agent that starts from the
-reference. A skill, an instruction file the agent loads, explains the loop comments and states that the
+the task's device. Our evaluation compares this \emph{evidence} configuration with an agent that starts from the
+reference and with forms whose comments carry less or more (\Cref{ssec:setup}). A skill, an instruction file the agent loads, explains the loop comments and states that the
 form is a correct drop-in to score before any change. The forms are rendered before the agents start, so every
 agent receives the same form for a kernel. The agent selects no passes and sets no options.

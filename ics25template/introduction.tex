@@ -87,8 +87,8 @@ LLM agent starts from the source alone and establishes each fact again, at the c
 agents succeed more often when a compiler states such facts precisely~\cite{deo_remarks_2026}. One record of the
 facts could serve both optimizers.
 
-We define the Canonical Parallel Form (\cpf), a program state that records the dependence facts once, as a
-starting point both optimizers share. In \cpf, every loop the analyses prove independent is a Parallel Do-All Loop,
+We define the Canonical Parallel Form (\cpf), a program state that combines the analyses and rewrites of a
+parallelizing compiler into one record an agent can read and a compiler can specialize. In \cpf, every loop the analyses prove independent is a Parallel Do-All Loop,
 whose iterations may run in any order, and every recognized reduction, scan, or contraction is a library node, a
 call to a library implementation of the operator. Every Sequential Loop carries the reason: two iterations that
 conflict, a predicate under which a parallel version runs, or an open question. Canonicalization reaches \cpf in
@@ -99,19 +99,20 @@ and Satisfiability Modulo Theories (\smt) queries~\cite{de_moura_z3_2008}. In th
 (\Cref{sfig:running-cpf}), no loop is sequential. \cpf claims no maximality: a loop whose outcome is unknown may
 still be parallel (\Cref{sec:conclusion}).
 
-\cpf serves two consumers, and each consumer decides only how to run the loops the form proves parallel. A
-compiler specializes \cpf to a device. For the CPU, specialization chooses which Parallel Do-All Loops open a thread
-team, and for the GPU, which loops become kernels. \dace's backend then generates the code. An LLM agent receives
-\cpf specialized to the agent's device and rendered as C or HIP, with a comment above every loop that states the
-loop's class and evidence. A loop marked \emph{parallel} or \emph{sequential} is proven, so the agent can spend its
-effort on schedule, tiling, and data layout, or on an algorithmic change around a named dependence.
+\cpf serves two consumers, and each consumer decides only how to run the loops the form proves parallel. An LLM
+agent receives \cpf specialized to the agent's device and rendered as C or HIP, with a comment above every loop that
+states the loop's class and evidence. A loop marked \emph{parallel} or \emph{sequential} is proven, so the agent can
+spend its effort on schedule, tiling, and data layout, or on an algorithmic change around a named dependence. A
+compiler specializes the same form: for the CPU, specialization chooses which Parallel Do-All Loops open a thread
+team, and for the GPU, which loops become kernels. \dace's backend then generates the code, and the result is the
+floor an agent starts above.
 
-On 262 loop-level kernels, \cpf specialized to the CPU of an AMD MI300A and to the GPU of an AMD MI250X was
-\rerun{X$\times$} and \rerun{Y$\times$} faster than the \dace auto-optimizer. With two open-weight models, LLM agents that
-started from \cpf used \rerun{0.19$\times$} to \rerun{0.52$\times$} of the tokens per kernel of agents that started
-from the original source. The number of solved kernels did not change detectably, and the score of one model rose by
-a factor of \rerun{1.37}. The agent study runs one agent per kernel on 120 kernels, too few to detect a score ratio closer to 1 than
-\rerun{$1.43\times$}.
+With two open-weight models, LLM agents that started from \cpf used \rerun{0.19$\times$} to
+\rerun{0.52$\times$} of the tokens per kernel of agents that started from the original source. The number of solved
+kernels did not change detectably, and the score of one model rose by a factor of \rerun{1.37}. The agent study runs
+one agent per kernel on 120 kernels, too few to detect a score ratio closer to 1 than \rerun{$1.43\times$}. On 262
+loop-level kernels, \cpf specialized to the CPU of an AMD MI300A and to the GPU of an AMD MI250X was
+\rerun{X$\times$} and \rerun{Y$\times$} faster than the \dace auto-optimizer.
 
 This paper makes the following contributions:
 \begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
@@ -124,15 +125,14 @@ This paper makes the following contributions:
           subscripts, indirect accesses, and data-dependent guards, and emits a guarded loop when a proof needs a
           predicate checked at run time (\Cref{ssec:derive}), with the share of loops each level proves
           (\Cref{ssec:eval-cost}).
-    \item Specialization of \cpf to the CPU and the GPU, implemented in \dace (\Cref{sec:specialization}), with the
+    \item \cpf as the starting point of LLM agents (\Cref{sec:agents}), rendered with loop comments of increasing
+          detail, which lowers the agents' tokens per kernel without a detectable change in solved kernels, evaluated
+          with two open-weight models on 120 kernels (\Cref{ssec:eval-agents}).
+    \item Specialization of \cpf, the floor an agent starts above, to the CPU and the GPU, implemented in \dace (\Cref{sec:specialization}), with the
           claim that specialized \cpf answers every kernel the \dace auto-optimizer answers on the same backend and is
           at least as fast in geometric mean,
           tested against the auto-optimizer and against Numba, C compilers with automatic parallelization, the
           polyhedral compilers Pluto and the Polyhedral Parallel Code Generator (PPCG), and Triton (\Cref{ssec:eval-autoopt,ssec:eval-compilers}).
-    \item \cpf as the starting point of LLM agents (\Cref{sec:agents}), which lowers the agents' tokens per kernel without
-          a detectable change in solved kernels, evaluated with two open-weight models on 120 kernels, with and without
-          the loop comments
-          (\Cref{ssec:eval-agents}).
 \end{enumerate}
 
 \Cref{sec:model} defines the program model and \cpf, \Cref{sec:canon} the canonicalization stages,

@@ -1,14 +1,15 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-Parallelizing compilers and LLM agents both must prove which parts of a source's execution order are removable
-before they optimize. \cpf records the proof once in the program, and canonicalization reaches \cpf in four fixed
-stages with subscript tests, exact affine tests, and \smt queries. Specialized to the CPU of an AMD MI300A and the GPU of an AMD
-MI250X, \cpf was \rerun{X$\times$} and \rerun{Y$\times$} faster than the \dace auto-optimizer on the loop-level
-kernels. LLM agents that started from \cpf used \rerun{0.19$\times$} to \rerun{0.52$\times$} of the tokens of
-agents that started from the original source, without a detectable change in solved kernels. One proof served both
-consumers: the compiler decided only profitability, and the agents spent their tokens on the choices \cpf leaves
-open.
+An LLM agent that parallelizes a kernel must first establish which parts of the source's execution order are
+removable, the facts a parallelizing compiler proves with dependence analysis. \cpf combines normalization, operator
+lifting, and three levels of dependence tests into one form whose every loop states its class and evidence, and the
+agent starts from that form. Agents with two open-weight models that started from \cpf used \rerun{0.19$\times$} to
+\rerun{0.52$\times$} of the tokens of agents that started from the original source, without a detectable change in
+solved kernels. The same form, specialized to the CPU of an AMD MI300A and the GPU of an AMD MI250X, was
+\rerun{X$\times$} and \rerun{Y$\times$} faster than the \dace auto-optimizer on the loop-level kernels. One proof
+served both consumers: the compiler decided only profitability, and the agents spent their tokens on the choices
+\cpf leaves open.
 
 \paragraph{Limitations.}
 \cpf claims no maximality. A loop with unknown outcome may be parallel, level two tries only six two-dimensional

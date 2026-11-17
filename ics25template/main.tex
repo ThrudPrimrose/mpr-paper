@@ -249,7 +249,7 @@
 %%
 %% The "title" command has an optional parameter,
 %% allowing the author to define a "short title" to be used in page headers.
-\title{The Canonical Parallel Form: A Shared Starting Point for Parallelizing Compilers and LLM Agents}
+\title{The Canonical Parallel Form: Compiler Proofs as the Starting Point of LLM Agents}
 
 \author{Yakup Koray Budanaz}
 \email{yakupkoray.budanaz@inf.ethz.ch}
@@ -290,18 +290,20 @@
 \renewcommand{\shortauthors}{Y. K. Budanaz, P. Mazumder, A. Calotoiu, T. Hoefler}
 
 \begin{abstract}
-Parallelizing compilers and large language model (LLM) agents that optimize code both start from imperative
-source. The source fixes an execution order the computation does not require, and every optimizer must prove which
-parts of the order are removable before it optimizes, and each optimizer repeats the proof. We present the Canonical Parallel Form (\cpf), a program
-state that records the proof once. In \cpf, every loop the analyses prove independent is a parallel loop, every
-recognized reduction, scan, or contraction is a library operator, and every sequential loop records the reason.
-\cpf names no thread count, memory space, or launch configuration, so compilers and agents share \cpf as their
-starting point, and an agent receives \cpf specialized to its device. Canonicalization derives \cpf with subscript
-tests, exact affine dependence tests, and Satisfiability Modulo Theories queries, which also prove loops parallel
-under a runtime check. Specialized to the CPU of an AMD MI300A and the GPU of an AMD MI250X, \cpf was \rerun{X$\times$} and \rerun{Y$\times$} faster than
-the \dace auto-optimizer on 262 loop-level kernels. Given to LLM agents with two open-weight models as their starting point,
-\cpf reduced their tokens per kernel to between \rerun{0.19$\times$} and \rerun{0.52$\times$} without a detectable
-change in solved kernels, and raised the score of one model by a factor of \rerun{1.37}.
+Large language model (LLM) agents optimize kernels by editing, compiling, and measuring source, and before an
+agent parallelizes a loop, it must establish that the loop's iterations are independent. Parallelizing compilers
+prove the same facts with dependence analysis but keep them internal, so every agent establishes them again from
+the source. We present the Canonical Parallel Form (\cpf), a program state that combines normalization, operator
+lifting, and three levels of dependence tests into one record an agent can read. In \cpf, every loop the analyses
+prove independent is a parallel loop, every recognized reduction, scan, or contraction is a library operator, and
+every sequential loop records the reason: two conflicting iterations, a predicate checked at run time, or the access
+that blocked the proof. The tests range from subscript tests through exact affine tests to Satisfiability Modulo
+Theories queries. \cpf is rendered as C or HIP with its evidence in a comment above every loop and becomes the
+agent's starting file, and a compiler specializes the same form to a device. Given \cpf, agents with two
+open-weight models used \rerun{0.19$\times$} to \rerun{0.52$\times$} of the tokens per kernel without a detectable
+change in solved kernels, and the score of one model rose by a factor of \rerun{1.37}. Specialized to the CPU of an
+AMD MI300A and the GPU of an AMD MI250X, \cpf was \rerun{X$\times$} and \rerun{Y$\times$} faster than the \dace
+auto-optimizer on 262 loop-level kernels.
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}
