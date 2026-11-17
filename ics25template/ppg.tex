@@ -26,7 +26,8 @@ Every rewrite of canonicalization must keep the program equivalent to the source
 parameters, observable outputs, and admissible inputs. The parameters are the immutable inputs that fix sizes and
 access patterns, together with the arrays a loop reads and does not write. The observable outputs are the containers that outlive the program. An input is admissible
 when (i) the source runs on the input without error, (ii) the input satisfies the preconditions the kernel declares,
-and (iii) every signed integer parameter that sizes an array or indexes an access is nonnegative. The program checks the signs at entry
+(iii) every signed integer parameter that sizes an array or indexes an access is nonnegative, and (iv) the input
+satisfies every other predicate that canonicalization checks at entry. The program checks (iii) and (iv) at entry
 and traps otherwise. The caller guarantees a declared precondition, such as a bound on a parameter or a property of
 an input array (\Cref{ssec:derive}), and the program does not check the precondition. We assume that index arithmetic does not
 overflow its integer type. Two programs are equivalent when they produce the same observable outputs for every admissible input. Integer
@@ -44,7 +45,7 @@ iteration variables, and arrays the loop does not write. The loop of \Cref{sfig:
 the \acd because no statement writes \texttt{row\_ptr}, the array its inner bounds read. Every dependence question
 about a loop in the \acd is a first-order formula over integers, read-only arrays, and parameters, built from the
 terms the access functions $\phi_k$ admit. An \smt solver accepts the formula with read-only arrays as \smt arrays and the other pure
-functions as uninterpreted functions (\Cref{lem:acd}).
+functions as uninterpreted functions (\extref{lem:acd}).
 
 \paragraph{The Canonical Parallel Form.}
 A program is in \cpf when three properties hold:

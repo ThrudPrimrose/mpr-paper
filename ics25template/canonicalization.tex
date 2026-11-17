@@ -49,9 +49,9 @@ dependence test, because a live induction variable puts its loop outside the \ac
 
 Distribution then splits each loop, at any depth, along the strongly connected components of its statement
 dependence graph~\cite{wolfe_optimizing_1990, padua_advanced_1986}. Each statement is left in the deepest perfect
-nest its dependences permit. The edges of the statement dependence graph come from the same queries that level three of derivation poses
-(\Cref{ssec:derive}), restricted to two statements. Indirect and data-dependent accesses therefore produce edges as affine
-ones do. An unknown answer counts as an edge. An extra edge can only merge components, so the split stays legal. A last
+nest its dependences permit. The edges of the statement dependence graph come from subscript tests on each pair of statements, per
+container and per axis, and a pair that the tests cannot separate stays connected. An extra edge can only merge
+components, so the split stays legal. A last
 permutation puts the loop that walks the contiguous stride innermost. In the running example, scalar expansion
 gives each row its own \texttt{sum[i]} and so removes the WAR and WAW dependences between rows. Distribution then
 separates the sparse product from the branch.
@@ -109,14 +109,16 @@ When a lifting rule's side conditions hold, replacing the loop with the rule's o
 outputs, up to reassociation of the table's operators.
 \end{proposition}
 Each rule's side conditions are the hypotheses of its operator's definition, so the loop and the operator compute
-the same function, possibly in another association; \Cref{app:lifting} proves the proposition row by row.
+the same function, possibly in another association; \extref{app:lifting} proves the proposition row by row.
 
 \subsection{Derive Parallelism}
 \label{ssec:derive}
 
 The third stage produces the evidence that \cpf records: for every loop that remains, the stage decides whether the
 loop's iterations can run in any order. The
-stage applies three levels in order of cost, and a loop that one level cannot decide passes to the next. Every
+stage applies three levels in order of cost. For each pair of accesses, the subscript tests of level one run first,
+and the solver of level three runs only when they cannot decide; level two looks for wavefronts in the affine nests
+that stay sequential. Every
 query asks whether two distinct iterations conflict, that is, whether one iteration writes an element the other
 reads or writes. A loop is parallel when the conflict query has no solution, whatever the sizes, the parameters, the contents of the
 read-only arrays, and the pair of iterations.
@@ -129,9 +131,8 @@ solution~\cite{banerjee_dependence_1988}. Level one decides the row loop of the 
 \texttt{sum[i]}.
 
 \paragraph{Level two: exact affine tests.}
-When subscripts and bounds are affine, level two computes each loop's dependence relation exactly with \isl, and an
-empty relation makes the loop parallel. Level two also finds wavefronts: a nest in which every loop carries a
-dependence can still be parallel along a diagonal. In one sweep of \texttt{seidel-2d} from
+Level two takes affine nests in which every loop carries a dependence, computes the nest's dependence relation
+exactly with \isl, and finds wavefronts: such a nest can still be parallel along a diagonal. In one sweep of \texttt{seidel-2d} from
 PolyBench~\cite{pouchet_polybench_2016}, each interior point, $1 \le i, j \le N-2$, reads its neighbors, some
 already updated in the same sweep, so both loops are sequential as written. Every dependence distance,
 $(0,1)$, $(1,-1)$, $(1,0)$, and $(1,1)$, has a positive dot product with $(2,1)$, so the points on one line
@@ -176,12 +177,13 @@ runs otherwise.}
 
 \paragraph{Outcomes and evidence.}
 A loop leaves the stage with one of the six outcomes of \Cref{tab:outcomes}. The stage marks a loop sequential
-only with a witness: array
-sizes and two iterations that access the same element on every input with those sizes, where at least one of the
-two writes the element.
+only with a witness: two iterations that access the same element whenever both run, where at least one of the two
+writes the element. The solver finds a witness, or one of two patterns gives it without the solver: a write and a
+read a constant distance apart, or a symbol that each iteration hands to the next, both outside every branch.
 The witness query admits only accesses that run on every iteration and whose subscripts and bounds name iteration
 variables and sizes. The sizes are the symbols in the shapes of the argument arrays and the symbols that only bound
-a loop. A model of the witness query is therefore a conflict on every input with the model's sizes. A witness query that
+a loop. A model of the witness query is therefore a conflict whenever the loop runs its two iterations, and its sizes are
+sizes under which the loop does. A witness query that
 names a parameter other than a size, or reads an array, is refused. The outer loop of \texttt{s118} has a witness. Iteration $i$
 writes \texttt{a[i]}, and iteration $i + 1$ reads \texttt{a[i]} as
 \texttt{a[i-j-1]} with $j = 0$, so the witness is $N = 3$ with iterations $i = 1$ and $i = 2$. The loop
@@ -200,7 +202,7 @@ parallel & no two iterations conflict & the level that proved it \\
 reduction & every conflict is a recognized reduction & the operator \\
 guarded & the loop is parallel under a predicate checked at entry & the predicate \\
 wavefront & the loop is parallel along the lines of a skew & the skew \\
-sequential & two iterations conflict on every input with the witness's sizes & the witness \\
+sequential & two iterations conflict whenever both run & the witness \\
 unknown & no level decided, or the loop lies outside the \acd & the blocking access \\
 \bottomrule
 \end{tabular}
@@ -219,8 +221,8 @@ the array~\cite{bhosale_automatic_2021} or declared on the input. A declared fac
 \paragraph{Renaming and splitting.}
 Two rewrites, renaming and index-set splitting, run before the levels and give the levels loops that they can prove.
 Renaming breaks the WAR and WAW dependences of storage reuse (\Cref{sec:model}). When a loop reads
-ahead of its own writes, renaming copies the read data~\cite{schaad_inductive_2026}, and a symbolic read-ahead distance is checked to be nonnegative
-at entry. Index-set splitting cuts a loop at points taken from the loop body: the bound of a guard such as
+ahead of its own writes, renaming copies the read data~\cite{schaad_inductive_2026}, and a loop whose read-ahead distance is symbolic
+becomes a guarded loop on a positive distance. Index-set splitting cuts a loop at points taken from the loop body: the bound of a guard such as
 \texttt{if i < K}, or the crossing point of a monotone guard such as \texttt{if i*i < N}, which cuts at
 $\lfloor\sqrt{N}\rfloor$ (\Cref{fig:ppg-types}). A cut stays when a level then proves a piece parallel or a rule lifts a piece to an operator. In
 the running example, the split at $K$ leaves a copy and a recurrence, and the scan rule lifts the recurrence
@@ -230,11 +232,11 @@ the running example, the split at $K$ leaves a copy and a recurrence, and the sc
 Let $L$ be a loop in the \acd and $I$ an admissible input. If the stage marks $L$ parallel, every order of its
 iterations produces the observable outputs of the sequential $L$ on $I$; if reduction, every order and association
 of the operator does, up to reassociation; if guarded, the version the entry check selects does. If the stage
-marks $L$ sequential, every input with the sizes of the witness runs two iterations of $L$ that access one
-element, and at least one of the two writes the element.
+marks $L$ sequential, the two iterations of its witness access one element whenever both run, and at least one of
+the two writes the element.
 \end{proposition}
 Inside the \acd every conflict question is a first-order formula whose answer holds on every input, which is what
-makes the proof possible; \Cref{app:outcome} gives the proof and \Cref{app:rewrites} proves the rewrites around it.
+makes the proof possible; \extref{app:outcome} gives the proof and \extref{app:rewrites} proves the rewrites around it.
 
 \subsection{Recompose}
 \label{ssec:recompose}
@@ -242,13 +244,11 @@ makes the proof possible; \Cref{app:outcome} gives the proof and \Cref{app:rewri
 Distribution leaves many small loops, and the last stage fuses the loops back where the dependence queries allow.
 The stage fuses adjacent Parallel Do-All Loops over the same range, collapses nests, and merges states without a dependence
 between them. The stage runs at most three outer and four inner rounds, and each round ends by lifting what fusion exposed. Because the rounds
-are bounded, canonicalization terminates when the passes inside a round terminate. Inside a round, four passes repeat until nothing changes:
-simplification, dead-dataflow elimination, and two loop-fusion passes. Elimination and fusion remove a node with
-every application, so both terminate. Simplification has no such measure, and we assume that simplification
-terminates.
+are bounded, canonicalization terminates when the passes inside a round terminate. Inside a round, the fusion and collapse passes repeat until nothing changes, and
+each application removes a node, so each pass terminates. Simplification, which runs between the stages, has no
+such measure, and we assume that simplification terminates.
 
-Recomposition also makes the only device-dependent choices of canonicalization, which arise where one loop has two parallel
-forms (\Cref{sec:model}). The
-device determines four choices: (i) the placement of a carried loop inside or outside an enclosing Parallel Do-All Loop
-(inside for the CPU), (ii) the chunk that a find-first search scans, (iii) the layout of a scan, and (iv) the code inside a
-wavefront tile.
+Canonicalization makes four device-dependent choices, each where one loop has two parallel forms
+(\Cref{sec:model}): recomposition places a carried loop inside or outside an enclosing Parallel Do-All Loop (inside
+for the CPU), and the earlier stages fix the chunk that a find-first search scans, the layout of a scan, and the
+code inside a wavefront tile.

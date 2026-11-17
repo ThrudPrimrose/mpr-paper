@@ -290,7 +290,7 @@
 \renewcommand{\shortauthors}{Y. K. Budanaz, P. Mazumder, A. Calotoiu, T. Hoefler}
 
 \begin{abstract}
-Coding agents backed by large language models optimize kernels by editing, compiling, and measuring source. Before an
+LLM-backed coding agents optimize kernels by editing, compiling, and measuring source. Before an
 agent parallelizes a loop, the agent must establish that the loop's iterations are independent. Parallelizing compilers
 prove independence with dependence analysis but keep the proofs internal, so every agent proves independence
 again from the source. We present the Canonical Parallel Form (\cpf), a program state that combines normalization, operator
@@ -324,6 +324,9 @@ auto-optimizer on 262 loop-level kernels.
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{references}
+
+\ifsubmission\else
 \input{appendix}
+\fi
 
 \end{document}

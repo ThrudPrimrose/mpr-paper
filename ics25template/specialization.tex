@@ -14,8 +14,8 @@ One \cpf form can lower differently on each device, and on the CPU a chunked low
 anti-dependence (\Cref{sfig:spec-input}) shows both lowerings. Before the loop, renaming (\Cref{ssec:derive}) copies the
 elements that the loop reads ahead, \texttt{A[K:N]} (\Cref{sfig:spec-snap}). The copy leaves no
 ordering inside the loop. GPU specialization keeps the snapshot form. CPU specialization rewrites the loop into a
-first piece of $K$ iterations and $T$ chunks of
-$C = \max(K, \lceil (N - 2K)/T \rceil)$ iterations, which together cover the $N - K$ iterations
+first piece of $\min(K, N - K)$ iterations and $T$ chunks of
+$C = \max(K, \lceil (N - 2K)/T \rceil)$ iterations, which together cover the $N - K$ iterations for $K \le N$
 (\Cref{sfig:spec-cpu}). The chunks run in parallel, each in order. Only the reads that cross a chunk
 boundary need a value saved in the seam buffer: the first $K$ cells of each chunk, read by the first piece or the chunk before. The
 seam buffer also holds the $K$ cells after the last chunk, which no iteration writes. The CPU form therefore buffers $K (T + 1)$ seam
@@ -51,8 +51,8 @@ doall i in [0:N-K]:
 # s(c) = min(K + c*C, N-K): the start of chunk c
 doall c in [0:T+1]:        # first, save the K cells
     seam[c, 0:K] = A[s(c) : s(c)+K]  # at each start
-doall i in [0:K]:          # the first piece
-    A[i] = f(A[i], seam[0, i])
+doall i in [0:s(0)]:       # the first piece
+    A[i] = f(A[i], seam[0, i+K-s(0)])
 doall c in [0:T]:          # chunk(c) = [s(c) : s(c+1)]
     for i in chunk(c):     # in order inside a chunk
         A[i] = f(A[i], A[i+K] if i+K < s(c+1)
@@ -77,7 +77,7 @@ the fork and join of a parallel region. A symbolic count, such as the $i$ iterat
 assumed large enough. A loop nested in a parallel region runs inside the
 enclosing team. A reduction distributes the axes that index its output and walks the reduced axes inside each thread. A
 scatter through data-dependent indices reduces into private copies of only the rows that each thread's chunk writes.
-Each thread finds these rows by first evaluating the indices of its chunk. A loop whose iterations do data-dependent work,
+Each thread finds these rows by first evaluating the indices of its chunk. A loop whose inner trip count depends on data,
 such as the row loop of the running example, is scheduled \texttt{guided}. Last, a sequential loop over Parallel
 Do-All Loops is strip-mined where its carried nest can be tiled, with a strip sized to half of one core's L2 cache.
 Otherwise the team opens once around the sequential loop, so each trip costs a barrier instead of a fork and join. Every

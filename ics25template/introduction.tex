@@ -2,7 +2,7 @@
 \label{sec:intro}
 
 Two kinds of optimizer turn imperative kernels into parallel code: parallelizing compilers and, more recently,
-coding agents backed by large language models (LLMs), which edit, compile, and measure a kernel~\cite{ouyang_kernelbench_2025}. Both
+LLM-backed coding agents, which edit, compile, and measure a kernel~\cite{ouyang_kernelbench_2025}. Both
 start from source that fixes an execution order the computation does not require, and both must first prove which
 parts of the order are removable. A parallelizing compiler proves with dependence analysis that the iterations of a loop are independent. A coding
 agent establishes that the iterations are independent by reasoning about the source, and LLMs write parallel code less reliably than
