@@ -3,8 +3,8 @@
 
 Parallelizing compilers and LLM agents both must prove which parts of a source's execution order are removable
 before they optimize. \cpf records the proof once in the program, and canonicalization reaches \cpf in four fixed
-stages with subscript tests, exact affine tests, and \smt queries. Specialized to the CPU and the GPU of an AMD
-MI300A, \cpf was \rerun{X$\times$} and \rerun{Y$\times$} faster than the \dace auto-optimizer on the loop-level
+stages with subscript tests, exact affine tests, and \smt queries. Specialized to the CPU of an AMD MI300A and the GPU of an AMD
+MI250X, \cpf was \rerun{X$\times$} and \rerun{Y$\times$} faster than the \dace auto-optimizer on the loop-level
 kernels. LLM agents that started from \cpf used \rerun{0.19$\times$} to \rerun{0.52$\times$} of the tokens of
 agents that started from the original source, without a detectable change in solved kernels. One proof served both
 consumers: the compiler decided only profitability, and the agents spent their tokens on the choices \cpf leaves
@@ -17,7 +17,7 @@ queries are first-order formulas over pairs of iterations. A property that needs
 such as the value a recurrence computes, lies outside the queries' reach, and the state scans recover only two classes of
 recurrence. Simplification runs to a fixpoint without a ranking function, and a query that exhausts its budget leaves
 the loop unknown. The evaluation measures one CPU and one GPU, and kernels of one to \rerun{four} loop nests. The agent study runs
-one agent per kernel on 120 kernels, too few to detect a score ratio closer to 1 than \rerun{$1.38\times$}.
+one agent per kernel on 120 kernels, too few to detect a score ratio closer to 1 than \rerun{$1.43\times$}.
 
 \paragraph{Future work.}
 A cost model could choose between the two lowerings of \Cref{fig:specialize-antidep} and the other choices
