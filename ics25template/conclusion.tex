@@ -1,27 +1,26 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-Parallelizing compilers and LLM agents both start from source that fixes an execution order the computation does
-not require, and both must prove which parts of it they may remove. We defined \cpf, a program state that records
-this proof once as their shared starting point: in it, every loop the analyses prove independent is a Parallel
-Do-All Loop, every recognized operator is a library node, and every remaining Sequential Loop names its reason.
-Canonicalization reaches it in four fixed stages, deriving parallelism with subscript tests, exact affine tests,
-and \smt queries that also produce guarded loops. Specialized to the CPU and the GPU of an AMD MI300A, \cpf was
-\rerun{X$\times$} and \rerun{Y$\times$} faster than the \dace auto-optimizer on the loop-level kernels. LLM agents
-that started from \cpf used \rerun{0.19$\times$} to \rerun{0.52$\times$} of the tokens of agents that started from
-the original source, without a detectable change in solved kernels.
+Parallelizing compilers and LLM agents both must prove which parts of a source's execution order are removable
+before they optimize. \cpf records the proof once in the program, and canonicalization reaches \cpf in four fixed
+stages with subscript tests, exact affine tests, and \smt queries. Specialized to the CPU and the GPU of an AMD
+MI300A, \cpf was \rerun{X$\times$} and \rerun{Y$\times$} faster than the \dace auto-optimizer on the loop-level
+kernels. LLM agents that started from \cpf used \rerun{0.19$\times$} to \rerun{0.52$\times$} of the tokens of
+agents that started from the original source, without a detectable change in solved kernels. One proof served both
+consumers: the compiler decided only profitability, and the agents spent their tokens on the choices \cpf leaves
+open.
 
 \paragraph{Limitations.}
 \cpf claims no maximality. A loop with unknown outcome may be parallel, level two tries only six two-dimensional
 skews, and a transformation outside the fixed stage order may parallelize a loop that stays sequential. The \smt
 queries are first-order formulas over pairs of iterations. A property that needs induction over the iteration order,
-such as the value a recurrence computes, is out of their reach, and the state scans recover only two classes of
+such as the value a recurrence computes, lies outside the queries' reach, and the state scans recover only two classes of
 recurrence. Simplification runs to a fixpoint without a ranking function, and a query that exhausts its budget leaves
-its loop unknown. The evaluation measures one machine and kernels of one to \rerun{four} loop nests. The agent study
+the loop unknown. The evaluation measures one machine and kernels of one to \rerun{four} loop nests. The agent study
 runs one agent per kernel on 40 kernels, too few to detect a score ratio closer to 1 than \rerun{$1.38\times$}.
 
 \paragraph{Future work.}
 A cost model could choose between the two lowerings of \Cref{fig:specialize-antidep} and the other choices
 specialization now leaves to the optimizer. Because every loop of \cpf states its class, the comments also
-define a contract an agent's rewrite can be checked against: a rewrite that parallelizes a loop marked sequential
-contradicts a proof.
+define a contract for checking an agent's rewrite: a rewrite that parallelizes a loop marked sequential
+contradicts the loop's witness.

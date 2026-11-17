@@ -2,7 +2,7 @@
 \label{sec:related}
 
 \paragraph{Parallel states.}
-Three prior analyses define a parallel state, each within one domain. Allen and Kennedy find maximal parallelism in a
+Allen and Kennedy find maximal parallelism in a
 given dependence graph~\cite{ftnautovec}. Within the affine fragment, Feautrier computes a schedule of minimal
 latency~\cite{feautrier_efficient_1992, feautrier_affine_1992b}, and Lim and Lam maximize
 parallelism~\cite{lim_maximizing_1997}. The Program Dependence
@@ -12,19 +12,19 @@ commutativity~\cite{su_parallel-semantics_2026}, and fork-join in LLVM~\cite{sch
 khaldi_llvm_2015}. Value-centric graphs expose fine-grained parallelism and give up the statement
 structure~\cite{click_simple_1995, click_global_1995, demange_semantic_2018, reissmann_rvsdg_2020}, while the
 \sdfg~\cite{ben-nun_stateful_2020} and MLIR~\cite{lattner_mlir_2021} are substrates with several lowering targets.
-\cpf is a state of such a substrate. It records the derived state for loops outside the affine fragment and names
-the reason for every loop it leaves sequential.
+\cpf is a state of such a substrate. \cpf records the derived state for loops outside the affine fragment and
+names the reason for every loop left sequential.
 
 \paragraph{Normalization and recognition.}
 Privatization~\cite{tu_automatic_1994, mohammadi_expanding_2022}, static single assignment
-(SSA)~\cite{cytron_efficient_1989}, and Array SSA~\cite{knobe_array_1998} remove storage dependences. Production compilers normalize loops to a canonical shape before their loop passes,
-such as the loop-simplified form of LLVM~\cite{lattner_llvm_2004}, and record parallelism only where a front end
-asserts it. Semantic lifting draws on algorithm
+(SSA)~\cite{cytron_efficient_1989}, and Array SSA~\cite{knobe_array_1998} remove storage dependences. The loop-simplified form of LLVM~\cite{lattner_llvm_2004} gives every loop pass one
+canonical shape. Semantic lifting draws on algorithm
 recognition~\cite{metzger_automatic_2000} and the reduction and scan idioms of classical auto-parallelizers; loops have
 also been translated to MapReduce by rewriting~\cite{radoi_translating_2014} and to divide-and-conquer form by
 solver-backed synthesis~\cite{farzan_synthesis_2017, fedyukovich_gradual_2017}. The closest prior pass order, of
-Tr\"umper et al.~\cite{trumper_normalization_2025}, normalizes loop nests before an automatic loop scheduler runs;
-canonicalization also decides which loops are parallel and records why the others stay sequential.
+Tr\"umper et al.~\cite{trumper_normalization_2025}, normalizes loop nests before an automatic loop scheduler runs.
+Canonicalization extends the normalization: canonicalization also proves which loops are parallel and records why
+the others stay sequential.
 
 \paragraph{Dependence analysis.}
 Classical test sequences run subscript tests~\cite{banerjee_dependence_1988, goff_practical_1991} before exact
@@ -39,16 +39,16 @@ accesses~\cite{venkat_nonaffine_2014} and data-dependent exits~\cite{benabderrah
 predicate evaluated at loop entry~\cite{rus_hybrid_2003, oancea_logical_2012}, or speculates and
 recovers~\cite{rauchwerger_lrpd_1995, jimborean_dynamic_2014}. Sparse dependence analysis uses an \smt solver with
 index arrays as uninterpreted functions~\cite{mohammadi_sparse_2019, strout_sparse_2018, venkat_loop_2015}. Level
-three asks the same kind of query over structured control flow with data-dependent guards, and \cpf keeps a loop
-sequential only when it can name two conflicting iterations.
+three poses the same kind of query over structured control flow with data-dependent guards, and \cpf marks a loop
+sequential only with two named conflicting iterations.
 
 \paragraph{Schedules, autotuning, and agents.}
 Halide separates the algorithm from its schedule~\cite{ragan-kelley_halide_2013}, and Triton~\cite{tillet_triton_2019}
 lets a kernel author enumerate tile configurations for an autotuner. \cpf moves the boundary: canonicalization derives
 the parallel structure, and specialization or a later optimizer chooses its schedule. LLMs have been benchmarked as
-kernel optimizers~\cite{ouyang_kernelbench_2025} and as writers of parallel code~\cite{nichols_can_2024}. These agents start from the source and must establish the legality of every
+kernel optimizers~\cite{ouyang_kernelbench_2025} and as writers of parallel code~\cite{nichols_can_2024}. The benchmarked agents start from the source and establish the legality of every
 parallel loop themselves. Other systems keep a verifier in the agent's loop: LLM-Vectorizer checks each vectorized
 loop with an \smt-based equivalence checker~\cite{taneja_llm-vectorizer_2024}, and ComPilot has a compiler check the
-legality of each loop schedule an LLM proposes~\cite{merouani_agentic_2025}. They check legality after every
-proposal. \cpf establishes it once, before the agent starts, and gives the agent a starting point whose loops
+legality of each loop schedule an LLM proposes~\cite{merouani_agentic_2025}. Both systems check legality after every
+proposal. \cpf establishes legality once, before the agent starts, and gives the agent a starting point whose loops
 already carry a proof or a named open question.
