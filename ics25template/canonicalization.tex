@@ -5,7 +5,7 @@
 \centering
 \includegraphics[width=\linewidth]{figs/cpf-pipeline}
 \caption{From an imperative kernel to \cpf and on to each device. Normalization, semantic lifting, and parallelism
-derivation produce \cpf, and specialization lowers \cpf for the CPU and the GPU. The \texttt{z} loop carries a proven
+derivation produce \cpf (recomposition, the fourth stage, is not drawn), and specialization lowers \cpf for the CPU and the GPU. The \texttt{z} loop carries a proven
 dependence and stays a Sequential Loop.}
 \label{fig:pipeline}
 \end{figure*}

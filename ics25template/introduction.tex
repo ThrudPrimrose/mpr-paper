@@ -124,7 +124,8 @@ This paper makes the following contributions:
           predicate checked at run time (\Cref{ssec:derive}), with the share of loops each level proves
           (\Cref{ssec:eval-cost}).
     \item Specialization of \cpf to the CPU and the GPU, implemented in \dace (\Cref{sec:specialization}), with the
-          claim that specialized \cpf is at least as fast as the \dace auto-optimizer on the same backend,
+          claim that specialized \cpf answers every kernel the \dace auto-optimizer answers on the same backend and is
+          at least as fast in geometric mean,
           tested against the auto-optimizer and against Numba, C compilers with automatic parallelization, the
           polyhedral compilers Pluto and the Polyhedral Parallel Code Generator (PPCG), and Triton (\Cref{ssec:eval-autoopt,ssec:eval-compilers}).
     \item \cpf as the starting point of LLM agents (\Cref{sec:agents}), which lowers the agents' tokens per kernel without
