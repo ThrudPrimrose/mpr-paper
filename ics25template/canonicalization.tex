@@ -1,8 +1,18 @@
 \section{Canonicalization}
 \label{sec:canon}
 
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\linewidth]{figs/cpf-pipeline}
+\caption{From an imperative kernel to \cpf and on to each device. Normalization, semantic lifting, and parallelism
+derivation produce \cpf, and specialization lowers \cpf for the CPU and the GPU. The \texttt{z} loop carries a proven
+dependence and stays a Sequential Loop.}
+\label{fig:pipeline}
+\end{figure*}
+
 Canonicalization answers the legality questions once, and every later consumer starts from the result.
-Canonicalization rewrites a program into \cpf in four stages, each run once in a fixed order (\Cref{tab:stages}).
+Canonicalization rewrites a program into \cpf in four stages, each run once in a fixed order (\Cref{fig:pipeline},
+\Cref{tab:stages}).
 The first stage undoes the programmer's spelling choices, the second replaces known computations with operators,
 the third proves which loops are parallel, and the fourth fuses the pieces back. The order matters because the
 rewrites do not commute. Once fusion merges a scan loop into its neighbor, the scan rule no longer matches, and a
