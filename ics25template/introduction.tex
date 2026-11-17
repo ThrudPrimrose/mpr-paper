@@ -102,11 +102,12 @@ team, and for the GPU, which loops become kernels. \dace's backend then generate
 loop's class and evidence. A loop marked \emph{parallel} or \emph{sequential} is proven, so the agent can spend its
 effort on schedule, tiling, and data layout, or on an algorithmic change around a named dependence.
 
-On 262 loop-level kernels, \cpf specialized to the CPU and the GPU of an AMD MI300A was \rerun{X$\times$} and
-\rerun{Y$\times$} faster than the \dace auto-optimizer. Three open-weight LLM agents that started from \cpf used
+On 262 loop-level kernels, \cpf specialized to the CPU of an AMD MI300A and to the GPU of an AMD MI250X was
+\rerun{X$\times$} and \rerun{Y$\times$} faster than the \dace auto-optimizer. LLM agents with two open-weight models that
+started from \cpf used
 \rerun{0.19$\times$} to \rerun{0.52$\times$} of the tokens per kernel of agents that started from the original
 source, without a detectable change in solved kernels, and the score of one model rose by a factor of
-\rerun{1.37}. The agent study is small: one agent per kernel on 40 kernels.
+\rerun{1.37}. The agent study runs one agent per kernel on 120 kernels.
 
 This paper makes the following contributions:
 \begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
@@ -124,7 +125,8 @@ This paper makes the following contributions:
           tested against the auto-optimizer and against Numba, C compilers with automatic parallelization, the
           polyhedral compilers Pluto and the Polyhedral Parallel Code Generator (PPCG), and Triton (\Cref{ssec:eval-autoopt,ssec:eval-compilers}).
     \item \cpf as the starting point of LLM agents (\Cref{sec:agents}), which lowers the agents' tokens per kernel without
-          a detectable change in solved kernels, evaluated with three open-weight models on 40 loop-level kernels
+          a detectable change in solved kernels, evaluated with two open-weight models on 120 kernels, with and without
+          the loop comments
           (\Cref{ssec:eval-agents}).
 \end{enumerate}
 
