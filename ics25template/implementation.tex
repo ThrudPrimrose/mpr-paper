@@ -10,11 +10,11 @@ specialization sets (\Cref{sec:specialization}).
 \paragraph{The rendered form.}
 The rendered form is source code that an agent builds and edits without \dace, with the class of every loop in
 a comment. \cpf is emitted as one self-contained translation unit in C23 or C++20 with OpenMP, or as a host and a device unit
-in HIP or CUDA. A bare host compiler builds the unit, with no \dace runtime and no include path. A form that calls a library such
-as BLAS names the library. The entry point has the signature of the kernel the form replaces. Every loop carries
-its class as a comment, the verdict the pipeline acted on. The comment's first line names the class,
-\emph{parallel} (which includes a reduction and a guarded loop), \emph{sequential}, or \emph{unknown}, with the
-evidence. A loop that specialization creates, such as the in-order loop of a chunk, states the reason it is
+in HIP or CUDA. A stock compiler builds each unit, with no \dace runtime and no include path. A form that calls a library such
+as BLAS names the library. The entry point has the signature of the kernel the form replaces. Each loop comment states,
+in two lines, the verdict that canonicalization and specialization acted on. The first line names the class,
+\emph{parallel} (which includes a reduction, a guarded loop, and a wavefront), \emph{sequential}, or \emph{unknown}, with the
+evidence. A loop that specialization creates, such as the in-order loop of a chunk, states why specialization made the loop
 sequential. The second line says whether the loop's class is proven and where further effort should go
 (\Cref{fig:rendered}).
 
@@ -49,21 +49,22 @@ and the inner loop is a parallel reduction.}
 \end{figure}
 
 \paragraph{What the comments tell an agent.}
-Each class tells the agent which question is settled and where the remaining effort should go. A
+The three classes send the agent's effort to different work. A
 \emph{parallel} loop is proven independent, possibly under predicates the program checks at entry, or proven a
-reduction, and the comment names the operator and the accumulator. The parallelism of such a loop needs no further
+reduction, and the comment names the operator and the accumulator. The parallelism of a parallel loop needs no further
 reasoning, and the comment points the agent to schedule, tiling, vectorization, fusion, and data layout. A
-\emph{sequential} loop is proven to carry a dependence, and the comment names the access and the witness. No
+\emph{sequential} loop with a witness is proven to carry a dependence, and the comment names the access and the
+witness. No
 annotation makes the loop parallel, and only an algorithmic change, such as rewriting the recurrence as a scan,
 removes the dependence. A guarded loop states the predicate, and the fallback version states when the fallback runs.
-A wavefront states the skew and the parallel axis. An \emph{unknown} loop is the only loop whose parallelism is
+A wavefront states the skew and the parallel axis. An \emph{unknown} loop is the only class of loop whose parallelism is
 open, and the comment names the access that blocked the proof. A header at the top of the unit explains the loop
 comments, so an agent that reads only the source still learns which loops need reasoning.
 
 \paragraph{The starting point.}
 In the evaluation, the source file of each agent's task is the kernel's \cpf, specialized for
 the task's device. The evaluation calls this full form the \emph{evidence} configuration and compares the evidence configuration
-with an agent that starts from the
-reference and with forms whose comments carry less or more (\Cref{ssec:setup}). A skill, an instruction file the agent loads, explains the loop comments and states that the
-form is a correct drop-in to score before any change. The forms are rendered before the agents start, so every
-agent receives the same form for a kernel. The agent selects no passes and sets no options.
+with the \emph{reference} configuration, whose agent starts from the reference source, and with forms whose
+comments carry less (\Cref{ssec:setup}). A skill, an instruction file the agent loads, explains the loop comments and states that the
+form is a correct drop-in replacement for the kernel, to be scored before any change. The forms are rendered before the agents start, so every
+agent receives the same form for a kernel. An agent selects no compiler passes and sets no compiler options.
