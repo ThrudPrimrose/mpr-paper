@@ -2,9 +2,9 @@
 \label{sec:intro}
 
 Two kinds of optimizer turn imperative kernels into parallel code: parallelizing compilers and, more recently,
-large language model (LLM) agents that edit, compile, and measure a kernel~\cite{ouyang_kernelbench_2025}. Both
+coding agents backed by large language models (LLMs), which edit, compile, and measure a kernel~\cite{ouyang_kernelbench_2025}. Both
 start from source that fixes an execution order the computation does not require, and both must first prove which
-parts of the order are removable. A parallelizing compiler proves with dependence analysis that the iterations of a loop are independent. An LLM
+parts of the order are removable. A parallelizing compiler proves with dependence analysis that the iterations of a loop are independent. A coding
 agent establishes that the iterations are independent by reasoning about the source, and LLMs write parallel code less reliably than
 serial code~\cite{nichols_can_2024}. The usual program representations keep the order the programmer happened to
 write (\Cref{fig:ppg-types}).
@@ -84,8 +84,8 @@ affine fragment because its inner bounds read \texttt{row\_ptr}. Production comp
 canonical shape, such as the LLVM loop with one preheader and one latch~\cite{lattner_llvm_2004}, so that each
 pass matches fewer cases. The canonical shape records parallelism only where a front end asserts parallelism,
 so each pass that needs a dependence fact derives the fact again. Dataflow representations such as the Stateful
-Dataflow multiGraph (\sdfg) of the \dace framework~\cite{ben-nun_stateful_2020} also start their optimizers from the loops as parsed. An
-LLM agent pays in tokens to establish each fact again, and agents succeed more often when a compiler
+Dataflow multiGraph (\sdfg) of the \dace framework~\cite{ben-nun_stateful_2020} also start their optimizers from the loops as parsed. A
+coding agent pays in tokens to establish each fact again, and agents succeed more often when a compiler
 states dependence facts precisely~\cite{deo_remarks_2026}. One record of the
 facts could serve both optimizers.
 
@@ -100,7 +100,7 @@ levels of dependence tests: syntactic subscript tests, exact affine tests with t
 and Satisfiability Modulo Theories (\smt) queries~\cite{de_moura_z3_2008}. In the result for the running example
 (\Cref{sfig:running-cpf}), no loop is sequential. 
 
-\cpf serves two consumers, and each consumer decides only how to run the loops the form marks parallel. An LLM
+\cpf serves two consumers, and each consumer decides only how to run the loops the form marks parallel. A coding
 agent receives \cpf specialized to the agent's device and rendered as C or HIP, with a comment above every loop that
 states the class and evidence of that loop. The class of a loop marked \emph{parallel} or \emph{sequential} is proven, so the agent can
 spend its effort on scheduling, tiling, and data layout, or on an algorithmic change around a named dependence. A
@@ -108,7 +108,7 @@ compiler specializes the same form: for the CPU, specialization chooses which Pa
 team, and for the GPU, which loops become kernels. \dace's backend then generates the code, and the generated code sets the performance
 floor from which an agent starts.
 
-Both consumers gained from \cpf in the evaluation. With two open-weight models, LLM agents that started from \cpf used \rerun{0.19$\times$} to
+Both consumers gained from \cpf in the evaluation. With two open-weight models, coding agents that started from \cpf used \rerun{0.19$\times$} to
 \rerun{0.52$\times$} of the tokens per kernel of agents that started from the original source. The number of solved
 kernels did not change detectably, and the score of gpt-oss-120b rose by a factor of \rerun{1.37}. On 262
 loop-level kernels, \cpf specialized to the CPU of an AMD MI300A and to the GPU of an AMD MI250X was
@@ -124,7 +124,7 @@ This paper makes the following contributions:
           subscripts, indirect accesses, and data-dependent guards, and which emits a guarded loop when a proof needs a
           predicate checked at run time (\Cref{ssec:derive}), with the share of loops each level proves
           (\Cref{ssec:eval-cost}).
-    \item \cpf as the starting point of LLM agents (\Cref{sec:agents}), rendered with loop comments of increasing
+    \item \cpf as the starting point of coding agents (\Cref{sec:agents}), rendered with loop comments of increasing
           detail and evaluated with two open-weight models on 120 kernels, on which \cpf lowers the agents' tokens per kernel
           without a detectable change in solved kernels (\Cref{ssec:eval-agents}).
     \item Specialization of \cpf to the CPU and the GPU, implemented in \dace (\Cref{sec:specialization}), with the

@@ -44,7 +44,7 @@ iteration variables, and arrays the loop does not write. The loop of \Cref{sfig:
 the \acd because no statement writes \texttt{row\_ptr}, the array its inner bounds read. Every dependence question
 about a loop in the \acd is a first-order formula over integers, read-only arrays, and parameters, built from the
 terms the access functions $\phi_k$ admit. An \smt solver accepts the formula with read-only arrays as \smt arrays and the other pure
-functions as uninterpreted functions.
+functions as uninterpreted functions (\Cref{lem:acd}).
 
 \paragraph{The Canonical Parallel Form.}
 A program is in \cpf when three properties hold:

@@ -4,7 +4,7 @@
 The evaluation tests the two uses of \cpf, as the starting point of agents and as the floor a compiler sets, and the
 cost of its proofs in four research questions (RQ1--RQ4):
 \begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
-    \item[\textbf{RQ1}] How do LLM agents that start from \cpf compare with agents that start from the source in score and tokens, and which piece of
+    \item[\textbf{RQ1}] How do coding agents that start from \cpf compare with agents that start from the source in score and tokens, and which piece of
     compiler output in the starting file, from the code alone to the evidence and the tuned start, carries the effect?
     \item[\textbf{RQ2}] How does specialized \cpf compare with the \dace auto-optimizer on the same backend?
     \item[\textbf{RQ3}] How does specialized \cpf compare with other optimizing compilers and languages?
@@ -80,7 +80,7 @@ tokens per agent. For the first loop-level subset and the scientific subset, the
 tokens. The primary comparison, fixed before the runs, is \emph{evidence} against \emph{reference} with gpt-oss-120b. The
 other comparisons are secondary.
 
-\subsection{RQ1: LLM Agents}
+\subsection{RQ1: Coding Agents}
 \label{ssec:eval-agents}
 
 Agents that started from \cpf with its full evidence used fewer tokens with both models, without a detectable change in the solved

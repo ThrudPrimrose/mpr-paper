@@ -108,11 +108,8 @@ only a shape that a later stage creates. The scan rules run again on the pieces 
 When a lifting rule's side conditions hold, replacing the loop with the rule's operator preserves the observable
 outputs, up to reassociation of the table's operators.
 \end{proposition}
-Each rule's side conditions are the hypotheses of its operator's definition. A reduction or scan rule requires an
-operator of the operator table. A state-scan rule requires a solver proof that the compositions of its transitions stay in one of the two cheap
-classes. Composing transitions is associative. A scan, rank-$k$, or \texttt{symm} rule also
-requires the stored value to equal the operator's definition, and the symbolic check proves the equality. The loop and the
-operator then compute the same function, possibly with the operator applied in an association other than the loop's.
+Each rule's side conditions are the hypotheses of its operator's definition, so the loop and the operator compute
+the same function, possibly in another association; \Cref{app:lifting} proves the proposition row by row.
 
 \subsection{Derive Parallelism}
 \label{ssec:derive}
@@ -236,11 +233,8 @@ of the operator does, up to reassociation; if guarded, the version the entry che
 marks $L$ sequential, every input with the sizes of the witness runs two iterations of $L$ that access one
 element, and at least one of the two writes the element.
 \end{proposition}
-The parallel case follows from Bernstein's conditions~\cite{bernstein_analysis_1966}: when no two iterations
-conflict, every order is a product of swaps of commuting iterations. A reduction accumulates with an operator of the
-operator table, and every operator of that table is treated as associative and commutative (\Cref{ssec:lift}). A guarded loop runs its parallel version only when the entry predicate
-holds, and the predicate implies that the conflict query has no solution. A loop marked sequential carries a witness, which, by the construction of the witness query in ``Outcomes and evidence,''
-is a conflict on every input with the witness's sizes.
+Inside the \acd every conflict question is a first-order formula whose answer holds on every input, which is what
+makes the proof possible; \Cref{app:outcome} gives the proof and \Cref{app:rewrites} proves the rewrites around it.
 
 \subsection{Recompose}
 \label{ssec:recompose}

@@ -2,7 +2,7 @@
 \label{sec:related}
 
 \cpf builds on four lines of work: representations of parallelism, operator recognition and lifting, dependence analysis
-beyond the affine fragment, and LLM agents for code. Each paragraph ends with what \cpf adds.
+beyond the affine fragment, and coding agents. Each paragraph ends with what \cpf adds.
 
 \paragraph{Representations of parallelism.}
 Prior work either defines a parallel state within one analysis domain or records parallelism that another tool
@@ -41,7 +41,7 @@ as the witness of a Sequential Loop, a predicate as a guarded loop, and an exhau
 interactive parallelizer by Liao et al.\ shows a programmer the dependences that block a loop~\cite{liao_suifexplorer_1999}. \cpf's record of why a loop stays sequential
 reaches a compiler and an agent alike.
 
-\paragraph{LLM agents for code.}
+\paragraph{Coding agents.}
 Prior agent systems either put analysis results into the context or check each proposal afterward. Beyond the
 benchmarks of \Cref{sec:intro}~\cite{ouyang_kernelbench_2025, nichols_can_2024}, an agentic coding task consumes
 millions of tokens on average~\cite{bai_tokens_2026}. Among the systems that put analysis results into the context, AutoParLLM adds a graph neural network's prediction of each loop's

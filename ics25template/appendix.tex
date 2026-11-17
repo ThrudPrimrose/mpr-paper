@@ -1,0 +1,283 @@
+\appendix
+
+\section{Proofs}
+\label{app:proofs}
+
+The two propositions of \Cref{sec:canon} rest on one observation: inside the Analyzable Control Domain, every
+question the stages ask about a loop is a first-order formula, so a solver can decide it, and the answer holds on
+every input. This appendix states the queries (\Cref{app:queries}), proves that the three levels decide them
+(\Cref{app:levels}), proves \Cref{prop:outcome} (\Cref{app:outcome}) and the rewrites around it
+(\Cref{app:rewrites}), proves \Cref{prop:lifting} (\Cref{app:lifting}), and proves the chunked lowering of
+\Cref{fig:specialize-antidep} (\Cref{app:chunks}). Every proof assumes the model of \Cref{sec:model}: distinct
+containers do not alias, the loop and branch structure is static, control flow is explicit, index arithmetic does
+not overflow, and the input is admissible. Every proof also assumes that the solver's \unsat answers and models are
+correct.
+
+\subsection{The Analyzable Control Domain and Its Queries}
+\label{app:queries}
+
+\paragraph{Loops and accesses.}
+Let $L$ be a loop with iteration variable $i$ over $D(\sigma) = \{ i \in \mathbb{Z} : \mathit{lo}(\sigma) \le i <
+\mathit{hi}(\sigma) \}$, where $\sigma$ collects the parameters, the enclosing iteration variables, and the contents of
+the arrays $L$ does not write. Each access $a$ in the body of $L$ has a kind $\kappa_a \in \{\mathrm{R},
+\mathrm{W}\}$, a container $X_a$, a subscript $\phi_a(i)$, and a path predicate $g_a(i)$, the conjunction of the
+branch conditions that enclose $a$ in the body. An access of a nested loop contributes its subscript with the nested
+iteration variable existentially quantified over the nested loop's range.
+
+\paragraph{The theory.}
+We write $\mathcal{A}$ for the theory of nonlinear integer arithmetic with $+$, $-$, $\times$, powers, $\min$,
+$\max$, and division and modulo by a constant, extended with one array symbol per read-only container and one
+uninterpreted function symbol per other pure integer function. These are the terms of the access functions of
+\Cref{sec:model}.
+
+\paragraph{The domain.}
+$L$ lies in the \acd when $\mathit{lo}$, $\mathit{hi}$, and every $g_a$ and $\phi_a$ are terms over $\sigma$, $i$,
+and the iteration variables of the loops nested in $L$, built in $\mathcal{A}$, and read no container that $L$
+writes.
+
+\begin{lemma}\label[lemma]{lem:acd}
+For a loop $L$ in the \acd, the statement ``iterations $i$ and $i'$ of $L$ conflict'' is a quantifier-free formula of
+$\mathcal{A}$ over $\sigma$, $i$, $i'$, and the nested iteration variables, and its truth on an input $I$ does not
+depend on the order in which the iterations run.
+\end{lemma}
+
+\begin{proof}
+Two iterations conflict when some pair of accesses $a, b$ on one container, at least one a write, reach one element:
+\[
+  C(i, i') \;=\; \bigvee_{\substack{a, b:\; X_a = X_b\\ \kappa_a = \mathrm{W} \,\lor\, \kappa_b = \mathrm{W}}}
+  g_a(i) \land g_b(i') \land \phi_a(i) = \phi_b(i').
+\]
+In the \acd every $g_a$ and $\phi_a$ is a term of $\mathcal{A}$, so $C$ is a formula of $\mathcal{A}$. The terms read
+only parameters, iteration variables, and containers $L$ does not write. No iteration changes the value of any of
+these, so the value of each term on $I$ is the same in every order of the iterations. A guard or subscript that
+reads a container $L$ writes would denote a value computed by earlier iterations; stating that value needs the
+semantics of the loop, a recurrence that no formula over one pair of iterations expresses. Such a loop lies outside
+the \acd, and the stage leaves it unknown.
+\end{proof}
+
+\paragraph{The queries.}
+Let $\Pi$ be the premises: every signed size and index parameter is nonnegative (checked at program entry), every
+declared precondition and every fact proven on the producing code holds (\Cref{app:facts}), and every predicate of a
+guarded version holds in that version. The stage asks three queries.
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+    \item The \emph{conflict query} $Q_{\mathrm{par}} = \exists \sigma\, \exists i \ne i' \in D(\sigma).\; \Pi \land
+    C(i, i')$. A loop is parallel when $Q_{\mathrm{par}}$ is \unsat.
+    \item The \emph{reduction query} $Q_{\mathrm{red}}$ is $Q_{\mathrm{par}}$ with the accesses to recognized
+    accumulators left out of $C$. A recognized accumulator is written only by the update of a rule of the operator
+    table (\Cref{ssec:lift}) and read nowhere else in $L$.
+    \item The \emph{witness query} $Q_{\mathrm{seq}}$ uses only the accesses $U$ with $g_a \equiv \mathit{true}$ whose
+    subscripts, like $\mathit{lo}$ and $\mathit{hi}$, name only iteration variables and size symbols $s$:
+    $Q_{\mathrm{seq}} = \exists s\, \exists i \ne i' \in D(s).\; \bigvee_{a, b \in U} \phi_a(i) = \phi_b(i')$, with
+    the disjunction over the pairs of $C$. A query that names any other symbol is refused.
+\end{itemize}
+
+\subsection{The Three Levels Decide the Conflict Query}
+\label{app:levels}
+
+\begin{lemma}\label[lemma]{lem:levels}
+A level marks a loop parallel only if $Q_{\mathrm{par}}$ is \unsat.
+\end{lemma}
+
+\begin{proof}
+\emph{Level one} accepts a written container only when its accesses have subscripts $c\,i + e$ with one coefficient
+$c \neq 0$ and offsets $e$ free of $i$, and either all offsets are equal or no two offsets are congruent modulo $c$.
+Equal offsets make $c\,i + e = c\,i' + e$ imply $i = i'$. Offsets in distinct residue classes make the equation
+unsolvable in integers~\cite{banerjee_dependence_1988}. Either way every disjunct of $C$ with $i \ne i'$ is false.
+\emph{Level two} accepts loops whose bounds, guards, and subscripts are affine. Then the set
+$\{(i, i') : i \ne i' \land \Pi \land C(i, i')\}$ is a Presburger relation, \isl computes the relation exactly, and
+the relation is empty exactly when $Q_{\mathrm{par}}$ is \unsat. \emph{Level three} passes $Q_{\mathrm{par}}$ to the
+solver and marks the loop parallel only on \unsat; an exhausted budget leaves the loop unknown.
+\end{proof}
+
+The same argument covers $Q_{\mathrm{red}}$, since it is $Q_{\mathrm{par}}$ over fewer accesses.
+
+\subsection{Proof of \Cref{prop:outcome}}
+\label{app:outcome}
+
+\begin{proof}
+By \Cref{lem:acd}, $C$ states the accesses of every iteration exactly on every input, independent of the order.
+
+\emph{Parallel.} By \Cref{lem:levels}, $Q_{\mathrm{par}}$ is \unsat, so no instantiation of $\sigma$ that satisfies
+$\Pi$, in particular the one that $I$ fixes, admits two distinct iterations that conflict. Any two iterations
+therefore meet Bernstein's conditions~\cite{bernstein_analysis_1966}: neither writes an element the other reads or
+writes, so running them in either order leaves the same state. Every permutation of the iterations is a product of
+transpositions of adjacent iterations, each of which leaves the final state unchanged, so every order produces the
+final state of the sequential order and, in particular, its observable outputs.
+
+\emph{Reduction.} $Q_{\mathrm{red}}$ is \unsat, so every conflict lies on a recognized accumulator $x$. Since $x$ is
+read nowhere else in $L$, no other access observes an intermediate value of $x$, and only the final value of $x$ is
+observable. The final value is $x_0 \oplus a_1 \oplus \dots \oplus a_n$, where $a_m$ is the contribution of
+iteration $m$. Each $a_m$ is computed from values no iteration changes, by the parallel case applied to the other
+accesses. Every operator of the table is treated as associative and commutative, so every order and association of
+the $a_m$ gives the same value, exactly for the integer operators and up to reassociation for the floating-point
+ones, as the equivalence of \Cref{sec:model} admits.
+
+\emph{Guarded.} The entry check evaluates the predicate $P$ on $I$ before $L$ runs. If $P$ holds, the parallel
+version runs, and $Q_{\mathrm{par}}$ with $P$ added to $\Pi$ is \unsat, so the parallel case applies. If $P$ fails,
+the fallback runs the original loop in the original order.
+
+\emph{Sequential.} The stage marks $L$ sequential only on a model of $Q_{\mathrm{seq}}$: sizes $s^*$ and iterations
+$i^* \ne i'^*$ with $\phi_a(i^*) = \phi_b(i'^*)$ for some pair $a, b \in U$ of which one writes. Every access in
+$U$ has path predicate \emph{true}, so it runs on every iteration of every input, and its subscript names only
+iteration variables and sizes, so its value is fixed by $s^*$. An input with sizes $s^*$ therefore runs iterations
+$i^*$ and $i'^*$, and both accesses reach the element $\phi_a(i^*)$.
+\end{proof}
+
+\paragraph{Wavefronts.}
+\Cref{tab:outcomes} also lists the wavefront outcome, which the proposition leaves out. Let level two keep the
+schedule $t = a\,i + b\,j$. Level two keeps a schedule only when the dependence relation of the nest, computed exactly
+as in \Cref{lem:levels}, contains no pair of points with equal $t$ and every pair has a source with smaller $t$
+than its sink. The points of one line then do not conflict, so they run in any order by the parallel case, and the
+lines run in increasing $t$, so every dependence runs from an earlier line to a later one, as in the sequential nest.
+In the tiled variant, every dependence distance is nonnegative along $i$ and along $w = j + k\,i$, so every dependence
+runs within a tile or into a tile on a later diagonal. Each tile runs its points in the original order, and the
+diagonals run in order.
+
+\subsection{Rewrites Around the Levels}
+\label{app:rewrites}
+
+\paragraph{Facts and preconditions.}\phantomsection\label{app:facts}
+A declared fact $F$ about an index array, such as nondecreasing \texttt{row\_ptr}, enters $\Pi$ as an axiom
+instantiated over the array reads of the query. Since $F$ holds on every admissible input, a query that is \unsat
+under $F$ has no model on any admissible input, and \Cref{lem:levels} applies unchanged. A fact proven on the code
+that produced the array~\cite{bhosale_automatic_2021} holds at the read point on every input, so it narrows nothing.
+
+\begin{lemma}[Renaming]\label[lemma]{lem:renaming}
+Let $L$ read $X[\psi(i)]$, with $\psi$ a term of the \acd, and let no iteration $i' < i$ write $X[\psi(i)]$. Reading
+$X[\psi(i)]$ from a copy $X'$ of $X$ taken before $L$ runs preserves the observable outputs.
+\end{lemma}
+
+\begin{proof}
+In the sequential order, the read of iteration $i$ sees the value $X[\psi(i)]$ held before $L$, since no earlier
+iteration wrote that element and the iteration itself reads before it writes. $X'$ holds exactly that value. All other
+accesses are unchanged. The hypothesis is a formula of the \acd, $\forall i' < i.\; \phi_w(i') \ne \psi(i)$ for every
+write $w$ to $X$. For a read-ahead $\psi(i) = i + K$ against the write $\phi_w(i') = i'$, the formula holds when
+$K \ge 0$, the condition the program checks at entry.
+\end{proof}
+
+Scalar expansion is the case of a scalar written before it is read in every iteration: giving each iteration its
+own copy removes only the WAR and WAW dependences between iterations, and the last copy is copied out when the scalar
+is observable.
+
+\begin{lemma}[Index-set splitting]\label[lemma]{lem:split}
+Cutting $D$ at $c$ into $D_1 = D \cap (-\infty, c]$ followed by $D_2 = D \cap (c, \infty)$ preserves the observable
+outputs. If a guard $g$ is nondecreasing or nonincreasing in $i$ and $g$ has one truth value on the endpoints of
+$D_2$, replacing $g$ by that value in $D_2$ preserves them as well.
+\end{lemma}
+
+\begin{proof}
+Running $D_1$ and then $D_2$, each in order, runs the iterations of $D$ in the original order. A monotone $g$ takes its
+endpoint value on every point between the endpoints. For \texttt{if i*i < N} with $i \ge 0$, $g$ is
+nonincreasing in $i$ (true, then false), and at $c = \lfloor\sqrt{N}\rfloor$ every $i \ge c + 1$ has $i^2 \ge (c +
+1)^2 > N$, so $g$ is false on all of $D_2$. The cut is conservative when $N$ is a perfect square: iteration $c$ then
+takes the else branch inside $D_1$, which still runs the original body.
+\end{proof}
+
+\paragraph{Distribution.}
+Distribution builds a statement graph whose edges are the conflict queries of \Cref{app:queries} restricted to two
+statements, one edge for a conflict within an iteration and one for a conflict across iterations. An edge is kept
+when its query is satisfiable or unknown, so the graph contains every dependence of the loop. Splitting the loop
+along the strongly connected components of a graph that contains every dependence, in a topological order of the
+components, preserves the outputs~\cite{wolfe_optimizing_1990, padua_advanced_1986}. The implementation merges some
+components, for instance by building edges per array; merging components keeps every dependence inside a loop, so
+the coarser split preserves the outputs too.
+
+\begin{theorem}\label[theorem]{thm:canon}
+On every admissible input, canonicalization preserves the observable outputs of the input program, up to the
+reassociation of the table's operators.
+\end{theorem}
+
+\begin{proof}
+Each stage applies rewrites in sequence, and each rewrite preserves the observable outputs: the normalizing rewrites
+replace a term by an equal term or enumerate the same iterations in the same order; renaming, splitting, and
+distribution by \Cref{lem:renaming,lem:split} and the paragraph above; lifting by \Cref{prop:lifting}; marking a loop
+parallel, a reduction, guarded, or a wavefront by \Cref{prop:outcome} and its wavefront paragraph; and fusion only when
+its dependence query has no solution, by the parallel case of \Cref{prop:outcome} applied to the fused loop. A
+composition of output-preserving rewrites preserves the outputs.
+\end{proof}
+
+\subsection{Proof of \Cref{prop:lifting}}
+\label{app:lifting}
+
+\begin{proof}
+We argue per row of \Cref{tab:lifts}. ``Equal'' means equal up to reassociation of the table's operators.
+
+\emph{Reduce.} Unrolled, the loop computes $x_e = ((x_s \oplus a_1) \oplus a_2) \cdots \oplus a_n$. The side
+conditions make the contributions $a_m$ independent of $x$ and keep $x$ unread elsewhere, so the intermediate values
+of $x$ are unobserved. For an associative and commutative $\oplus$, every order and bracketing of the $a_m$ gives the
+same value, which is the Reduce seeded with $x_s$. A \emph{conditional} accumulation adds $a_m$ only where $p(m)$
+holds; the rule requires $a_m$ to be total and free of traps, so the lifted body adds the identity of $\oplus$ where
+$p$ fails, which leaves $x$ unchanged, and the Reduce case applies. \emph{Argmax} and argmin reduce (value, index)
+pairs under the lexicographic order that keeps the loop's tie rule: the first index for a strict comparison, the last
+for a nonstrict one. That order makes the pair operator associative and commutative, and the reduction returns the
+pair the sequential loop leaves.
+
+\emph{Scan.} The rule requires that the scan write its output and not its input, so no $\delta_m$ depends on the
+output, and that the stored value equal $y_{m-1} \oplus \delta_m$ symbolically. The loop therefore computes the recurrence $y_m =
+y_{m-1} \oplus \delta_m$ seeded with $y_0$, whose solution is the inclusive prefix fold of the $\delta_m$. For an
+associative $\oplus$, a parallel prefix computes the same values~\cite{blelloch_scans_1989}.
+
+\emph{State scan.} The loop computes $s_{m+1} = f(s_m, d_m)$, so $s_n = (f_{d_{n-1}} \circ \dots \circ f_{d_0})(s_0)$
+with $f_d = f(\cdot, d)$. Function composition is associative, so any bracketing of the composition, in particular
+one that composes blocks in parallel and then the block summaries in order, gives $s_n$ and every intermediate
+state~\cite{fisher_scans_1994}. The solver proves that the summaries stay finite. In the finite-state case, the read
+\texttt{trans[s, c]} confines $s$ to the $E$ values of the dimension under the in-bounds premise, so a block is a
+table of $E$ end states and two tables compose by lookup. In the affine case, $f(s, d) = A\,s \oplus c(d)$ over the
+two-element field, proven for every state, datum, and loop-invariant parameter, and two steps compose to the affine
+step $(A_2 A_1,\; A_2 c_1 \oplus c_2)$.
+
+\emph{Find first.} The exit test $t(i)$ reads nothing the loop writes, so its value on each iteration is fixed before
+the loop runs. The original loop runs the iterations $i < h$, with $h = \min\{ i \in D : t(i) \}$ or the end of $D$
+when no test holds, and runs the body of $h$ up to the exit. The operator computes $h$ by a parallel minimum, which is
+a Reduce, and then runs the body below the hit as the original loop did, in the original order.
+
+\emph{Stream compaction.} By induction over $i$, the cursor on entry to iteration $i$ equals $c_0 + r_i$, where
+$r_i$ is the number of earlier iterations whose test holds: the cursor starts at $c_0$ and the only update adds one
+exactly when the test holds. $r$ is the exclusive prefix sum of the tests, a Scan. Each iteration then writes the
+value and the slot the sequential loop writes, and two taken iterations write distinct slots, since $r$ increases
+strictly over taken iterations. The test reads nothing the loop writes, so every iteration sees the values the
+sequential loop saw.
+
+\emph{Dense linear algebra.} The symbolic check proves that the value an iteration stores into each element equals
+the operator's defining expression for that element, given the values at the start of the iteration. For
+\texttt{syrk}, \texttt{syr2k}, and rank-$k$ updates, iterations store disjoint rows and read $C$ only at the element
+they store, so the start-of-iteration value is the input value. For \texttt{symm}, the direction condition finalizes
+each row before any other iteration scatters into it, and with $\beta = 1$ the finalization only adds, so the scatters
+and the finalization commute. For lower-upper factorization without pivoting, the values one outer iteration stores
+equal the elimination step's formulas over the values left by the previous step, so the operator, which applies the
+same steps, computes the same factors. The operands that the operators read are not written, so every read is an
+input of the operator.
+
+\emph{Einsum, transpose, copy, and fill.} The rule matches when every stored element equals the operator's definition
+of that element, and the operator stores exactly those elements, so both compute the same function.
+\end{proof}
+
+\subsection{The Chunked Anti-Dependence}
+\label{app:chunks}
+
+\begin{lemma}\label[lemma]{lem:chunks}
+Let iteration $i$ of the loop of \Cref{sfig:spec-input} read $A[i + K]$ before iteration $i + K$ writes it, with
+$K \ge 0$. Split the iterations into chunks $[b_c, b_{c+1})$, run the chunks in parallel and each chunk in order, and
+let seam row $c$ hold $A[b_{c+1}], \dots, A[b_{c+1} + K - 1]$ as they were before the loop. If each iteration reads
+$A[i + K]$ from $A$ when $i + K < b_{c+1}$ and from seam row $c$ otherwise, the outputs equal those of the sequential
+loop.
+\end{lemma}
+
+\begin{proof}
+In the sequential loop, iteration $i$ reads $A[i + K]$ before iteration $i + K \ge i$ writes it, so it reads the value
+held before the loop. If $i + K < b_{c+1}$, the element belongs to the chunk of $i$, which runs in order and has not yet
+reached iteration $i + K$, so $A$ still holds the value before the loop. Otherwise $b_{c+1} \le i + K < b_{c+1} + K$,
+since $i < b_{c+1}$, so the element lies in seam row $c$, saved before any chunk ran. Each iteration writes only
+$A[i]$, and distinct iterations write distinct elements, so the writes of different chunks do not conflict. For the
+last chunk, the seam row holds cells that no iteration writes, which are the cells saved at $s(T) = N - K$.
+\end{proof}
+
+\subsection{What the Proofs Do Not Cover}
+\label{app:limits}
+
+The proofs show that canonicalization preserves outputs and that every recorded outcome is true; they do not show
+maximality. A loop left unknown may be parallel, and a transformation outside the fixed stage order may parallelize a
+loop that stays sequential. Simplification and the fusion passes run to a fixed point without a ranking function, so
+their termination is not proven; every rewrite they apply reduces the number of loops, states, or conflicting write
+sites, which bounds each pass in practice. The lifted $\min$, $\max$, argmin, and argmax assume inputs without NaN,
+and the equivalence admits floating-point reassociation of the table's operators only.
