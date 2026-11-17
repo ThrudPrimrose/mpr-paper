@@ -92,7 +92,7 @@ Copy and fill & element-wise copies and constant stores \\
 Two kinds of rule need more than a shape match. The scan, rank-$k$, and \texttt{symm} rules evaluate one iteration's stored value
 symbolically and require the difference between the stored value and the operator's definition to simplify to zero, so a reordered
 spelling such as \texttt{C[i,j] += A[j,k] * (alpha * A[i,k])} still matches. A scalar recurrence is a scan because
-composing the recurrence's transitions is associative~\cite{mytkowicz_data-parallel_2014}. The composition stays cheap in two
+composing the recurrence's transitions is associative~\cite{fisher_scans_1994, mytkowicz_data-parallel_2014}. The composition stays cheap in two
 cases the solver proves. If the state takes one of $E$ values, a block of iterations is summarized by a table of $E$
 end states. If the step is affine over the two-element field, as in a cyclic redundancy check, two steps
 compose to another affine step. Three rules match control flow or a whole nest. Find first runs before normalization on a counted loop with an
@@ -212,12 +212,12 @@ below the array extent, and an index array injective over the range. The stage k
 query unsatisfiable. TSVC \texttt{s171} writes \texttt{a[i*inc]}, and two iterations write one element
 exactly when $\mathit{inc} = 0$, so the loop becomes a guarded loop (\Cref{fig:s171}). A property of an index array, such as a
 nondecreasing \texttt{row\_ptr}, can also enter the solver's premises as a fact, proven on the code that produced
-the array or declared on the input. A declared fact is a precondition of the caller (\Cref{sec:model}) and is not
+the array~\cite{bhosale_automatic_2021} or declared on the input. A declared fact is a precondition of the caller (\Cref{sec:model}) and is not
 checked at run time.
 
 \paragraph{Renaming and splitting.}
 Before the levels run, renaming breaks the WAR and WAW dependences that storage reuse causes. When a loop reads
-ahead of its own writes, renaming copies the read data, and a symbolic read-ahead distance is checked nonnegative
+ahead of its own writes, renaming copies the read data~\cite{schaad_inductive_2026}, and a symbolic read-ahead distance is checked nonnegative
 at entry. Index-set splitting cuts a loop at points read off the loop body, such as the bound of a guard
 \texttt{if i < K}. A cut stays when a level then proves a piece parallel or a rule lifts a piece to an operator. In
 the running example, the split at $K$ leaves a copy and a recurrence, and the scan rule lifts the recurrence

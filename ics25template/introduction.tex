@@ -107,11 +107,10 @@ loop's class and evidence. A loop marked \emph{parallel} or \emph{sequential} is
 effort on schedule, tiling, and data layout, or on an algorithmic change around a named dependence.
 
 On 262 loop-level kernels, \cpf specialized to the CPU of an AMD MI300A and to the GPU of an AMD MI250X was
-\rerun{X$\times$} and \rerun{Y$\times$} faster than the \dace auto-optimizer. LLM agents with two open-weight models that
-started from \cpf used
-\rerun{0.19$\times$} to \rerun{0.52$\times$} of the tokens per kernel of agents that started from the original
-source, without a detectable change in solved kernels, and the score of one model rose by a factor of
-\rerun{1.37}. The agent study runs one agent per kernel on 120 kernels, too few to detect a score ratio closer to 1 than
+\rerun{X$\times$} and \rerun{Y$\times$} faster than the \dace auto-optimizer. With two open-weight models, LLM agents that
+started from \cpf used \rerun{0.19$\times$} to \rerun{0.52$\times$} of the tokens per kernel of agents that started
+from the original source. The number of solved kernels did not change detectably, and the score of one model rose by
+a factor of \rerun{1.37}. The agent study runs one agent per kernel on 120 kernels, too few to detect a score ratio closer to 1 than
 \rerun{$1.43\times$}.
 
 This paper makes the following contributions:
