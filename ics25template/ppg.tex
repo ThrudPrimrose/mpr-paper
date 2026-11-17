@@ -6,15 +6,15 @@ to preserve. This section fixes both and then defines \cpf as properties of that
 
 \paragraph{Statements and structure.}
 The analyses of canonicalization operate on the program graph, whose nodes are data references, statements, and
-structure nodes, and whose edges are reads and writes. Each edge names the subset it accesses, because dependence
+structure nodes, and whose edges are reads and writes. Each edge names the subset it accesses because dependence
 analysis compares accessed subsets. We
 implement \cpf in \dace~\cite{ben-nun_stateful_2020}, and the program graph is a view of the \dace \sdfg. A \emph{statement} is one sequential computation with its iteration
 space and the data it reads and writes, $A_0[\phi_0] \leftarrow f(A_1[\phi_1], \dots)$. The access functions
 $\phi_k$ are integer terms over the symbolic parameters and the enclosing iteration variables, built from constants,
 $+$, $-$, $\times$, powers, $\min$, $\max$, division and modulo by a constant, reads of arrays, and other pure
-integer functions, so affine
+integer functions. Affine
 (\texttt{A[2*i+1]}), polynomial (\texttt{A[i*i]}), and indirect (\texttt{A[idx[i]]}) subscripts are all
-expressible. A structure node holds a nested graph: a Sequential Loop, a Branch, a Parallel Do-All Loop
+expressible. A structure node holds a nested graph and is a Sequential Loop, a Branch, a Parallel Do-All Loop
 (\texttt{doall} in our listings), a Scan, a Reduce, or another library node such as a
 matrix product. A Sequential Loop orders its iterations,
 and a Branch evaluates its predicate before either body. Apart from these two orders, nodes without a path between them may run in either order.
@@ -34,32 +34,32 @@ values match exactly. Floating-point values may differ by the reassociation of t
 reordering of one element's arithmetic that a lifting rule's symbolic match admits, and by the rounding of a
 library implementation (\Cref{ssec:lift}). Lifted $\min$, $\max$, argmin, and argmax assume inputs without NaN.
 Under this equivalence, read-after-write (RAW)
-dependences are essential, because each carries a value from a write to a later read. Write-after-read (WAR) and write-after-write (WAW) dependences come from storage reuse,
+dependences are essential because each carries a value from a write to a later read. Write-after-read (WAR) and write-after-write (WAW) dependences come from storage reuse,
 and renaming removes both kinds unless the reused location depends on data.
 
-\paragraph{The analyzable control domain.}
+\paragraph{The Analyzable Control Domain.}
 Dependence questions reduce to solver queries only for loops whose control and subscripts read no value the
 loop computes. In the Analyzable Control Domain (\acd), a loop's bounds, guards, and subscripts read only parameters, enclosing
 iteration variables, and arrays the loop does not write. The loop of \Cref{sfig:running-source} lies in
 the \acd because no statement writes \texttt{row\_ptr}, the array its inner bounds read. Every dependence question
-about a loop in the \acd is a first-order formula over integers, read-only arrays, and the parameters, built from the
+about a loop in the \acd is a first-order formula over integers, read-only arrays, and parameters, built from the
 terms the access functions $\phi_k$ admit. An \smt solver accepts the formula with read-only arrays as \smt arrays and the other pure
 functions as uninterpreted functions.
 
 \paragraph{The Canonical Parallel Form.}
 A program is in \cpf when three properties hold:
 \begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt,topsep=2pt]
-    \item The only dependences the program enforces are RAW dependences not proven absent, and WAR or WAW dependences that
+    \item The only dependences the program enforces are RAW dependences that are not proven absent and WAR or WAW dependences that
           the renaming rules do not cover.
-    \item Every loop is a Parallel Do-All Loop, a Scan, a Reduce, or a library node, except the loops that stay
+    \item Every loop is a Parallel Do-All Loop, a Scan, a Reduce, or another library node, except the loops that stay
           Sequential Loops: a loop with two iterations proven to conflict, the fallback version of a guarded loop,
           the line loop of a wavefront (\Cref{ssec:derive}), and a loop whose outcome is
           unknown.
     \item Every computation lies on a dataflow path to an observable output. A path in the graph suffices: the
           computation need not run on every input.
 \end{enumerate}
-Property (ii) refers to the outcomes of a fixed sequence of rewrites (\Cref{sec:canon}), so a transformation
-outside the sequence, such as a skew that level two of derivation does not try, may parallelize a loop that stays sequential. The form names no thread count, memory
+Property (ii) refers to the outcomes of a fixed sequence of rewrites (\Cref{sec:canon}). A transformation
+outside the sequence, such as a skew that level two of the derivation does not try, may therefore parallelize a loop that stays sequential. The form names no thread count, memory
 space, or launch configuration. Canonicalization depends on the device only where one loop has two parallel forms
-(\Cref{ssec:recompose}), and a compiler specializes \cpf to one device (\Cref{sec:specialization}) before an agent
+(\Cref{ssec:recompose}), so a kernel has one \cpf per device, and a compiler specializes \cpf to one device (\Cref{sec:specialization}) before an agent
 receives the specialized form (\Cref{sec:agents}).

@@ -5,7 +5,7 @@ Two kinds of optimizer turn imperative kernels into parallel code: parallelizing
 large language model (LLM) agents that edit, compile, and measure a kernel~\cite{ouyang_kernelbench_2025}. Both
 start from source that fixes an execution order the computation does not require, and both must first prove which
 parts of the order are removable. A parallelizing compiler proves with dependence analysis that the iterations of a loop are independent. An LLM
-agent establishes the independence of iterations by reasoning about the source, and LLMs write parallel code less reliably than
+agent establishes that the iterations are independent by reasoning about the source, and LLMs write parallel code less reliably than
 serial code~\cite{nichols_can_2024}. The usual program representations keep the order the programmer happened to
 write (\Cref{fig:ppg-types}).
 
@@ -23,7 +23,8 @@ write (\Cref{fig:ppg-types}).
     \end{overpic}
     \caption{One loop in four representations. The control flow graph and the program dependence graph keep the
     order of the source. The program graph (\Cref{sec:model}) records each statement with the subsets it reads and
-    writes. The canonical parallel form splits the loop at $\lfloor\sqrt{N}\rfloor$: the part with the
+    writes. The canonical parallel form splits the loop where the guard \texttt{i*i < N} changes value, at
+    $\lfloor\sqrt{N}\rfloor$: the part with the
     read-after-write dependence stays sequential, and the rest is a Parallel Do-All Loop.}
     \label{fig:ppg-types}
     \Description{A loop shown as pseudocode, a control flow graph, a program dependence graph, a program graph, and
@@ -66,7 +67,7 @@ doall i in [0:N]:            # parallel
 y[0:K] = sum[0:K]            # copy
 y[K:N] = scan(+, sum[K:N], seed=y[K-1])
 \end{lstlisting}
-\caption{Canonical parallel form: scalar expansion, distribution, and a split at $K$ leave a parallel loop, a copy, and a scan.}
+\caption{Canonical parallel form: scalar expansion, distribution, and a split at $K$ leave a Parallel Do-All Loop, a copy, and a scan.}
 \label{sfig:running-cpf}
 \end{subfigure}
 \caption{Running example. Canonicalization removes the two ordering constraints the computation does not need
@@ -90,19 +91,19 @@ facts could serve both optimizers.
 
 We define the Canonical Parallel Form (\cpf), a program state that combines the analyses and rewrites of a
 parallelizing compiler into one record an agent can read and a compiler can specialize. In \cpf, every loop the analyses prove independent is a Parallel Do-All Loop,
-whose iterations may run in any order, and every recognized reduction, scan, or contraction is a library node, a
+whose iterations may run in any order. Every recognized reduction, scan, or contraction is a library node, a
 call to a library implementation of the operator. Every Sequential Loop carries the reason: two iterations that
 conflict, a predicate under which a parallel version runs, or the access that blocked the proof. Canonicalization reaches \cpf in
 four stages: (i) normalizing statements so that equivalent spellings meet, (ii) lifting semantic operators,
-(iii) deriving parallelism, and (iv) recomposing the loops that distribution split. The third stage applies three
+(iii) deriving parallelism, and (iv) recomposing the loops split by distribution. The third stage applies three
 levels of dependence tests: syntactic subscript tests, exact affine tests with the Integer Set Library (\isl)~\cite{verdoolaege_isl_2010},
 and Satisfiability Modulo Theories (\smt) queries~\cite{de_moura_z3_2008}. In the result for the running example
 (\Cref{sfig:running-cpf}), no loop is sequential. 
 
-\cpf serves two consumers, and each consumer decides only how to run the loops the form proves parallel. An LLM
+\cpf serves two consumers, and each consumer decides only how to run the loops the form marks parallel. An LLM
 agent receives \cpf specialized to the agent's device and rendered as C or HIP, with a comment above every loop that
-states the loop's class and evidence. A loop marked \emph{parallel} or \emph{sequential} is proven, so the agent can
-spend its effort on schedule, tiling, and data layout, or on an algorithmic change around a named dependence. A
+states the class and evidence of that loop. The class of a loop marked \emph{parallel} or \emph{sequential} is proven, so the agent can
+spend its effort on scheduling, tiling, and data layout, or on an algorithmic change around a named dependence. A
 compiler specializes the same form: for the CPU, specialization chooses which Parallel Do-All Loops open a thread
 team, and for the GPU, which loops become kernels. \dace's backend then generates the code, and the generated code sets the performance
 floor from which an agent starts.
@@ -111,26 +112,26 @@ Both consumers gained from \cpf in the evaluation. With two open-weight models, 
 \rerun{0.52$\times$} of the tokens per kernel of agents that started from the original source. The number of solved
 kernels did not change detectably, and the score of gpt-oss-120b rose by a factor of \rerun{1.37}. On 262
 loop-level kernels, \cpf specialized to the CPU of an AMD MI300A and to the GPU of an AMD MI250X was
-\rerun{X$\times$} and \rerun{Y$\times$} faster than the \dace auto-optimizer.
+\rerun{X$\times$} and \rerun{Y$\times$} faster, respectively, than the code of the \dace auto-optimizer.
 
 This paper makes the following contributions:
 \begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
     \item \cpf, a canonical program state defined over statements, loops, and accessed subsets, in which every
-          Sequential Loop records why the loop is sequential, and the four-stage
-          canonicalization that reaches \cpf (\Cref{sec:model,sec:canon}), with the share of loops each outcome takes
+          Sequential Loop records why the loop is sequential (\Cref{sec:model}), and the four-stage
+          canonicalization that reaches \cpf (\Cref{sec:canon}), with the share of loops each outcome takes
           (\Cref{ssec:eval-cost}).
     \item A derivation of parallelism in three levels ordered by cost, whose \smt level covers polynomial
-          subscripts, indirect accesses, and data-dependent guards; the derivation emits a guarded loop when a proof needs a
+          subscripts, indirect accesses, and data-dependent guards, and which emits a guarded loop when a proof needs a
           predicate checked at run time (\Cref{ssec:derive}), with the share of loops each level proves
           (\Cref{ssec:eval-cost}).
     \item \cpf as the starting point of LLM agents (\Cref{sec:agents}), rendered with loop comments of increasing
-          detail, a starting point that lowers the agents' tokens per kernel without a detectable change in solved kernels, evaluated
-          with two open-weight models on 120 kernels (\Cref{ssec:eval-agents}).
+          detail and evaluated with two open-weight models on 120 kernels, on which \cpf lowers the agents' tokens per kernel
+          without a detectable change in solved kernels (\Cref{ssec:eval-agents}).
     \item Specialization of \cpf to the CPU and the GPU, implemented in \dace (\Cref{sec:specialization}), with the
           claim that specialized \cpf answers every kernel the \dace auto-optimizer answers on the same backend and is
           at least as fast in geometric mean,
-          tested against the auto-optimizer and against Numba, C compilers with automatic parallelization, the
-          polyhedral compilers Pluto and the Polyhedral Parallel Code Generator (PPCG), and Triton (\Cref{ssec:eval-autoopt,ssec:eval-compilers}).
+          tested against the auto-optimizer and against Numba, Triton, C compilers with automatic parallelization, and the
+          polyhedral compilers Pluto and the Polyhedral Parallel Code Generator (PPCG) (\Cref{ssec:eval-autoopt,ssec:eval-compilers}).
 \end{enumerate}
 
 \Cref{sec:model} defines the program model and \cpf, \Cref{sec:canon} the canonicalization stages,

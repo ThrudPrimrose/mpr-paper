@@ -2,25 +2,25 @@
 \label{sec:specialization}
 
 \cpf leaves every device detail open (\Cref{sec:model}), so a compiler must still decide how each device runs
-the loops that \cpf proves parallel, and the code the compiler generates sets the performance
+the loops that \cpf proves parallel. The code that the compiler generates sets the performance
 floor from which an agent starts. Legality is already proven, so specialization
 decides only what is profitable on a device. Where two correct forms exist, \cpf keeps the form of smaller depth (the length of the longest chain of dependent
-operations), even at the cost of extra work or memory, because a CPU, a GPU, and an agent can each still specialize
-from the more parallel form. Specialization trades parallelism back where a device cannot use the parallelism, and
+operations), even at the cost of extra work or memory. \cpf keeps that form because a CPU, a GPU, and an agent can each still specialize
+from the more parallel form. Specialization gives up parallelism where a device cannot use it and
 then generates code with \dace's backend.
 
 \paragraph{One form, two lowerings.}
 One \cpf form can lower differently on each device, and on the CPU a chunked lowering saves memory. An
-anti-dependence (\Cref{sfig:spec-input}) shows both lowerings. Renaming (\Cref{ssec:derive}) copies the
-elements the loop reads ahead, \texttt{A[K:N]}, before the loop (\Cref{sfig:spec-snap}), and the copy leaves no
+anti-dependence (\Cref{sfig:spec-input}) shows both lowerings. Before the loop, renaming (\Cref{ssec:derive}) copies the
+elements that the loop reads ahead, \texttt{A[K:N]} (\Cref{sfig:spec-snap}). The copy leaves no
 ordering inside the loop. GPU specialization keeps the snapshot form. CPU specialization rewrites the loop into a
 first piece of $K$ iterations and $T$ chunks of
 $C = \max(K, \lceil (N - 2K)/T \rceil)$ iterations, which together cover the $N - K$ iterations
 (\Cref{sfig:spec-cpu}). The chunks run in parallel, each in order. Only the reads that cross a chunk
-boundary need a saved value: the first $K$ cells of each chunk, read by the first piece or the chunk before. The
+boundary need a value saved in the seam buffer: the first $K$ cells of each chunk, read by the first piece or the chunk before. The
 seam buffer also holds the $K$ cells after the last chunk, which no iteration writes. The CPU form therefore buffers $K (T + 1)$ seam
-elements, independent of $N$, where the snapshot copies $N - K$. CPU specialization finds the snapshot by its shape:
-a transient copy of a one-dimensional array that one Parallel Do-All Loop alone reads.
+cells, independent of $N$, whereas the snapshot copies $N - K$. CPU specialization finds the snapshot by its shape:
+a transient copy of a one-dimensional array that only one Parallel Do-All Loop reads.
 
 \begin{figure}[t]
 \centering
@@ -29,7 +29,7 @@ a transient copy of a one-dimensional array that one Parallel Do-All Loop alone 
 for i in [0:N-K]:
     A[i] = f(A[i], A[i+K])
 \end{lstlisting}
-\caption{Input: iteration $i$ reads \texttt{A[i+K]} before iteration $i+K$ overwrites it.}
+\caption{In the input, iteration $i$ reads \texttt{A[i+K]} before iteration $i+K$ overwrites it.}
 \label{sfig:spec-input}
 \end{subfigure}
 
@@ -58,50 +58,51 @@ doall c in [0:T]:          # chunk(c) = [s(c) : s(c+1)]
         A[i] = f(A[i], A[i+K] if i+K < s(c+1)
                        else seam[c+1, i+K-s(c+1)])
 \end{lstlisting}
-\caption{The CPU form runs chunks in parallel, each in order, with seam buffers. The cells saved at
+\caption{The CPU form runs chunks in parallel, each in order, with a seam buffer. The cells saved at
 $s(T) = N - K$ are only read.}
 \label{sfig:spec-cpu}
 \end{subfigure}
 \caption{Specializing an anti-dependence. \cpf keeps the snapshot (b), and CPU specialization rewrites the loop into
-chunks with seam buffers (c).}
+chunks with a seam buffer (c).}
 \label{fig:specialize-antidep}
 \Description{Pseudocode of an anti-dependence as input, as a snapshot, and as CPU chunks.}
 \end{figure}
 
 \paragraph{CPU\@.}
 CPU specialization decides, from the top of each nest down, which Parallel Do-All Loops open an OpenMP team and how
-each team divides and schedules the work.
-A loop whose iteration count is provably below 256 runs sequentially, because so few iterations cannot amortize
+each team divides and schedules the work. Every team takes the thread count of the OpenMP runtime, and every choice
+below follows a static rule, without measurement.
+A loop whose iteration count is provably below 256 runs sequentially because so few iterations cannot amortize
 the fork and join of a parallel region. A symbolic count, such as the $i$ iterations of the inner loop in \Cref{fig:rendered}, is
 assumed large enough. A loop nested in a parallel region runs inside the
-enclosing team. A reduction distributes the axes that index its output and walks the reduced axes inside each thread, and a
-scatter through data-dependent indices reduces into private copies of only the rows each thread's chunk writes.
-Each thread finds the rows by evaluating the indices of the thread's chunk first. A loop whose iterations do data-dependent work,
+enclosing team. A reduction distributes the axes that index its output and walks the reduced axes inside each thread. A
+scatter through data-dependent indices reduces into private copies of only the rows that each thread's chunk writes.
+Each thread finds these rows by first evaluating the indices of its chunk. A loop whose iterations do data-dependent work,
 such as the row loop of the running example, is scheduled \texttt{guided}. Last, a sequential loop over Parallel
 Do-All Loops is strip-mined where its carried nest can be tiled, with a strip sized to half of one core's L2 cache.
-Otherwise the team opens once around the sequential loop, so each trip costs a barrier and no fork and join. Every
+Otherwise the team opens once around the sequential loop, so each trip costs a barrier instead of a fork and join. Every
 statement outside the Parallel Do-All Loops of the body then runs once, on one thread, as a worksharing loop of one iteration
-(\Cref{fig:rendered}). A body that holds a library node or a nested program keeps one team per parallel loop
+(\Cref{fig:rendered}). A body that holds a library node or a nested program keeps one team per Parallel Do-All Loop
 and trip.
 
 \paragraph{GPU\@.}
-GPU specialization decides which loops become kernels and where each array lives. The GPU path first fuses
-producer chains into their consumers, so that intermediates stay in registers. The path
+GPU specialization decides which loops become kernels and where each array lives. GPU specialization first fuses
+producer chains into their consumers so that intermediates stay in registers. It
 then moves the program to the device: the outermost Parallel Do-All Loop of each nest becomes a kernel, nested
-parallel scopes run inside the kernel, and a data-placement analysis keeps each array on the device or the host. GPU specialization
+parallel scopes run inside the kernel (one thread per outer iteration in blocks of 128 threads, \dace's default, or
+one block of 256 threads per outer iteration when the kernel holds a parallel inner loop or a reduction), and a data-placement analysis keeps each array on the device or the host. GPU specialization
 selects a device implementation for each lifted operator, such as a block-level reduction or a vendor BLAS call.
 
 \paragraph{Code generation.}
-\dace's backend turns the specialized form into code, with one implementation per library node and a storage
-place per transient. The library nodes stay unexpanded through canonicalization, so one shape per computation
+\dace's backend turns the specialized form into code, with one implementation per library node and one storage
+location per transient. The library nodes stay unexpanded through canonicalization, so one shape per computation
 reaches the backend. The
 backend expands each library node once with the implementation that specialization selected. Small transients of constant
 size move to the stack. A transient that lives across calls is allocated by the first call and reallocated by a
-call that needs more, so the generated code holds state between calls and is not re-entrant across host threads. Every kernel of the evaluation
+call that needs more. The generated code therefore holds state between calls and is not re-entrant across host threads. Every kernel of the evaluation
 uses the same generator settings, the defaults of the \dace version that \Cref{ssec:setup} lists.
 
-\paragraph{Left to the optimizer.}
-Specialization leaves open three choices that depend on the machine and the workload: (i) the cache tiles of nests other than the strip-mined
-ones above, (ii) the loop order of a distributed nest, and (iii) the load balancing of a triangular nest. The
+\paragraph{Choices left to the optimizer.}
+Specialization leaves open three choices that depend on the machine and the workload: (i) the cache tiling of a nest that is not strip-mined, (ii) the loop order of a distributed nest, and (iii) the load balancing of a triangular nest. The
 shipped specialization makes none of the three choices and leaves them to an optimizer that can measure their cost,
 such as an LLM agent (\Cref{sec:agents}).
