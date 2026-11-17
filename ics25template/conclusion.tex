@@ -2,12 +2,10 @@
 \label{sec:conclusion}
 
 Parallelizing compilers already prove the independence facts that an LLM agent otherwise re-derives from the source
-at the cost of its tokens. \cpf combines normalization, operator
-lifting, and three levels of dependence tests into one form whose every loop states its class and evidence, and the
-agent starts from that form. Agents with two open-weight models that started from \cpf used \rerun{0.19$\times$} to
-\rerun{0.52$\times$} of the tokens of agents that started from the original source, without a detectable change in
-solved kernels. The same form, specialized to the CPU of an AMD MI300A and the GPU of an AMD MI250X, was
-\rerun{X$\times$} and \rerun{Y$\times$} faster than the \dace auto-optimizer on the loop-level kernels. One proof
+at the cost of its tokens. \cpf writes these facts into the program, with the class and evidence of every loop in a comment, and the
+agent starts from that program. With both open-weight models, agents spent \rerun{0.19$\times$} to
+\rerun{0.52$\times$} as many tokens per kernel when starting from \cpf with its evidence, and neither model's solved count changed detectably. Specialized for each device, the same form was
+\rerun{X$\times$} faster than the \dace auto-optimizer on the CPU and \rerun{Y$\times$} faster on the GPU, over the loop-level kernels. One proof
 served both consumers: the compiler decided only profitability, and the agents started with the legality of every proven loop
 settled.
 
@@ -17,9 +15,9 @@ claims no maximality: a loop with unknown outcome may be parallel, level two tri
 skews, and a transformation outside the fixed stage order may parallelize a loop that stays sequential. The \smt
 queries are first-order formulas over pairs of iterations. A property that needs induction over the iteration order,
 such as the value a recurrence computes, lies outside the queries' reach, and the state scans recover only two classes of
-recurrence. Simplification runs to a fixpoint without a ranking function, and a query that exhausts its budget leaves
+recurrence. Simplification has no measure that decreases with each rewrite, so its termination is assumed. A query that exhausts its budget leaves
 the loop unknown. The evaluation measures one CPU and one GPU, and kernels of one to \rerun{four} loop nests. With one agent per kernel, the
-120 kernels of the agent study cannot separate a score ratio closer to 1 than \rerun{$1.43\times$} from no effect.
+120 kernels of the agent study cannot separate a score ratio of Qwen3.8-27B closer to 1 than \rerun{$1.43\times$} from no effect.
 
 \paragraph{Future work.}
 Two uses of the record \cpf keeps remain unevaluated. A cost model could choose between the two lowerings of \Cref{fig:specialize-antidep} and the other choices

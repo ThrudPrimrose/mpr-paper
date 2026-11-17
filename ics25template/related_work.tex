@@ -6,8 +6,8 @@ beyond the affine fragment, and LLM agents for code. Each paragraph ends with wh
 
 \paragraph{Parallel states.}
 Prior work either defines a parallel state within one analysis domain or records parallelism that another tool
-supplies. Allen and Kennedy find maximal parallelism in a given dependence graph~\cite{ftnautovec}, and Feautrier and Lim
-and Lam maximize parallelism within the affine fragment~\cite{feautrier_affine_1992b, lim_maximizing_1997}
+supplies. Allen and Kennedy find maximal parallelism in a given dependence graph~\cite{ftnautovec}, and Feautrier~\cite{feautrier_affine_1992b} and Lim
+and Lam~\cite{lim_maximizing_1997} maximize parallelism within the affine fragment
 (\Cref{sec:intro}). The Program Dependence Graph~\cite{pdg}, its parallel
 extensions~\cite{sarkar_parallel_1994, schardl_tapir_2017}, the \sdfg~\cite{ben-nun_stateful_2020}, and
 MLIR~\cite{lattner_mlir_2021} record parallelism that a front end or a programmer supplies. On the \sdfg, the Python
@@ -24,7 +24,7 @@ recognition finds reductions and histograms in LLVM IR~\cite{ginsbach_reductions
 multiplication and sparse matrix-vector products to libraries~\cite{ginsbach_idl_2018, carvalho_kernelfarer_2021}, and a loop whose iteration functions compose
 associatively runs as a scan~\cite{fisher_scans_1994, mytkowicz_data-parallel_2014}. \cpf's rules match through a
 symbolic equality check and leave a library node that specialization implements per device, and a loop that no rule
-matches still leaves canonicalization parallel or with a reason.
+matches still leaves canonicalization parallel or sequential with a reason.
 
 \paragraph{Dependence analysis beyond the affine fragment.}
 Beyond the affine fragment, prior analyses encode non-affine terms symbolically or test at run time, and most keep
@@ -39,16 +39,16 @@ prove such properties from the code that fills the array~\cite{bhosale_automatic
 predicate at loop entry~\cite{rus_hybrid_2003, oancea_logical_2012} or speculate~\cite{rauchwerger_lrpd_1995}. The
 third level of \cpf poses \smt queries over index arrays and guards, as Mohammadi et al.\ do, and keeps the outcome in the program: a satisfying pair of iterations
 as the witness of a Sequential Loop, a predicate as a guarded loop, and an exhausted budget as an unknown loop. An
-interactive parallelizer by Liao et al.\ shows a programmer the dependences that block a loop~\cite{liao_suifexplorer_1999}; \cpf keeps the reason
-in the program, where a compiler and an agent read it.
+interactive parallelizer by Liao et al.\ shows a programmer the dependences that block a loop~\cite{liao_suifexplorer_1999}; \cpf's record of the reason
+reaches a compiler and an agent alike.
 
 \paragraph{LLM agents.}
 Prior agent systems either put analysis results into the context or check each proposal afterwards. Beyond the
-benchmarks of \Cref{sec:intro}~\cite{ouyang_kernelbench_2025, nichols_can_2024}, one agentic coding task averages
-millions of tokens~\cite{bai_tokens_2026}. In the first group, AutoParLLM adds a graph neural network's prediction of each loop's
+benchmarks of \Cref{sec:intro}~\cite{ouyang_kernelbench_2025, nichols_can_2024}, an agentic coding task consumes
+millions of tokens on average~\cite{bai_tokens_2026}. Among the systems that put analysis results into the context, AutoParLLM adds a graph neural network's prediction of each loop's
 parallel pattern to the prompt~\cite{mahmud_autoparllm_2025}, RepoOMP gives an agent heuristic dependence context per
 hotspot and reports fewer tokens~\cite{qian_repoomp_2026}, and precise compiler remarks raise a model's rate of
-correct vectorization~\cite{deo_remarks_2026}. Others check each proposal: LLM-Vectorizer with an \smt-based
-equivalence checker~\cite{taneja_llm-vectorizer_2024} and ComPilot with the compiler's legality
+correct vectorization~\cite{deo_remarks_2026}. LLM-Vectorizer checks each proposal with an \smt-based
+equivalence checker~\cite{taneja_llm-vectorizer_2024}, and ComPilot with the compiler's legality
 check~\cite{merouani_agentic_2025}. \cpf gives the agent proven facts before it starts, in code already rewritten to
 its parallel form, and RQ1 separates the effect of the loop comments from that of the code.

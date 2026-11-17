@@ -10,8 +10,8 @@ dependence and stays a Sequential Loop.}
 \label{fig:pipeline}
 \end{figure*}
 
-Canonicalization answers the legality questions once, and every later consumer starts from the result.
-Canonicalization rewrites a program into \cpf in four stages, each run once in a fixed order (\Cref{fig:pipeline},
+Canonicalization decides once, for every loop, whether the loop's iterations may run in any order, and every later consumer starts from the result.
+Canonicalization rewrites a program into \cpf in four stages in a fixed order (\Cref{fig:pipeline},
 \Cref{tab:stages}).
 The order of the stages matters because the
 rewrites do not commute. Once fusion merges a scan loop into its neighbor, the scan rule no longer matches, and a
@@ -41,15 +41,15 @@ Recompose & fuse loops and states to a fixpoint; lift what fusion exposes & no c
 
 The lifting rules and the dependence tests each match one shape, so the first stage rewrites the program until
 equivalent spellings of one computation reach one shape. The stage
-lowers the Parallel Do-All Loops the parser emitted to loops, keeping reductions parallel, so that the parser's
+lowers the Parallel Do-All Loops the parser emitted to Sequential Loops, keeping reductions parallel, so that the parser's
 choices and the programmer's are analyzed alike. The stage also rerolls unrolled loops and untiles tiled ones,
-because unrolling commits a loop to a vector width and tiling commits a loop to a cache. A fixpoint of at most three rounds then substitutes induction variables, splits compound
+because unrolling commits a loop to a vector width and tiling commits a loop to a cache. Then, in at most three rounds that stop at a fixpoint, the stage substitutes induction variables, splits compound
 statements, privatizes scalars, and moves loop-invariant code. Induction-variable substitution precedes every
 dependence test, because a live induction variable puts its loop outside the \acd.
 
 Distribution then splits each loop, at any depth, along the strongly connected components of its statement
 dependence graph~\cite{wolfe_optimizing_1990, padua_advanced_1986}. Each statement is left in the deepest perfect
-nest its dependences permit. The edges of the statement dependence graph come from the same queries the third level poses
+nest its dependences permit. The edges of the statement dependence graph come from the same queries that level three of derivation poses
 (\Cref{ssec:derive}), restricted to two statements, so indirect and data-dependent accesses produce edges as affine
 ones do. An unknown answer counts as an edge. An extra edge can only merge components, so the split stays legal. A last
 permutation puts the loop that walks the contiguous stride innermost. In the running example, scalar expansion
@@ -64,7 +64,7 @@ algebra removes, so the second stage replaces the loop with a library node. Each
 side conditions, first-order conditions on the loop's accesses: (i) the accumulator is read nowhere else, (ii) a scan
 writes its output, the recurrence target, and not its input, and (iii) the body equals the operator's algebraic
 form. \Cref{tab:lifts} lists the
-operators. A reduction folds with an operator from a fixed table ($+$, $\times$, $\min$, $\max$, and the bitwise
+operators. A reduction folds with an operator from a fixed operator table ($+$, $\times$, $\min$, $\max$, and the bitwise
 and logical conjunction, disjunction, and exclusive or), each treated as associative and commutative. The equivalence of \Cref{sec:model} admits the resulting
 floating-point reassociation. Argmin and argmax reduce pairs of value and index and keep the tie rule of the loop's
 comparison: the first index for a strict comparison, the last for a non-strict one.
@@ -102,18 +102,17 @@ exit whose test reads nothing the loop writes. The operator searches for the sma
 body below the hit as the original loop did. Stream compaction replaces the output cursor with its closed form, an exclusive prefix sum
 of the test, so the writes land on disjoint slots in the input order. Lower-upper factorization without pivoting is
 recognized by the values one outer iteration stores, so differently spelled eliminations match. Some rules match
-only a shape that a later stage creates. The scan rules run again on the pieces that index-set splitting cuts off.
-The recurrence of \Cref{fig:running} is one such piece (\Cref{ssec:derive}).
+only a shape that a later stage creates. The scan rules run again on the pieces that index-set splitting cuts off (\Cref{ssec:derive}).
 
 \begin{proposition}\label[proposition]{prop:lifting}
 When a lifting rule's side conditions hold, replacing the loop with the rule's operator preserves the observable
 outputs, up to the reassociation of the operator table.
 \end{proposition}
 Each rule's side conditions are the hypotheses of its operator's definition. A reduction or scan rule requires an
-operator of the table. A state-scan rule requires transitions whose compositions the solver proved to stay in one of the two cheap
+operator of the operator table. A state-scan rule requires transitions whose compositions the solver proved to stay in one of the two cheap
 classes. Composing transitions is associative. A scan, rank-$k$, or \texttt{symm} rule also
 requires the stored value to equal the operator's formula, and the symbolic check proves the equality. The loop and the
-operator then compute the same function, possibly in another association.
+operator then compute the same function, possibly with the operator applied in an association other than the loop's.
 
 \subsection{Derive Parallelism}
 \label{ssec:derive}
@@ -155,8 +154,8 @@ order.
 
 \paragraph{Level three: \smt queries.}
 Level three takes the loops whose subscripts or guards are not affine. Level three encodes the accesses of a loop in the
-\acd as a query to Z3~\cite{de_moura_z3_2008} in non-linear integer arithmetic with uninterpreted functions, with
-read-only index and guard arrays as \smt arrays. The theory is undecidable in general, so each query runs under a
+\acd as the formula of \Cref{sec:model} and passes the formula to Z3~\cite{de_moura_z3_2008} in non-linear integer
+arithmetic with uninterpreted functions. The theory is undecidable in general, so each query runs under a
 budget of 50 million resource units, and an exhausted budget leaves the loop unknown. The inner loop of
 \texttt{s118} from the Test Suite for Vectorizing Compilers (TSVC)~\cite{maleki_evaluation_2011}
 (\Cref{fig:rendered}) reads \texttt{bb[j*N + i]}, whose subscript
@@ -185,8 +184,8 @@ sizes and two iterations that access the same element, at least one of them writ
 with those sizes.
 The witness query admits only accesses that run on every iteration and whose subscripts and bounds name iteration
 variables and sizes. The sizes are the symbols in the shapes of the argument arrays and the symbols that only bound
-a loop. A model of the witness query is therefore a conflict on every input with the model's sizes. A query that
-names another parameter or reads an array is refused. The outer loop of \texttt{s118} has a witness. Iteration $i$
+a loop. A model of the witness query is therefore a conflict on every input with the model's sizes. A witness query that
+names a parameter other than a size, or reads an array, is refused. The outer loop of \texttt{s118} has a witness. Iteration $i$
 writes \texttt{a[i]}, and iteration $i + 1$ reads \texttt{a[i]} as
 \texttt{a[i-j-1]} with $j = 0$, so the witness is $N = 3$ with iterations $i = 1$ and $i = 2$. The loop
 \texttt{a[i] = a[i-k]} conflicts for every $k > 0$ but not for $k = 0$. Because $k$ is not a size, the loop gets no witness and is not marked sequential.
@@ -214,14 +213,14 @@ unknown & no level decided, or outside the \acd & the blocking access \\
 Some proofs need a premise beyond the loop's accesses: a predicate checked at loop entry, or a fact about an index
 array. When the premise is a predicate, the stage emits both versions of the loop behind the check (loop
 versioning). The predicate comes from a fixed set of forms, such as a nonzero symbolic stride, an offset
-below the array extent, and an index array injective over the range. The stage keeps a form that makes the conflict
-query unsatisfiable. TSVC \texttt{s171} writes \texttt{a[i*inc]}, and two iterations write one element
+below the array extent, and an index array injective over the range. The stage keeps a predicate of these forms under which the conflict
+query is unsatisfiable. TSVC \texttt{s171} writes \texttt{a[i*inc]}, and two iterations write one element
 exactly when $\mathit{inc} = 0$, so the loop becomes a guarded loop (\Cref{fig:s171}). A property of an index array, such as a
 nondecreasing \texttt{row\_ptr}, can also enter the solver's premises as a fact, proven on the code that produced
 the array~\cite{bhosale_automatic_2021} or declared on the input. A declared fact is a precondition of the caller (\Cref{sec:model}).
 
 \paragraph{Renaming and splitting.}
-Two rewrites run before the levels and give the levels loops they can prove: renaming and index-set splitting.
+Two rewrites run before the levels and give the levels loops that the levels can prove: renaming and index-set splitting.
 Renaming breaks the WAR and WAW dependences of storage reuse (\Cref{sec:model}). When a loop reads
 ahead of its own writes, renaming copies the read data~\cite{schaad_inductive_2026}, and a symbolic read-ahead distance is checked nonnegative
 at entry. Index-set splitting cuts a loop at points read off the loop body, such as the bound of a guard
@@ -238,18 +237,17 @@ element, and at least one of the two writes the element.
 \end{proposition}
 The parallel case follows from Bernstein's conditions~\cite{bernstein_analysis_1966}: when no two iterations
 conflict, every order is a product of swaps of commuting iterations. A reduction accumulates with an operator of the
-table, and every operator of the table is associative and commutative. A guarded loop runs its parallel version only when the entry predicate
-holds, and the predicate implies that the conflict query has no solution. A sequential verdict carries a witness, a
-model of the witness query, whose accesses run on every iteration and whose only free symbols are the sizes and the
-two iterations, so the conflict occurs on every input with those sizes.
+operator table, and every operator of the operator table is treated as associative and commutative (\Cref{ssec:lift}). A guarded loop runs its parallel version only when the entry predicate
+holds, and the predicate implies that the conflict query has no solution. A sequential verdict carries a witness, which by the construction of the witness query in ``Outcomes and evidence''
+is a conflict on every input with the witness's sizes.
 
 \subsection{Recompose}
 \label{ssec:recompose}
 
 Distribution leaves many small loops, and the last stage fuses the loops back where the dependence queries allow.
 The stage fuses adjacent Parallel Do-All Loops over the same range, collapses nests, and merges states without a dependence
-between them, in at most three outer and four inner rounds. Each round ends by lifting what fusion exposed. Canonicalization
-therefore terminates when the passes inside a round terminate. Inside a round, four passes repeat until nothing changes:
+between them, in at most three outer and four inner rounds, and each round ends by lifting what fusion exposed. Because the rounds
+are bounded, canonicalization terminates when the passes inside a round terminate. Inside a round, four passes repeat until nothing changes:
 simplification, dead-dataflow elimination, and two loop-fusion passes. Elimination and fusion remove a node with
 every application, so both terminate. Simplification has no such measure, and we assume that simplification
 terminates.
