@@ -1,7 +1,9 @@
 \section{Specialization and Code Generation}
 \label{sec:specialization}
 
-Specialization is the compiler's use of the shared starting point. Legality is already proven, so specialization
+\cpf names no thread count, memory space, or launch configuration (\Cref{sec:model}), so a compiler must still
+decide how each device runs the loops that \cpf proves parallel, and the code the compiler generates is the floor
+an agent starts above. Legality is already proven, so specialization
 decides only what is profitable on a device. \cpf resolves every open choice between a parallel and a sequential
 form toward the parallel side, because a CPU, a GPU, and an agent can each still specialize from the parallel form.
 Specialization gives parallelism back where a device cannot use the parallelism, then generates code with \dace's
@@ -10,7 +12,8 @@ exist, canonicalization keeps the shallower form at the cost of extra work or me
 the shallower form back.
 
 \paragraph{One form, two lowerings.}
-An anti-dependence shows how one form lowers in two ways (\Cref{sfig:spec-input}). Canonicalization copies the
+One \cpf form can lower differently on each device, and on the CPU the second lowering saves memory. An
+anti-dependence (\Cref{sfig:spec-input}) shows both lowerings. Renaming (\Cref{ssec:derive}) copies the
 elements the loop reads ahead, \texttt{A[K:N]}, before the loop (\Cref{sfig:spec-snap}), and the copy leaves no
 ordering inside the loop. GPU specialization keeps the snapshot form. CPU specialization rewrites the loop into a
 first piece of $K$ iterations and $T$ chunks of
@@ -40,7 +43,7 @@ doall i in [0:N-K]:
     A[i] = f(A[i], snap[i+K])
 \end{lstlisting}
 \caption{\cpf, which is also the GPU form, copies the read-ahead elements into a snapshot indexed like
-\texttt{A}. A symbolic $K$ is checked nonnegative at entry.}
+\texttt{A}.}
 \label{sfig:spec-snap}
 \end{subfigure}
 
@@ -78,21 +81,24 @@ found by evaluating the indices of the chunk first. A loop whose iterations do d
 such as the row loop of the running example, is scheduled \texttt{guided}. Last, a sequential loop over Parallel
 Do-All Loops is strip-mined where its carried nest can be tiled, with a strip sized to half of one core's L2 cache.
 Otherwise the team opens once around the sequential loop, so each trip costs a barrier and no fork and join. Every
-other statement of the body then runs once, on one thread, as a worksharing loop of one iteration
-(\Cref{fig:rendered}). A body that holds another library node or a nested program keeps one team per parallel loop
+statement outside the Parallel Do-All Loops of the body then runs once, on one thread, as a worksharing loop of one iteration
+(\Cref{fig:rendered}). A body that holds a library node or a nested program keeps one team per parallel loop
 and trip.
 
 \paragraph{GPU\@.}
-The GPU path first fuses producer chains into their consumers, so that intermediates stay in registers. The path
+GPU specialization decides which loops become kernels and where each array lives. The GPU path first fuses
+producer chains into their consumers, so that intermediates stay in registers. The path
 then moves the program to the device: the outermost Parallel Do-All Loop of each nest becomes a kernel, nested
 parallel scopes run inside the kernel, and a data-placement analysis keeps each array on the device or the host. Lifted operators select a
 device implementation, such as a block-level reduction or a vendor BLAS call.
 
 \paragraph{Code generation.}
-The library nodes stay unexpanded through canonicalization, so one shape per computation reaches the backend. The
+\dace's backend turns the specialized form into code, with one implementation per library node and a storage
+place per transient. The library nodes stay unexpanded through canonicalization, so one shape per computation
+reaches the backend. The
 backend expands each node once with the implementation that specialization selected. Small transients of constant
 size move to the stack. A transient that lives across calls is allocated by the first call and reallocated by a
-call that needs more, so the unit holds state between calls and is not re-entrant across host threads. Every kernel of the evaluation
+call that needs more, so the generated code holds state between calls and is not re-entrant across host threads. Every kernel of the evaluation
 uses the same generator settings, the defaults of the \dace version we evaluate.
 
 \paragraph{Left to the optimizer.}

@@ -290,10 +290,10 @@
 \renewcommand{\shortauthors}{Y. K. Budanaz, P. Mazumder, A. Calotoiu, T. Hoefler}
 
 \begin{abstract}
-Large language model (LLM) agents optimize kernels by editing, compiling, and measuring source, and before an
+Large language model agents optimize kernels by editing, compiling, and measuring source, and before an
 agent parallelizes a loop, it must establish that the loop's iterations are independent. Parallelizing compilers
-prove the same facts with dependence analysis but keep them internal, so every agent establishes them again from
-the source. We present the Canonical Parallel Form (\cpf), a program state that combines normalization, operator
+prove independence with dependence analysis but keep the proofs internal, so every agent proves independence
+again from the source. We present the Canonical Parallel Form (\cpf), a program state that combines normalization, operator
 lifting, and three levels of dependence tests into one record an agent can read. In \cpf, every loop the analyses
 prove independent is a parallel loop, every recognized reduction, scan, or contraction is a library operator, and
 every sequential loop records the reason: two conflicting iterations, a predicate checked at run time, or the access

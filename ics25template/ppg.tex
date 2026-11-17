@@ -1,29 +1,30 @@
 \section{Program Model and the Canonical Parallel Form}
 \label{sec:model}
 
-\cpf records in the program which loops may run in parallel. We first fix the representation that holds the
-record and the equivalence every rewrite preserves.
+Canonicalization rewrites programs, and its rewrites need a representation to act on and a notion of equivalence
+to preserve. This section fixes both and then defines \cpf as properties of that representation.
 
 \paragraph{Statements and structure.}
-We implement \cpf in \dace~\cite{ben-nun_stateful_2020}, whose \sdfg represents a program as dataflow. Every read
-and write is an explicit edge that names the accessed subset, the information dependence analysis needs. The
-analyses operate on a view of the \sdfg, the program graph, whose nodes are data references, statements, and
-structure nodes. A \emph{statement} is one sequential computation with its iteration
+The analyses operate on the program graph, whose nodes are data references, statements, and structure nodes, and
+whose edges are reads and writes that name the accessed subset, the information dependence analysis needs. We
+implement \cpf in \dace~\cite{ben-nun_stateful_2020}, and the program graph is a view of the \dace \sdfg, which
+represents a program as dataflow. A \emph{statement} is one sequential computation with its iteration
 space and the data it reads and writes, $A_0[\phi_0] \leftarrow f(A_1[\phi_1], \dots)$. The access functions
 $\phi_k$ are integer terms over the symbolic parameters and the enclosing iteration variables, built from constants,
 $+$, $-$, $\times$, powers, $\min$, $\max$, division and modulo by a constant, reads of arrays, and other pure
 integer functions, so affine
 (\texttt{A[2*i+1]}), polynomial (\texttt{A[i*i]}), and indirect (\texttt{A[idx[i]]}) subscripts are all
-expressible. A structure node holds a nested graph: a Sequential Loop, a Branch, a Parallel Do-All Loop (whose
-iterations may run in any order; \texttt{doall} in our listings), a Scan, a Reduce, or a library node such as a
-matrix product. Each edge is a read or a write annotated with the subset it accesses. A loop orders its iterations,
+expressible. A structure node holds a nested graph: a Sequential Loop, a Branch, a Parallel Do-All Loop
+(\texttt{doall} in our listings), a Scan, a Reduce, or a library node such as a
+matrix product. A loop orders its iterations,
 and a Branch evaluates its predicate first. Otherwise, nodes without a path between them may run in either order.
 The model is sound while distinct containers do not alias, the loop and branch structure is static, and control
 flow is explicit.
 
 \paragraph{Equivalence.}
-The parameters are the immutable inputs that fix sizes and access patterns, together with the arrays a loop reads
-and does not write. The observable outputs are the containers that outlive the program. An input is admissible
+Every rewrite of canonicalization must keep the program equivalent to the source, and equivalence is defined over
+parameters, observable outputs, and admissible inputs. The parameters are the immutable inputs that fix sizes and
+access patterns, together with the arrays a loop reads and does not write. The observable outputs are the containers that outlive the program. An input is admissible
 when (i) the source runs on the input without error, (ii) the input satisfies the preconditions the kernel declares,
 and (iii) every signed integer parameter that sizes an array or indexes an access is nonnegative. The program checks the signs at entry
 and traps otherwise. The caller guarantees a declared precondition, such as a bound on a parameter or a property of
@@ -48,17 +49,16 @@ functions as uninterpreted functions.
 A program is in \cpf when three properties hold:
 \begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt,topsep=2pt]
     \item The only dependences the program enforces are RAW dependences not proven absent, and WAR or WAW dependences that
-          the renaming rules do not cover, such as the reuse of a location that depends on data.
+          the renaming rules do not cover.
     \item Every loop is a Parallel Do-All Loop, a Scan, a Reduce, or a library node, except the loops that stay
           Sequential Loops: a loop with two iterations proven to conflict, the fallback version of a guarded loop,
-          the line loop of a wavefront, whose points on one line run in parallel, and a loop whose outcome is
+          the line loop of a wavefront, which visits the lines in order while the points of one line run in parallel, and a loop whose outcome is
           unknown.
     \item Every computation lies on a dataflow path to an observable output. A path in the graph suffices: the
           computation need not run on every input.
 \end{enumerate}
-The form is defined by a fixed sequence of rewrites, and we claim no maximality. A loop with unknown outcome may be
-parallel, and a transformation outside the sequence, such as a skew the second level does not try, may parallelize
-a loop that stays sequential. Every Sequential Loop of \cpf records the reason it is sequential. The form names no thread count, memory
+The form is defined by a fixed sequence of rewrites, so a transformation outside the sequence, such as a skew the
+second level does not try, may parallelize a loop that stays sequential. The form names no thread count, memory
 space, or launch configuration, so every device and every agent can start from the same form. The device enters canonicalization only where one loop has two parallel forms
-(\Cref{ssec:recompose}). A compiler specializes \cpf to its device (\Cref{sec:specialization}), and an agent
+(\Cref{ssec:recompose}). A compiler specializes \cpf to the compiler's target device (\Cref{sec:specialization}), and an agent
 receives \cpf after that specialization (\Cref{sec:agents}).

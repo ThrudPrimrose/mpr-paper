@@ -1,18 +1,23 @@
 \section{Related Work}
 \label{sec:related}
 
+\cpf builds on four lines of work: representations that state parallelism, operator recognition, dependence analysis
+beyond the affine fragment, and LLM agents for code. Each paragraph ends with what \cpf adds.
+
 \paragraph{Parallel states.}
-Allen and Kennedy find maximal parallelism in a given dependence graph~\cite{ftnautovec}, and Feautrier and Lim and
-Lam compute schedules of minimal latency and maximal parallelism within the affine
-fragment~\cite{feautrier_affine_1992b, lim_maximizing_1997}. The Program Dependence Graph~\cite{pdg}, its parallel
+Prior work either defines a parallel state within one analysis domain or records parallelism that another tool
+supplies. Allen and Kennedy find maximal parallelism in a given dependence graph~\cite{ftnautovec}, and Feautrier and Lim
+and Lam maximize parallelism within the affine fragment~\cite{feautrier_affine_1992b, lim_maximizing_1997}
+(\Cref{sec:intro}). The Program Dependence Graph~\cite{pdg}, its parallel
 extensions~\cite{sarkar_parallel_1994, schardl_tapir_2017}, the \sdfg~\cite{ben-nun_stateful_2020}, and
 MLIR~\cite{lattner_mlir_2021} record parallelism that a front end or a programmer supplies. On the \sdfg, the Python
-and C front ends turn a loop into a parallel map when a symbolic test proves its iterations
-independent~\cite{ziogas_datacentric_python_2021, calotoiu_lifting_2022}, and SILO removes storage dependences by
-copying and pipelines the remaining ones~\cite{schaad_inductive_2026}. \cpf adds exact affine and \smt levels to these
-tests and defines the state they reach: every loop is parallel, an operator, or sequential with a recorded reason.
+and C front ends turn a loop into a parallel loop when a symbolic test proves its iterations
+independent~\cite{ziogas_datacentric_python_2021, calotoiu_lifting_2022}, and Schaad et al.\ remove storage dependences by
+copying and pipeline the remaining ones~\cite{schaad_inductive_2026}. \cpf adds exact affine and \smt levels to the
+symbolic test of the \sdfg front ends and defines the state that canonicalization reaches: every loop is parallel, an operator, or sequential with a recorded reason.
 
 \paragraph{Recognition and lifting.}
+The first two stages of \cpf build on loop normalization, storage-dependence removal, and operator recognition.
 Compilers normalize loops to one shape~\cite{lattner_llvm_2004, trumper_normalization_2025} and remove storage
 dependences by privatization~\cite{tu_automatic_1994} and array static single assignment~\cite{knobe_array_1998}. Constraint-based
 recognition finds reductions and histograms in LLVM IR~\cite{ginsbach_reductions_2017} and maps idioms such as matrix
@@ -22,6 +27,8 @@ symbolic equality check and leave a library node that specialization implements 
 matches still leaves canonicalization parallel or with a reason.
 
 \paragraph{Dependence analysis beyond the affine fragment.}
+Beyond the affine fragment, prior analyses encode non-affine terms symbolically or test at run time, and most keep
+their outcomes inside the compiler.
 Subscript tests~\cite{banerjee_dependence_1988, goff_practical_1991} and exact integer
 tests~\cite{maydan_efficient_1991} stop at affine subscripts, where the polyhedral compilers
 schedule~\cite{bondhugula_practical_2008, grosser_polly_2012, Verdoolaege2013PPCG}, with runtime assumptions in
@@ -30,15 +37,15 @@ compute the conditions under which a dependence exists~\cite{pugh_constraint_199
 over index arrays with declared properties to an \smt solver~\cite{mohammadi_extending_2019}, and Bhosale and Eigenmann
 prove such properties from the code that fills the array~\cite{bhosale_automatic_2021}. Hybrid analyses evaluate a
 predicate at loop entry~\cite{rus_hybrid_2003, oancea_logical_2012} or speculate~\cite{rauchwerger_lrpd_1995}. The
-third level of \cpf poses the same kind of query and keeps the outcome in the program: a satisfying pair of iterations
-as the witness of a Sequential Loop, a predicate as a guarded loop, and an exhausted budget as an unknown loop. SUIF
-Explorer shows a programmer the dependences that block a loop~\cite{liao_suifexplorer_1999}; \cpf keeps the reason
+third level of \cpf poses \smt queries over index arrays and guards, as Mohammadi et al.\ do, and keeps the outcome in the program: a satisfying pair of iterations
+as the witness of a Sequential Loop, a predicate as a guarded loop, and an exhausted budget as an unknown loop. An
+interactive parallelizer by Liao et al.\ shows a programmer the dependences that block a loop~\cite{liao_suifexplorer_1999}; \cpf keeps the reason
 in the program, where a compiler and an agent read it.
 
 \paragraph{LLM agents.}
-LLMs have been benchmarked as kernel optimizers~\cite{ouyang_kernelbench_2025} and as writers of parallel
-code~\cite{nichols_can_2024}, and one agentic coding task averages millions of tokens~\cite{bai_tokens_2026}. Some
-systems put analysis results into the context: AutoParLLM adds a graph neural network's prediction of each loop's
+Prior agent systems either put analysis results into the context or check each proposal afterwards. Beyond the
+benchmarks of \Cref{sec:intro}~\cite{ouyang_kernelbench_2025, nichols_can_2024}, one agentic coding task averages
+millions of tokens~\cite{bai_tokens_2026}. In the first group, AutoParLLM adds a graph neural network's prediction of each loop's
 parallel pattern to the prompt~\cite{mahmud_autoparllm_2025}, RepoOMP gives an agent heuristic dependence context per
 hotspot and reports fewer tokens~\cite{qian_repoomp_2026}, and precise compiler remarks raise a model's rate of
 correct vectorization~\cite{deo_remarks_2026}. Others check each proposal: LLM-Vectorizer with an \smt-based

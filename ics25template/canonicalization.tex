@@ -13,8 +13,7 @@ dependence and stays a Sequential Loop.}
 Canonicalization answers the legality questions once, and every later consumer starts from the result.
 Canonicalization rewrites a program into \cpf in four stages, each run once in a fixed order (\Cref{fig:pipeline},
 \Cref{tab:stages}).
-The first stage undoes the programmer's spelling choices, the second replaces known computations with operators,
-the third proves which loops are parallel, and the fourth fuses the pieces back. The order matters because the
+The order of the stages matters because the
 rewrites do not commute. Once fusion merges a scan loop into its neighbor, the scan rule no longer matches, and a
 loop can be proven parallel only after distribution separates the loop from the statements it depends on. Before
 the stages, the control flow of the input is raised into loops and branches, and a region that cannot be structured
@@ -40,7 +39,8 @@ Recompose & fuse loops and states to a fixpoint; lift what fusion exposes & no c
 \subsection{Normalize Statements}
 \label{ssec:normalize}
 
-The first stage rewrites the program so that equivalent spellings of one computation reach one shape. The stage
+The lifting rules and the dependence tests each match one shape, so the first stage rewrites the program until
+equivalent spellings of one computation reach one shape. The stage
 lowers the Parallel Do-All Loops the parser emitted to loops, keeping reductions parallel, so that the parser's
 choices and the programmer's are analyzed alike. The stage also rerolls unrolled loops and untiles tiled ones,
 because unrolling commits a loop to a vector width and tiling commits a loop to a cache. A fixpoint of at most three rounds then substitutes induction variables, splits compound
@@ -59,7 +59,8 @@ separates the sparse product from the branch.
 \subsection{Lift Semantics}
 \label{ssec:lift}
 
-The second stage replaces loops that compute a known operator with a library node. Each rule pairs a pattern with
+A loop that computes a known operator, such as a sum or a prefix sum, carries dependences that only the operator's
+algebra removes, so the second stage replaces the loop with a library node. Each rule pairs a pattern with
 side conditions, first-order conditions on the loop's accesses: (i) the accumulator is read nowhere else, (ii) a scan
 writes its output, the recurrence target, and not its input, and (iii) the body equals the operator's algebraic
 form. \Cref{tab:lifts} lists the
@@ -83,13 +84,14 @@ State scan & a scalar recurrence $s_{k+1} = f(s_k, d_k)$ over finitely many stat
 Find first & a loop that exits on its first hit \\
 Stream compaction & appending the elements that pass a test to a dense output \\
 Einsum, transpose & tensor contractions and permutations \\
-Dense linear algebra & \texttt{syrk}, \texttt{syr2k}, \texttt{symm}, rank-$k$ updates, LU factorization without pivoting \\
+Dense linear algebra & \texttt{syrk}, \texttt{syr2k}, \texttt{symm}, rank-$k$ updates, lower-upper factorization without pivoting \\
 Copy and fill & element-wise copies and constant stores \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Two kinds of rule need more than a shape match. The scan, rank-$k$, and \texttt{symm} rules evaluate one iteration's stored value
+Four groups of rules need more than a shape match: rules that compare stored values symbolically, the state-scan
+rules, rules that match control flow or a whole nest, and rules that match a shape a later stage creates. The scan, rank-$k$, and \texttt{symm} rules evaluate one iteration's stored value
 symbolically and require the difference between the stored value and the operator's definition to simplify to zero, so a reordered
 spelling such as \texttt{C[i,j] += A[j,k] * (alpha * A[i,k])} still matches. A scalar recurrence is a scan because
 composing the recurrence's transitions is associative~\cite{fisher_scans_1994, mytkowicz_data-parallel_2014}. The composition stays cheap in two
@@ -101,7 +103,7 @@ body below the hit as the original loop did. Stream compaction replaces the outp
 of the test, so the writes land on disjoint slots in the input order. Lower-upper factorization without pivoting is
 recognized by the values one outer iteration stores, so differently spelled eliminations match. Some rules match
 only a shape that a later stage creates. The scan rules run again on the pieces that index-set splitting cuts off.
-The recurrence of \Cref{fig:running} becomes a scan once the split at $K$ has removed the branch.
+The recurrence of \Cref{fig:running} is one such piece (\Cref{ssec:derive}).
 
 \begin{proposition}\label[proposition]{prop:lifting}
 When a lifting rule's side conditions hold, replacing the loop with the rule's operator preserves the observable
@@ -116,14 +118,16 @@ operator then compute the same function, possibly in another association.
 \subsection{Derive Parallelism}
 \label{ssec:derive}
 
-The third stage decides, for every loop that remains, whether the loop's iterations can run in any order. The
+The third stage produces the evidence that \cpf records: for every loop that remains, the stage decides whether the
+loop's iterations can run in any order. The
 stage applies three levels in order of cost, and a loop that one level cannot decide passes to the next. Every
 query asks whether two distinct iterations conflict, that is, whether one iteration writes an element the other
 reads or writes. A loop is parallel when the conflict query has no solution, whatever the sizes, the parameters, the contents of the
 read-only arrays, and the pair of iterations.
 
 \paragraph{Level one: subscript tests.}
-In \texttt{A[i] = B[i] + A[i]*C[i]}, every access to \texttt{A} uses the subscript \texttt{i}, so the loop is
+Level one decides loops whose subscripts alone show that two distinct iterations touch distinct elements. In
+\texttt{A[i] = B[i] + A[i]*C[i]}, every access to \texttt{A} uses the subscript \texttt{i}, so the loop is
 parallel without a solver. \texttt{A[2*i]} and \texttt{A[2*i+1]} are disjoint because $2i = 2i' + 1$ has no integer
 solution~\cite{banerjee_dependence_1988}. Level one decides the row loop of the running example, whose only write is
 \texttt{sum[i]}.
@@ -175,7 +179,8 @@ runs otherwise.}
 \end{figure}
 
 \paragraph{Outcomes and evidence.}
-\Cref{tab:outcomes} lists how a loop leaves the stage. A loop is marked sequential only with a witness: array
+A loop leaves the stage with one of the six outcomes of \Cref{tab:outcomes}, and the stage marks a loop sequential
+only with a witness: array
 sizes and two iterations that access the same element, at least one of them writing the element, on every input
 with those sizes.
 The witness query admits only accesses that run on every iteration and whose subscripts and bounds name iteration
@@ -206,17 +211,18 @@ unknown & no level decided, or outside the \acd & the blocking access \\
 \end{table}
 
 \paragraph{Guarded loops and facts.}
-Some proofs hold only under a predicate checked at loop entry, and the stage then emits both versions behind the
-check (loop versioning). The predicate comes from a fixed set of forms, such as a nonzero symbolic stride, an offset
+Some proofs need a premise beyond the loop's accesses: a predicate checked at loop entry, or a fact about an index
+array. When the premise is a predicate, the stage emits both versions of the loop behind the check (loop
+versioning). The predicate comes from a fixed set of forms, such as a nonzero symbolic stride, an offset
 below the array extent, and an index array injective over the range. The stage keeps a form that makes the conflict
 query unsatisfiable. TSVC \texttt{s171} writes \texttt{a[i*inc]}, and two iterations write one element
 exactly when $\mathit{inc} = 0$, so the loop becomes a guarded loop (\Cref{fig:s171}). A property of an index array, such as a
 nondecreasing \texttt{row\_ptr}, can also enter the solver's premises as a fact, proven on the code that produced
-the array~\cite{bhosale_automatic_2021} or declared on the input. A declared fact is a precondition of the caller (\Cref{sec:model}) and is not
-checked at run time.
+the array~\cite{bhosale_automatic_2021} or declared on the input. A declared fact is a precondition of the caller (\Cref{sec:model}).
 
 \paragraph{Renaming and splitting.}
-Before the levels run, renaming breaks the WAR and WAW dependences that storage reuse causes. When a loop reads
+Two rewrites run before the levels and give the levels loops they can prove: renaming and index-set splitting.
+Renaming breaks the WAR and WAW dependences of storage reuse (\Cref{sec:model}). When a loop reads
 ahead of its own writes, renaming copies the read data~\cite{schaad_inductive_2026}, and a symbolic read-ahead distance is checked nonnegative
 at entry. Index-set splitting cuts a loop at points read off the loop body, such as the bound of a guard
 \texttt{if i < K}. A cut stays when a level then proves a piece parallel or a rule lifts a piece to an operator. In
@@ -242,12 +248,13 @@ two iterations, so the conflict occurs on every input with those sizes.
 
 Distribution leaves many small loops, and the last stage fuses the loops back where the dependence queries allow.
 The stage fuses adjacent Parallel Do-All Loops over the same range, collapses nests, and merges states without a dependence
-between them, in at most three outer and four inner rounds. Each round ends by lifting what fusion exposed. The
-stages run once, and their rounds are capped. Inside a round, four passes repeat until nothing changes:
+between them, in at most three outer and four inner rounds. Each round ends by lifting what fusion exposed. Canonicalization
+therefore terminates when the passes inside a round terminate. Inside a round, four passes repeat until nothing changes:
 simplification, dead-dataflow elimination, and two loop-fusion passes. Elimination and fusion remove a node with
 every application, so both terminate. Simplification has no such measure, and we assume that simplification
 terminates.
 
-Canonicalization takes the target device as a parameter only where two parallel forms of one loop exist. The
+Recomposition also makes the only device-dependent choices of canonicalization, where one loop has two parallel
+forms (\Cref{sec:model}). The
 device determines whether a carried loop moves inside an enclosing Parallel Do-All Loop (yes for the CPU), the chunk a
 find-first search scans, how a scan is laid out, and the code inside a wavefront tile.

@@ -1,11 +1,11 @@
 \section{Evaluation}
 \label{sec:evaluation}
 
-We ask four questions, one about the agents that start from \cpf, two about the floor that specialized \cpf sets,
-and one about the cost of the proofs:
+The evaluation tests both uses of \cpf, as the starting point of agents and as the floor a compiler sets, and the
+cost of its proofs, in four questions:
 \begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
     \item[\textbf{RQ1}] Do LLM agents that start from \cpf optimize better, or at lower cost, and which rung of the
-    ladder, from the code alone to the evidence, carries the effect?
+    ladder, from the code alone to the evidence and the tuned start, carries the effect?
     \item[\textbf{RQ2}] Is specialized \cpf faster than the \dace auto-optimizer on the same backend?
     \item[\textbf{RQ3}] How does specialized \cpf compare with other optimizing compilers and languages?
     \item[\textbf{RQ4}] What does canonicalization cost, and which stage classifies which loops?
@@ -14,19 +14,22 @@ and one about the cost of the proofs:
 \subsection{Setup}
 \label{ssec:setup}
 
-\paragraph{Hardware.} CPU code runs on one AMD MI300A: its 24 Zen~4 cores, with memory bound to the matching
+Every result below shares one set of devices, kernels, compilers, measurement rules, and agent configurations.
+
+\paragraph{Hardware.} The results come from one CPU and one GPU device of AMD's Instinct line. CPU code runs on one AMD MI300A: its 24 Zen~4 cores, with memory bound to the matching
 non-uniform memory access domain. GPU code runs on one graphics compute die of an AMD MI250X, with inputs and
 outputs resident in device memory. Each device runs one kernel at a time, and the other devices of the node run
 other kernels concurrently. Clock frequencies and power limits are not locked.
 
 \paragraph{Kernels.} We use two corpora of HPCAgent-Bench, whose kernels are NumPy references with C translations and
-generated inputs. The loop-level corpus holds 262 kernels of one to \rerun{four} loop nests (\rerun{249} of them one) whose parallelism depends on
-dependence reasoning, 150 adapted from TSVC~\cite{maleki_evaluation_2011} and the rest written to exercise
+generated inputs. The loop-level corpus holds 262 kernels of one to \rerun{four} loop nests (\rerun{249} of them with a single nest), each
+kernel's parallelism depending on dependence reasoning; 150 are adapted from TSVC~\cite{maleki_evaluation_2011} and the rest written to exercise
 fusion, wavefront skewing, scans, argmax, anti-dependences, and scatters. The scientific corpus holds 179 kernels
 from scientific applications. The agent study uses three of the benchmark's fixed subsets of 40 kernels, 120 in
 all: two disjoint loop-level subsets, drawn at random under a quota per difficulty level, and one scientific subset.
 
-\paragraph{Compilers.} \cpf runs through canonicalization, specialization, and \dace's code generator, with lifting
+\paragraph{Compilers.} We compare \cpf with the \dace auto-optimizer on the same backend and with four CPU and two GPU
+systems. \cpf runs through canonicalization, specialization, and \dace's code generator, with lifting
 and every level on. The \dace auto-optimizer (\texttt{auto\_optimize}) runs on the same \sdfg and backend. The other
 CPU systems are Numba~\cite{lam_numba_2015} with \texttt{parallel=True}, with and without \texttt{fastmath}; GCC at
 \texttt{-O3}, alone and with its auto-parallelizer (\texttt{-ftree-parallelize-loops} with Graphite); Polly in
@@ -40,7 +43,8 @@ represents Polygeist's schedules.
 \todo{Software versions, from the run records: the \dace commit, GCC, Clang and Polly, Pluto, PPCG, Numba, Triton,
 ROCm, Z3, \isl, Claude Code, vLLM, and the model checkpoints with their quantization.}
 
-\paragraph{Measurement.} A system's time on a kernel is the median of 10 timed runs after a warmup. An answer counts
+\paragraph{Measurement.} Every comparison combines a correctness check, a speed-up over a shared reference time, and a
+statistical verdict. A system's time on a kernel is the median of 10 timed runs after a warmup. An answer counts
 only if the answer matches the reference output within the benchmark's tolerance: a relative and absolute error of
 $10^{-9}$ in double precision, widened only for a kernel whose manifest records a measured ill-conditioning. A
 reassociated reduction or scan is graded against the same bound. Compilers share one
@@ -60,7 +64,8 @@ kernels. The 95\% intervals are not adjusted for multiplicity. P-values are
 corrected with the Benjamini--Hochberg procedure~\cite{benjamini_controlling_1995} within each family, one per
 measure and pair of configurations across the models: each column of \Cref{tab:agents} is one family.
 
-\paragraph{Agents.} Agents write C for the CPU of one MI300A, each running in Claude Code with one open-weight
+\paragraph{Agents.} The agent study varies only the starting file, from the reference source to \cpf with its full
+evidence. Agents write C for the CPU of one MI300A, each running in Claude Code with one open-weight
 model, gpt-oss-120b or Qwen3.8-27B. The configurations form a ladder, each adding one piece of compiler output:
 \emph{reference} starts from the reference source, \emph{bare} starts from \cpf (\Cref{sec:agents}) with every loop
 comment removed, \emph{classes} adds one comment per loop that names its class, and \emph{evidence} adds the evidence
@@ -99,12 +104,13 @@ Qwen3.8-27B & \rerun{38} & \rerun{38} & \rerun{+2/$-$2 I} & \rerun{1.10 (0.85--1
 \end{tabular}
 \end{table*}
 
-\paragraph{Cost.} Starting from \cpf reduced the tokens per kernel for both models. The ratios were
+\paragraph{Cost.} The token reduction was a difference for both models, with and without cached input. The token ratios were
 \rerun{$0.52\times$} for gpt-oss-120b and \rerun{$0.19\times$} for Qwen3.8-27B, each a difference with an interval that
 ends at or below \rerun{$0.65\times$}. Counting cached input as well, the input tokens fell to \rerun{$0.48\times$} and
 \rerun{$0.16\times$}.
 
-\paragraph{Score.} The number of solved kernels did not change detectably: the counts differ by at most
+\paragraph{Score.} Starting from \cpf raised the score of gpt-oss-120b and changed neither the solved counts nor the score
+of Qwen3.8-27B detectably. The solved counts differ by at most
 \rerun{two} kernels per model, a difference too small for \rerun{120} kernels to test. The score of gpt-oss-120b rose by
 a factor of \rerun{1.37}, a difference. For Qwen3.8-27B the score comparison is inconclusive at \rerun{$1.10\times$}:
 with \rerun{120} kernels, the data could detect only ratios beyond \rerun{$1.43\times$}. Over the \rerun{35} kernels both configurations of
@@ -112,12 +118,12 @@ gpt-oss-120b solved, the speed-up rose by \rerun{$1.36\times$}, also a differenc
 come from the solved counts alone. At most \rerun{four} correct answers per configuration were slower than the
 reference.
 
-\paragraph{How the agents used the form.} An agent that starts from a form the judge accepts can stop early.
+\paragraph{How the agents used the form.} Part of the token reduction comes from agents that stop early, because a
+form the judge accepts is already a correct answer.
 Qwen3.8-27B
 ended without a submission on \rerun{17} of its \rerun{38} solved kernels when starting from \cpf, against
 \rerun{4} when starting from the reference. The \rerun{17} kernels were graded on the workspace file, which began as the
-form. gpt-oss-120b ended without a submission on \rerun{2} kernels. Part of the token
-reduction therefore comes from agents that stop early on the form. We attribute the remaining reduction to the
+form. gpt-oss-120b ended without a submission on \rerun{2} kernels. We attribute the remaining reduction to the
 legality reasoning the loop comments replace, but we did not measure the reasoning itself.
 
 \paragraph{The ladder.} \todo{From \texttt{results/}: \emph{bare}, \emph{classes}, and \emph{tuned} against
@@ -142,7 +148,7 @@ explained outliers. Fill X and Y in the abstract, introduction, and conclusion.}
 \subsection{RQ3: Other Compilers and Languages}
 \label{ssec:eval-compilers}
 
-The polyhedral compilers answer a subset of the kernels. On the GPU, PPCG answered \rerun{16} of the 40 kernels of
+On the GPU, Triton answered nearly every kernel of both subsets and PPCG fewer than half: PPCG answered \rerun{16} of the 40 kernels of
 the first loop-level subset and \rerun{7} of the 40 scientific ones, and Triton \rerun{40} and \rerun{37}.
 
 \todo{Replace with the full corpora from \texttt{results/}: success rate and speed-up per system and device, the

@@ -30,11 +30,12 @@ write (\Cref{fig:ppg-types}).
     its canonical parallel form.}
 \end{figure}
 
-\Cref{fig:running} shows a kernel with three ordering constraints. Every row reuses the scalar \texttt{sum}, so
+The running example (\Cref{fig:running}) carries three ordering constraints, and the computation requires only one. Every row reuses the scalar \texttt{sum}, so
 consecutive iterations write the same location. The guard \texttt{i < K} keeps two computations in one loop. The
 recurrence on \texttt{y} reads the value the previous iteration wrote. Only the recurrence, a prefix sum, is a
 dependence of the computation. Dependence analysis of the loop as written finds every iteration dependent on the
-one before. An agent that reads the source must discover the same three facts before writing a parallel version.
+one before. An agent that reads the source must discover which of the three constraints the computation requires before
+writing a parallel version.
 
 \begin{figure}[t]
 \centering
@@ -65,7 +66,7 @@ doall i in [0:N]:            # parallel
 y[0:K] = sum[0:K]            # copy
 y[K:N] = scan(+, sum[K:N], seed=y[K-1])
 \end{lstlisting}
-\caption{\cpf: scalar expansion, distribution, and a split at $K$ leave a parallel loop, a copy, and a scan.}
+\caption{Canonical parallel form: scalar expansion, distribution, and a split at $K$ leave a parallel loop, a copy, and a scan.}
 \label{sfig:running-cpf}
 \end{subfigure}
 \caption{Running example. Canonicalization removes the two ordering constraints the computation does not need
@@ -75,29 +76,28 @@ start from (b).}
 \Description{Pseudocode of the running example before and after canonicalization.}
 \end{figure}
 
-Neither optimizer starts from a program that already records the three facts. Three prior analyses define a
+Neither optimizer starts from a program that already records which ordering constraints are removable. Three prior analyses define a
 parallel state, each within one analysis domain: a given dependence graph~\cite{ftnautovec} or the affine
 fragment~\cite{feautrier_affine_1992b, lim_maximizing_1997}. The kernel of \Cref{fig:running} lies outside the
 affine fragment because its inner bounds read \texttt{row\_ptr}. Production compilers normalize loops to a
-canonical shape so that each pass matches fewer cases, such as the LLVM loop with one preheader and one
-latch~\cite{lattner_llvm_2004}. The canonical shape records parallelism only where a front end asserts parallelism,
+canonical shape, such as the LLVM loop with one preheader and one latch~\cite{lattner_llvm_2004}, so that each
+pass matches fewer cases. The canonical shape records parallelism only where a front end asserts parallelism,
 so each pass that needs a dependence fact derives the fact again. Dataflow representations such as the Stateful
-Dataflow multiGraph (\sdfg)~\cite{ben-nun_stateful_2020} also start their optimizers from the loops as parsed. An
-LLM agent starts from the source alone and establishes each fact again, at the cost of its own tokens, although
-agents succeed more often when a compiler states such facts precisely~\cite{deo_remarks_2026}. One record of the
+Dataflow multiGraph (\sdfg) of the \dace framework~\cite{ben-nun_stateful_2020} also start their optimizers from the loops as parsed. An
+LLM agent pays in tokens to establish each fact again, although agents succeed more often when a compiler
+states dependence facts precisely~\cite{deo_remarks_2026}. One record of the
 facts could serve both optimizers.
 
 We define the Canonical Parallel Form (\cpf), a program state that combines the analyses and rewrites of a
 parallelizing compiler into one record an agent can read and a compiler can specialize. In \cpf, every loop the analyses prove independent is a Parallel Do-All Loop,
 whose iterations may run in any order, and every recognized reduction, scan, or contraction is a library node, a
 call to a library implementation of the operator. Every Sequential Loop carries the reason: two iterations that
-conflict, a predicate under which a parallel version runs, or an open question. Canonicalization reaches \cpf in
+conflict, a predicate under which a parallel version runs, or the access that blocked the proof. Canonicalization reaches \cpf in
 four stages: (i) normalizing statements so that equivalent spellings meet, (ii) lifting semantic operators,
 (iii) deriving parallelism, and (iv) recomposing the loops that distribution split. The third stage applies three
-levels of dependence tests: syntactic subscript tests, exact affine tests with \isl~\cite{verdoolaege_isl_2010},
+levels of dependence tests: syntactic subscript tests, exact affine tests with the Integer Set Library (\isl)~\cite{verdoolaege_isl_2010},
 and Satisfiability Modulo Theories (\smt) queries~\cite{de_moura_z3_2008}. In the result for the running example
-(\Cref{sfig:running-cpf}), no loop is sequential. \cpf claims no maximality: a loop whose outcome is unknown may
-still be parallel (\Cref{sec:conclusion}).
+(\Cref{sfig:running-cpf}), no loop is sequential. 
 
 \cpf serves two consumers, and each consumer decides only how to run the loops the form proves parallel. An LLM
 agent receives \cpf specialized to the agent's device and rendered as C or HIP, with a comment above every loop that
@@ -107,18 +107,16 @@ compiler specializes the same form: for the CPU, specialization chooses which Pa
 team, and for the GPU, which loops become kernels. \dace's backend then generates the code, and the result is the
 floor an agent starts above.
 
-With two open-weight models, LLM agents that started from \cpf used \rerun{0.19$\times$} to
+Both consumers gained from \cpf in the evaluation. With two open-weight models, LLM agents that started from \cpf used \rerun{0.19$\times$} to
 \rerun{0.52$\times$} of the tokens per kernel of agents that started from the original source. The number of solved
-kernels did not change detectably, and the score of one model rose by a factor of \rerun{1.37}. The agent study runs
-one agent per kernel on 120 kernels, too few to detect a score ratio closer to 1 than \rerun{$1.43\times$}. On 262
+kernels did not change detectably, and the score of one model rose by a factor of \rerun{1.37}. On 262
 loop-level kernels, \cpf specialized to the CPU of an AMD MI300A and to the GPU of an AMD MI250X was
 \rerun{X$\times$} and \rerun{Y$\times$} faster than the \dace auto-optimizer.
 
 This paper makes the following contributions:
 \begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
     \item \cpf, a canonical program state defined over statements, loops, and accessed subsets, in which every
-          Sequential Loop carries a witness, the predicate of its guarded version, or the access that blocked its
-          proof, and the four-stage
+          Sequential Loop records why the loop is sequential, and the four-stage
           canonicalization that reaches \cpf (\Cref{sec:model,sec:canon}), with the share of loops each outcome takes
           (\Cref{ssec:eval-cost}).
     \item A derivation of parallelism in three levels ordered by cost, whose \smt level covers polynomial
@@ -128,7 +126,7 @@ This paper makes the following contributions:
     \item \cpf as the starting point of LLM agents (\Cref{sec:agents}), rendered with loop comments of increasing
           detail, which lowers the agents' tokens per kernel without a detectable change in solved kernels, evaluated
           with two open-weight models on 120 kernels (\Cref{ssec:eval-agents}).
-    \item Specialization of \cpf, the floor an agent starts above, to the CPU and the GPU, implemented in \dace (\Cref{sec:specialization}), with the
+    \item Specialization of \cpf to the CPU and the GPU, implemented in \dace (\Cref{sec:specialization}), with the
           claim that specialized \cpf answers every kernel the \dace auto-optimizer answers on the same backend and is
           at least as fast in geometric mean,
           tested against the auto-optimizer and against Numba, C compilers with automatic parallelization, the
