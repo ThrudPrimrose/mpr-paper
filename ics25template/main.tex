@@ -292,7 +292,7 @@
 \begin{abstract}
 Parallelizing compilers and large language model (LLM) agents that optimize code both start from imperative
 source. The source fixes an execution order the computation does not require, and every optimizer must prove which
-parts of the order are removable before it optimizes. We present the Canonical Parallel Form (\cpf), a program
+parts of the order are removable before it optimizes, and each optimizer repeats the proof. We present the Canonical Parallel Form (\cpf), a program
 state that records the proof once. In \cpf, every loop the analyses prove independent is a parallel loop, every
 recognized reduction, scan, or contraction is a library operator, and every sequential loop records the reason.
 \cpf names no thread count, memory space, or launch configuration, so compilers and agents share \cpf as their

@@ -83,7 +83,9 @@ canonical shape so that each pass matches fewer cases, such as the LLVM loop wit
 latch~\cite{lattner_llvm_2004}. The canonical shape records parallelism only where a front end asserts parallelism,
 so each pass that needs a dependence fact derives the fact again. Dataflow representations such as the Stateful
 Dataflow multiGraph (\sdfg)~\cite{ben-nun_stateful_2020} also start their optimizers from the loops as parsed. An
-LLM agent starts from the source alone and establishes each fact again, at the cost of its own tokens.
+LLM agent starts from the source alone and establishes each fact again, at the cost of its own tokens, although
+agents succeed more often when a compiler states such facts precisely~\cite{deo_remarks_2026}. One record of the
+facts could serve both optimizers.
 
 We define the Canonical Parallel Form (\cpf), a program state that records the dependence facts once, as a
 starting point both optimizers share. In \cpf, every loop the analyses prove independent is a Parallel Do-All Loop,
