@@ -43,8 +43,7 @@ The lifting rules and the dependence tests each match one shape, so the first st
 equivalent spellings of one computation reach one shape. The stage
 lowers the parser's Parallel Do-All Loops to Sequential Loops, keeping reductions parallel, so that the parser's
 choices and the programmer's are analyzed alike. The stage also rerolls unrolled loops and untiles tiled ones,
-because unrolling commits a loop to a vector width and tiling commits a loop to a cache; loops of at most ten
-iterations are unrolled fully. Then, in rounds that repeat while loop-invariant code motion changes the program, the stage substitutes induction variables, splits compound
+because unrolling commits a loop to a vector width and tiling commits a loop to a cache. Then, in rounds that repeat while loop-invariant code motion changes the program, the stage substitutes induction variables, splits compound
 statements, expands scalars, and moves loop-invariant code. Induction-variable substitution precedes every
 dependence test, because a live induction variable puts its loop outside the \acd.
 

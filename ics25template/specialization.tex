@@ -7,7 +7,7 @@ floor from which an agent starts. Legality is already proven, so specialization
 decides only what is profitable on a device. Where two correct forms exist, \cpf keeps the form of smaller depth (the length of the longest chain of dependent
 operations), even at the cost of extra work or memory. \cpf keeps that form because a CPU, a GPU, and an agent can each still specialize
 from the more parallel form. Specialization gives up parallelism where a device cannot use it and
-then generates code with \dace's backend.
+then generates code with \dace's backend. Both specializations first unroll loops of a few constant iterations.
 
 \paragraph{One form, two lowerings.}
 One \cpf form can lower differently on each device, and on the CPU a chunked lowering saves memory. An
