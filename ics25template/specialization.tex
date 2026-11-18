@@ -69,29 +69,31 @@ chunks with a seam buffer (c).}
 \end{figure}
 
 \paragraph{CPU\@.}
-CPU specialization decides, from the top of each nest down, which Parallel Do-All Loops open an OpenMP team and how
-each team divides and schedules the work. Every team takes the thread count of the OpenMP runtime, and every choice
-below follows a static rule, without measurement.
-A loop whose iteration count is provably below 256 runs sequentially because so few iterations cannot amortize
-the fork and join of a parallel region. A symbolic count, such as the $i$ iterations of the inner loop in \Cref{fig:rendered}, is
-assumed large enough. A loop nested in a parallel region runs inside the
-enclosing team. A reduction distributes the axes that index its output and walks the reduced axes inside each thread. A
-scatter through data-dependent indices reduces into private copies of only the rows that each thread's chunk writes.
-Each thread finds these rows by first evaluating the indices of its chunk. A loop whose inner trip count depends on data,
-such as the row loop of the running example, is scheduled \texttt{guided}. Last, a sequential loop over Parallel
-Do-All Loops is strip-mined where its carried nest can be tiled, with a strip sized to half of one core's L2 cache.
-Otherwise the team opens once around the sequential loop, so each trip costs a barrier instead of a fork and join. Every
-statement outside the Parallel Do-All Loops of the body then runs once, on one thread, as a worksharing loop of one iteration
-(\Cref{fig:rendered}). A body that holds a library node or a nested program keeps one team per Parallel Do-All Loop
-and trip.
+\cpf decides what is parallel; CPU specialization decides which parallel loops get threads. It works from the top
+of each nest down with simple static rules that suit most kernels, without measurement.
+A loop with few iterations, a small constant count or a \texttt{SMALL} extent, runs
+sequentially because it cannot amortize the fork and join of a parallel region. A symbolic count, such as the $i$
+iterations of the inner loop in \Cref{fig:rendered}, is assumed large. Leading parallel loops collapse into one team
+until every core has a few iterations, and the innermost loop stays sequential for vectorization. A loop nested in a
+parallel region runs inside the enclosing team. A reduction distributes the axes that index its output and walks the
+reduced axes inside each thread. A scatter through data-dependent indices reduces into private copies of only the rows
+that each thread's chunk writes. Each thread finds these rows by first evaluating the indices of its chunk. A loop
+whose inner trip count depends on data or on the outer iteration is scheduled \texttt{guided}. Last, a sequential loop
+over Parallel Do-All Loops is strip-mined where its carried nest can be tiled. Otherwise the team opens once around
+the sequential loop, so each trip costs a barrier instead of a fork and join. Every statement outside the Parallel
+Do-All Loops of the body then runs once, on one thread, as a worksharing loop of one iteration (\Cref{fig:rendered}).
+A body that holds a nested program, or a library node other than a fill or a small reduction, keeps one team per
+Parallel Do-All Loop and trip.
 
 \paragraph{GPU\@.}
-GPU specialization decides which loops become kernels and where each array lives. GPU specialization first fuses
-producer chains into their consumers so that intermediates stay in registers. It
-then moves the program to the device: the outermost Parallel Do-All Loop of each nest becomes a kernel, nested
-parallel scopes run inside the kernel (one thread per outer iteration in blocks of 128 threads, \dace's default, or
-one block of 256 threads per outer iteration when the kernel holds a parallel inner loop or a reduction), and a data-placement analysis keeps each array on the device or the host. GPU specialization
-selects a device implementation for each lifted operator, such as a block-level reduction or a vendor BLAS call.
+GPU specialization decides which loops become kernels, how threads cover them, and where each array lives. It first
+fuses producer chains into their consumers so that intermediates stay in registers, and turns a loop of small vendor
+calls or copies into one batched call or kernel. It then moves the program to the device: the Parallel Do-All Loops of
+each nest become a kernel, a sequential loop over kernels of the same iteration space moves inside one kernel, and
+nested parallel scopes run inside the kernel. The thread block follows the shape of the iteration domain, with at least
+half a warp on the contiguous axis, and a kernel that holds a parallel inner loop or a reduction runs one block per
+outer iteration. A data-placement analysis keeps each array on the device or the host. GPU specialization selects a
+device implementation for each lifted operator, such as a block-level reduction or a vendor BLAS call.
 
 \paragraph{Code generation.}
 \dace's backend turns the specialized form into code, with one implementation per library node and one storage
@@ -99,10 +101,10 @@ location per transient. The library nodes stay unexpanded through canonicalizati
 reaches the backend. The
 backend expands each library node once with the implementation that specialization selected. Small transients of constant
 size move to the stack. A transient that lives across calls is allocated by the first call and reallocated by a
-call that needs more. The generated code therefore holds state between calls and is not re-entrant across host threads. Every kernel of the evaluation
-uses the same generator settings, the defaults of the \dace version that \Cref{ssec:setup} lists.
+call that needs more. The generated code therefore holds state between calls and is not re-entrant across host threads.
 
 \paragraph{Choices left to the optimizer.}
-Specialization leaves open three choices that depend on the machine and the workload: (i) the cache tiling of a nest that is not strip-mined, (ii) the loop order of a distributed nest, and (iii) the load balancing of a triangular nest. The
-shipped specialization makes none of the three choices and leaves them to an optimizer that can measure their cost,
-such as a coding agent (\Cref{sec:agents}).
+These rules give a reasonable starting point, not a tuned one. Specialization leaves open the choices that depend on
+the machine and the workload: tile and block sizes, loop order beyond the rules above, time tiling, and load balancing
+beyond the \texttt{guided} schedule. The shipped specialization makes none of them and leaves them to an optimizer that
+can measure their cost, such as a coding agent (\Cref{sec:agents}).

@@ -43,7 +43,8 @@ The lifting rules and the dependence tests each match one shape, so the first st
 equivalent spellings of one computation reach one shape. The stage
 lowers the parser's Parallel Do-All Loops to Sequential Loops, keeping reductions parallel, so that the parser's
 choices and the programmer's are analyzed alike. The stage also rerolls unrolled loops and untiles tiled ones,
-because unrolling commits a loop to a vector width and tiling commits a loop to a cache. Then, in at most three rounds that stop at a fixpoint, the stage substitutes induction variables, splits compound
+because unrolling commits a loop to a vector width and tiling commits a loop to a cache; loops of at most ten
+iterations are unrolled fully. Then, in rounds that repeat while loop-invariant code motion changes the program, the stage substitutes induction variables, splits compound
 statements, expands scalars, and moves loop-invariant code. Induction-variable substitution precedes every
 dependence test, because a live induction variable puts its loop outside the \acd.
 
@@ -84,7 +85,7 @@ State scan & a scalar recurrence $s_{k+1} = f(s_k, d_k)$ whose state takes finit
 Find first & a loop that exits on its first hit \\
 Stream compaction & a loop that appends the elements that pass a test to a dense output \\
 Einsum, transpose & tensor contractions and permutations \\
-Dense linear algebra & \texttt{syrk}, \texttt{syr2k}, \texttt{symm}, rank-$k$ updates, lower-upper factorization without pivoting \\
+Dense linear algebra & \texttt{syrk}, \texttt{syr2k}, \texttt{symm}, rank-$k$ updates, inverse, lower-upper factorization without pivoting \\
 Copy and fill & element-wise copies and constant stores \\
 \bottomrule
 \end{tabular}
@@ -148,7 +149,8 @@ Level two tries six schedules $t = a\,i + b\,j$, with $(a, b)$ in $(1, \pm 1)$, 
 keeps the first under which no two dependent points share a line. When every dependence is also nonnegative along
 $i$ and along a skewed axis $w = j + k\,i$, the nest is tiled into $64 \times 64$ tiles of $(i, w)$. The tile
 diagonals then run in order, the tiles on one diagonal in parallel, and each tile its points in the original
-order.
+order on the CPU and along its own diagonal on the GPU. Level two never skews a time-step loop, whose iterator
+indexes no array.
 
 \paragraph{Level three: \smt queries.}
 Level three takes the loops whose subscripts or guards are not affine. Level three encodes the accesses of a loop in the
@@ -211,20 +213,21 @@ unknown & no level decided, or the loop lies outside the \acd & the blocking acc
 \paragraph{Guarded loops and facts.}
 Some proofs need a premise beyond the loop's accesses: a predicate checked at loop entry, or a fact about an index
 array. When the premise is a predicate, the stage emits both versions of the loop behind the check (loop
-versioning). The predicate comes from a fixed set of forms, such as a nonzero symbolic stride, an offset
-below the array extent, and an index array injective over the range. The stage keeps a predicate of these forms under which the conflict
+versioning). The predicate comes from a fixed set of forms, such as a nonzero symbolic stride, a positive
+read-ahead distance, and an index array injective over the range. The stage keeps a predicate of these forms under which the conflict
 query is unsatisfiable. TSVC \texttt{s171} writes \texttt{a[i*inc]}, and two iterations write one element
 exactly when $\mathit{inc} = 0$, so the loop becomes a guarded loop (\Cref{fig:s171}). A property of an index array, such as a
 nondecreasing \texttt{row\_ptr}, can also enter the solver's premises as a fact, proven on the code that produced
 the array~\cite{bhosale_automatic_2021} or declared on the input. A declared fact is a precondition of the caller (\Cref{sec:model}).
 
 \paragraph{Renaming and splitting.}
-Two rewrites, renaming and index-set splitting, run before the levels and give the levels loops that they can prove.
+Two rewrites give the levels loops that they can prove: renaming runs before the levels, and index-set splitting
+runs on the loops that the levels refuse, which the levels then test again.
 Renaming breaks the WAR and WAW dependences of storage reuse (\Cref{sec:model}). When a loop reads
 ahead of its own writes, renaming copies the read data~\cite{schaad_inductive_2026}, and a loop whose read-ahead distance is symbolic
 becomes a guarded loop on a positive distance. Index-set splitting cuts a loop at points taken from the loop body: the bound of a guard such as
 \texttt{if i < K}, or the crossing point of a monotone guard such as \texttt{if i*i < N}, which cuts at
-$\lfloor\sqrt{N}\rfloor$ (\Cref{fig:ppg-types}). A cut stays when a level then proves a piece parallel or a rule lifts a piece to an operator. In
+$\lfloor\sqrt{N}\rfloor$ (\Cref{fig:ppg-types}). A cut stays when a level then proves a piece parallel. In
 the running example, the split at $K$ leaves a copy and a recurrence, and the scan rule lifts the recurrence
 (\Cref{ssec:lift}).
 
@@ -242,13 +245,13 @@ makes the proof possible; \extref{app:outcome} gives the proof and \extref{app:r
 \label{ssec:recompose}
 
 Distribution leaves many small loops, and the last stage fuses the loops back where the dependence queries allow.
-The stage fuses adjacent Parallel Do-All Loops over the same range, collapses nests, and merges states without a dependence
+The stage fuses adjacent Parallel Do-All Loops over the same or a shared range, collapses nests, and merges states without a dependence
 between them. The stage runs at most three outer and four inner rounds, and each round ends by lifting what fusion exposed. Because the rounds
 are bounded, canonicalization terminates when the passes inside a round terminate. Inside a round, the fusion and collapse passes repeat until nothing changes, and
-each application removes a node, so each pass terminates. Simplification, which runs between the stages, has no
-such measure, and we assume that simplification terminates.
+each application removes a node, so each pass terminates. Simplification, which runs on the input and after normalization, has no such measure, and we assume that
+simplification terminates.
 
-Canonicalization makes four device-dependent choices, each where one loop has two parallel forms
-(\Cref{sec:model}): recomposition places a carried loop inside or outside an enclosing Parallel Do-All Loop (inside
-for the CPU), and the earlier stages fix the chunk that a find-first search scans, the layout of a scan, and the
-code inside a wavefront tile.
+Canonicalization makes a few device-dependent choices, each where one loop has two parallel forms
+(\Cref{sec:model}). Among them, recomposition places a carried loop inside or outside an enclosing Parallel Do-All
+Loop, and the earlier stages fix the chunk that a find-first search scans, the layout of a scan, the code inside a
+wavefront tile, and whether a factorization stays a library call (on the GPU) or its loop nest.

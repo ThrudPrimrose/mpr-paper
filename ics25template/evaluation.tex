@@ -73,7 +73,7 @@ evidence. Agents write C for the CPU of one MI300A, each running in Claude Code 
 model, gpt-oss-120b or Qwen3.8-27B. The configurations form a ladder in which each rung adds one piece of compiler output:
 \emph{reference} starts from the reference source, \emph{bare} starts from \cpf (\Cref{sec:agents}) with every loop
 comment removed and a skill that describes the code without the comments, \emph{classes} adds one comment per loop that names its class, and \emph{evidence} adds the evidence
-and the second comment line of \Cref{fig:rendered} (whether the class is proven and where to focus). \todo{A fifth rung, \emph{tuned}: \cpf with its default schedule tuned,
+of \Cref{fig:rendered}, the proof line of a sequential loop, and the header that says where to focus. \todo{A fifth rung, \emph{tuned}: \cpf with its default schedule tuned,
 each loop's measured share of the run time, and the optimizations specialization leaves open; define once
 implemented.} A kernel without a verified form starts from the reference in every \cpf configuration. Each configuration runs one agent on each of the 120 kernels, with at most 16 hours and 50 million
 tokens per agent. For the first loop-level subset and the scientific subset, the \emph{reference} configuration reuses the benchmark's own runs, made at the same limits and graded the same way. An agent that ends without submitting is graded on the file in its workspace. The tokens of a kernel are the input tokens without a cache hit plus the output
