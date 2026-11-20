@@ -48,12 +48,13 @@
 %%
 %%
 % Build modes.
-%   Default: the arXiv version -- named authors, no ACM or ICS metadata, appendices
-%   included, no draft markers. Plain `pdflatex main` produces it.
-%   \def\icssubmission{}: the ICS '27 submission -- anonymous review format, ICS
-%   metadata, no appendices. Build it with
-%       pdflatex "\def\icssubmission{}\input{main}"
-%   or with `make submission`.
+%   Default: the ICS '27 submission -- ACM sigconf, anonymous review format for double-blind
+%   review, ICS metadata, no appendices. Plain `pdflatex main` and `make` produce it.
+%   \def\arxivbuild{}: the arXiv version -- named authors, no ACM or ICS metadata, appendices
+%   included. Build it with
+%       pdflatex "\def\arxivbuild{}\input{main}"
+%   or with `make named`; `make arxiv` packages it.
+\ifdefined\arxivbuild\else\def\icssubmission{}\fi
 \ifdefined\icssubmission
 \documentclass[sigconf, screen, review, anonymous]{acmart}
 \else
