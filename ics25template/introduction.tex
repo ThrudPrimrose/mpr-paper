@@ -1,42 +1,18 @@
 \section{Introduction}
 \label{sec:intro}
 
-Two kinds of optimizer turn imperative kernels into parallel code: parallelizing compilers and, more recently,
-LLM-backed coding agents, which edit, compile, and measure a kernel~\cite{ouyang_kernelbench_2025}. Both
-start from source that fixes an execution order the computation does not require, and both must first prove which
-parts of the order are removable. A parallelizing compiler proves with dependence analysis that the iterations of a loop are independent. A coding
-agent establishes that the iterations are independent by reasoning about the source, and LLMs write parallel code less reliably than
-serial code~\cite{nichols_can_2024}. The usual program representations keep the order the programmer happened to
-write (\Cref{fig:ppg-types}).
+% M1
+Coding agents backed by large language models (LLMs) now optimize HPC kernels: an agent edits a kernel, compiles it,
+measures it, and repeats~\cite{ouyang_kernelbench_2025}. Every step costs tokens, and on a CPU or GPU kernel most of
+the steps go into parallelization. Before an agent parallelizes a loop, it must establish that the loop's iterations
+are independent, and LLMs write parallel code less reliably than serial code~\cite{nichols_can_2024}.
 
-\begin{figure}[t]
-    \centering
-    % The figure's text is outlined, so two labels drawn before the renaming are covered: the bottom-right panel
-    % label (MPR-PPG) and the header of the parallel loop (Map). Boxes are measured from the rendered PDF in
-    % overpic units (1/100 of the image width); the header's background is #F7F7F7.
-    \begin{overpic}[width=\linewidth]{figs/ppg-types.pdf}
-        \put(85.2,0){\colorbox{white}{\makebox[14.8\unitlength][r]{%
-            \fontfamily{phv}\fontseries{b}\selectfont\fontsize{7.3}{8}\selectfont CPF}}}
-        \put(71.7,20.95){\textcolor{headergray}{\rule{24.3\unitlength}{2.6\unitlength}}}
-        \put(71.93,21.55){\resizebox{23.4\unitlength}{!}{%
-            \fontfamily{phv}\selectfont\textbf{doall}: $\mathbf{i \in [\lfloor\sqrt{N}\rfloor{+}1, N{-}1]}$}}
-    \end{overpic}
-    \caption{One loop in four representations. The control flow graph and the program dependence graph keep the
-    order of the source. The program graph (\Cref{sec:model}) records each statement with the subsets it reads and
-    writes. The canonical parallel form splits the loop where the guard \texttt{i*i < N} changes value, at
-    $\lfloor\sqrt{N}\rfloor$: the part with the
-    read-after-write dependence stays sequential, and the rest is a Parallel Do-All Loop.}
-    \label{fig:ppg-types}
-    \Description{A loop shown as pseudocode, a control flow graph, a program dependence graph, a program graph, and
-    its canonical parallel form.}
-\end{figure}
-
-The running example (\Cref{fig:running}) carries three ordering constraints, and the computation requires only one. Every row reuses the scalar \texttt{sum}, so
-consecutive iterations write the same location. The guard \texttt{i < K} keeps two computations in one loop. The
-recurrence on \texttt{y} reads the value the previous iteration wrote. Only the recurrence, a prefix sum, is a
-dependence of the computation. Dependence analysis of the loop as written finds every iteration dependent on the
-one before. An agent that reads the source must discover which of the three constraints the computation requires before
-writing a parallel version.
+The running example (\Cref{fig:running}) shows what the agent has to establish. Its loop carries three ordering
+constraints, and the computation requires only one. Every row reuses the scalar \texttt{sum}, so consecutive
+iterations write the same location. The guard \texttt{i < K} keeps two computations in one loop. The recurrence on
+\texttt{y} reads the value the previous iteration wrote. Only the recurrence, a prefix sum, is a dependence of the
+computation. An agent that reads the source must find out which of the three constraints the computation requires
+before it can write a parallel version.
 
 \begin{figure}[t]
 \centering
@@ -77,64 +53,52 @@ start from (b).}
 \Description{Pseudocode of the running example before and after canonicalization.}
 \end{figure}
 
-Neither optimizer starts from a program that already records which ordering constraints are removable. Three prior analyses define a
-parallel state, each within one analysis domain: a given dependence graph~\cite{ftnautovec} or the affine
-fragment~\cite{feautrier_affine_1992b, lim_maximizing_1997}. The kernel of \Cref{fig:running} lies outside the
-affine fragment because its inner bounds read \texttt{row\_ptr}. Production compilers normalize loops to a
-canonical shape, such as the LLVM loop with one preheader and one latch~\cite{lattner_llvm_2004}, so that each
-pass matches fewer cases. The canonical shape records parallelism only where a front end asserts parallelism,
-so each pass that needs a dependence fact derives the fact again. Dataflow representations such as the Stateful
-Dataflow multiGraph (\sdfg) of the \dace framework~\cite{ben-nun_stateful_2020} also start their optimizers from the loops as parsed. A
-coding agent pays in tokens to establish each fact again, and agents succeed more often when a compiler
-states dependence facts precisely~\cite{deo_remarks_2026}. One record of the
-facts could serve both optimizers.
+% M2
+Every agent repeats this work, for every kernel and in every run, although parallelizing compilers have answered
+the same question for decades. Compilers normalize loops to a canonical shape, remove storage dependences, recognize
+reductions and scans, and prove the remaining loops independent with dependence tests (\Cref{sec:related}). They
+keep these answers inside the compiler, so an agent that starts from the source pays in tokens for facts that
+already exist. Agents succeed more often when a compiler states dependence facts precisely~\cite{deo_remarks_2026}.
+An agent should not have to establish the same facts again in every run.
 
-We define the Canonical Parallel Form (\cpf), a program state that combines the analyses and rewrites of a
-parallelizing compiler into one record an agent can read and a compiler can specialize. In \cpf, every loop the analyses prove independent is a Parallel Do-All Loop,
-whose iterations may run in any order. Every recognized reduction, scan, or contraction is a library node, a
-call to a library implementation of the operator. Every Sequential Loop carries the reason: two iterations that
-conflict, a predicate under which a parallel version runs, or the access that blocked the proof. Canonicalization reaches \cpf in
-four stages: (i) normalizing statements so that equivalent spellings meet, (ii) lifting semantic operators,
-(iii) deriving parallelism, and (iv) recomposing the loops split by distribution. The third stage applies three
-levels of dependence tests: syntactic subscript tests, exact affine tests with the Integer Set Library (\isl)~\cite{verdoolaege_isl_2010},
-and Satisfiability Modulo Theories (\smt) queries~\cite{de_moura_z3_2008}. In the result for the running example
-(\Cref{sfig:running-cpf}), no loop is sequential. 
+% M3
+We build on this compiler research and hand its results to agents in a form they can read. We define the Canonical
+Parallel Form (\cpf), a program state in which every loop the analyses prove independent is a Parallel Do-All Loop,
+whose iterations may run in any order. Every recognized reduction, scan, or contraction is a library node, a call to
+a library implementation of the operator. Every Sequential Loop carries the reason: two iterations that conflict, a
+predicate under which a parallel version runs, or the access that blocked the proof. Canonicalization reaches \cpf in
+four stages (\Cref{sec:canon}): (i) normalizing statements, (ii) lifting operators, (iii) deriving parallelism with
+three levels of dependence tests, and (iv) recomposing the loops that distribution split. In the result for the
+running example (\Cref{sfig:running-cpf}), no loop is sequential.
 
-\cpf serves two consumers, and each consumer decides only how to run the loops the form marks parallel. A coding
-agent receives \cpf specialized to the agent's device and rendered as C or HIP, with a comment above every loop that
-states the class and evidence of that loop. The class of a loop marked \emph{parallel} or \emph{sequential} is proven, so the agent can
-spend its effort on scheduling, tiling, and data layout, or on an algorithmic change around a named dependence. A
-compiler specializes the same form: for the CPU, specialization chooses which Parallel Do-All Loops open a thread
-team, and for the GPU, which loops become kernels. \dace's backend then generates the code, and the generated code sets the performance
-floor from which an agent starts.
+An agent receives \cpf rendered as C or HIP, with a comment above every loop that states the loop's class and
+evidence. The class of a loop marked \emph{parallel} or \emph{sequential} is proven, so what remains for the agent
+is tuning: scheduling, tiling, and data layout, or an algorithmic change around a named dependence. We expect tuning
+code with proven parallelism to cost an agent less than establishing the parallelism, and a smaller model to gain the
+most. A compiler starts from the same form. For the CPU, specialization chooses which Parallel Do-All Loops open a
+thread team, and for the GPU, which loops become kernels (\Cref{sec:specialization}). The code that \dace generates
+from the specialized form sets the performance floor from which an agent starts.
 
-Both consumers gained from \cpf in the evaluation. With two open-weight models, coding agents that started from \cpf used \rerun{0.19$\times$} to
-\rerun{0.52$\times$} of the tokens per kernel of agents that started from the original source. The number of solved
-kernels did not change detectably, and the score of gpt-oss-120b rose by a factor of \rerun{1.37}. On 262
-loop-level kernels, \cpf specialized to the CPU of an AMD MI300A and to the GPU of an AMD MI250X was
-\rerun{X$\times$} and \rerun{Y$\times$} faster, respectively, than the code of the \dace auto-optimizer.
+Handing agents the proof lowered their cost. With two open-weight models, agents that started from \cpf used
+\rerun{0.19$\times$} to \rerun{0.52$\times$} of the tokens per kernel of agents that started from the original source,
+and the smaller model, Qwen3.8-27B, saved the most. The number of solved kernels did not change detectably, and the
+score of gpt-oss-120b rose by a factor of \rerun{1.37}. On 262 loop-level kernels, \cpf specialized to the CPU of an
+AMD MI300A and to the GPU of an AMD MI250X was \rerun{X$\times$} and \rerun{Y$\times$} faster, respectively, than the
+code of the \dace auto-optimizer.
 
 This paper makes the following contributions:
 \begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
-    \item \cpf, a canonical program state defined over statements, loops, and accessed subsets, in which every
-          Sequential Loop records why the loop is sequential (\Cref{sec:model}), and the four-stage
-          canonicalization that reaches \cpf (\Cref{sec:canon}), with the share of loops each outcome takes
-          (\Cref{ssec:eval-cost}).
-    \item A derivation of parallelism in three levels ordered by cost, whose \smt level covers polynomial
-          subscripts, indirect accesses, and data-dependent guards, and which emits a guarded loop when a proof needs a
-          predicate checked at run time (\Cref{ssec:derive}), with the share of loops each level proves
-          (\Cref{ssec:eval-cost}).
-    \item \cpf as the starting point of coding agents (\Cref{sec:agents}), rendered with loop comments of increasing
-          detail and evaluated with two open-weight models on 120 kernels, on which \cpf lowers the agents' tokens per kernel
-          without a detectable change in solved kernels (\Cref{ssec:eval-agents}).
-    \item Specialization of \cpf to the CPU and the GPU, implemented in \dace (\Cref{sec:specialization}), with the
-          claim that specialized \cpf answers every kernel the \dace auto-optimizer answers on the same backend and is
-          at least as fast in geometric mean,
-          tested against the auto-optimizer and against Numba, Triton, C compilers with automatic parallelization, and the
-          polyhedral compilers Pluto and the Polyhedral Parallel Code Generator (PPCG) (\Cref{ssec:eval-autoopt,ssec:eval-compilers}).
+    \item \cpf as the starting file of coding agents (\Cref{sec:agents}), which lowers the agents' tokens per kernel
+          on 120 kernels with two open-weight models without a detectable change in solved kernels
+          (\Cref{ssec:eval-agents}).
+    \item \cpf, a program state in which every loop is a Parallel Do-All Loop, a library operator, or a Sequential
+          Loop with its recorded reason (\Cref{sec:model}), and the four-stage canonicalization that reaches it
+          (\Cref{sec:canon}), with the share of loops each outcome takes (\Cref{ssec:eval-cost}).
+    \item A derivation of parallelism in three levels ordered by cost, whose Satisfiability Modulo Theories (\smt) level proves loops with polynomial
+          subscripts, indirect accesses, and data-dependent guards (\Cref{ssec:derive}), with the share of loops
+          each level proves (\Cref{ssec:eval-cost}).
+    \item Specialization of \cpf to the CPU and the GPU in \dace (\Cref{sec:specialization}), which answers every
+          kernel the \dace auto-optimizer answers and is at least as fast in geometric mean
+          (\Cref{ssec:eval-autoopt}), compared also with Numba, Triton, C compilers with automatic parallelization,
+          Pluto, and the Polyhedral Parallel Code Generator (PPCG) (\Cref{ssec:eval-compilers}).
 \end{enumerate}
-
-\Cref{sec:model} defines the program model and \cpf, \Cref{sec:canon} the canonicalization stages,
-\Cref{sec:specialization} the specialization to a device, and \Cref{sec:agents} the interface for agents.
-\Cref{sec:evaluation} evaluates both uses, \Cref{sec:related} discusses related work, and \Cref{sec:conclusion}
-concludes.

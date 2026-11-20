@@ -290,20 +290,18 @@
 \renewcommand{\shortauthors}{Y. K. Budanaz, P. Mazumder, A. Calotoiu, T. Hoefler}
 
 \begin{abstract}
-LLM-backed coding agents optimize kernels by editing, compiling, and measuring source. Before an
-agent parallelizes a loop, the agent must establish that the loop's iterations are independent. Parallelizing compilers
-prove independence with dependence analysis but keep the proofs internal, so every agent proves independence
-again from the source. We present the Canonical Parallel Form (\cpf), a program state that combines normalization, operator
-lifting, and three levels of dependence tests into one record an agent can read. In \cpf, every loop the dependence tests
-prove independent is a parallel loop, and every recognized reduction, scan, or contraction is a call to a library operator.
-Every sequential loop records the reason: two conflicting iterations, a predicate checked at run time, or the access
-that blocked the proof. The tests range from subscript tests through exact affine tests to Satisfiability Modulo
-Theories queries. Rendered as C or HIP, with the class and evidence of each loop in a comment above the loop, \cpf becomes the
-agent's starting file. A compiler specializes the same form to a device. Given \cpf, agents with two
-open-weight models used \rerun{0.19$\times$} to \rerun{0.52$\times$} of the tokens per kernel of agents that started from the original source without a detectable
-change in solved kernels. The score of gpt-oss-120b rose by a factor of \rerun{1.37}. Specialized to the CPU of an
-AMD MI300A and the GPU of an AMD MI250X, \cpf was \rerun{X$\times$} and \rerun{Y$\times$} faster, respectively, than the code of the \dace
-auto-optimizer on 262 loop-level kernels.
+Coding agents now optimize HPC kernels by editing, compiling, and measuring code. Before an agent parallelizes a
+loop, it must establish that the loop's iterations are independent, and every agent establishes this again, for every
+kernel and in every run, at the cost of its tokens. Parallelizing compilers have proven such facts for decades. We
+build on that compiler research and hand its results to agents in a form they can read. The Canonical Parallel Form
+(\cpf) rewrites a kernel so that every loop is parallel, a library operator such as a reduction or a scan, or
+sequential with the recorded reason. Rendered as C or HIP, with the class and evidence of each loop in a comment,
+\cpf becomes the agent's starting file, and the agent only tunes code whose parallelism is proven. Starting from
+\cpf, agents with two open-weight models used \rerun{0.19$\times$} to \rerun{0.52$\times$} of the tokens per kernel of
+agents that started from the original source, without a detectable change in solved kernels. The smaller model saved
+the most, and the score of gpt-oss-120b rose by a factor of \rerun{1.37}. A compiler starts from the same form:
+specialized to the CPU of an AMD MI300A and the GPU of an AMD MI250X, \cpf was \rerun{X$\times$} and
+\rerun{Y$\times$} faster, respectively, than the code of the \dace auto-optimizer on 262 loop-level kernels.
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}

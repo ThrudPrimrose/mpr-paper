@@ -132,7 +132,7 @@ solution~\cite{banerjee_dependence_1988}. Level one decides the row loop of the 
 
 \paragraph{Level two: exact affine tests.}
 Level two takes affine nests in which every loop carries a dependence, computes the nest's dependence relation
-exactly with \isl, and finds wavefronts: such a nest can still be parallel along a diagonal. In one sweep of \texttt{seidel-2d} from
+exactly with the Integer Set Library (\isl)~\cite{verdoolaege_isl_2010}, and finds wavefronts: such a nest can still be parallel along a diagonal. In one sweep of \texttt{seidel-2d} from
 PolyBench~\cite{pouchet_polybench_2016}, each interior point, $1 \le i, j \le N-2$, reads its neighbors, some
 already updated in the same sweep, so both loops are sequential as written. Every dependence distance,
 $(0,1)$, $(1,-1)$, $(1,0)$, and $(1,1)$, has a positive dot product with $(2,1)$, so the points on one line
