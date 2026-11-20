@@ -2,7 +2,7 @@
 \label{sec:agents}
 
 A coding agent that starts from the reference source must establish again the legality facts that
-canonicalization has already proven (\Cref{sec:intro}). \cpf gives the agent
+canonicalization has already proven (\Cref{sec:intro}). As the agent's starting file, \cpf gives the agent
 the result of canonicalization, specialized for the agent's device and written in the language that the agent already edits.
 A comment next to every loop states the loop's proof status. The agent therefore starts from the performance floor that
 specialization sets (\Cref{sec:specialization}).
@@ -14,8 +14,8 @@ in HIP or CUDA. A stock compiler builds each unit, with no \dace runtime and no 
 as BLAS names the library. The entry point has the signature of the kernel the form replaces. Each loop comment states,
 in one line, the verdict that canonicalization and specialization acted on: the loop's class and the evidence for the class.
 The class is \emph{parallel} (which includes a reduction, a guarded loop, and a wavefront), \emph{sequential}, or \emph{unknown}. The comment of a loop that specialization creates, such as the in-order loop of a chunk, states why specialization made the loop
-sequential. A proven sequential loop adds a second line with the proof. What each class asks of the agent is said
-once, in a header at the top of the unit (\Cref{fig:rendered}).
+sequential. A proven sequential loop adds a second line with the proof. A header at the top of the unit says once
+what each class asks of the agent (\Cref{fig:rendered}).
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codekernel]

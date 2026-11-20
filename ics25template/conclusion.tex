@@ -2,8 +2,8 @@
 \label{sec:conclusion}
 
 Parallelizing compilers already prove the independence facts that a coding agent otherwise re-derives from the source
-at the cost of its tokens. \cpf writes these facts into the program, with the class and evidence of every loop in a comment, and the
-agent starts from that program. With both open-weight models, agents spent \rerun{0.19$\times$} to
+at the cost of its tokens. \cpf writes these facts into the program, with the class and evidence of every loop in a comment, and that
+program is the agent's starting file. With both open-weight models, agents spent \rerun{0.19$\times$} to
 \rerun{0.52$\times$} as many tokens per kernel when starting from \cpf with its evidence as when starting from the reference, and neither model's solved count changed detectably. Specialized for each device, the same form was
 \rerun{X$\times$} faster than the output of the \dace auto-optimizer on the CPU and \rerun{Y$\times$} faster on the GPU, over the loop-level kernels. One proof
 served both consumers: the compiler decided only profitability, and the agents started with the legality of every proven loop

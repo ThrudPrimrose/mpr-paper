@@ -47,7 +47,7 @@ Levels one and three mark a loop parallel only if the conflict query is \unsat.
 
 \begin{proof}
 Level one decides a pair of accesses without the solver when one dimension carries the same index $a\,i + b$ with
-$a \ne 0$ on both sides, when a GCD test over the loop's start and step shows that the two subscripts are never
+$a \ne 0$ on both sides, when a greatest-common-divisor test over the loop's start and step shows that the two subscripts are never
 equal~\cite{banerjee_dependence_1988}, or when a linear certificate shows that they are equal only for equal
 iterations. Each makes the pair's disjunct of $C$ false for $i \ne i'$. Level three passes the remaining pairs to the
 solver and marks the loop parallel only when every pair is \unsat. Level two marks no loop parallel; it only keeps a

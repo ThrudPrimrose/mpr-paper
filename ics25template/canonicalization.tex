@@ -59,8 +59,8 @@ separates the sparse product from the branch.
 \subsection{Lift Semantics}
 \label{ssec:lift}
 
-A loop that computes a known operator, such as a sum or a prefix sum, carries dependences that only the operator's
-algebra removes, so the second stage replaces the loop with a library node. Each rule pairs a pattern with
+The second stage replaces a loop that computes a known operator, such as a sum or a prefix sum, with a library node.
+Only the operator's algebra removes the dependences such a loop carries. Each rule pairs a pattern with
 side conditions, first-order conditions on the loop's accesses: (i) the accumulator is read nowhere else, (ii) a scan
 writes its output (the recurrence target) and not its input, and (iii) the body equals the operator's
 definition. \Cref{tab:lifts} lists the
@@ -90,8 +90,8 @@ Copy and fill & element-wise copies and constant stores \\
 \end{tabular}
 \end{table}
 
-Four groups of rules need more than a shape match: rules that compare stored values symbolically, state-scan
-rules, rules that match control flow or a whole nest, and rules that match a shape a later stage creates. The scan, rank-$k$, and \texttt{symm} rules evaluate one iteration's stored value
+Four groups of rules need more than a shape match. They compare stored values symbolically, lift state scans,
+match control flow or a whole nest, or match a shape a later stage creates. The scan, rank-$k$, and \texttt{symm} rules evaluate one iteration's stored value
 symbolically. Each requires the difference between the stored value and the operator's definition to simplify to zero, so a reordered
 spelling such as \texttt{C[i,j] += A[j,k] * (alpha * A[i,k])} still matches. A scalar recurrence is a scan because
 composing the recurrence's transitions is associative~\cite{fisher_scans_1994, mytkowicz_data-parallel_2014}. The composition stays cheap in two
@@ -131,8 +131,8 @@ solution~\cite{banerjee_dependence_1988}. Level one decides the row loop of the 
 \texttt{sum[i]}.
 
 \paragraph{Level two: exact affine tests.}
-Level two takes affine nests in which every loop carries a dependence, computes the nest's dependence relation
-exactly with the Integer Set Library (\isl)~\cite{verdoolaege_isl_2010}, and finds wavefronts: such a nest can still be parallel along a diagonal. In one sweep of \texttt{seidel-2d} from
+Level two finds wavefronts: an affine nest in which every loop carries a dependence can still be parallel along a
+diagonal. It computes the nest's dependence relation exactly with the Integer Set Library (\isl)~\cite{verdoolaege_isl_2010}. In one sweep of \texttt{seidel-2d} from
 PolyBench~\cite{pouchet_polybench_2016}, each interior point, $1 \le i, j \le N-2$, reads its neighbors, some
 already updated in the same sweep, so both loops are sequential as written. Every dependence distance,
 $(0,1)$, $(1,-1)$, $(1,0)$, and $(1,1)$, has a positive dot product with $(2,1)$, so the points on one line
@@ -220,7 +220,7 @@ nondecreasing \texttt{row\_ptr}, can also enter the solver's premises as a fact,
 the array~\cite{bhosale_automatic_2021} or declared on the input. A declared fact is a precondition of the caller (\Cref{sec:model}).
 
 \paragraph{Renaming and splitting.}
-Two rewrites give the levels loops that they can prove: renaming runs before the levels, and index-set splitting
+Two rewrites give the levels loops that they can prove. Renaming runs before the levels, and index-set splitting
 runs on the loops that the levels refuse, which the levels then test again.
 Renaming breaks the WAR and WAW dependences of storage reuse (\Cref{sec:model}). When a loop reads
 ahead of its own writes, renaming copies the read data~\cite{schaad_inductive_2026}, and a loop whose read-ahead distance is symbolic
