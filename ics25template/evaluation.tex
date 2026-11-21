@@ -271,8 +271,20 @@ AMD AOCC 6.0 & $1.80\times$ & $1.19\times$ & $1.51\times$ & $1.32\times$ \\
 \end{tabularx}
 \end{table}
 
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]{figs/e5-spellings}
+\caption{Single-thread ($T{=}1$, strict) runtime spread across five x86 compilers on AMD Epyc~7742 before (Direct
+\texttt{-O3}, hollow circles) and after \cpf (filled diamonds), collapsing 17-family geometric-mean spread from
+$1.78\times$--$1.85\times$ to $1.11\times$--$1.19\times$.}
+\label{fig:e5-spellings}
+\Description{Dot-and-connector plot on a log2 ratio axis comparing within-family runtime spread for Direct -O3 versus
+CPF across five x86 compilers on four representative families and the 17-family geometric mean.}
+\end{figure}
+
 High-level normalization and symbolic lifting collapse equivalent source spellings into uniform canonical graphs,
-stabilizing auto-vectorization and tightening spread across all five x86 compilers (\Cref{tab:spellings}). Across 18
+stabilizing auto-vectorization and tightening spread across all five x86 compilers (\Cref{tab:spellings},
+\Cref{fig:e5-spellings}). Across 18
 families (47 spellings), 17 families (43 spellings) collapse to identical canonical parallel IR topologies (only
 \texttt{shift\_add} varies in loop count), and renaming-invariant hashing collapses 47 spellings into 39 exact digests
 (4 full-family exact matches: \texttt{add\_one}, \texttt{half\_shift\_add}, \texttt{jacobi2d\_sweep\_copy},

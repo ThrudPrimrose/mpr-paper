@@ -18,7 +18,7 @@ C-to-HIP on \texttt{ml40}), while \emph{evidence} versus \emph{bare} isolates pr
 \emph{reference} episodes on \texttt{llr40}/\texttt{scicomp40} share identical limits and grading across allocations.
 
 \paragraph{Future work.}
-Three extensions build directly on \cpf's recorded proofs. Adding a fifth \emph{tuned} ladder rung (grid-tuned defaults,
-profiles, and open hints) can further narrow agent search; a learned cost model can automate lowering choices such as
-snapshot versus seam-buffered anti-dependences (\Cref{fig:specialize-antidep}); and per-loop proofs define a
-pre-benchmark contract that rejects edits parallelizing a witness-backed sequential loop before compilation.
+Three extensions build directly on \cpf's recorded proofs. A fifth \emph{tuned} ladder rung (grid-tuned defaults,
+profiles, open hints) can further narrow agent search; a learned cost model can automate snapshot versus seam-buffered
+lowering (\Cref{fig:specialize-antidep}); and per-loop proofs provide a pre-benchmark contract rejecting edits that
+parallelize a witness-backed sequential loop.

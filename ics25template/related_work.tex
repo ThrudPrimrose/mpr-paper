@@ -30,8 +30,8 @@ passing unmatched loops to three-level dependence derivation.
 \paragraph{Dependence analysis beyond the affine fragment.}
 Classical subscript tests~\cite{banerjee_dependence_1988, goff_practical_1991}, exact integer
 tests~\cite{maydan_efficient_1991}, and polyhedral schedulers~\cite{bondhugula_practical_2008, grosser_polly_2012,
-Verdoolaege2013PPCG} focus on affine loops; Polly adds runtime assumptions~\cite{doerfert_optimistic_2017} and prophetic
-annotations validate schedules~\cite{clement_endtoend_2022}. Beyond affine subscripts, Pugh and
+Verdoolaege2013PPCG} focus on affine loops. Polly adds runtime assumptions~\cite{doerfert_optimistic_2017}, and
+prophetic annotations validate scheduled nests~\cite{clement_endtoend_2022}. Beyond affine subscripts, Pugh and
 Wonnacott~\cite{pugh_constraint_1998} use uninterpreted functions, Mohammadi et al.~\cite{mohammadi_extending_2019}
 query \smt over index-array facts, Bhosale and Eigenmann~\cite{bhosale_automatic_2021, bhosale_recurrence_2024} infer
 index properties and recurrences, Hinnerskov et al.~\cite{hinnerskov_verifying_2026} verify functional array properties,
