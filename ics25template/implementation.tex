@@ -1,33 +1,30 @@
 \section{\cpf for Coding Agents}
 \label{sec:agents}
 
-A coding agent that starts from the reference source must establish again the legality facts that
-canonicalization has already proven (\Cref{sec:intro}). As the agent's starting file, \cpf gives the agent
-the result of canonicalization, specialized for the agent's device and written in the language that the agent already edits.
-A comment next to every loop states the loop's proof status. The agent therefore starts from the performance floor that
-specialization sets (\Cref{sec:specialization}).
+Our agent renderer packages both the target-specialized performance floor (\Cref{sec:specialization}) and the loop
+legality proofs from target-neutral canonicalization (\Cref{sec:canon}) into one self-contained starting file
+(\Cref{fig:two-consumers}). Agents begin from uniform, compilable OpenMP or HIP code with every loop's proof attached as
+a structured comment, spending their budget on the open runtime-dependent tuning choices left by specialization.
 
-\paragraph{The rendered form.}
-The rendered form is source code that an agent builds and edits without \dace, with the class of every loop in
-a comment. \cpf is emitted as one self-contained translation unit in C23 or C++20 with OpenMP, or as a host unit and a device unit
-in HIP or CUDA. A stock compiler builds each unit, with no \dace runtime and no include path. A form that calls a library such
-as BLAS names the library. The entry point has the signature of the kernel the form replaces. Each loop comment states,
-in one line, the verdict that canonicalization and specialization acted on: the loop's class and the evidence for the class.
-The class is \emph{parallel} (which includes a reduction, a guarded loop, and a wavefront), \emph{sequential}, or \emph{unknown}. The comment of a loop that specialization creates, such as the in-order loop of a chunk, states why specialization made the loop
-sequential. A proven sequential loop adds a second line with the proof. A header at the top of the unit says once
-what each class asks of the agent (\Cref{fig:rendered}).
+\paragraph{Self-contained rendering.}
+The rendered starting file compiles and runs with a stock toolchain, requiring zero \dace runtime headers or libraries.
+CPU targets emit one translation unit in C23 or C++20 with OpenMP, and GPU targets emit paired host and device units in
+HIP or CUDA. External libraries such as BLAS are declared directly when lifted operators bind to them, and the entry
+point preserves the exact call signature of the original kernel as a drop-in replacement. Canonicalization and cleanup
+passes keep variable names compact and remove framework boilerplate so the rendered unit remains concise in an agent's
+context window.
 
 \begin{figure}[t]
-\begin{lstlisting}[style=codekernel]
+\begin{lstlisting}[style=codec]
 #pragma omp parallel  // one team for the nest
-// sequential -- carried: RAW on a[i - j - 1]
-//   (witness: N=3, i=1 and i=2)
-// settled: proven, an iteration reads what an
-//   earlier one wrote
+// sequential -- proven dependence on a[i - j - 1]:
+//   an iteration reads what an earlier one wrote
+//   (example the solver found: N=3, iterations i=1 and i=2)
 for (int64_t i = 1; i < N; i += 1) {
   #pragma omp single
   s = a[i];
-  // parallel -- reduction: + into s
+  // parallel -- reduction: + into s;
+  //   the other accesses are independent
   #pragma omp for simd reduction(+:s)
   for (int64_t j = 0; j < i; j += 1)
     s += bb[j*N + i] * a[i - j - 1];
@@ -35,30 +32,51 @@ for (int64_t i = 1; i < N; i += 1) {
   a[i] = s;
 }
 \end{lstlisting}
-\caption{Rendered CPU \cpf of TSVC \texttt{s118}, shown as pseudocode. Names are shortened, and the worksharing loops of
-one iteration are written as \texttt{omp single}. The outer loop is sequential with a witness and runs in one team,
-and the inner loop is a parallel reduction.}
+\caption{Rendered CPU \cpf for TSVC \texttt{s118} (identifiers shortened, single-iteration worksharing loops shown as
+\texttt{omp single}; the file header explains the class contract once). The outer loop carries its conflict witness,
+while the inner loop is proven a parallel reduction.}
 \label{fig:rendered}
 \Description{C source of a loop nest with a comment above each loop that states its class.}
 \end{figure}
 
-\paragraph{The loop comments.}
-The three classes send the agent's effort to different work. A
-\emph{parallel} loop is proven independent, possibly under predicates that the program checks at entry, or proven a
-reduction. For a reduction, the comment names the operator and the accumulator. The parallelism of a parallel loop needs no further
-reasoning, and the header points the agent to the schedule, tiling, vectorization, fusion, and data layout. A
-\emph{sequential} loop with a witness is proven to carry a dependence, and the comment names the access and the
-witness. No
-annotation makes the loop parallel, and only an algorithmic change, such as rewriting the recurrence as a scan,
-removes the dependence. A guarded loop sits under the \texttt{if} that checks its predicate, and its fallback is marked as one.
-The comment of a wavefront states the skew and the parallel axis. \emph{Unknown} is the only class whose parallelism is
-open, and the comment of an \emph{unknown} loop names the access that blocked the proof. The header explains the loop
-comments, so an agent that reads only the source still learns which loops need reasoning.
+\paragraph{Attached proof comments.}
+Every loop carries a concise comment stating its classification and compiler evidence, paired with a brief unit header
+explaining how to act on each class (\Cref{fig:rendered}). Loops fall into three actionable classes:
+\begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt,topsep=2pt]
+    \item \emph{Parallel} covers proven Parallel Do-All Loops, reductions (naming operator and accumulator), guarded
+          parallel versions under their entry check, and wavefronts (stating the skew and parallel axis). Legality is
+          already settled, directing the agent straight to scheduling, tiling, vectorization, fusion, and memory layout.
+    \item \emph{Sequential} distinguishes two cases: loops backed by an unconditional conflict witness (naming the
+          conflicting access and witness iterations, where parallelization requires an algorithmic rewrite such as a
+          scan reformulation), and loops kept sequential structurally or for locality (guarded fallbacks, outer
+          wavefront line loops, and chunk interiors in \Cref{sfig:spec-cpu}, whose comments state why they stay
+          sequential). Separating proven conflicts from locality-pinned and \emph{unknown} loops stops agents from
+          testing illegal parallel pragmas while preserving valid tuning freedom.
+    \item \emph{Unknown} identifies loops outside the \acd or exceeding the solver budget, naming the blocking access so
+          the agent focuses manual legality reasoning strictly on those loops.
+\end{enumerate}
 
-\paragraph{The starting point.}
-In the evaluation, the source file of each agent's task is the kernel's \cpf, specialized for
-the task's device. The evaluation calls this full form the \emph{evidence} configuration. It compares the evidence configuration
-with the \emph{reference} configuration, whose agent starts from the reference source, and with configurations whose
-comments carry less (\Cref{ssec:setup}). A skill, an instruction file that the agent loads, explains the loop comments. The skill also states that the
-form is a correct drop-in replacement for the kernel and that the agent must score the form before any change. The forms are rendered before the agents start, so every
-agent on one device receives the same form for a kernel. An agent selects no compiler passes and sets no compiler options.
+\paragraph{Comment ladder and agent workflow.}
+Our evaluation (\Cref{sec:evaluation}) uses a four-rung starting-file ladder (\Cref{tab:ladder}) to separate
+canonicalized lowering from proof comments. Built directly from the \cpf renderer, the ladder tests token-cost
+reduction, small-model catch-up, and tighter run-to-run variability. A compact skill document explains the comment
+contract and instructs the agent to benchmark the verified drop-in file before editing. Every agent targeting a kernel
+on a given device starts from the identical pre-rendered file.
+
+\begin{table}[t]
+\caption{Four-rung starting-file ladder for coding agents}
+\label{tab:ladder}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\linewidth}{@{}l>{\RaggedRight\arraybackslash}X>{\RaggedRight\arraybackslash}X>{\RaggedRight\arraybackslash}X@{}}
+\toprule
+Rung & Starting code & Attached metadata & Isolates \\
+\midrule
+\emph{reference} & Original source & None & Raw-source baseline \\
+\emph{bare} & Specialized \cpf & Comments stripped & Canonicalized lowering \\
+\emph{classes} & Specialized \cpf & Class tag per loop & Class labels vs.\ code \\
+\emph{evidence} & Specialized \cpf & Proofs, witnesses, header & Full proof comments \\
+\bottomrule
+\end{tabularx}
+\end{table}

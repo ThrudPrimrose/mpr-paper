@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!--
+  Editable XML figure (SVG) for the CPF paper (ICS '27).
+  Uses registered hex colors from palette.yaml and real <text> nodes so any label,
+  box, or color can be edited directly in a text editor, Inkscape, or draw.io.
+  Render to PDF:
+      rsvg-convert -f pdf -o figs/cpf-two-consumers.pdf figs/cpf-two-consumers.svg
+-->
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="510pt" height="184pt" viewBox="0 0 510 184"
+     version="1.1">
+  <defs>
+    <style type="text/css"><![CDATA[
+      .hdr  { font-family: 'Linux Biolinum O', 'Inter', 'DejaVu Sans', sans-serif; font-size: 9.2px; font-weight: 700; fill: #FFFFFF; }
+      .subh { font-family: 'Linux Biolinum O', 'Inter', 'DejaVu Sans', sans-serif; font-size: 7.8px; font-weight: 700; fill: #1B4F8A; }
+      .lbl  { font-family: 'Linux Biolinum O', 'Inter', 'DejaVu Sans', sans-serif; font-size: 7.2px; font-weight: 700; fill: #1F2328; }
+      .body { font-family: 'Linux Biolinum O', 'Inter', 'DejaVu Sans', sans-serif; font-size: 6.9px; font-weight: 400; fill: #3F3F46; }
+      .note { font-family: 'Linux Biolinum O', 'Inter', 'DejaVu Sans', sans-serif; font-size: 6.8px; font-style: italic; fill: #3F3F46; }
+      .pill { font-family: 'Linux Biolinum O', 'Inter', 'DejaVu Sans', sans-serif; font-size: 6.6px; font-weight: 700; }
+      .tag  { font-family: 'Linux Biolinum O', 'Inter', 'DejaVu Sans', sans-serif; font-size: 6.1px; font-weight: 700; fill: #8250DF; }
+      .code { font-family: 'Inconsolatazi4', 'DejaVu Sans Mono', monospace; font-size: 6.8px; fill: #1F2328; }
+      .com  { font-family: 'Inconsolatazi4', 'DejaVu Sans Mono', monospace; font-size: 6.5px; font-style: italic; fill: #8250DF; }
+      .kw   { fill: #CF222E; font-weight: 700; }
+      .ann  { fill: #0550AE; font-weight: 700; }
+      .arr  { fill: #953800; }
+      .num  { fill: #098658; }
+    ]]></style>
+
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8.5" refY="5"
+            markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#1B4F8A"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="8.5" refY="5"
+            markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#B3261E"/>
+    </marker>
+    <marker id="arrow-agent" viewBox="0 0 10 10" refX="8.5" refY="5"
+            markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#0550AE"/>
+    </marker>
+  </defs>
+
+  <!-- White background -->
+  <rect x="0" y="0" width="510" height="184" fill="#FFFFFF"/>
+
+  <!-- ====================================================================== -->
+  <!-- ZONE 1: DIVERSE INPUT SPELLINGS (cpfin #5B2C87)                        -->
+  <!-- ====================================================================== -->
+  <g id="zone-inputs">
+    <rect x="2" y="2" width="122" height="180" rx="4" fill="#ECEDEF" stroke="#D4D7DD" stroke-width="0.75"/>
+    <path d="M 2 6 Q 2 2 6 2 L 120 2 Q 124 2 124 6 L 124 23 L 2 23 Z" fill="#5B2C87"/>
+    <text x="63" y="15.5" text-anchor="middle" class="hdr">Diverse Input Spellings</text>
+
+    <!-- Spelling A: unrolled / tiled -->
+    <g id="spelling-a">
+      <rect x="8" y="29" width="110" height="42" rx="3" fill="#FFFFFF" stroke="#D4D7DD" stroke-width="0.75"/>
+      <rect x="8" y="29" width="3" height="42" rx="1.5" fill="#5B2C87"/>
+      <text x="15" y="39" class="lbl" fill="#5B2C87">Unrolled / tiled loop</text>
+      <text x="15" y="51" class="code"><tspan class="kw">for</tspan> t <tspan class="kw">in</tspan> [<tspan class="num">0</tspan>:N:<tspan class="num">4</tspan>]:</text>
+      <text x="21" y="62" class="code"><tspan class="arr">a</tspan>[t..t+<tspan class="num">3</tspan>] += <tspan class="arr">b</tspan>[t..t+<tspan class="num">3</tspan>]</text>
+    </g>
+
+    <!-- Spelling B: scalar reuse -->
+    <g id="spelling-b">
+      <rect x="8" y="77" width="110" height="42" rx="3" fill="#FFFFFF" stroke="#D4D7DD" stroke-width="0.75"/>
+      <rect x="8" y="77" width="3" height="42" rx="1.5" fill="#5B2C87"/>
+      <text x="15" y="87" class="lbl" fill="#5B2C87">Scalar reuse across rows</text>
+      <text x="15" y="99" class="code">sum = <tspan class="num">0</tspan>; <tspan class="kw">for</tspan> k: sum += ...</text>
+      <text x="15" y="110" class="code"><tspan class="arr">y</tspan>[i] = sum</text>
+    </g>
+
+    <!-- Spelling C: non-affine / guarded -->
+    <g id="spelling-c">
+      <rect x="8" y="125" width="110" height="42" rx="3" fill="#FFFFFF" stroke="#D4D7DD" stroke-width="0.75"/>
+      <rect x="8" y="125" width="3" height="42" rx="1.5" fill="#5B2C87"/>
+      <text x="15" y="135" class="lbl" fill="#5B2C87">Indirect &amp; guarded nest</text>
+      <text x="15" y="147" class="code"><tspan class="kw">for</tspan> k <tspan class="kw">in</tspan> <tspan class="arr">row_ptr</tspan>[i..i+1]:</text>
+      <text x="21" y="158" class="code"><tspan class="kw">if</tspan> i &lt; K: ... <tspan class="kw">else</tspan>: ...</text>
+    </g>
+
+    <text x="63" y="177" text-anchor="middle" class="note">Many spellings per computation</text>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- CONVERGING COLLAPSE ARROWS (Zone 1 -> Zone 2)                          -->
+  <!-- ====================================================================== -->
+  <g id="arrows-collapse" fill="none" stroke="#1B4F8A" stroke-width="1.35">
+    <path d="M 124 50 L 132 50 L 132 98"/>
+    <path d="M 124 98 L 141 98" marker-end="url(#arrow-blue)"/>
+    <path d="M 124 146 L 132 146 L 132 98"/>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- ZONE 2: CANONICAL PARALLEL FORM (cpfdark #1B4F8A / cpflight #3E7CC0)   -->
+  <!-- ====================================================================== -->
+  <g id="zone-cpf">
+    <rect x="144" y="2" width="150" height="180" rx="4" fill="#ECEDEF" stroke="#D4D7DD" stroke-width="0.75"/>
+    <path d="M 144 6 Q 144 2 148 2 L 290 2 Q 294 2 294 6 L 294 23 L 144 23 Z" fill="#1B4F8A"/>
+    <text x="219" y="15.5" text-anchor="middle" class="hdr">Canonical Parallel Form (CPF)</text>
+
+    <!-- Four-stage canonicalization summary -->
+    <g id="cpf-stages">
+      <rect x="150" y="29" width="138" height="40" rx="3" fill="#FFFFFF" stroke="#3E7CC0" stroke-width="0.9"/>
+      <rect x="150" y="29" width="3.5" height="40" rx="1.5" fill="#3E7CC0"/>
+      <text x="158" y="40" class="subh">Four-Stage Canonicalization (§3)</text>
+      <text x="158" y="51.5" class="body">1. Normalize  →  2. Symbolic lifting</text>
+      <text x="158" y="62.5" class="body">3. 3-step ACD proofs  →  4. Recompose</text>
+    </g>
+
+    <!-- Proof-carrying loop state -->
+    <g id="cpf-state">
+      <rect x="150" y="75" width="138" height="92" rx="3" fill="#FFFFFF" stroke="#1B4F8A" stroke-width="0.9"/>
+      <text x="158" y="86.5" class="subh">Proof-Carrying Loop State (§2)</text>
+
+      <!-- Parallel Do-All badge -->
+      <rect x="156" y="92" width="126" height="21" rx="2.5" fill="#EBF7F1" stroke="#098658" stroke-width="0.6"/>
+      <rect x="156" y="92" width="3" height="21" rx="1" fill="#098658"/>
+      <text x="163" y="101.5" class="pill" fill="#098658">Parallel Do-All / Wavefront / Guarded</text>
+      <text x="163" y="110" class="body">L1 subscript, L2 isl skew, L3 Z3 SMT</text>
+
+      <!-- Lifted Operator badge -->
+      <rect x="156" y="117" width="126" height="21" rx="2.5" fill="#EDF4FC" stroke="#0550AE" stroke-width="0.6"/>
+      <rect x="156" y="117" width="3" height="21" rx="1" fill="#0550AE"/>
+      <text x="163" y="126.5" class="pill" fill="#0550AE">Lifted Library Operator</text>
+      <text x="163" y="135" class="body">Reduce, Scan, State scan, BLAS</text>
+
+      <!-- Sequential / Unknown badge -->
+      <rect x="156" y="142" width="126" height="21" rx="2.5" fill="#FCEEEE" stroke="#B3261E" stroke-width="0.6"/>
+      <rect x="156" y="142" width="3" height="21" rx="1" fill="#B3261E"/>
+      <text x="163" y="151.5" class="pill" fill="#B3261E">Sequential / Unknown</text>
+      <text x="163" y="160" class="body">Conflict witness or blocking access</text>
+    </g>
+
+    <text x="219" y="177" text-anchor="middle" class="note">One canonical graph (RQ4, RQ5)</text>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- FORK ARROWS TO TWO CONSUMERS (Zone 2 -> Zone 3)                        -->
+  <!-- ====================================================================== -->
+  <g id="arrows-fork" fill="none" stroke-width="1.35">
+    <path d="M 294 74 L 304 74 L 304 40 L 313 40" stroke="#B3261E" marker-end="url(#arrow-red)"/>
+    <path d="M 294 122 L 304 122 L 304 134 L 313 134" stroke="#0550AE" marker-end="url(#arrow-agent)"/>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- ZONE 3A: CONSUMER 1 — COMPILER SPECIALIZATION (cpfend #B3261E)         -->
+  <!-- ====================================================================== -->
+  <g id="zone-compiler">
+    <rect x="316" y="2" width="192" height="77" rx="4" fill="#ECEDEF" stroke="#D4D7DD" stroke-width="0.75"/>
+    <path d="M 316 6 Q 316 2 320 2 L 504 2 Q 508 2 508 6 L 508 21 L 316 21 Z" fill="#B3261E"/>
+    <text x="412" y="14.5" text-anchor="middle" class="hdr">Consumer 1: Compiler Specialization (§4)</text>
+
+    <!-- CPU target card -->
+    <rect x="322" y="26" width="88" height="37" rx="3" fill="#FFFFFF" stroke="#D4D7DD" stroke-width="0.75"/>
+    <path d="M 322 29 Q 322 26 325 26 L 407 26 Q 410 26 410 29 L 410 38 L 322 38 Z" fill="#B3261E"/>
+    <text x="366" y="34.5" text-anchor="middle" class="pill" fill="#FFFFFF">CPU (MI300A)</text>
+    <text x="366" y="48" text-anchor="middle" class="body">OpenMP teams, vector,</text>
+    <text x="366" y="57.5" text-anchor="middle" class="body">O(KT) seam chunks</text>
+
+    <!-- GPU target card -->
+    <rect x="414" y="26" width="88" height="37" rx="3" fill="#FFFFFF" stroke="#D4D7DD" stroke-width="0.75"/>
+    <path d="M 414 29 Q 414 26 417 26 L 499 26 Q 502 26 502 29 L 502 38 L 414 38 Z" fill="#E2725B"/>
+    <text x="458" y="34.5" text-anchor="middle" class="pill" fill="#FFFFFF">GPU (MI250X)</text>
+    <text x="458" y="48" text-anchor="middle" class="body">HIP/CUDA kernels,</text>
+    <text x="458" y="57.5" text-anchor="middle" class="body">register fusion, snapshots</text>
+
+    <text x="412" y="74" text-anchor="middle" class="pill" fill="#B3261E">Profitability only → verified performance floor (RQ2, RQ3)</text>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- ZONE 3B: CONSUMER 2 — CODING AGENTS (codeann #0550AE / codecom #8250DF)-->
+  <!-- ====================================================================== -->
+  <g id="zone-agents">
+    <rect x="316" y="85" width="192" height="97" rx="4" fill="#ECEDEF" stroke="#D4D7DD" stroke-width="0.75"/>
+    <path d="M 316 89 Q 316 85 320 85 L 504 85 Q 508 85 508 89 L 508 104 L 316 104 Z" fill="#0550AE"/>
+    <text x="412" y="97.5" text-anchor="middle" class="hdr">Consumer 2: Coding Agents (§5)</text>
+
+    <!-- Rendered starting file snippet -->
+    <rect x="322" y="109" width="180" height="38" rx="3" fill="#FFFFFF" stroke="#D4D7DD" stroke-width="0.75"/>
+    <rect x="322" y="109" width="3" height="38" rx="1.5" fill="#8250DF"/>
+    <!-- Top-right drop-in badge -->
+    <rect x="454" y="112" width="44" height="11" rx="2" fill="#F4EEFC" stroke="#8250DF" stroke-width="0.5"/>
+    <text x="476" y="119.5" text-anchor="middle" class="tag">drop-in C/HIP</text>
+    <text x="329" y="119.5" class="com">// parallel -- reduction: + into s</text>
+    <text x="329" y="130" class="com">// sequential -- proven dep (N=3, i=1,2)</text>
+    <text x="329" y="141" class="code"><tspan class="kw">for</tspan> (<tspan class="kw">int64_t</tspan> i=<tspan class="num">1</tspan>; i&lt;N; i++) { ... }</text>
+
+    <!-- Four-rung comment ladder (balanced widths across x=322..502, total 180pt) -->
+    <g id="comment-ladder">
+      <rect x="322" y="151" width="42" height="14" rx="2.5" fill="#FFFFFF" stroke="#8C959F" stroke-width="0.6"/>
+      <text x="343" y="160.2" text-anchor="middle" class="pill" fill="#3F3F46">reference</text>
+
+      <text x="369.5" y="160.2" text-anchor="middle" class="body">→</text>
+
+      <rect x="375" y="151" width="32" height="14" rx="2.5" fill="#EDF4FC" stroke="#3E7CC0" stroke-width="0.6"/>
+      <text x="391" y="160.2" text-anchor="middle" class="pill" fill="#1B4F8A">bare</text>
+
+      <text x="412.5" y="160.2" text-anchor="middle" class="body">→</text>
+
+      <rect x="418" y="151" width="36" height="14" rx="2.5" fill="#DCEBFB" stroke="#3E7CC0" stroke-width="0.6"/>
+      <text x="436" y="160.2" text-anchor="middle" class="pill" fill="#1B4F8A">classes</text>
+
+      <text x="459.5" y="160.2" text-anchor="middle" class="body">→</text>
+
+      <rect x="465" y="151" width="37" height="14" rx="2.5" fill="#0550AE"/>
+      <text x="483.5" y="160.2" text-anchor="middle" class="pill" fill="#FFFFFF">evidence</text>
+    </g>
+
+    <text x="412" y="176" text-anchor="middle" class="pill" fill="#0550AE">Lower cost • Small-model catch-up • Lower variance (RQ1)</text>
+  </g>
+</svg>

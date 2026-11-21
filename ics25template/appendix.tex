@@ -1,22 +1,20 @@
-\appendix
-
 \section{Proofs}
 \label{app:proofs}
 
-The propositions of \Cref{sec:canon} rest on one property of the Analyzable Control Domain: every question the
-stages ask about a loop is a first-order formula whose answer holds on every input. The proofs assume the model of
-\Cref{sec:model} (no aliasing between containers, static loop and branch structure, explicit control flow, no
-overflow of index arithmetic, admissible inputs) and correct \unsat answers and models from the solver.
+The propositions of \Cref{sec:canon} rest on a central property of the \acd: every loop query reduces to a first-order
+formula whose truth holds on all inputs. The proofs assume the model of \Cref{sec:model} (non-aliasing containers,
+static loop and branch structure, explicit control flow, overflow-free index arithmetic, admissible inputs) and sound
+\unsat answers and models from Z3.
 
 \subsection{The Analyzable Control Domain and Its Queries}
 \label{app:queries}
 
-Let $L$ iterate $i$ over $D(\sigma) = \{ i : \mathit{lo}(\sigma) \le i < \mathit{hi}(\sigma) \}$, where $\sigma$
-collects the parameters, the enclosing iteration variables, and the contents of the arrays $L$ does not write. Each
-access $a$ in the body has a kind (read or write), a container $X_a$, a subscript $\phi_a(i)$, and a path predicate
-$g_a(i)$, the conjunction of the branch conditions around $a$. $L$ lies in the \acd when $\mathit{lo}$,
-$\mathit{hi}$, and every $\phi_a$ and $g_a$ are terms of $\mathcal{A}$, the nonlinear integer arithmetic with read-only arrays and
-uninterpreted functions of \Cref{sec:model}, that read no container $L$ writes.
+Let $L$ iterate $i$ over $D(\sigma) = \{ i : \mathit{lo}(\sigma) \le i < \mathit{hi}(\sigma) \}$. Here $\sigma$
+collects parameters, enclosing iteration variables, and the contents of arrays unmodified by $L$. Each access $a$ in
+the body (quantifying existentially over any inner-loop iterators bounded in $\mathcal{A}$) has a kind (read or write), a container $X_a$, a subscript $\phi_a(i)$, and a path predicate $g_a(i)$, the
+conjunction of branch conditions around $a$. $L$ lies in the \acd when $\mathit{lo}$, $\mathit{hi}$, and every $\phi_a$
+and $g_a$ are terms of $\mathcal{A}$ (nonlinear integer arithmetic with read-only arrays and uninterpreted functions)
+reading no container written by $L$.
 
 \begin{lemma}\label[lemma]{lem:acd}
 For $L$ in the \acd, ``iterations $i$ and $i'$ conflict'' is a quantifier-free formula of $\mathcal{A}$, and its
@@ -46,10 +44,9 @@ Levels one and three mark a loop parallel only if the conflict query is \unsat.
 \end{lemma}
 
 \begin{proof}
-Level one decides a pair of accesses without the solver when one dimension carries the same index $a\,i + b$ with
-$a \ne 0$ on both sides, when a greatest-common-divisor test over the loop's start and step shows that the two subscripts are never
-equal~\cite{banerjee_dependence_1988}, or when a linear certificate shows that they are equal only for equal
-iterations. Each makes the pair's disjunct of $C$ false for $i \ne i'$. Level three passes the remaining pairs to the
+With negative strides already normalized to positive steps, level one decides a pair of accesses without the solver when one dimension carries the same index $a\,i + b$ with
+$a \ne 0$ on both sides, when a greatest-common-divisor test over the loop's start and step proves the two subscripts
+disjoint~\cite{banerjee_dependence_1988}, or when a linear certificate shows equality holds only for equal iterations. Each makes the pair's disjunct of $C$ false for $i \ne i'$. Level three passes the remaining pairs to the
 solver and marks the loop parallel only when every pair is \unsat. Level two marks no loop parallel; it only keeps a
 skew, as the wavefront paragraph below proves.
 \end{proof}
@@ -75,9 +72,9 @@ reach one element in the iterations that constant apart, and a symbol assigned o
 next one.
 \end{proof}
 
-A wavefront is the parallel case applied to the points of one line of the skew: level two keeps a skew only when no
-two points of one line conflict and every dependence runs to a later line, so running the lines in order and each
-line in parallel respects every dependence.
+A wavefront applies the parallel case to the points along each skew line. Level two keeps a skew only when no two
+points on a line conflict and every dependence runs strictly forward to a later line, so executing lines in order and
+points within each line in parallel respects all dependences.
 
 \subsection{Rewrites Around the Levels}
 \label{app:rewrites}
@@ -105,8 +102,8 @@ $i^2 \ge (c+1)^2 > N$, so the guard is false on the second piece.
 \end{proof}
 
 \begin{theorem}\label[theorem]{thm:canon}
-On every admissible input, canonicalization preserves the observable outputs, up to reassociation of the table's
-operators.
+On every admissible input, canonicalization preserves the observable outputs under the equivalence of
+\Cref{sec:model}.
 \end{theorem}
 
 \begin{proof}
@@ -126,7 +123,7 @@ $x_s \oplus a_1 \oplus \dots \oplus a_n$ in some bracketing, equal to every othe
 identity where its test fails, which the rule makes safe by requiring a total, trap-free contribution. Argmin and
 argmax reduce (value, index) pairs under the order that keeps the loop's tie rule.
 \emph{Scan.} The output is not an input, and the stored value equals $y_{m-1} \oplus \delta_m$ symbolically, so the
-loop solves $y_m = y_{m-1} \oplus \delta_m$, the prefix fold that a parallel scan computes~\cite{blelloch_scans_1989}.
+loop computes $y_m = y_{m-1} \oplus \delta_m$, the prefix fold realized by a parallel scan~\cite{blelloch_scans_1989}.
 A carry distance $\sigma$ splits the indices into $\sigma$ residue classes, each such a recurrence.
 \emph{State scan.} $s_n = (f_{d_{n-1}} \circ \dots \circ f_{d_0})(s_0)$, and composition is
 associative~\cite{fisher_scans_1994}; the solver proves that compositions stay a table of $E$ end states or an affine
@@ -145,7 +142,7 @@ same function.
 \label{app:chunks}
 
 \begin{lemma}\label[lemma]{lem:chunks}
-Let $0 \le K \le N$ and let \Cref{sfig:spec-cpu} run the first piece $[0, s_0)$ and chunks $[s_c, s_{c+1})$ with
+Let $1 \le K \le N$ and $C = \max(K, \lceil (N - 2K)/T \rceil) \ge K$, and let \Cref{sfig:spec-cpu} run the first piece $[0, s_0)$ and chunks $[s_c, s_{c+1})$ with
 $s_c = \min(K + cC, N - K)$, after saving row $c$ of the seam as $A[s_c], \dots, A[s_c + K - 1]$. If iteration $i$
 with piece end $e$ reads $A[i + K]$ from $A$ when $i + K < e$ and from column $i + K - e$ of the row starting at $e$
 otherwise, and every chunk runs in order, the outputs equal those of \Cref{sfig:spec-input}.
@@ -161,8 +158,7 @@ first piece every read goes to the seam, since $i + K \ge s_0$, so the first pie
 \subsection{Limits of the Proofs}
 \label{app:limits}
 
-The proofs show that canonicalization preserves outputs and that every recorded outcome holds; they say nothing
-about maximality. Termination rests on the assumption that simplification terminates (\Cref{ssec:recompose}). The
-lifted $\min$, $\max$, argmin, and argmax assume inputs without NaN. Lifting an affine recurrence composes steps as
-$(c_2 c_1,\, c_2 d_1 + d_2)$, which in floating point distributes a product over a sum and so may round differently
-than the loop, beyond the reassociation the equivalence admits.
+These proofs establish output preservation and soundness of every recorded loop outcome for our fixed rewrite pipeline.
+Termination assumes simplification terminates (\Cref{ssec:recompose}), and lifted $\min$, $\max$, argmin, and argmax
+assume NaN-free inputs. Lifting an affine recurrence composes steps as $(c_2 c_1,\, c_2 d_1 + d_2)$, which in floating
+point distributes a product over a sum and may introduce rounding differences beyond reassociation.

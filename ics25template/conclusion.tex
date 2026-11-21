@@ -1,26 +1,24 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-Parallelizing compilers already prove the independence facts that a coding agent otherwise re-derives from the source
-at the cost of its tokens. \cpf writes these facts into the program, with the class and evidence of every loop in a comment, and that
-program is the agent's starting file. With both open-weight models, agents spent \rerun{0.19$\times$} to
-\rerun{0.52$\times$} as many tokens per kernel when starting from \cpf with its evidence as when starting from the reference, and neither model's solved count changed detectably. Specialized for each device, the same form was
-\rerun{X$\times$} faster than the output of the \dace auto-optimizer on the CPU and \rerun{Y$\times$} faster on the GPU, over the loop-level kernels. One proof
-served both consumers: the compiler decided only profitability, and the agents started with the legality of every proven loop
-settled.
+High-level canonicalization into \cpf separates algorithmic meaning and loop legality from arbitrary sequential source
+spellings before target optimization. Proving parallelism once across four fixed stages and emitting specialized code
+with per-loop proof comments gives compilers a uniform performance floor and removes repeated legality discovery for
+coding agents. Across 18 equivalence families (47 spellings) on five x86 compilers, \cpf collapses 17 families into
+identical parallel topologies and tightens single-thread spread by $1.51\times$--$1.61\times$ ($1.23\times$--$1.32\times$
+speed-up); full MI300A and MI250X sweeps (\pending{E1--E4 summary}) complete our evaluation.
 
-\paragraph{Limitations.}
-The limits of this work come from the fixed rewrites of \cpf, the logic of its queries, and the scope of the evaluation. \cpf
-claims no maximality: an unknown loop may be parallel, level two tries only six two-dimensional
-skews, and a transformation outside the fixed stage order may parallelize a loop that stays sequential. The \smt
-queries are first-order formulas over pairs of iterations. A property that needs induction over the iteration order,
-such as the value a recurrence computes, lies outside the queries' reach. The state scans recover only two classes of
-recurrence. Simplification has no measure that decreases with each rewrite, so its termination is assumed. A query that exhausts its budget leaves
-the loop unknown. The evaluation covers one CPU, one GPU, and kernels of one to \rerun{four} loop nests. With one agent per kernel, the
-120 kernels of the agent study cannot separate a score ratio of Qwen3.8-27B closer to 1 than \rerun{$1.43\times$} from no effect.
+\paragraph{Limitations and threats to validity.}
+Four technical boundaries and three methodological threats frame our evaluation. Technically, canonicalization fixes a
+four-stage order and six 2D skews, \acd queries omit inductive invariants, Z3 caps at 50M resources, and evaluation
+covers single-node kernels of one to four nests (MI300A/MI250X for RQ1--RQ4; AMD Epyc~7742 for five-compiler RQ5).
+Methodologically, clamping unsolved agent runs to score $1.0$ is paired with mutually solved speed-ups, solved rates,
+and unchanged shares; \emph{bare} versus \emph{reference} bundles canonicalization with target lowering (including
+C-to-HIP on \texttt{ml40}), while \emph{evidence} versus \emph{bare} isolates proof comments; and reused
+\emph{reference} episodes on \texttt{llr40}/\texttt{scicomp40} share identical limits and grading across allocations.
 
 \paragraph{Future work.}
-Two uses of the record \cpf keeps remain unevaluated. A cost model could choose between the two lowerings of \Cref{fig:specialize-antidep} and make the other choices
-that specialization now leaves to the optimizer. Because every loop of \cpf states its class, the comments also
-define a contract for checking an agent's rewrite: a rewrite that parallelizes a loop marked sequential
-contradicts the loop's witness.
+Three extensions build directly on \cpf's recorded proofs. Adding a fifth \emph{tuned} ladder rung (grid-tuned defaults,
+profiles, and open hints) can further narrow agent search; a learned cost model can automate lowering choices such as
+snapshot versus seam-buffered anti-dependences (\Cref{fig:specialize-antidep}); and per-loop proofs define a
+pre-benchmark contract that rejects edits parallelizing a witness-backed sequential loop before compilation.

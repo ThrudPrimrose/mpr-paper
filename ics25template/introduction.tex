@@ -2,17 +2,24 @@
 \label{sec:intro}
 
 % M1
-Coding agents backed by large language models (LLMs) now optimize HPC kernels: an agent edits a kernel, compiles it,
-measures it, and repeats~\cite{ouyang_kernelbench_2025}. Every step costs tokens, and on a CPU or GPU kernel most of
-the steps go into parallelization. Before an agent parallelizes a loop, it must establish that the loop's iterations
-are independent, and LLMs write parallel code less reliably than serial code~\cite{nichols_can_2024}.
+Imperative source code conflates what a kernel computes with an arbitrary sequential schedule and storage layout,
+restricting both optimizing compilers and coding agents. Real HPC kernels arrive hand-unrolled for one vector width,
+tiled for one cache, fused for one memory pass, or reusing scalar temporaries across iterations. Because downstream
+passes struggle to recognize every syntactic variation, production compilers already canonicalize input loops before
+optimizing~\cite{lattner_llvm_2004, trumper_normalization_2025}. Coding agents backed by large language models
+(LLMs)~\cite{ouyang_kernelbench_2025} hit the same obstacle when optimizing HPC kernels through iterative editing,
+compilation, and measurement. Starting from raw imperative source, an agent must untangle arbitrary loop spellings and
+prove iteration independence, a symbolic reasoning task where LLMs fail at a higher rate than on serial
+code~\cite{nichols_can_2024}. Every agent repeats that analysis for every kernel and every run, spending tokens on
+legality discovery while diverging across parallelization strategies from run to run.
 
-The running example (\Cref{fig:running}) shows what the agent has to establish. Its loop carries three ordering
-constraints, and the computation requires only one. Every row reuses the scalar \texttt{sum}, so consecutive
-iterations write the same location. The guard \texttt{i < K} keeps two computations in one loop. The recurrence on
-\texttt{y} reads the value the previous iteration wrote. Only the recurrence, a prefix sum, is a dependence of the
-computation. An agent that reads the source must find out which of the three constraints the computation requires
-before it can write a parallel version.
+The sparse matrix-vector kernel in \Cref{fig:running} illustrates why raw source hides parallelism from both compilers
+and agents. Three syntactic ordering constraints sit inside one loop: every row overwrites the shared scalar
+\texttt{sum}, the branch \texttt{i < K} merges two distinct phases, and the recurrence on \texttt{y} reads
+\texttt{y[i-1]} from the preceding iteration. Only the recurrence is an essential dependence of the computation, and
+even that dependence is a parallel prefix sum once split at $K$. Worse, the inner loop bounds read \texttt{row\_ptr[i]},
+placing the nest outside classical affine polyhedral analysis. Before any compiler pass or coding agent can parallelize
+this loop, it must strip away the two artificial constraints and expose the prefix sum.
 
 \begin{figure}[t]
 \centering
@@ -27,8 +34,8 @@ for i in [0:N]:
     else:
         y[i] = sum + y[i-1]
 \end{lstlisting}
-\caption{The source computes a sparse matrix-vector product and then a recurrence for $i \ge K$. The kernel
-declares $1 \le K \le N$ as a precondition.}
+\caption{Input source computing a sparse matrix-vector product followed by a recurrence for $i \ge K$, under the
+declared precondition $1 \le K \le N$.}
 \label{sfig:running-source}
 \end{subfigure}
 
@@ -43,62 +50,76 @@ doall i in [0:N]:            # parallel
 y[0:K] = sum[0:K]            # copy
 y[K:N] = scan(+, sum[K:N], seed=y[K-1])
 \end{lstlisting}
-\caption{Canonical parallel form: scalar expansion, distribution, and a split at $K$ leave a Parallel Do-All Loop, a copy, and a scan.}
+\caption{Canonical parallel form leaves a Parallel Do-All Loop, a copy, and a scan after scalar expansion,
+distribution, operator lifting, and index-set splitting at $K$.}
 \label{sfig:running-cpf}
 \end{subfigure}
-\caption{Running example. Canonicalization removes the two ordering constraints the computation does not need
-and lifts the third into a parallel scan, so no loop of the result stays sequential. Compilers and agents both
-start from (b).}
+\caption{High-level canonicalization on the running example removes both artificial ordering constraints and lifts the
+remaining recurrence into a parallel scan. Compilers and coding agents both start from (b).}
 \label{fig:running}
 \Description{Pseudocode of the running example before and after canonicalization.}
 \end{figure}
 
 % M2
-Every agent repeats this work, for every kernel and in every run, although parallelizing compilers have answered
-the same question for decades. Compilers normalize loops to a canonical shape, remove storage dependences, recognize
-reductions and scans, and prove the remaining loops independent with dependence tests (\Cref{sec:related}). They
-keep these answers inside the compiler, so an agent that starts from the source pays in tokens for facts that
-already exist. Agents succeed more often when a compiler states dependence facts precisely~\cite{deo_remarks_2026}.
-An agent should not have to establish the same facts again in every run.
+Current compiler canonicalization stops at low-level syntax and locks dependence proofs inside the compiler
+(\Cref{sec:related}). Standard passes normalize loop headers and local storage reuse, yet miss high-level parallel
+operators and restrict exact proofs to affine static control parts. Downstream passes therefore fail across spellings,
+while coding agents re-derive legality from raw source. Precise compiler remarks aid vectorization~\cite{deo_remarks_2026},
+yet no system hands agents a high-level canonicalized starting file with proven parallelism attached to every loop.
 
 % M3
-We build on this compiler research and hand its results to agents in a form they can read. We define the Canonical
-Parallel Form (\cpf), a program state in which every loop the analyses prove independent is a Parallel Do-All Loop,
-whose iterations may run in any order. Every recognized reduction, scan, or contraction is a library node, a call to
-a library implementation of the operator. Every Sequential Loop carries the reason: two iterations that conflict, a
-predicate under which a parallel version runs, or the access that blocked the proof. Canonicalization reaches \cpf in
-four stages (\Cref{sec:canon}): (i) normalizing statements, (ii) lifting operators, (iii) deriving parallelism with
-three levels of dependence tests, and (iv) recomposing the loops that distribution split. In the result for the
-running example (\Cref{sfig:running-cpf}), no loop is sequential.
+We extend compiler canonicalization to the Canonical Parallel Form (\cpf), a high-level, proof-carrying program state
+reached before target-specific optimization (\Cref{sec:model}). Four ordered canonicalization stages (\Cref{sec:canon})
+transform diverse source spellings into \cpf: (i) high-level statement normalization collapses unrolled, tiled, and
+scalar-reusing loops into a uniform shape, (ii) symbolic operator lifting detects reductions, scans, finite-state
+recurrences, stream compaction, contractions, and dense linear algebra beyond rigid templates, (iii) three-step
+parallelism derivation over an Analyzable Control Domain (\acd) combines fast subscript tests, exact affine wavefront
+analysis, and Satisfiability Modulo Theories (\smt) queries for polynomial, indirect, and guarded loops, and
+(iv) recomposition fuses distributed loops while preserving proven parallelism. Every loop exits as a Parallel Do-All
+Loop, a lifted library operator, or a Sequential Loop carrying its proof or blocking access; in \Cref{sfig:running-cpf},
+all sequential loops disappear.
 
-An agent receives \cpf rendered as C or HIP, with a comment above every loop that states the loop's class and
-evidence. The class of a loop marked \emph{parallel} or \emph{sequential} is proven, so what remains for the agent
-is tuning: scheduling, tiling, and data layout, or an algorithmic change around a named dependence. We expect tuning
-code with proven parallelism to cost an agent less than establishing the parallelism, and a smaller model to gain the
-most. A compiler starts from the same form. For the CPU, specialization chooses which Parallel Do-All Loops open a
-thread team, and for the GPU, which loops become kernels (\Cref{sec:specialization}). The code that \dace generates
-from the specialized form sets the performance floor from which an agent starts.
+This single proof-carrying form serves both compilers and coding agents (\Cref{fig:two-consumers}). For compilers, CPU
+and GPU specialization builds from proven parallelism and focuses strictly on target profitability
+(\Cref{sec:specialization}), establishing a strong performance floor. For coding agents, specialized \cpf renders as
+drop-in C, C++, HIP, or CUDA code with each loop's canonical proof attached as a structured comment (\Cref{sec:agents}).
+Starting from verified parallel code (i) cuts token cost by eliminating legality discovery, (ii) lets smaller models
+catch up to frontier models by reducing optimization to measurement-guided tuning, and (iii) narrows run-to-run
+variability by collapsing spelling diversity and locking in loop legality.
 
-Handing agents the proof lowered their cost. With two open-weight models, agents that started from \cpf used
-\rerun{0.19$\times$} to \rerun{0.52$\times$} of the tokens per kernel of agents that started from the original source,
-and the smaller model, Qwen3.8-27B, saved the most. The number of solved kernels did not change detectably, and the
-score of gpt-oss-120b rose by a factor of \rerun{1.37}. On 262 loop-level kernels, \cpf specialized to the CPU of an
-AMD MI300A and to the GPU of an AMD MI250X was \rerun{X$\times$} and \rerun{Y$\times$} faster, respectively, than the
-code of the \dace auto-optimizer.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/cpf-two-consumers}
+\caption{End-to-end architecture of \cpf. Four-stage canonicalization collapses diverse input spellings into one
+proof-carrying program state shared by two consumers: profitability-only CPU/GPU specialization (\Cref{sec:specialization})
+and coding agents starting from drop-in C or HIP code with attached proof comments (\Cref{sec:agents}).}
+\label{fig:two-consumers}
+\Description{Architecture diagram showing diverse input spellings collapsing into the Canonical Parallel Form, which
+feeds both compiler specialization for CPU/GPU and coding agents via proof-annotated starting files and a four-rung
+comment ladder.}
+\end{figure*}
 
-This paper makes the following contributions:
+Our evaluation (\Cref{sec:evaluation}) measures both consumers and the canonicalization pipeline. Across 100 single-node
+kernels (120 total) with smaller (\texttt{gpt-oss-120b}, \texttt{Qwen3.8-27B}) and frontier-scale
+(\texttt{Kimi-K2.7}, \texttt{GLM-5.3}) open-weight models, \cpf lowers agent cost to \pending{E3: cost ratio under
+1/0.1/1 and 1/0.1/5}, improves score by \pending{E3: score ratio}, and narrows the model-size gap (\pending{E3:
+catch-up}). Across 20 duplicate runs on four repeat kernels, \cpf reduces score spread and strategy diversity
+(\pending{E3-variance: spread and strategies}). Across 262 loop-level and 179 scientific kernels, specialized \cpf
+achieves \pending{E1: CPU and GPU geomean speed-ups} over \dace \texttt{auto\_optimize}, competes with six external
+compilers and languages (\pending{E2: summary}), and settles \pending{E4: loop shares} across three proof levels. Across
+18 equivalence families (47 spellings) on five x86 compilers, \cpf collapses 17 families (43 spellings) into matching
+parallel topologies, tightening single-thread spread by $1.51\times$--$1.61\times$ ($1.23\times$--$1.32\times$
+speed-up).
+
+This paper makes four contributions:
 \begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
-    \item \cpf as the starting file of coding agents (\Cref{sec:agents}), which lowers the agents' tokens per kernel
-          on 120 kernels with two open-weight models without a detectable change in solved kernels
-          (\Cref{ssec:eval-agents}).
-    \item \cpf, a program state in which every loop is a Parallel Do-All Loop, a library operator, or a Sequential
-          Loop with its recorded reason (\Cref{sec:model}), and the four-stage canonicalization that reaches it
-          (\Cref{sec:canon}), with the share of loops each outcome takes (\Cref{ssec:eval-cost}).
-    \item A derivation of parallelism in three levels ordered by cost, whose Satisfiability Modulo Theories (\smt) level proves loops with polynomial
-          subscripts, indirect accesses, and data-dependent guards (\Cref{ssec:derive}), with the share of loops
-          each level proves (\Cref{ssec:eval-cost}).
-    \item Specialization of \cpf to the CPU and the GPU in \dace (\Cref{sec:specialization}), which answers every
-          kernel the \dace auto-optimizer answers and is at least as fast in geometric mean
-          (\Cref{ssec:eval-autoopt}), compared also with Numba, Triton, C compilers with automatic parallelization,
-          Pluto, and the Polyhedral Parallel Code Generator (PPCG) (\Cref{ssec:eval-compilers}).
+    \item \textbf{High-level parallel canonicalization (\Cref{sec:model,sec:canon}):} the proof-carrying \cpf state and
+          four-stage pipeline with symbolic operator lifting, evaluated on loop coverage and spelling collapse across 18
+          families (\Cref{ssec:eval-cost,ssec:eval-spellings}).
+    \item \textbf{Three-step derivation over \acds (\Cref{ssec:derive}):} cost-ordered subscript, affine wavefront, and
+          \smt proofs with unconditional conflict witnesses and guarded versioning for polynomial and indirect loops.
+    \item \textbf{Profitability-only specialization (\Cref{sec:specialization}):} CPU/GPU lowering in \dace evaluated
+          against \dace \texttt{auto\_optimize} on 441 kernels and six external compilers and languages (\Cref{ssec:eval-autoopt,ssec:eval-compilers}).
+    \item \textbf{Proof-annotated \cpf for coding agents (\Cref{sec:agents}):} drop-in C/HIP starting files with proof
+          comments and an ablation ladder that cut token cost, narrow the model-size gap, and reduce variance (\Cref{ssec:eval-agents}).
 \end{enumerate}

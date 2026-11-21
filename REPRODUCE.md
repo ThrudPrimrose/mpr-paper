@@ -1,5 +1,11 @@
 # Reproducing the CPF paper's results
 
+> **Updated 2026-11-20:** For the current ICS '27 evaluation (RQ1–RQ5: E1, E2, E3, E3-variance, E4, E5), use the
+> unified entrypoint `../experiments/reproduce.sh` documented in `../experiments/README.md`.
+> Build commands in `ics25template/Makefile`: `make` (default) builds the **ICS '27 anonymous submission** (no
+> appendices, `\icssubmission` default), and `make named` builds the **named arXiv version** with appendices
+> (`\arxivbuild`). The sections below record the archived September 2026 focus-40 reproduction steps for history.
+
 This page rebuilds every figure and every number in the evaluation (`ics25template/evaluation.tex`)
 from the data they were drawn from. The figures are drawn by the HPCAgent-Bench plotting library;
 this repository holds the drawn PDFs and PNGs, the per-kernel CSVs behind them, and one script that

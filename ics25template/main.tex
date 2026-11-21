@@ -80,7 +80,7 @@
 \acmYear{2027}
 \acmDOI{XXXXXXX.XXXXXXX}
 \acmConference[ICS '27]{The 41st ACM International Conference on
-  Supercomputing}{2027}{Atlanta, GA, USA}
+  Supercomputing}{June 5--11, 2027}{Atlanta, GA, USA}
 \acmISBN{000-0-0000-0000-0/00/00}
 \fi
 
@@ -110,7 +110,7 @@
 \usepackage{caption}
 \usepackage{subcaption}
 \usepackage{cuted}
-\usepackage{MnSymbol,graphicx}
+\usepackage{graphicx}
 \usepackage[normalem]{ulem}
 \usepackage{comment}
 \usepackage{placeins}
@@ -141,6 +141,7 @@
 \newcommand{\cpf}{\textsc{CPF}\xspace}
 \newcommand{\ppg}{\textsc{PPG}\xspace}
 \newcommand{\acd}{\textsc{ACD}\xspace}
+\newcommand{\acds}{\textsc{ACD}s\xspace}
 \newcommand{\smt}{\textsc{SMT}\xspace}
 % Tools and frameworks
 \newcommand{\dace}{DaCe\xspace}
@@ -182,8 +183,10 @@
 \newcommand{\extref}[1]{\ifsubmission the extended version\else\Cref{#1}\fi}
 \newcommand{\Extref}[1]{\ifsubmission The extended version\else\Cref{#1}\fi}
 \newcommand{\todo}[1]{\ifdraftnotes\textcolor{red}{\textbf{TODO:} #1}\fi}
-% A measured value to be refreshed from the 262-kernel rerun: red in the draft, plain in the submission.
+% A measured value to be refreshed from reruns: red in the draft, plain in the submission.
 \newcommand{\rerun}[1]{\ifdraftnotes\textcolor{red}{#1}\else #1\fi}
+% An unmeasured value, table slot, or pending item: always visible until filled from results/.
+\newcommand{\pending}[1]{\textcolor{orange!85!black}{\textbf{[pending: #1]}}}
 \usepackage{overpic}
 \definecolor{headergray}{HTML}{F7F7F7}
 
@@ -237,11 +240,6 @@
 
 \newcommand{\strikeblock}[1]{\par\sout{\parbox{\linewidth}{#1}}\par}
 \newenvironment{draftfade}{\par\color{gray!50}}{\par}
-
-\setlength{\abovedisplayskip}{2pt}  % Default is usually ~12pt
-\setlength{\belowdisplayskip}{2pt}
-\setlength{\abovedisplayshortskip}{1pt}
-\setlength{\belowdisplayshortskip}{1pt}
 %%
 %% end of the preamble, start of the body of the document source.
 \begin{document}
@@ -250,7 +248,7 @@
 %%
 %% The "title" command has an optional parameter,
 %% allowing the author to define a "short title" to be used in page headers.
-\title{The Canonical Parallel Form: Compiler Proofs as the Starting Point of Coding Agents}
+\title{The Canonical Parallel Form: High-Level Parallel Canonicalization for Compilers and Coding Agents}
 
 \author{Yakup Koray Budanaz}
 \email{yakupkoray.budanaz@inf.ethz.ch}
@@ -291,18 +289,22 @@
 \renewcommand{\shortauthors}{Y. K. Budanaz, P. Mazumder, A. Calotoiu, T. Hoefler}
 
 \begin{abstract}
-Coding agents now optimize HPC kernels by editing, compiling, and measuring code. Before an agent parallelizes a
-loop, it must establish that the loop's iterations are independent, and every agent establishes this again, for every
-kernel and in every run, at the cost of its tokens. Parallelizing compilers have proven such facts for decades. We
-build on that compiler research and hand its results to agents in a form they can read. The Canonical Parallel Form
-(\cpf) rewrites a kernel so that every loop is parallel, a library operator such as a reduction or a scan, or
-sequential with the recorded reason. Rendered as C or HIP, with the class and evidence of each loop in a comment,
-\cpf becomes the agent's starting file, and the agent only tunes code whose parallelism is proven. Starting from
-\cpf, agents with two open-weight models used \rerun{0.19$\times$} to \rerun{0.52$\times$} of the tokens per kernel of
-agents that started from the original source, without a detectable change in solved kernels. The smaller model saved
-the most, and the score of gpt-oss-120b rose by a factor of \rerun{1.37}. A compiler starts from the same form:
-specialized to the CPU of an AMD MI300A and the GPU of an AMD MI250X, \cpf was \rerun{X$\times$} and
-\rerun{Y$\times$} faster, respectively, than the code of the \dace auto-optimizer on 262 loop-level kernels.
+Optimizing compilers and coding agents both struggle with input diversity: HPC kernels arrive in many equivalent
+spellings with hand-unrolled, tiled, or scalar-reusing loops. Compilers canonicalize loops at a low level, yet stop
+short of exposing high-level parallelism. Coding agents backed by large language models start from raw source, spend
+tokens re-deriving loop independence on every run, and drift across strategies. We extend compiler canonicalization to
+the Canonical Parallel Form (\cpf), a high-level, proof-carrying program state reached before target optimization. Four
+stages collapse diverse spellings into one uniform shape, lift parallel operators via symbolic equivalence, derive
+parallelism in three cost-ordered levels over analyzable control domains (subscript tests, exact affine wavefronts, and
+solver queries for polynomial, indirect, and guarded loops), and recompose the loops. Every loop exits as a parallel
+loop, a lifted operator, or a sequential loop carrying an explicit proof or blocking access. Compilers specialize \cpf
+for CPU or GPU profitability, while coding agents receive drop-in C or HIP code with every loop's proof attached as a
+comment. Across 100 single-node kernels (120 total), \cpf cuts agent cost to \pending{E3: cost ratios}, improves score
+by \pending{E3: score ratio}, narrows the small-model gap (\pending{E3: catch-up}), and reduces variance across 20
+duplicate agents (\pending{E3-variance: spread}). Specialized \cpf achieves \pending{E1: CPU/GPU speed-ups} over \dace
+\texttt{auto\_optimize} across 441 kernels, collapses 17 of 18 equivalence families (43 of 47 spellings) into matching
+parallel topologies, and tightens single-thread spread by $1.51\times$--$1.61\times$ across five x86 compilers
+($1.23\times$--$1.32\times$ speed-up).
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}
@@ -325,6 +327,7 @@ specialized to the CPU of an AMD MI300A and the GPU of an AMD MI250X, \cpf was \
 \bibliography{references}
 
 \ifsubmission\else
+\appendix
 \input{appendix}
 \fi
 

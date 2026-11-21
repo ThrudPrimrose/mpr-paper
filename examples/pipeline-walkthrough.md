@@ -1,9 +1,14 @@
 # Two kernels, end to end
 
-One code sample per box of the pipeline figure (`figs/phases.tex`). Both examples
-are real: every stage name below is a stage label in
-`dace/transformation/passes/canonicalize/pipeline.py`, and every pass named is the
-pass that label runs.
+> **Note (2026-11-20):** This walkthrough was written against an earlier 3-stage MPR draft (`figs/phases.tex`,
+> `ssec:par-framework`, `ssec:distribution-smt`). The current ICS '27 CPF paper (`ics25template/canonicalization.tex`,
+> `ics25template/specialization.tex`) organizes canonicalization into **four stages** (`normalize_statements`,
+> `lift_semantics`, `derive_parallelism`, `recompose`) followed by target specialization (`finalize_for_target`) and
+> standalone rendering (`dace/codegen/cpf.py`). The two code examples below remain conceptually accurate for
+> anti-dependence lowering (`BreakAntiDependence` + CPU `chunk_anti_dependence`) and loop distribution + stride
+> permutation (`DistributeProducerConsumerLoop` + `LoopStridePermutation`).
+
+Both examples below illustrate real passes in `dace/transformation/passes/canonicalize/pipeline.py`:
 
 The three entry points:
 

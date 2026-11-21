@@ -1,8 +1,9 @@
 \section{Program Model and the Canonical Parallel Form}
 \label{sec:model}
 
-Canonicalization rewrites programs, and its rewrites need a representation to act on and a notion of equivalence
-to preserve. This section fixes both and then defines \cpf as properties of that representation.
+High-level canonicalization requires an explicit representation of data accesses and control flow, a precise
+equivalence relation, and a domain in which dependence queries reduce to first-order logic. Together, these define
+\cpf.
 
 \begin{figure}[t]
     \centering
@@ -16,74 +17,63 @@ to preserve. This section fixes both and then defines \cpf as properties of that
         \put(71.93,21.55){\resizebox{23.4\unitlength}{!}{%
             \fontfamily{phv}\selectfont\textbf{doall}: $\mathbf{i \in [\lfloor\sqrt{N}\rfloor{+}1, N{-}1]}$}}
     \end{overpic}
-    \caption{One loop in four representations. The control flow graph and the program dependence graph keep the
-    order of the source. The program graph records each statement with the subsets it reads and
-    writes. The canonical parallel form splits the loop where the guard \texttt{i*i < N} changes value, at
-    $\lfloor\sqrt{N}\rfloor$: the part with the
-    read-after-write dependence stays sequential, and the rest is a Parallel Do-All Loop.}
+    \caption{One guarded loop across four representations. Control flow and program dependence graphs preserve source
+    order, the program graph exposes per-statement accessed subsets, and \cpf splits the loop at $\lfloor\sqrt{N}\rfloor$
+    where \texttt{i*i < N} flips, isolating the sequential dependence from the Parallel Do-All Loop.}
     \label{fig:ppg-types}
     \Description{A loop shown as pseudocode, a control flow graph, a program dependence graph, a program graph, and
     its canonical parallel form.}
 \end{figure}
 
-\paragraph{Statements and structure.}
-The analyses of canonicalization operate on the program graph, whose nodes are data references, statements, and
-structure nodes, and whose edges are reads and writes. \Cref{fig:ppg-types} compares the program graph with the control flow graph and
-the program dependence graph on one loop. Each edge names the subset it accesses because dependence
-analysis compares accessed subsets. We
-implement \cpf in \dace~\cite{ben-nun_stateful_2020}, and the program graph is a view of the Stateful Dataflow multiGraph (\sdfg) of \dace. A \emph{statement} is one sequential computation with its iteration
-space and the data it reads and writes, $A_0[\phi_0] \leftarrow f(A_1[\phi_1], \dots)$. The access functions
-$\phi_k$ are integer terms over the symbolic parameters and the enclosing iteration variables, built from constants,
-$+$, $-$, $\times$, powers, $\min$, $\max$, division and modulo by a constant, reads of arrays, and other pure
-integer functions. Affine
-(\texttt{A[2*i+1]}), polynomial (\texttt{A[i*i]}), and indirect (\texttt{A[idx[i]]}) subscripts are all
-expressible. A structure node holds a nested graph and is a Sequential Loop, a Branch, a Parallel Do-All Loop
-(\texttt{doall} in our listings), a Scan, a Reduce, or another library node such as a
-matrix product. A Sequential Loop orders its iterations,
-and a Branch evaluates its predicate before either body. Apart from these two orders, nodes without a path between them may run in either order.
-The analyses are sound when distinct containers do not alias, the loop and branch structure is static, and control
-flow is explicit.
+\paragraph{Program graph.}
+Canonicalization operates on a program graph whose nodes are data references, statements, and structure nodes, and
+whose edges represent reads and writes labeled with accessed subsets (\Cref{fig:ppg-types}). We build \cpf on top of
+the open-source \dace compiler framework~\cite{ben-nun_stateful_2020}, where the program graph serves as an analytical
+view of the Stateful Dataflow multiGraph (\sdfg). A \emph{statement} is a sequential computation paired with its
+iteration space and the data subsets it reads and writes, $A_0[\phi_0] \leftarrow f(A_1[\phi_1], \dots)$. Each access
+function $\phi_k$ is an integer term (or tuple of terms, one per array dimension) over symbolic parameters and enclosing iteration variables, composed from
+constants, $+$, $-$, $\times$, powers, $\min$, $\max$, constant-divisor division and modulo, array reads, and pure
+integer functions. This term language expresses affine (\texttt{A[2*i+1]}), polynomial (\texttt{A[i*i]}), and indirect
+(\texttt{A[idx[i]]}) subscripts uniformly. A structure node contains a nested graph and is a Sequential Loop, a Branch,
+a Parallel Do-All Loop (\texttt{doall} in listings), a Scan, a Reduce, or another library node such as a matrix
+product. A Sequential Loop orders its iterations and a Branch evaluates its predicate before either branch; all other
+disconnected nodes may execute in any order. Analyses assume non-aliasing containers, static loop and branch structure,
+and explicit control flow.
 
 \paragraph{Equivalence.}
-Every rewrite of canonicalization must keep the program equivalent to the source, and equivalence is defined over
-parameters, observable outputs, and admissible inputs. The parameters are the immutable inputs that fix sizes and
-access patterns, together with the arrays a loop reads and does not write. The observable outputs are the containers that outlive the program. An input is admissible
-when (i) the source runs on the input without error, (ii) the input satisfies the preconditions the kernel declares,
-(iii) every signed integer parameter that sizes an array or indexes an access is nonnegative, and (iv) the input
-satisfies every other predicate that canonicalization checks at entry. The program checks (iii) and (iv) at entry
-and traps otherwise. The caller guarantees a declared precondition, such as a bound on a parameter or a property of
-an input array (\Cref{ssec:derive}), and the program does not check the precondition. We assume that index arithmetic does not
-overflow its integer type. Two programs are equivalent when they produce the same observable outputs for every admissible input. Integer
-values match exactly. Floating-point values may differ by the reassociation of the lifted operators, by the
-reordering of one element's arithmetic that a lifting rule's symbolic match admits, and by the rounding of a
-library implementation (\Cref{ssec:lift}). Lifted $\min$, $\max$, argmin, and argmax assume inputs without NaN.
-Under this equivalence, read-after-write (RAW)
-dependences are essential because each carries a value from a write to a later read. Write-after-read (WAR) and write-after-write (WAW) dependences come from storage reuse,
-and renaming removes both kinds unless the reused location depends on data.
+Every canonicalization rewrite preserves observable outputs across all admissible inputs. The immutable inputs fixing
+sizes and access patterns, along with arrays read without modification, form the program's \emph{parameters}; containers
+outliving the kernel form its \emph{observable outputs}. An input is \emph{admissible} when (i) the source runs on it
+without error, (ii) it satisfies every declared kernel precondition, (iii) every signed integer parameter that sizes an
+array or indexes an access is nonnegative, and (iv) it satisfies every entry predicate emitted by canonicalization.
+The generated code checks (iii) and (iv) at entry and traps on violation, while the caller guarantees declared
+preconditions such as bounds or index-array properties (\Cref{ssec:derive}). Analyses assume overflow-free integer
+index arithmetic. Two programs are equivalent when they produce identical observable outputs on every admissible input:
+integer outputs match bit-for-bit, while floating-point outputs may differ by reassociation and affine-step composition of lifted operators,
+reordering of single-element arithmetic admitted by symbolic lifting, and library rounding (\Cref{ssec:lift}). Lifted
+$\min$, $\max$, argmin, and argmax assume NaN-free inputs. Under this equivalence, read-after-write (RAW) dependences transmit values and are essential, whereas storage-reuse
+write-after-read (WAR) and write-after-write (WAW) dependences vanish under renaming when locations are data-independent.
 
 \paragraph{The Analyzable Control Domain.}
-Dependence questions reduce to solver queries only for loops whose control and subscripts read no value the
-loop computes. In the Analyzable Control Domain (\acd), a loop's bounds, guards, and subscripts read only parameters, enclosing
-iteration variables, and arrays the loop does not write. The loop of \Cref{sfig:running-source} lies in
-the \acd because no statement writes \texttt{row\_ptr}, the array its inner bounds read. Every dependence question
-about a loop in the \acd is a first-order formula over integers, read-only arrays, and parameters, built from the
-terms the access functions $\phi_k$ admit. An \smt solver accepts the formula with read-only arrays as \smt arrays and the other pure
-functions as uninterpreted functions (\extref{lem:acd}).
+The \acd is the class of loops whose dependence queries reduce to order-independent first-order formulas. A loop belongs to the \acd when its bounds, branch guards, and array subscripts read only parameters, enclosing
+iteration variables, and arrays that the loop leaves unmodified. The outer loop of \Cref{sfig:running-source} lies in
+the \acd because no statement writes \texttt{row\_ptr}, even though its inner bounds depend indirectly on
+\texttt{row\_ptr[i]}. Within an \acd, every conflict query between two iterations is a quantifier-free first-order
+formula over integers, read-only arrays, and uninterpreted functions whose truth value holds independently of execution
+order (\extref{lem:acd}). Modeling read-only arrays as \smt arrays lets a solver verify polynomial, indirect, and
+guarded loops directly while leaving loops with data-dependent writes to control or index arrays explicitly marked as
+outside the \acd.
 
 \paragraph{The Canonical Parallel Form.}
-A program is in \cpf when three properties hold:
+A program graph is in \cpf when three properties hold:
 \begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt,topsep=2pt]
-    \item The only dependences the program enforces are RAW dependences that are not proven absent and WAR or WAW dependences that
-          the renaming rules do not cover.
-    \item Every loop is a Parallel Do-All Loop, a Scan, a Reduce, or another library node, except the loops that stay
-          Sequential Loops: a loop with two iterations proven to conflict, the fallback version of a guarded loop,
-          the line loop of a wavefront (\Cref{ssec:derive}), and a loop whose outcome is
-          unknown.
-    \item Every computation lies on a dataflow path to an observable output. A path in the graph suffices: the
-          computation need not run on every input.
+    \item Every enforced dependence is an essential RAW dependence or a WAR/WAW dependence outside the renaming rules.
+    \item Every loop is a Parallel Do-All Loop, a Scan, a Reduce, or another library node, except Sequential Loops
+          carrying an explicit classification: a proven conflicting witness pair, the fallback branch of a guarded loop,
+          the outer line loop of a wavefront (\Cref{ssec:derive}), a structurally kept-sequential loop (small constant
+          extent, pinned scope, or unlifted early exit), or an unknown outcome naming its blocking access.
+    \item Every computation lies on a dataflow path to an observable output.
 \end{enumerate}
-Property (ii) refers to the outcomes of a fixed sequence of rewrites (\Cref{sec:canon}). A transformation
-outside the sequence, such as a skew that level two of the derivation does not try, may therefore parallelize a loop that stays sequential. The form names no thread count, memory
-space, or launch configuration. Canonicalization depends on the device only where one loop has two parallel forms
-(\Cref{ssec:recompose}), so a kernel has one \cpf per device, and a compiler specializes \cpf to one device (\Cref{sec:specialization}) before an agent
-receives the specialized form (\Cref{sec:agents}).
+Properties (i)--(iii) define the target state of our fixed four-stage pipeline (\Cref{sec:canon}). \cpf omits thread
+counts, memory spaces, and launch geometry, consulting a target tag at only five algorithmic branch points
+(\Cref{ssec:recompose}).

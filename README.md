@@ -1,4 +1,10 @@
-# mpr-paper
+# CPF paper (`mpr-paper`)
+
+> **Updated 2026-11-20:** Renamed from MPR to **The Canonical Parallel Form (CPF)** for **ICS '27** (ACM `sigconf`,
+> `acmart` v2.16, 11 pages + references, double-blind, no appendices). Build the anonymous ICS '27 submission with
+> `make -C ics25template` (default) or the named arXiv build with appendices using `make -C ics25template named`.
+> Every claim maps to a reproducible experiment under `../experiments/` (`../experiments/reproduce.sh`).
+> Sections below retain earlier MPR design notes for historical reference.
 
 Sources for **Maximally Parallel Representation (MPR)**: canonicalization produces one maximally
 parallel form per program, and every remaining decision is device specialization.

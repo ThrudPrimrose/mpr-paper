@@ -1654,22 +1654,27 @@
 	howpublished = {\url{https://sourceforge.net/projects/polybench/}},
 }
 
-@misc{taneja_llm-vectorizer_2024,
-	title = {{LLM}-{Vectorizer}: {LLM}-based {Verified} {Loop} {Vectorizer}},
-	author = {Taneja, Jubi and Laird, Avery and Yan, Cong and Musuvathi, Madan and Lahiri, Shuvendu K.},
-	year = {2024},
-	publisher = {arXiv},
-	doi = {10.48550/arXiv.2406.04693},
-	url = {https://arxiv.org/abs/2406.04693},
+@inproceedings{taneja_llm-vectorizer_2024,
+  author    = {Taneja, Jubi and Laird, Avery and Yan, Cong and Musuvathi, Madan and Lahiri, Shuvendu K.},
+  title     = {{LLM}-{Vectorizer}: {LLM}-Based Verified Loop Vectorizer},
+  booktitle = {Proceedings of the 23rd {ACM}/{IEEE} International Symposium on Code Generation and Optimization ({CGO} '25)},
+  pages     = {137--149},
+  year      = {2025},
+  month     = mar,
+  publisher = {Association for Computing Machinery},
+  address   = {New York, NY, USA},
+  doi       = {10.1145/3696443.3708929}
 }
 
-@misc{merouani_agentic_2025,
-	title = {Agentic {Auto}-{Scheduling}: {An} {Experimental} {Study} of {LLM}-{Guided} {Loop} {Optimization}},
-	author = {Merouani, Massinissa and Kara Bernou, Islem and Baghdadi, Riyadh},
-	year = {2025},
-	publisher = {arXiv},
-	doi = {10.48550/arXiv.2511.00592},
-	url = {https://arxiv.org/abs/2511.00592},
+@inproceedings{merouani_agentic_2025,
+  author    = {Merouani, Massinissa and Kara Bernou, Islem and Baghdadi, Riyadh},
+  title     = {Agentic Auto-Scheduling: An Experimental Study of {LLM}-Guided Loop Optimization},
+  booktitle = {Proceedings of the 34th International Conference on Parallel Architectures and Compilation Techniques ({PACT} '25)},
+  pages     = {186--200},
+  year      = {2025},
+  publisher = {IEEE},
+  address   = {Irvine, CA, USA},
+  doi       = {10.1109/PACT65351.2025.00027}
 }
 
 @misc{qian_repoomp_2026,
@@ -1827,4 +1832,232 @@
   doi       = {10.1145/3458817.3476176},
   eprint    = {2107.00555},
   archivePrefix = {arXiv}
+}
+
+% === Verified ICS '27 Related-Work Additions (all read & live BibTeX archived in related_work/) ===
+@article{theodoridis_refined_2024,
+  author    = {Theodoridis, Theodoros and Su, Zhendong},
+  title     = {Refined Input, Degraded Output: The Counterintuitive World of Compiler Behavior},
+  journal   = {Proceedings of the ACM on Programming Languages},
+  volume    = {8},
+  number    = {PLDI},
+  articleno = {174},
+  pages     = {671--691},
+  numpages  = {21},
+  year      = {2024},
+  publisher = {Association for Computing Machinery},
+  address   = {New York, NY, USA},
+  doi       = {10.1145/3656404}
+}
+
+@article{weber_relaxing_2025,
+  author    = {Weber, Michel and Theodoridis, Theodoros and Su, Zhendong},
+  title     = {Relaxing Alias Analysis: Exploring the Unexplored Space},
+  journal   = {Proceedings of the ACM on Programming Languages},
+  volume    = {9},
+  number    = {PLDI},
+  articleno = {155},
+  numpages  = {24},
+  year      = {2025},
+  publisher = {Association for Computing Machinery},
+  address   = {New York, NY, USA},
+  doi       = {10.1145/3729254}
+}
+
+@inproceedings{rocha_loop_2022,
+  author    = {Rocha, Rodrigo C. O. and Petoumenos, Pavlos and Franke, Bj{\"o}rn and Bhatotia, Pramod and O'Boyle, Michael},
+  title     = {Loop Rolling for Code Size Reduction},
+  booktitle = {Proceedings of the 2022 {IEEE/ACM} International Symposium on Code Generation and Optimization ({CGO} '22)},
+  pages     = {217--229},
+  year      = {2022},
+  publisher = {IEEE},
+  address   = {Seoul, Republic of Korea},
+  doi       = {10.1109/CGO53902.2022.9741256}
+}
+
+@inproceedings{lucke_transform_2025,
+  author    = {L{\"u}cke, Martin and Zinenko, Oleksandr and Moses, William S. and Steuwer, Michel and Cohen, Albert},
+  title     = {The {MLIR} Transform Dialect: Your Compiler Is More Powerful Than You Think},
+  booktitle = {Proceedings of the 23rd {ACM/IEEE} International Symposium on Code Generation and Optimization ({CGO} '25)},
+  pages     = {241--254},
+  year      = {2025},
+  publisher = {Association for Computing Machinery},
+  address   = {New York, NY, USA},
+  doi       = {10.1145/3696443.3708922}
+}
+
+@article{laird_speq_2024,
+  author    = {Laird, Avery and Liu, Bangtian and Bj{\o}rner, Nikolaj and Dehnavi, Maryam Mehri},
+  title     = {{SpEQ}: Translation of Sparse Codes Using Equivalences},
+  journal   = {Proceedings of the ACM on Programming Languages},
+  volume    = {8},
+  number    = {PLDI},
+  articleno = {215},
+  pages     = {1680--1703},
+  numpages  = {24},
+  year      = {2024},
+  publisher = {Association for Computing Machinery},
+  address   = {New York, NY, USA},
+  doi       = {10.1145/3656445}
+}
+
+@inproceedings{zayed_dialegg_2025,
+  author    = {Zayed, Abd-El-Aziz and Dubach, Christophe},
+  title     = {{DialEgg}: Dialect-Agnostic {MLIR} Optimizer Using Equality Saturation with {Egglog}},
+  booktitle = {Proceedings of the 23rd {ACM/IEEE} International Symposium on Code Generation and Optimization ({CGO} '25)},
+  pages     = {271--283},
+  year      = {2025},
+  publisher = {Association for Computing Machinery},
+  address   = {New York, NY, USA},
+  doi       = {10.1145/3696443.3708957}
+}
+
+@inproceedings{qiu_tenspiler_2024,
+  author    = {Qiu, Jie and Cai, Colin and Bhatia, Sahil and Hasabnis, Niranjan and Seshia, Sanjit A. and Cheung, Alvin},
+  title     = {{Tenspiler}: A Verified-Lifting-Based Compiler for Tensor Operations},
+  booktitle = {38th European Conference on Object-Oriented Programming ({ECOOP} 2024)},
+  series    = {LIPIcs},
+  volume    = {313},
+  pages     = {32:1--32:28},
+  year      = {2024},
+  publisher = {Schloss Dagstuhl -- Leibniz-Zentrum f{\"u}r Informatik},
+  address   = {Dagstuhl, Germany},
+  doi       = {10.4230/LIPIcs.ECOOP.2024.32}
+}
+
+@article{li_guided_2025,
+  author    = {Li, Yixuan and de Souza Magalh{\~a}es, Jos{\'e} Wesley and Brauckmann, Alexander and O'Boyle, Michael F. P. and Polgreen, Elizabeth},
+  title     = {Guided Tensor Lifting},
+  journal   = {Proceedings of the ACM on Programming Languages},
+  volume    = {9},
+  number    = {PLDI},
+  articleno = {227},
+  pages     = {1984--2006},
+  numpages  = {23},
+  year      = {2025},
+  publisher = {Association for Computing Machinery},
+  address   = {New York, NY, USA},
+  doi       = {10.1145/3729330}
+}
+
+@inproceedings{bhosale_recurrence_2024,
+  author    = {Bhosale, Akshay and Eigenmann, Rudolf},
+  title     = {Recurrence Analysis for Automatic Parallelization of Subscripted Subscripts},
+  booktitle = {Proceedings of the 29th {ACM} {SIGPLAN} Annual Symposium on Principles and Practice of Parallel Programming ({PPoPP} '24)},
+  pages     = {392--403},
+  year      = {2024},
+  publisher = {Association for Computing Machinery},
+  address   = {New York, NY, USA},
+  doi       = {10.1145/3627535.3638493}
+}
+
+@article{hinnerskov_verifying_2026,
+  author    = {Hinnerskov, Nikolaj Hey and Schenck, Robert and Oancea, Cosmin E.},
+  title     = {Verifying Array Properties in Pure Data-Parallel Programs},
+  journal   = {Proceedings of the ACM on Programming Languages},
+  volume    = {10},
+  number    = {PLDI},
+  articleno = {140},
+  pages     = {1432--1458},
+  numpages  = {27},
+  year      = {2026},
+  publisher = {Association for Computing Machinery},
+  address   = {New York, NY, USA},
+  doi       = {10.1145/3808304}
+}
+
+@article{liew_sound_2024,
+  author    = {Liew, Dennis and Cogumbreiro, Tiago and Lange, Julien},
+  title     = {Sound and Partially-Complete Static Analysis of Data-Races in {GPU} Programs},
+  journal   = {Proceedings of the ACM on Programming Languages},
+  volume    = {8},
+  number    = {OOPSLA2},
+  articleno = {357},
+  pages     = {2434--2461},
+  numpages  = {28},
+  year      = {2024},
+  publisher = {Association for Computing Machinery},
+  address   = {New York, NY, USA},
+  doi       = {10.1145/3689797}
+}
+
+@article{clement_endtoend_2022,
+  author    = {Cl{\'e}ment, Basile and Cohen, Albert},
+  title     = {End-to-End Translation Validation for the {Halide} Language},
+  journal   = {Proceedings of the ACM on Programming Languages},
+  volume    = {6},
+  number    = {OOPSLA1},
+  articleno = {84},
+  numpages  = {30},
+  year      = {2022},
+  publisher = {Association for Computing Machinery},
+  address   = {New York, NY, USA},
+  doi       = {10.1145/3527328}
+}
+
+@misc{wang_kernelbenchx_2026,
+  author        = {Wang, Han and Zhang, Jintao and Jiang, Kai and Wang, Haoxu and Chen, Jianfei and Zhu, Jun},
+  title         = {{KernelBenchX}: A Comprehensive Benchmark for Evaluating {LLM}-Generated {GPU} Kernels},
+  year          = {2026},
+  eprint        = {2605.04956},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  doi           = {10.48550/arXiv.2605.04956}
+}
+
+@misc{rabanser_reliability_2026,
+  author        = {Rabanser, Stephan and Kapoor, Sayash and Kirgis, Peter and Liu, Kangheng and Utpala, Saiteja and Narayanan, Arvind},
+  title         = {Towards a Science of {AI} Agent Reliability},
+  year          = {2026},
+  eprint        = {2602.16666},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.AI},
+  doi           = {10.48550/arXiv.2602.16666},
+  note          = {Accepted at the 43rd International Conference on Machine Learning (ICML 2026)}
+}
+
+@inproceedings{qin_tritonpilot_2026,
+  author    = {Qin, Xiao and Xia, Chunwei and Wang, Zheng},
+  title     = {Augmenting {LLM} Code Translation with Compiler Analysis for {C} to {Triton} Kernel Generation},
+  booktitle = {Proceedings of the 40th {ACM} International Conference on Supercomputing Workshops ({ICS} Workshops '26)},
+  pages     = {70--74},
+  year      = {2026},
+  month     = jul,
+  publisher = {Association for Computing Machinery},
+  address   = {New York, NY, USA},
+  doi       = {10.1145/3774895.3812200}
+}
+
+@misc{ma_deterministic_2026,
+  author        = {Ma, Zexiong and Peng, Chao and Zeng, Qunhong and Gao, Pengfei and Zou, Yanzhen and Xie, Bing},
+  title         = {How Much Static Structure Do Code Agents Need? {A} Study of Deterministic Anchoring},
+  year          = {2026},
+  eprint        = {2606.26979},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.SE},
+  doi           = {10.48550/arXiv.2606.26979}
+}
+
+@inproceedings{wei_asi_2025,
+  author        = {Wei, Anjiang and Nie, Allen and Teixeira, Thiago S. F. X. and Yadav, Rohan and Lee, Wonchan and Wang, Ke and Aiken, Alex},
+  title         = {Improving Parallel Program Performance with {LLM} Optimizers via Agent-System Interfaces},
+  booktitle = {Proceedings of the 42nd International Conference on Machine Learning ({ICML})},
+  series        = {Proceedings of Machine Learning Research},
+  volume        = {267},
+  pages         = {66155--66177},
+  year          = {2025},
+  publisher     = {PMLR},
+  address       = {Vancouver, BC, Canada},
+  eprint        = {2410.15625},
+  archivePrefix = {arXiv}
+}
+
+@misc{hari_ucutlass_2026,
+  author        = {Hari, Siva Kumar Sastry and Balaji, Vignesh and Damani, Sana and Huang, Qijing and Kozyrakis, Christos},
+  title         = {Improving Efficiency of {GPU} Kernel Optimization Agents using a Domain-Specific Language and Speed-of-Light Guidance},
+  year          = {2026},
+  eprint        = {2603.29010},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  doi           = {10.48550/arXiv.2603.29010}
 }
