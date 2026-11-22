@@ -61,31 +61,30 @@ remaining recurrence into a parallel scan. Compilers and coding agents both star
 \end{figure}
 
 % M2
-Current compiler canonicalization stops at low-level syntax and locks dependence proofs inside the compiler
-(\Cref{sec:related}). Standard passes normalize loop headers and local storage reuse, yet miss high-level parallel
-operators and restrict exact proofs to affine static control parts. Downstream passes therefore fail across spellings,
-while coding agents re-derive legality from raw source. Precise compiler remarks aid vectorization~\cite{deo_remarks_2026},
-yet no system hands agents a high-level canonicalized starting file with proven parallelism attached to every loop.
+Current compiler canonicalization stops at low-level loop syntax and keeps dependence proofs internal to the compiler
+(\Cref{sec:related}). Standard passes normalize loop headers and local storage reuse, leaving high-level parallel
+operators unlifted and limiting exact dependence proofs to affine static control parts. On \Cref{sfig:running-source},
+the indirect bound \texttt{row\_ptr[i]} exits polyhedral analysis and the merged branch hides the prefix sum, while
+existing compiler remarks for agents~\cite{deo_remarks_2026} still describe unnormalized raw loops. Can a single
+high-level canonicalization step collapse spelling diversity and prove parallelism once, giving both compilers and
+coding agents a verified parallel starting point?
 
 % M3
-We extend compiler canonicalization to the Canonical Parallel Form (\cpf), a high-level, proof-carrying program state
-reached before target-specific optimization (\Cref{sec:model}). Four ordered canonicalization stages (\Cref{sec:canon})
-transform diverse source spellings into \cpf: (i) high-level statement normalization collapses unrolled, tiled, and
-scalar-reusing loops into a uniform shape, (ii) symbolic operator lifting detects reductions, scans, finite-state
-recurrences, stream compaction, contractions, and dense linear algebra beyond rigid templates, (iii) three-step
-parallelism derivation over an Analyzable Control Domain (\acd) combines fast subscript tests, exact affine wavefront
-analysis, and Satisfiability Modulo Theories (\smt) queries for polynomial, indirect, and guarded loops, and
-(iv) recomposition fuses distributed loops while preserving proven parallelism. Every loop exits as a Parallel Do-All
-Loop, a lifted library operator, or a Sequential Loop carrying its proof or blocking access; in \Cref{sfig:running-cpf},
-all sequential loops disappear.
+We answer this question with the Canonical Parallel Form (\cpf), a high-level, proof-carrying program state reached
+before target optimization (\Cref{sec:model}). Four fixed stages transform diverse source spellings into \cpf
+(\Cref{sec:canon}): (i) statement normalization removes unrolling, tiling, and scalar reuse, (ii) symbolic lifting
+replaces algebraic and control-flow patterns with library operators, (iii) three-level derivation over an Analyzable
+Control Domain (\acd) proves parallelism via subscript tests, exact affine wavefronts, and Satisfiability Modulo
+Theories (\smt) queries, and (iv) recomposition fuses compatible parallel scopes. Every loop exits as a Parallel Do-All
+Loop, a lifted operator, or a Sequential Loop carrying explicit evidence; in \Cref{sfig:running-cpf}, all sequential
+loops disappear.
 
-This single proof-carrying form serves both compilers and coding agents (\Cref{fig:two-consumers}). For compilers, CPU
-and GPU specialization builds from proven parallelism and focuses strictly on target profitability
-(\Cref{sec:specialization}), establishing a strong performance floor. For coding agents, specialized \cpf renders as
-drop-in C, C++, HIP, or CUDA code with each loop's canonical proof attached as a structured comment (\Cref{sec:agents}).
-Starting from verified parallel code (i) cuts token cost by eliminating legality discovery, (ii) lets smaller models
-catch up to frontier models by reducing optimization to measurement-guided tuning, and (iii) narrows run-to-run
-variability by collapsing spelling diversity and locking in loop legality.
+This single proof-carrying state serves two consumers directly (\Cref{fig:two-consumers}). Compilers specialize \cpf
+solely for CPU or GPU profitability (\Cref{sec:specialization}), establishing a uniform performance floor. Coding agents
+receive that specialized \cpf as drop-in C, C++, HIP, or CUDA code annotated with per-loop proof comments
+(\Cref{sec:agents}). Starting from verified parallel code aims to (i) cut token cost by removing repeated legality
+discovery, (ii) help smaller models match frontier models through measurement-guided tuning, and (iii) narrow
+run-to-run variability by collapsing source diversity.
 
 \begin{figure*}[t]
 \centering
@@ -99,27 +98,25 @@ feeds both compiler specialization for CPU/GPU and coding agents via proof-annot
 comment ladder.}
 \end{figure*}
 
-Our evaluation (\Cref{sec:evaluation}) measures both consumers and the canonicalization pipeline. Across 100 single-node
-kernels (120 total) with smaller (\texttt{gpt-oss-120b}, \texttt{Qwen3.8-27B}) and frontier-scale
-(\texttt{Kimi-K2.7}, \texttt{GLM-5.3}) open-weight models, \cpf lowers agent cost to \pending{E3: cost ratio under
-1/0.1/1 and 1/0.1/5}, improves score by \pending{E3: score ratio}, and narrows the model-size gap (\pending{E3:
-catch-up}). Across 20 duplicate runs on four repeat kernels, \cpf reduces score spread and strategy diversity
-(\pending{E3-variance: spread and strategies}). Across 262 loop-level and 179 scientific kernels, specialized \cpf
+Evaluation across coding agents, compiler baselines, and multi-compiler spelling families tests both consumers and the
+pipeline itself (\Cref{sec:evaluation}). On 100 single-node agent kernels (plus 20 distributed HIP kernels reported
+separately), \cpf cuts token cost (\pending{E3: cost ratio under 1/0.1/1 and 1/0.1/5}), improves score
+(\pending{E3: score ratio}), narrows the gap between smaller (\texttt{gpt-oss-120b}, \texttt{Qwen3.8-27B}) and
+frontier-scale (\texttt{Kimi-K2.7}, \texttt{GLM-5.3}) models (\pending{E3: catch-up}), and reduces run-to-run spread
+across duplicate agents (\pending{E3-variance: spread}). Across 441 loop-level and scientific kernels, specialized \cpf
 achieves \pending{E1: CPU and GPU geomean speed-ups} over \dace \texttt{auto\_optimize}, competes with six external
-compilers and languages (\pending{E2: summary}), and settles \pending{E4: loop shares} across three proof levels. Across
-18 equivalence families (47 spellings) on five x86 compilers, \cpf collapses 17 families (43 spellings) into matching
-parallel topologies, tightening single-thread spread by $1.51\times$--$1.61\times$ ($1.23\times$--$1.32\times$
-speed-up).
+compilers (\pending{E2: summary}), and classifies loops across three proof levels (\pending{E4: loop shares}). Across
+18 equivalence families on five x86 compilers, \cpf collapses 17 families into identical parallel topologies, tightening
+single-thread spread by $1.51\times$--$1.61\times$ with $1.23\times$--$1.32\times$ speed-up.
 
 This paper makes four contributions:
 \begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
     \item \textbf{High-level parallel canonicalization (\Cref{sec:model,sec:canon}):} the proof-carrying \cpf state and
-          four-stage pipeline with symbolic operator lifting, evaluated on loop coverage and spelling collapse across 18
-          families (\Cref{ssec:eval-cost,ssec:eval-spellings}).
+          four-stage pipeline with symbolic lifting, evaluated on coverage and spelling collapse (\Cref{ssec:eval-cost,ssec:eval-spellings}).
     \item \textbf{Three-step derivation over \acds (\Cref{ssec:derive}):} cost-ordered subscript, affine wavefront, and
-          \smt proofs with unconditional conflict witnesses and guarded versioning for polynomial and indirect loops.
+          \smt proofs with concrete conflict witnesses and guarded versioning for polynomial and indirect loops (\Cref{ssec:eval-cost}).
     \item \textbf{Profitability-only specialization (\Cref{sec:specialization}):} CPU/GPU lowering in \dace evaluated
-          against \dace \texttt{auto\_optimize} on 441 kernels and six external compilers and languages (\Cref{ssec:eval-autoopt,ssec:eval-compilers}).
-    \item \textbf{Proof-annotated \cpf for coding agents (\Cref{sec:agents}):} drop-in C/HIP starting files with proof
-          comments and an ablation ladder that cut token cost, narrow the model-size gap, and reduce variance (\Cref{ssec:eval-agents}).
+          against \dace \texttt{auto\_optimize} and six external compilers on 441 kernels (\Cref{ssec:eval-autoopt,ssec:eval-compilers}).
+    \item \textbf{Proof-annotated \cpf for coding agents (\Cref{sec:agents}):} drop-in C/HIP starting files with a
+          four-rung comment ladder evaluated on cost, model catch-up, and variance (\Cref{ssec:eval-agents}).
 \end{enumerate}

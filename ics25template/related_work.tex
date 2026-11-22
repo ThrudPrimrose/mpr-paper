@@ -1,9 +1,6 @@
 \section{Related Work}
 \label{sec:related}
 
-\cpf builds on four areas of compiler and agent research: canonical program representations, semantic operator lifting,
-non-affine dependence analysis, and LLM-based code optimization.
-
 \paragraph{Canonicalization and parallel representations.}
 Production compilers canonicalize loop headers and expressions~\cite{lattner_llvm_2004, trumper_normalization_2025} and
 roll unrolled loops~\cite{rocha_loop_2022}, yet leave parallelism implicit and sensitive to spellings and alias
@@ -18,14 +15,16 @@ canonicalization to a proof-carrying parallel state across affine and non-affine
 recording explicit per-loop evidence.
 
 \paragraph{Operator recognition and semantic lifting.}
-Privatization~\cite{tu_automatic_1994} and array static single assignment~\cite{knobe_array_1998} clear storage
-dependences before parallelization. Constraint-based recognizers match reductions, histograms, and sparse products in
-LLVM IR~\cite{ginsbach_reductions_2017, ginsbach_idl_2018, carvalho_kernelfarer_2021}, while function composition
-parallelizes scalar recurrences as scans~\cite{fisher_scans_1994, mytkowicz_data-parallel_2014}. Recent lifters apply
-equality saturation~\cite{laird_speq_2024, zayed_dialegg_2025} or synthesis~\cite{qiu_tenspiler_2024, li_guided_2025} to
-raise loops into tensor operators. \cpf pairs deterministic normalization with symbolic equivalence across eight operator
-families (including finite-state and $\mathrm{GF}(2)$ scans, find-first, compaction, and unpivoted factorizations),
-passing unmatched loops to three-level dependence derivation.
+Storage-dependence removal and pattern lifters recover parallel operators from sequential loops, yet rely on rigid
+templates or costly search. Privatization~\cite{tu_automatic_1994} and array static single
+assignment~\cite{knobe_array_1998} clear storage dependences before parallelization, constraint-based recognizers match
+reductions, histograms, and sparse products in LLVM IR~\cite{ginsbach_reductions_2017, ginsbach_idl_2018,
+carvalho_kernelfarer_2021}, and function composition parallelizes scalar recurrences as scans~\cite{fisher_scans_1994,
+mytkowicz_data-parallel_2014}. Recent lifters apply equality saturation~\cite{laird_speq_2024, zayed_dialegg_2025} or
+synthesis~\cite{qiu_tenspiler_2024, li_guided_2025} to raise loops into tensor operators. \cpf pairs deterministic
+normalization with symbolic equivalence across eight operator families (including finite-state and $\mathrm{GF}(2)$
+scans, find-first, compaction, and unpivoted factorizations), passing unmatched loops to three-level dependence
+derivation.
 
 \paragraph{Dependence analysis beyond the affine fragment.}
 Classical subscript tests~\cite{banerjee_dependence_1988, goff_practical_1991}, exact integer
@@ -47,5 +46,6 @@ per task~\cite{bai_tokens_2026}. Prior systems supply graph predictions~\cite{ma
 dependences~\cite{qian_repoomp_2026}, LLVM facts for Triton~\cite{qin_tritonpilot_2026}, compiler remarks or static
 comments~\cite{deo_remarks_2026, ma_deterministic_2026}, or domain-specific interfaces~\cite{wei_asi_2025,
 hari_ucutlass_2026}, while LLM-Vectorizer~\cite{taneja_llm-vectorizer_2024} and ComPilot~\cite{merouani_agentic_2025}
-verify edits afterward. \cpf supplies verified canonicalized code with per-loop proofs upfront, isolating canonical code
-from proof comments and measuring run-to-run variability.
+verify edits afterward. \cpf extends remark-guided vectorization~\cite{deo_remarks_2026} by collapsing raw-source
+syntactic diversity and generating verified starting code with per-loop proofs upfront, isolating canonical code from
+proof comments and measuring run-to-run variability.

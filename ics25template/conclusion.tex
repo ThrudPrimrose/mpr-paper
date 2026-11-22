@@ -1,24 +1,23 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-High-level canonicalization into \cpf separates algorithmic meaning and loop legality from arbitrary sequential source
-spellings before target optimization. Proving parallelism once across four fixed stages and emitting specialized code
-with per-loop proof comments gives compilers a uniform performance floor and removes repeated legality discovery for
-coding agents. Across 18 equivalence families (47 spellings) on five x86 compilers, \cpf collapses 17 families into
-identical parallel topologies and tightens single-thread spread by $1.51\times$--$1.61\times$ ($1.23\times$--$1.32\times$
-speed-up); full MI300A and MI250X sweeps (\pending{E1--E4 summary}) complete our evaluation.
+High-level parallel canonicalization unifies compiler optimization and agentic code generation around one verified
+starting state. By collapsing syntactic diversity, lifting collective operators, and proving loop legality once in \cpf,
+target compilers focus purely on hardware profitability while coding agents spend their token budget strictly on
+runtime-guided tuning. Empirical evaluation confirms that canonicalization collapses 17 of 18
+spelling families and stabilizes auto-vectorization across five x86 compilers ($1.51\times$--$1.61\times$ tighter
+spread, $1.23\times$--$1.32\times$ faster), with full MI300A/MI250X agent and compiler sweeps (\pending{E1--E4 summary})
+completing the study.
 
 \paragraph{Limitations and threats to validity.}
-Four technical boundaries and three methodological threats frame our evaluation. Technically, canonicalization fixes a
-four-stage order and six 2D skews, \acd queries omit inductive invariants, Z3 caps at 50M resources, and evaluation
-covers single-node kernels of one to four nests (MI300A/MI250X for RQ1--RQ4; AMD Epyc~7742 for five-compiler RQ5).
-Methodologically, clamping unsolved agent runs to score $1.0$ is paired with mutually solved speed-ups, solved rates,
-and unchanged shares; \emph{bare} versus \emph{reference} bundles canonicalization with target lowering (including
-C-to-HIP on \texttt{ml40}), while \emph{evidence} versus \emph{bare} isolates proof comments; and reused
-\emph{reference} episodes on \texttt{llr40}/\texttt{scicomp40} share identical limits and grading across allocations.
+Four technical boundaries and two methodological considerations frame our scope. Technically, canonicalization uses a
+fixed four-stage order and six 2D wavefront skews without time tiling, \acd queries omit inductive invariants, Z3 caps
+at a deterministic 50M \texttt{rlimit}, and evaluation covers single-node kernels of one to four nests on AMD
+MI300A/MI250X and Epyc~7742. Methodologically, clamping unsolved agent runs to score $1.0$ is paired with mutually
+solved speed-ups, solved rates, unchanged shares, and uplift over \emph{form alone}; emitted C/HIP units assume
+non-aliasing arguments and are non-reentrant due to cached transient buffers.
 
 \paragraph{Future work.}
-Three extensions build directly on \cpf's recorded proofs. A fifth \emph{tuned} ladder rung (grid-tuned defaults,
-profiles, open hints) can further narrow agent search; a learned cost model can automate snapshot versus seam-buffered
-lowering (\Cref{fig:specialize-antidep}); and per-loop proofs provide a pre-benchmark contract rejecting edits that
-parallelize a witness-backed sequential loop.
+Three extensions build directly on \cpf's recorded proofs. Future work adds a fifth \emph{tuned} ladder rung (grid-tuned
+defaults and profiles), a learned cost model for snapshot versus seam-buffered lowering (\Cref{fig:specialize-antidep}),
+and a pre-benchmark contract rejecting edits that parallelize witness-backed sequential loops.

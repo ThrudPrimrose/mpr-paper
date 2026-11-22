@@ -299,12 +299,12 @@ parallelism in three cost-ordered levels over analyzable control domains (subscr
 solver queries for polynomial, indirect, and guarded loops), and recompose the loops. Every loop exits as a parallel
 loop, a lifted operator, or a sequential loop carrying an explicit proof or blocking access. Compilers specialize \cpf
 for CPU or GPU profitability, while coding agents receive drop-in C or HIP code with every loop's proof attached as a
-comment. Across 100 single-node kernels (120 total), \cpf cuts agent cost to \pending{E3: cost ratios}, improves score
-by \pending{E3: score ratio}, narrows the small-model gap (\pending{E3: catch-up}), and reduces variance across 20
-duplicate agents (\pending{E3-variance: spread}). Specialized \cpf achieves \pending{E1: CPU/GPU speed-ups} over \dace
-\texttt{auto\_optimize} across 441 kernels, collapses 17 of 18 equivalence families (43 of 47 spellings) into matching
-parallel topologies, and tightens single-thread spread by $1.51\times$--$1.61\times$ across five x86 compilers
-($1.23\times$--$1.32\times$ speed-up).
+comment. Across 100 single-node benchmark kernels (plus 20 distributed HIP kernels reported separately), \cpf cuts agent
+cost to \pending{E3: cost ratios}, improves score by \pending{E3: score ratio}, narrows the small-model gap
+(\pending{E3: catch-up}), and reduces variance across 20 duplicate agents (\pending{E3-variance: spread}). Specialized
+\cpf achieves \pending{E1: CPU/GPU speed-ups} over \dace \texttt{auto\_optimize} across 441 kernels, collapses 17 of 18
+equivalence families (43 of 47 spellings) into matching parallel topologies, and tightens single-thread spread by
+$1.51\times$--$1.61\times$ across five x86 compilers ($1.23\times$--$1.32\times$ speed-up).
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}

@@ -41,18 +41,19 @@ disconnected nodes may execute in any order. Analyses assume non-aliasing contai
 and explicit control flow.
 
 \paragraph{Equivalence.}
-Every canonicalization rewrite preserves observable outputs across all admissible inputs. The immutable inputs fixing
-sizes and access patterns, along with arrays read without modification, form the program's \emph{parameters}; containers
-outliving the kernel form its \emph{observable outputs}. An input is \emph{admissible} when (i) the source runs on it
-without error, (ii) it satisfies every declared kernel precondition, (iii) every signed integer parameter that sizes an
-array or indexes an access is nonnegative, and (iv) it satisfies every entry predicate emitted by canonicalization.
-The generated code checks (iii) and (iv) at entry and traps on violation, while the caller guarantees declared
-preconditions such as bounds or index-array properties (\Cref{ssec:derive}). Analyses assume overflow-free integer
-index arithmetic. Two programs are equivalent when they produce identical observable outputs on every admissible input:
-integer outputs match bit-for-bit, while floating-point outputs may differ by reassociation and affine-step composition of lifted operators,
-reordering of single-element arithmetic admitted by symbolic lifting, and library rounding (\Cref{ssec:lift}). Lifted
-$\min$, $\max$, argmin, and argmax assume NaN-free inputs. Under this equivalence, read-after-write (RAW) dependences transmit values and are essential, whereas storage-reuse
-write-after-read (WAR) and write-after-write (WAW) dependences vanish under renaming when locations are data-independent.
+Every canonicalization rewrite preserves observable outputs across all admissible inputs. Read-only sizes, scalars, and
+unmodified arrays form the \emph{parameters}; live-out containers form the \emph{observable outputs}. An input is \emph{admissible} when (i) the source runs on it
+without error, (ii) it satisfies every declared kernel precondition (including non-aliasing pointer arguments and
+caller-declared index-array facts), (iii) every signed integer parameter that sizes an array or indexes an access is
+nonnegative, and (iv) it satisfies every entry predicate emitted by canonicalization. The generated code checks (iii)
+and (iv) at entry and traps on violation, while the caller guarantees (ii) under standard C/C++ \texttt{restrict}
+semantics and overflow-free signed index arithmetic (\Cref{ssec:derive}). Two programs are equivalent when they produce
+identical observable outputs on every admissible input: integer outputs and unlifted floating-point operations match
+bit-for-bit, while lifted operators match under real-number semantics (admitting reassociation, affine-step composition,
+and library rounding; \Cref{ssec:lift}). Lifted $\min$, $\max$, argmin, and argmax assume NaN- and signed-zero-free
+inputs. Under this equivalence, read-after-write (RAW) dependences transmit values and are essential, whereas
+storage-reuse write-after-read (WAR) and write-after-write (WAW) dependences vanish under renaming when locations are
+data-independent.
 
 \paragraph{The Analyzable Control Domain.}
 The \acd is the class of loops whose dependence queries reduce to order-independent first-order formulas. A loop belongs to the \acd when its bounds, branch guards, and array subscripts read only parameters, enclosing
@@ -72,8 +73,10 @@ A program graph is in \cpf when three properties hold:
           carrying an explicit classification: a proven conflicting witness pair, the fallback branch of a guarded loop,
           the outer line loop of a wavefront (\Cref{ssec:derive}), a structurally kept-sequential loop (small constant
           extent, pinned scope, or unlifted early exit), or an unknown outcome naming its blocking access.
-    \item Every computation lies on a dataflow path to an observable output.
+    \item Every computation lies on a dataflow path to an observable output, and no further rewrite of Stages 1--4
+          applies.
 \end{enumerate}
-Properties (i)--(iii) define the target state of our fixed four-stage pipeline (\Cref{sec:canon}). \cpf omits thread
-counts, memory spaces, and launch geometry, consulting a target tag at only five algorithmic branch points
-(\Cref{ssec:recompose}).
+Properties (i)--(iii) define the canonical normal form (in LLVM's sense of a preferred representative, with uniqueness
+measured empirically in \Cref{ssec:eval-spellings}) reached by our fixed four-stage pipeline (\Cref{sec:canon}). \cpf
+omits thread counts, memory spaces, and launch geometry, consulting a target tag only at five legality-preserving
+choices (\Cref{ssec:recompose}).
