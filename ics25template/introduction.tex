@@ -11,7 +11,7 @@ optimizing~\cite{lattner_llvm_2004, trumper_normalization_2025}. Coding agents b
 compilation, and measurement. Starting from raw imperative source, an agent must untangle arbitrary loop spellings and
 prove iteration independence, a symbolic reasoning task where LLMs fail at a higher rate than on serial
 code~\cite{nichols_can_2024}. Every agent repeats that analysis for every kernel and every run, spending tokens on
-legality discovery while diverging across parallelization strategies from run to run.
+legality discovery while diverging across parallelization strategies from run to run. \shriram{might be nice to also emphasize that the process is stochastic and they may or may not be able to achieve optimal performance for a kernel}
 
 The sparse matrix-vector kernel in \Cref{fig:running} illustrates why raw source hides parallelism from both compilers
 and agents. Three syntactic ordering constraints sit inside one loop: every row overwrites the shared scalar
