@@ -13,7 +13,7 @@ prove iteration independence, a symbolic reasoning task where LLMs fail at a hig
 code~\cite{nichols_can_2024}. Every agent repeats this analysis on every kernel and run, spending tokens on legality discovery while stochastic search
 causes runs to diverge across strategies and miss strong schedules.
 
-\begin{figure*}[t]
+\begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/ppg-types.pdf}
 \caption{The guarded update loop of the running example (\Cref{fig:running}) in five representations. Control flow and
@@ -22,8 +22,8 @@ accessed subsets. The canonical parallel form splits the loop at $\min(K, N)$, w
 Parallel Do-All Loop and a loop that carries the recurrence (lifted to a scan in \Cref{sfig:running-cpf}).}
 \label{fig:ppg-types}
 \Description{One loop shown as pseudocode, a control flow graph, a program dependence graph, a program graph, and its
-canonical parallel form, side by side.}
-\end{figure*}
+canonical parallel form, in two rows.}
+\end{figure}
 
 The sparse matrix-vector kernel in \Cref{fig:running} illustrates why raw source hides parallelism from both compilers
 and agents. Three ordering constraints sit inside the row loop: every row overwrites the shared scalar \texttt{s}, the
