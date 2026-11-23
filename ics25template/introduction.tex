@@ -11,7 +11,8 @@ optimizing~\cite{lattner_llvm_2004, trumper_normalization_2025}. Coding agents b
 compilation, and measurement. Starting from raw imperative source, an agent must untangle arbitrary loop spellings and
 prove iteration independence, a symbolic reasoning task where LLMs fail at a higher rate than on serial
 code~\cite{nichols_can_2024}. Every agent repeats that analysis for every kernel and every run, spending tokens on
-legality discovery while diverging across parallelization strategies from run to run. \shriram{might be nice to also emphasize that the process is stochastic and they may or may not be able to achieve optimal performance for a kernel}
+legality discovery while stochastic search causes runs to diverge across parallelization strategies and miss strong
+schedules.
 
 The sparse matrix-vector kernel in \Cref{fig:running} illustrates why raw source hides parallelism from both compilers
 and agents. Three syntactic ordering constraints sit inside the row loop: every row overwrites the shared scalar
@@ -105,7 +106,7 @@ separately), \cpf cuts token cost (\pending{E3: cost ratio under 1/0.1/1 and 1/0
 (\pending{E3: score ratio}), narrows the gap between smaller (\texttt{gpt-oss-120b}, \texttt{Qwen3.8-27B}) and
 frontier-scale (\texttt{Kimi-K2.7}, \texttt{GLM-5.3}) models (\pending{E3: catch-up}), and reduces run-to-run spread
 across duplicate agents (\pending{E3-variance: spread}). Across 441 loop-level and scientific kernels, specialized \cpf
-achieves \pending{E1: CPU and GPU geomean speed-ups} over \dace \texttt{auto\_optimize}, competes with six external
+achieves \pending{E1: CPU and GPU geomean speed-ups} over a same-backend auto-optimizing baseline, competes with six external
 compilers (\pending{E2: summary}), and classifies loops across three proof levels (\pending{E4: loop shares}). Across
 18 equivalence families on five x86 compilers, \cpf collapses 17 families into identical parallel topologies, tightening
 single-thread spread by $1.51\times$--$1.61\times$ with $1.23\times$--$1.32\times$ speed-up.
@@ -116,8 +117,8 @@ This paper makes four contributions:
           four-stage pipeline with symbolic lifting, evaluated on coverage and spelling collapse (\Cref{ssec:eval-cost,ssec:eval-spellings}).
     \item \textbf{Three-step derivation over \acds (\Cref{ssec:derive}):} cost-ordered subscript, affine wavefront, and
           \smt proofs with concrete conflict witnesses and guarded versioning for polynomial and indirect loops (\Cref{ssec:eval-cost}).
-    \item \textbf{Profitability-only specialization (\Cref{sec:specialization}):} CPU/GPU lowering in \dace evaluated
-          against \dace \texttt{auto\_optimize} and six external compilers on 441 kernels (\Cref{ssec:eval-autoopt,ssec:eval-compilers}).
+    \item \textbf{Profitability-only specialization (\Cref{sec:specialization}):} CPU/GPU lowering evaluated
+          against a same-backend optimizing baseline and six external compilers on 441 kernels (\Cref{ssec:eval-autoopt,ssec:eval-compilers}).
     \item \textbf{Proof-annotated \cpf for coding agents (\Cref{sec:agents}):} drop-in C/HIP starting files with a
           four-rung comment ladder evaluated on cost, model catch-up, and variance (\Cref{ssec:eval-agents}).
 \end{enumerate}

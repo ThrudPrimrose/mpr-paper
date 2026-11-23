@@ -5,7 +5,7 @@ With input spellings normalized and legality settled in target-neutral \cpf (\Cr
 specialization focuses strictly on target profitability and sets the performance floor for coding agents. Wherever two
 valid parallel forms exist, \cpf retains the lowest-depth form (shortest critical path, trading work for parallelism as
 in $E$-state scans); specialization coarsens or serializes excess parallelism per target, unrolls short constant loops,
-and emits code via \dace.
+and emits target CPU or GPU code.
 
 \paragraph{One form, two lowerings.}
 Read-ahead anti-dependences (\Cref{fig:specialize-antidep}) show how CPU and GPU specialization derive distinct memory
@@ -43,7 +43,6 @@ doall i in [0:N-K]:
 \vspace{0.4em}
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
-# s(c) = min(K + c*C, N-K): the start of chunk c
 # s(c): start of chunk c, s(0) = 0, s(T) = N-K
 doall c in [1:T+1]:        # save K cells at each start
     seam[c] = A[s(c) : s(c)+K]
@@ -87,7 +86,7 @@ implementations such as block reductions or vendor BLAS calls.
 
 \paragraph{Code generation and open tuning choices.}
 Static code generation produces compilable CPU and GPU units while leaving workload-dependent tuning open for coding
-agents. \dace's backend expands each library node once into the selected device implementation; small constant-size
+agents. The code generator expands each library node once into the selected device implementation; small constant-size
 transients reside on the stack, while dynamically sized transients allocate on first call and grow on demand (making
 generated units stateful and non-reentrant across calls). Machine- and input-dependent choices (cache tile sizes, GPU
 block dimensions, cross-nest loop ordering, time tiling, and custom load balancing beyond \texttt{guided} schedules)

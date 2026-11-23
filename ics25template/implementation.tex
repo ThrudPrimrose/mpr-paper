@@ -1,10 +1,19 @@
-\section{\cpf for Coding Agents}
+\section{Implementation and \cpf for Coding Agents}
 \label{sec:agents}
 
-Our agent renderer packages both the target-specialized performance floor (\Cref{sec:specialization}) and the loop
-legality proofs from target-neutral canonicalization (\Cref{sec:canon}) into one self-contained starting file
-(\Cref{fig:two-consumers}). Agents begin from uniform, compilable OpenMP or HIP code with every loop's proof attached as
-a structured comment, spending their budget on the open runtime-dependent tuning choices left by specialization.
+We implement canonicalization, specialization, and the agent renderer on top of the open-source \dace compiler
+framework~\cite{ben-nun_stateful_2020}, packaging both the target-specialized performance floor
+(\Cref{sec:specialization}) and the loop legality proofs from target-neutral canonicalization (\Cref{sec:canon}) into
+one self-contained starting file (\Cref{fig:two-consumers}). Agents begin from uniform, compilable OpenMP or HIP code
+with every loop's proof attached as a structured comment, spending their budget on the open runtime-dependent tuning
+choices left by specialization.
+
+\paragraph{Compiler implementation on \dace.}
+Our prototype represents the program graph (\Cref{sec:model}) as an analytical view over \dace's Stateful Dataflow
+multiGraph (\sdfg), using \dace's front ends for Python/NumPy and C, its loop and map nodes for Sequential and Parallel
+Do-All Loops, and its library nodes for lifted collective and linear-algebra operators. During specialization
+(\Cref{sec:specialization}), \dace's backend expands each lifted library node once into the selected CPU or GPU
+implementation and emits target source.
 
 \paragraph{Self-contained rendering.}
 The rendered starting file compiles and runs with a stock toolchain, requiring zero \dace runtime headers or libraries.

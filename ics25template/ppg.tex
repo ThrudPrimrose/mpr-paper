@@ -10,18 +10,16 @@ equivalence relation, and a domain in which dependence queries reduce to first-o
     \includegraphics[width=\linewidth]{figs/ppg-types.pdf}
     \caption{The guarded update loop of the running example across five representations. Control flow and program
     dependence graphs preserve source order, the program graph exposes per-statement accessed subsets, and \cpf splits
-    the loop at $\min(K, N)$ where \texttt{i < K} flips, isolating the loop-carried dependence from the Parallel Do-All
-    Loop.}
+    the loop at $\min(K, N)$ where \texttt{i < K} flips, isolating the loop-carried recurrence (subsequently lifted to a
+    scan in \Cref{sfig:running-cpf}) from the Parallel Do-All Loop.}
     \label{fig:ppg-types}
     \Description{A loop shown as pseudocode, a control flow graph, a program dependence graph, a program graph, and
     its canonical parallel form.}
 \end{figure}
 
 \paragraph{Program graph.}
-Canonicalization operates on a program graph whose nodes are data references, statements, and structure nodes, and
-whose edges represent reads and writes labeled with accessed subsets (\Cref{fig:ppg-types}). We build \cpf on top of
-the open-source \dace compiler framework~\cite{ben-nun_stateful_2020}, where the program graph serves as an analytical
-view of the Stateful Dataflow multiGraph (\sdfg). A \emph{statement} is a sequential computation paired with its
+Canonicalization operates on a dataflow program graph whose nodes are data references, statements, and structure nodes,
+and whose edges represent reads and writes labeled with accessed subsets (\Cref{fig:ppg-types}). A \emph{statement} is a sequential computation paired with its
 iteration space and the data subsets it reads and writes, $A_0[\phi_0] \leftarrow f(A_1[\phi_1], \dots)$. Each access
 function $\phi_k$ is an integer term (or tuple of terms, one per array dimension) over symbolic parameters and enclosing iteration variables, composed from
 constants, $+$, $-$, $\times$, powers, $\min$, $\max$, constant-divisor division and modulo, array reads, and pure
@@ -49,7 +47,7 @@ data-independent.
 
 \paragraph{The Analyzable Control Domain.}
 The \acd is the class of loops whose dependence queries reduce to order-independent first-order formulas. A loop belongs to the \acd when its bounds, branch guards, and array subscripts read only parameters, enclosing
-iteration variables, and arrays that the loop leaves unmodified. The outer loop of \Cref{sfig:running-source} lies in
+iteration variables, and arrays that the loop leaves unmodified. The row loop (\texttt{i}) of \Cref{sfig:running-source} lies in
 the \acd because no statement writes \texttt{row\_ptr}, even though its inner bounds depend indirectly on
 \texttt{row\_ptr[i]}. Within an \acd, every conflict query between two iterations is a quantifier-free first-order
 formula over integers, read-only arrays, and uninterpreted functions whose truth value holds independently of execution
