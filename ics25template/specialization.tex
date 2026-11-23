@@ -63,10 +63,9 @@ whereas CPU specialization rewrites it into parallel chunks with an $O(KT)$ seam
 \paragraph{CPU specialization.}
 CPU specialization walks each nest top-down using static profitability rules to map proven parallel loops onto threads
 and vector lanes. Loops with a small constant trip count or a \texttt{SMALL} extent run sequentially to avoid parallel
-fork-join overhead, whereas symbolic counts (such as the $i$ loop in \Cref{fig:rendered}) count as large. Outer
-Parallel Do-All Loops collapse into one OpenMP team until every core holds multiple iterations, leaving the innermost
-contiguous parallel loop for vectorization with explicit OpenMP \texttt{simd} directives (and \texttt{simd} reductions
-on inner loops as in \Cref{fig:rendered}) while running deeper parallel loops inside the enclosing team. Reductions
+fork-join overhead, whereas symbolic counts (such as the $i$ loop in \Cref{fig:rendered}) count as large. Outer Parallel Do-All Loops collapse into one OpenMP team until every core holds multiple iterations, while deeper
+parallel loops run inside that team. The innermost contiguous parallel loop is reserved for vectorization via explicit
+OpenMP \texttt{simd} directives, including \texttt{simd} reductions on inner loops (\Cref{fig:rendered}). Reductions
 parallelize output dimensions while accumulating reduced dimensions per thread, and data-dependent scatters privatize
 only the output rows touched by each thread's chunk via an index pre-scan. Loops with data-dependent or outer-dependent
 trip counts receive a \texttt{guided} schedule. Finally, specialization strip-mines a sequential loop enclosing
@@ -87,7 +86,7 @@ implementations such as block reductions or vendor BLAS calls.
 \paragraph{Code generation and open tuning choices.}
 Static code generation produces compilable CPU and GPU units while leaving workload-dependent tuning open for coding
 agents. The code generator expands each library node once into the selected device implementation; small constant-size
-transients reside on the stack, while dynamically sized transients allocate on first call and grow on demand (making
+transients reside on the stack, while dynamically sized transients are allocated on first call and grow on demand (making
 generated units stateful and non-reentrant across calls). Machine- and input-dependent choices (cache tile sizes, GPU
 block dimensions, cross-nest loop ordering, time tiling, and custom load balancing beyond \texttt{guided} schedules)
 require runtime feedback and become the primary focus of coding agents starting from \cpf (\Cref{sec:agents}).

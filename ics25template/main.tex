@@ -297,8 +297,8 @@ run, and drift across strategies. We extend compiler canonicalization to the Can
 high-level, proof-carrying program state reached before target optimization. Four stages collapse diverse spellings into
 one uniform shape, lift parallel operators via symbolic equivalence, derive parallelism in three cost-ordered levels
 over analyzable control domains (subscript tests, affine wavefronts, and solver queries for polynomial, indirect, and
-guarded loops), and recompose loops. Every loop exits as a parallel loop, lifted operator, or sequential loop carrying
-explicit proof or blocking evidence. Compilers specialize \cpf for CPU or GPU profitability; coding agents receive
+guarded loops), and recompose compatible scopes. Every loop exits as a parallel loop, a lifted operator, or a sequential
+loop carrying explicit proof or blocking evidence. Compilers specialize \cpf for CPU or GPU profitability; coding agents receive
 drop-in C or HIP code with loop proofs as comments. Across 100 single-node kernels (120 total), \cpf cuts agent cost to
 \pending{E3: cost ratios}, improves score by \pending{E3: score ratio}, narrows the small-model gap
 (\pending{E3: catch-up}), and reduces variance across 20 duplicate agents (\pending{E3-variance: spread}). Specialized

@@ -13,7 +13,7 @@ completing the study.
 Four technical boundaries and two methodological considerations frame our scope. Technically, canonicalization uses a
 fixed four-stage order and six 2D wavefront skews without time tiling, \acd queries omit inductive invariants, Z3 caps
 at a deterministic 50M \texttt{rlimit}, and evaluation covers single-node kernels of one to four nests on AMD
-MI300A/MI250X and Epyc~7742. Methodologically, clamping unsolved agent runs to score $1.0$ is paired with mutually
+MI300A/MI250X and Epyc~7742. Methodologically, we pair score clamping ($1.0$ for unsolved runs) with mutually
 solved speed-ups, solved rates, unchanged shares, and uplift over \emph{form alone}; emitted C/HIP units assume
 non-aliasing arguments and are non-reentrant due to cached transient buffers.
 

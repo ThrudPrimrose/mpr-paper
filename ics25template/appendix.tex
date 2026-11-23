@@ -9,11 +9,12 @@ static loop and branch structure, explicit control flow, overflow-free index ari
 \subsection{The Analyzable Control Domain and Its Queries}
 \label{app:queries}
 
-Let $L$ iterate $i$ over $D(\sigma) = \{ i : \mathit{lo}(\sigma) \le i < \mathit{hi}(\sigma) \}$. Here $\sigma$
+Let $\mathcal{A}$ denote the theory of nonlinear integer arithmetic with read-only arrays and uninterpreted functions,
+and let $L$ iterate $i$ over $D(\sigma) = \{ i : \mathit{lo}(\sigma) \le i < \mathit{hi}(\sigma) \}$. Here $\sigma$
 collects parameters, enclosing iteration variables, and the contents of arrays unmodified by $L$. Each access $a$ in
-the body (quantifying existentially over any inner-loop iterators bounded in $\mathcal{A}$) has a kind (read or write), a container $X_a$, a subscript $\phi_a(i)$, and a path predicate $g_a(i)$, the
-conjunction of branch conditions around $a$. $L$ lies in the \acd when $\mathit{lo}$, $\mathit{hi}$, and every $\phi_a$
-and $g_a$ are terms of $\mathcal{A}$ (nonlinear integer arithmetic with read-only arrays and uninterpreted functions)
+the body (quantifying existentially over any inner-loop iterators bounded in $\mathcal{A}$) has a kind (read or write),
+a container $X_a$, a subscript $\phi_a(i)$, and a path predicate $g_a(i)$, the conjunction of branch conditions around
+$a$. $L$ lies in the \acd when $\mathit{lo}$, $\mathit{hi}$, and every $\phi_a$ and $g_a$ are terms of $\mathcal{A}$
 reading no container written by $L$.
 
 \begin{lemma}\label[lemma]{lem:acd}
@@ -68,7 +69,7 @@ predicate as a premise is \unsat and the parallel case applies, and otherwise th
 element, one of them a write. Those accesses run on every iteration and their subscripts depend only on iteration
 variables and sizes, so whenever both iterations run, both accesses reach that element. The two patterns admit only
 accesses and assignments outside every branch: a write and a read whose subscripts differ by a constant in $i$
-reach one element in the iterations that constant apart, and a symbol assigned on every iteration is read by the
+reach one element in iterations separated by that constant, and a symbol assigned on every iteration is read by the
 next one.
 \end{proof}
 
@@ -127,8 +128,8 @@ argmax reduce (value, index) pairs under the order that keeps the loop's tie rul
 loop computes $y_m = y_{m-1} \oplus \delta_m$, the prefix fold realized by a parallel scan~\cite{blelloch_scans_1989}.
 A carry distance $d$ splits the indices into $d$ residue classes, each such a recurrence.
 \emph{State scan.} $s_n = (f_{d_{n-1}} \circ \dots \circ f_{d_0})(s_0)$, and composition is
-associative~\cite{fisher_scans_1994}; the solver proves that compositions stay a table of $E$ end states or an affine
-map over the two-element field, so block summaries compose in order.
+associative~\cite{fisher_scans_1994}; the solver proves that compositions stay within a table of $E$ end states or an
+affine map over the reals or $\mathrm{GF}(2)$, so block summaries compose in order.
 \emph{Find first.} The exit test reads nothing the loop writes, so the first hit is a minimum over fixed values, and
 the body below it runs as in the loop.
 \emph{Stream compaction.} By induction, the cursor at iteration $i$ is its start plus the number of earlier taken

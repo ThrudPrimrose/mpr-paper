@@ -30,12 +30,12 @@ derivation.
 Classical subscript tests~\cite{banerjee_dependence_1988, goff_practical_1991}, exact integer
 tests~\cite{maydan_efficient_1991}, and polyhedral schedulers~\cite{bondhugula_practical_2008, grosser_polly_2012,
 Verdoolaege2013PPCG} focus on affine loops. Polly adds runtime assumptions~\cite{doerfert_optimistic_2017}, and
-prophetic annotations validate scheduled nests~\cite{clement_endtoend_2022}. Beyond affine subscripts, Pugh and
-Wonnacott~\cite{pugh_constraint_1998} use uninterpreted functions, Mohammadi et al.~\cite{mohammadi_extending_2019}
-query \smt over index-array facts, Bhosale and Eigenmann~\cite{bhosale_automatic_2021, bhosale_recurrence_2024} infer
-index properties and recurrences, Hinnerskov et al.~\cite{hinnerskov_verifying_2026} verify functional array properties,
-and FaialAA~\cite{liew_sound_2024} proves GPU race freedom with conflict witnesses. Hybrid
-checks~\cite{rus_hybrid_2003, oancea_logical_2012, rauchwerger_lrpd_1995} test predicates at run time, and interactive
+prophetic annotations validate scheduled nests~\cite{clement_endtoend_2022}. Beyond affine subscripts, Pugh and Wonnacott~\cite{pugh_constraint_1998} use uninterpreted functions, Mohammadi et
+al.~\cite{mohammadi_extending_2019} query \smt over index-array facts, and Bhosale and
+Eigenmann~\cite{bhosale_automatic_2021, bhosale_recurrence_2024} infer index properties and recurrences. Complementing
+those analyses, Hinnerskov et al.~\cite{hinnerskov_verifying_2026} verify functional array properties,
+FaialAA~\cite{liew_sound_2024} proves GPU race freedom with conflict witnesses, hybrid checks~\cite{rus_hybrid_2003,
+oancea_logical_2012, rauchwerger_lrpd_1995} test predicates at run time, and interactive
 tools~\cite{liao_suifexplorer_1999} surface blocking dependences. \cpf unifies subscript tests, affine wavefronts, and
 \smt queries over \acds and persists every outcome inside the canonical program for compilers and agents.
 

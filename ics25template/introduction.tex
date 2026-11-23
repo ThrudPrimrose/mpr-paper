@@ -10,17 +10,17 @@ optimizing~\cite{lattner_llvm_2004, trumper_normalization_2025}. Coding agents b
 (LLMs)~\cite{ouyang_kernelbench_2025} hit the same obstacle when optimizing HPC kernels through iterative editing,
 compilation, and measurement. Starting from raw imperative source, an agent must untangle arbitrary loop spellings and
 prove iteration independence, a symbolic reasoning task where LLMs fail at a higher rate than on serial
-code~\cite{nichols_can_2024}. Every agent repeats that analysis for every kernel and every run, spending tokens on
-legality discovery while stochastic search causes runs to diverge across parallelization strategies and miss strong
-schedules.
+code~\cite{nichols_can_2024}. Every agent repeats this analysis on every kernel and run, spending tokens on legality discovery while stochastic search
+causes runs to diverge across strategies and miss strong schedules.
 
 The sparse matrix-vector kernel in \Cref{fig:running} illustrates why raw source hides parallelism from both compilers
-and agents. Three syntactic ordering constraints sit inside the row loop: every row overwrites the shared scalar
-\texttt{s}, the branch \texttt{i < K} merges two distinct phases, and the recurrence on \texttt{y} reads
-\texttt{y[i-1]} from the preceding iteration. Within one time step, only the recurrence is an essential dependence, and
-even that dependence is a parallel prefix sum once split at $K$. Worse, the inner loop bounds read \texttt{row\_ptr[i]},
-placing the nest outside classical affine polyhedral analysis. Before any compiler pass or coding agent can parallelize
-this loop, it must strip away the two artificial constraints and expose the prefix sum.
+and agents. Three ordering constraints sit inside the row loop: every row overwrites the shared scalar \texttt{s}, the
+branch \texttt{i < K} merges two distinct phases, and the recurrence on \texttt{y} reads \texttt{y[i-1]} from the
+preceding iteration. Within one time step, the first two are artificial storage and control-flow artifacts; only the
+recurrence is an essential dependence, and even it becomes a parallel prefix sum once split at $K$. Worse, the inner
+loop bounds read \texttt{row\_ptr[i]}, placing the nest outside classical affine polyhedral analysis. Before any
+compiler pass or coding agent can parallelize this loop, it must strip away the two artificial constraints and expose
+the prefix sum.
 
 \begin{figure}[t]
 \centering
@@ -52,8 +52,8 @@ for t in [0:T]:                  # sequential
     y[K:N] = scan(+, s[K:N], seed=y[K-1])
     x = y
 \end{lstlisting}
-\caption{Canonical parallel form leaves, inside the sequential time loop, a Parallel Do-All Loop, a copy, and a scan
-after scalar expansion, distribution, operator lifting, and index-set splitting at $K$.}
+\caption{After scalar expansion, distribution, operator lifting, and index-set splitting at $K$, canonical parallel form
+leaves a Parallel Do-All Loop, a copy, and a scan inside the sequential time loop.}
 \label{sfig:running-cpf}
 \end{subfigure}
 \caption{High-level canonicalization on the running example removes both artificial ordering constraints and lifts the
@@ -79,12 +79,12 @@ replaces algebraic and control-flow patterns with library operators, (iii) three
 Control Domain (\acd) proves parallelism via subscript tests, exact affine wavefronts, and Satisfiability Modulo
 Theories (\smt) queries, and (iv) recomposition fuses compatible parallel scopes. Every loop exits as a Parallel Do-All
 Loop, a lifted operator, or a Sequential Loop carrying explicit evidence; in \Cref{sfig:running-cpf}, only the time
-loop stays sequential, because each step reads the \texttt{x} the previous step wrote.
+loop stays sequential, because each step reads the \texttt{x} written by the previous step.
 
 This single proof-carrying state serves two consumers directly (\Cref{fig:two-consumers}). Compilers specialize \cpf
 solely for CPU or GPU profitability (\Cref{sec:specialization}), establishing a uniform performance floor. Coding agents
 receive that specialized \cpf as drop-in C, C++, HIP, or CUDA code annotated with per-loop proof comments
-(\Cref{sec:agents}). Starting from verified parallel code aims to (i) cut token cost by removing repeated legality
+(\Cref{sec:agents}). Giving agents verified parallel code aims to (i) cut token cost by removing repeated legality
 discovery, (ii) help smaller models match frontier models through measurement-guided tuning, and (iii) narrow
 run-to-run variability by collapsing source diversity.
 

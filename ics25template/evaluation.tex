@@ -66,7 +66,7 @@ kernels). Variability tests 20 duplicate agents on \texttt{scan\_affine\_decay},
 We compare specialized \cpf against \dace \texttt{auto\_optimize} on the identical \sdfg and backend, alongside six
 external CPU and GPU compilers. CPU baselines include Numba~\cite{lam_numba_2015} (\texttt{parallel=True} strict and
 \texttt{fastmath}), GCC \texttt{-O3} with and without auto-parallelization, Clang Polly~\cite{grosser_polly_2012}
-(\texttt{-polly-parallel}), and Pluto~\cite{bondhugula_practical_2008}; GPU baselines include
+(\texttt{-polly-\allowbreak parallel}), and Pluto~\cite{bondhugula_practical_2008}. GPU baselines include
 PPCG~\cite{Verdoolaege2013PPCG} translated to HIP and full-sweep autotuned Triton~\cite{tillet_triton_2019}. Pluto,
 PPCG, and Polly evaluate the C subset their front ends accept, with Pluto covering Polygeist's~\cite{moses_polygeist_2021}
 schedule class.
@@ -287,17 +287,17 @@ versus runtime symbol bounds.
 Across all five x86 compilers, this structural collapse cuts single-thread runtime spread by $1.51\times$--$1.61\times$
 while speeding up execution by $1.23\times$--$1.32\times$ over direct \texttt{-O3} (\Cref{tab:spellings},
 \Cref{fig:e5-spellings}). Single-thread ($T{=}1$) strict execution (\texttt{-O3 -march=native -ffp-contract=fast
--fstrict-aliasing}; \texttt{-Kieee -Mfma} on \texttt{nvc}) across 17 verified families (\texttt{conditional\_sum}
-excluded for a benchmark $K{=}1$ versus $K{=}0$ mismatch) isolates auto-vectorization from OpenMP runtime overhead,
-cutting direct spread from $1.78\times$--$1.85\times$ down to $1.11\times$--$1.19\times$. Comparable reductions hold
-under \texttt{-ffast-math} ($1.49\times$--$1.55\times$ tighter, $1.19\times$--$1.35\times$ faster), and 64-thread strict
-runs widen the advantage further on GCC ($1.91\times$ tighter, $2.74\times$ over auto-parallel GCC) and \texttt{nvc}
-($1.81\times$ tighter, $2.49\times$ faster).
+-fstrict-aliasing}; \texttt{-Kieee -Mfma} on \texttt{nvc}) across 17 verified families (excluding
+\texttt{conditional\_sum} due to a benchmark $K{=}1$ versus $K{=}0$ mismatch) isolates auto-vectorization from OpenMP
+runtime overhead, cutting direct spread from $1.78\times$--$1.85\times$ down to $1.11\times$--$1.19\times$. Comparable
+reductions hold under \texttt{-ffast-math} ($1.49\times$--$1.55\times$ tighter, $1.19\times$--$1.35\times$ faster), and
+64-thread strict runs widen the advantage further on GCC ($1.91\times$ tighter, $2.74\times$ over auto-parallel GCC) and
+\texttt{nvc} ($1.81\times$ tighter, $2.49\times$ faster).
 
 Assembly inspection (\texttt{objdump} 256-bit AVX2 counts) traces these gains to two recurring auto-vectorization
 failures in raw source. First, loop-order and tiling variations disrupt stencil vectorization: in
 \texttt{jacobi2d\_sweep\_copy}, swapped dimensions suppress AVX2 code generation across all five compilers (0 vector
-ops) while a tiled spelling vectorizes, creating $24.4\times$--$52.0\times$ raw spread; \cpf unifies both into one
+ops) while a tiled spelling vectorizes, creating $24.4\times$--$52.0\times$ raw spread. \cpf unifies both into one
 contiguous loop with matching vector counts ($1.00\times$--$1.03\times$ spread, $41.3\times$--$46.3\times$ speed-up),
 and similarly cuts \texttt{jacobi2d\_tiled\_sweep} spread from $5.24\times$--$7.62\times$ to $1.01\times$--$1.03\times$.
 Second, hand-unrolling and multi-accumulator idioms obscure simple parallel loops: in \texttt{sum} (11-accumulator

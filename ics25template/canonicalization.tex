@@ -92,12 +92,11 @@ rules evaluate one iteration's stored value symbolically and require its differe
 simplify to zero, catching algebraically reordered spellings such as \texttt{C[i,j] += A[j,k] * (alpha * A[i,k])}.
 Second, scalar recurrences lift to parallel state scans via associative function composition~\cite{fisher_scans_1994,
 mytkowicz_data-parallel_2014} whenever the solver proves a finite state space of $E$ values (summarized per block
-by an $E$-entry transition table) or affine steps over reals or the two-element field (as in decay recurrences and cyclic redundancy checks). Third,
-three whole-nest rules match control flow directly: find-first runs ahead of normalization, so loop distribution keeps a
-counted loop's exit predicate with its body, and when that predicate reads unmodified data, it searches for
-the minimum matching index in parallel and executes the prefix; stream
-compaction replaces the append cursor with an exclusive prefix sum of the predicate so writes hit disjoint slots; and
-unpivoted lower-upper factorization matches by the values stored per outer step across differing elimination spellings.
+by an $E$-entry transition table) or affine steps over reals or the two-element field (as in decay recurrences and cyclic redundancy checks). Third, three whole-nest rules match control flow directly. Find-first runs ahead of normalization so loop distribution
+keeps a counted loop's exit predicate with its body; when that predicate reads unmodified data, the lifted operator
+locates the minimum matching index in parallel and executes the prefix. Stream compaction replaces the append cursor
+with an exclusive prefix sum of the predicate so writes hit disjoint slots, while unpivoted lower-upper factorization
+matches by the values stored per outer step across differing elimination spellings.
 Fourth, scan rules re-run after index-set splitting (\Cref{ssec:derive}) to lift recurrences exposed by splitting a
 guarded loop.
 
@@ -155,8 +154,9 @@ for t in [3:3*N-5]:              # sequential: one line
 \end{lstlisting}
 The pass checks six candidate schedules $t = a\,i + b\,j$ with $(a, b) \in \{(1, \pm 1), (2, \pm 1), (1, \pm 2)\}$ and
 selects the first under which every dependence steps strictly forward ($a\,\Delta i + b\,\Delta j > 0$). Whenever dependences are nonnegative along $i$ and a
-skewed axis $w = j + k\,i$, it emits a $64 \times 64$ tiled wavefront whose tile diagonals run sequentially while blocks
-on a diagonal run in parallel (otherwise emitting a line wavefront); each tile executes in original order on the CPU and diagonally on the GPU. Time-step
+skewed axis $w = j + k\,i$, the pass emits a $64 \times 64$ tiled wavefront whose tile diagonals run sequentially while
+tiles on the same diagonal run in parallel; otherwise it emits a line wavefront. Inside each tile, iterations execute in
+original order on the CPU and diagonally on the GPU. Time-step
 loops whose iterator indexes no array stay unskewed.
 
 \paragraph{Level three: \smt queries over \acds.}
@@ -166,8 +166,8 @@ functions. Each query runs under a deterministic 50-million-unit Z3 \texttt{rlim
 identical verdicts across machines, marking the loop unknown if the limit expires. For example, polynomial guards such
 as \texttt{i*i < N} and symbolic-stride writes such as \texttt{a[i*inc]} in Test Suite for
 Vectorizing Compilers (TSVC)~\cite{maleki_evaluation_2011} \texttt{s171} (\Cref{fig:s171}) lie outside affine analysis,
-yet Z3 discharges both directly under their entry or split predicates; on the running example (\Cref{fig:rendered}),
-derivation similarly clears the inner reduction while producing a concrete conflict witness for the time loop.
+yet Z3 discharges both directly under their entry or split predicates. On the running example (\Cref{fig:rendered}),
+derivation likewise clears the inner reduction while producing a concrete conflict witness for the time loop.
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codekernel]
@@ -187,9 +187,9 @@ the parallel version at entry and falling back to the sequential loop otherwise.
 \paragraph{Outcomes, witnesses, and evidence.}
 Every loop exits derivation with one of six outcomes and attached proof metadata (\Cref{tab:outcomes}). Derivation marks
 a loop \emph{proven sequential} only when backed by a concrete conflict witness: an admissible size assignment and two
-distinct iterations accessing the same element (with at least one write) on every run at those sizes. Witnesses come
-from Z3 or branch-free constant-offset and scalar-carried patterns over unconditional accesses whose bounds and
-subscripts depend only on iterators and array sizes, excluding free scalar parameters and read-only array contents. Loops kept sequential by structure (small constant extent, pinned outer or
+distinct iterations accessing the same element (with at least one write) on every run at those sizes. Witnesses come either from Z3 or from branch-free constant-offset and scalar-carried patterns over unconditional
+accesses whose bounds and subscripts depend only on iterators and array sizes (excluding free scalar parameters and
+read-only array contents). Loops kept sequential by structure (small constant extent, pinned outer or
 library scopes, or unlifted early exits) and \emph{unknown} loops (unresolved under the solver limit versus unexamined
 outside the \acd) are recorded separately in coverage reports (\Cref{ssec:eval-cost}). In the running example, every step $t$ writes all of
 \texttt{x} (witness $N = 1$, $T = 2$, $t = 0, 1$). By contrast, \texttt{a[i] = a[i-k]} depends on free
@@ -221,8 +221,8 @@ parallel loop paired with its sequential fallback whenever a predicate makes the
 TSVC \texttt{s171} (\Cref{fig:s171}). Second, proven~\cite{bhosale_automatic_2021} or caller-declared index-array
 properties such as nondecreasing \texttt{row\_ptr} enter the solver as premises. Third, renaming runs before the levels to remove WAR and WAW storage reuse by copying read-ahead
 slices~\cite{schaad_inductive_2026}, guarding symbolic read-ahead distances with a positivity check. Fourth, index-set splitting runs on unresolved loops, cutting at guard
-bounds such as \texttt{i < K} (\Cref{fig:ppg-types}) or crossing points of monotone guards such as \texttt{i*i < N} at
-$\lfloor\sqrt{N}\rfloor$, retaining a split whenever a resulting piece proves parallel or lifts to a scan as in
+bounds such as \texttt{i < K} (\Cref{fig:ppg-types}) or at crossing points of monotone guards such as \texttt{i*i < N}
+at $\lfloor\sqrt{N}\rfloor$, and retaining a split whenever a resulting piece proves parallel or lifts to a scan as in
 \Cref{sfig:running-cpf}.
 
 \begin{proposition}\label[proposition]{prop:outcome}
