@@ -16,25 +16,27 @@ framework boilerplate so the rendered unit remains concise in an agent's context
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codec]
-#pragma omp parallel  // one team for the nest
-// sequential -- proven dependence on a[i - j - 1]:
-//   an iteration reads what an earlier one wrote
-//   (example the solver found: N=3, iterations i=1 and i=2)
-for (int64_t i = 1; i < N; i += 1) {
-  #pragma omp single
-  s = a[i];
-  // parallel -- reduction: + into s;
-  //   the other accesses are independent
-  #pragma omp for simd reduction(+:s)
-  for (int64_t j = 0; j < i; j += 1)
-    s += bb[j*N + i] * a[i - j - 1];
-  #pragma omp single
-  a[i] = s;
+// sequential -- proven dependence on x: two iterations
+//   write one element (solver: N=1, T=2, t=0 and t=1)
+for (int64_t t = 0; t < T; t += 1) {
+  #pragma omp parallel for   // parallel -- independent
+  for (int64_t i = 0; i < N; i += 1) {
+    double acc = 0.0;
+    // parallel -- reduction: + into acc
+    #pragma omp simd reduction(+:acc)
+    for (int64_t k = row_ptr[i]; k < row_ptr[i+1]; k++)
+      acc += val[k] * x[col[k]];
+    s[i] = acc;
+  }
+  for (int64_t i = 0; i < min(K, N); i++) y[i] = s[i];
+  // parallel -- scan: each output combines all earlier inputs
+  scan_sum(&s[K], &y[K], N - K, /*seed*/ y[K - 1]);
+  memcpy(x, y, N * sizeof(double));
 }
 \end{lstlisting}
-\caption{Rendered CPU \cpf for TSVC \texttt{s118} (identifiers shortened, single-iteration worksharing loops shown as
-\texttt{omp single}; the file header explains the class contract once). The outer loop carries its conflict witness,
-while the inner loop is proven a parallel reduction.}
+\caption{Rendered CPU \cpf for the running example (\Cref{fig:running}; identifiers shortened, helper calls inlined,
+the file header that explains the class contract once omitted). The time loop carries its conflict witness, the row
+loop is proven parallel, and the inner loop is a parallel reduction.}
 \label{fig:rendered}
 \Description{C source of a loop nest with a comment above each loop that states its class.}
 \end{figure}

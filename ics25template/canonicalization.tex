@@ -28,7 +28,7 @@ emits entry predicates.
 \toprule
 Stage & Operations & Effect on \Cref{fig:running} \\
 \midrule
-Normalize statements & lower front-end parallel loops; reroll and untile; substitute induction variables; split statements; expand scalars; distribute into perfect nests & \texttt{sum} expands to \texttt{sum[i]}; the outer loop splits in two \\
+Normalize statements & lower front-end parallel loops; reroll and untile; substitute induction variables; split statements; expand scalars; distribute into perfect nests & \texttt{s} expands to \texttt{s[i]}; the row loop splits in two \\
 Lift semantics & match loops via symbolic equivalence and replace with library nodes & inner loop lifts to a Reduce \\
 Derive parallelism & prove independence across three cost-ordered levels over \acds; rename; split index sets; guard; skew wavefronts & row loop proves parallel; split at $K$ yields a copy and a Scan \\
 Recompose & fuse compatible loops and states; lift newly exposed operators & unchanged \\
@@ -51,7 +51,7 @@ graph~\cite{wolfe_optimizing_1990, padua_advanced_1986}, placing every statement
 dependences permit. Dependence edges come from per-container, per-axis subscript tests between statement pairs, keeping
 any unresolved pair connected so distribution stays sound. A final permutation bubbles a unit-stride loop innermost only
 when verified parallel both before and after the swap. On the running example, scalar expansion assigns each row its own
-\texttt{sum[i]} to break cross-row WAR and WAW dependences, and distribution separates the sparse dot product from the
+\texttt{s[i]} to break cross-row WAR and WAW dependences, and distribution separates the sparse dot product from the
 conditional update.
 
 \subsection{Lift Semantics}
@@ -138,7 +138,7 @@ Level & Target loops & Analysis & Outcomes \\
 Fast syntactic and greatest-common-divisor tests discharge loops whose index expressions separate iterations directly.
 In \texttt{A[i] = B[i] + A[i]*C[i]}, identical affine indices prove independence immediately; \texttt{A[2*i]} and
 \texttt{A[2*i+1]} are disjoint because $2i = 2i' + 1$ has no integer solution~\cite{banerjee_dependence_1988}. On the
-running example, level one proves the outer row loop parallel from its sole write \texttt{sum[i]}.
+running example, level one proves the row loop parallel from its sole write \texttt{s[i]}.
 
 \paragraph{Level two: exact affine wavefronts.}
 For affine nests where every original loop carries a dependence, level two derives diagonal wavefront schedules from
@@ -165,8 +165,8 @@ functions. Each query runs under a deterministic 50-million-unit Z3 \texttt{rlim
 identical verdicts across machines, marking the loop unknown if the limit expires. For example, polynomial guards such
 as \texttt{i*i < N} (\Cref{fig:ppg-types}) and symbolic-stride writes such as \texttt{a[i*inc]} in Test Suite for
 Vectorizing Compilers (TSVC)~\cite{maleki_evaluation_2011} \texttt{s171} (\Cref{fig:s171}) lie outside affine analysis,
-yet Z3 discharges both directly under their entry or split predicates; on TSVC \texttt{s118} (\Cref{fig:rendered}),
-derivation similarly clears the inner reduction while producing a concrete conflict witness for the outer loop.
+yet Z3 discharges both directly under their entry or split predicates; on the running example (\Cref{fig:rendered}),
+derivation similarly clears the inner reduction while producing a concrete conflict witness for the time loop.
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codekernel]
@@ -190,8 +190,8 @@ distinct iterations accessing the same element (with at least one write) on ever
 from Z3 or branch-free constant-offset and scalar-carried patterns over unconditional accesses whose bounds and
 subscripts depend only on iterators and array sizes, excluding free scalar parameters and read-only array contents. Loops kept sequential by structure (small constant extent, pinned outer or
 library scopes, or unlifted early exits) and \emph{unknown} loops (unresolved under the solver limit versus unexamined
-outside the \acd) are recorded separately in coverage reports (\Cref{ssec:eval-cost}). In TSVC \texttt{s118}, iteration $i$ writes \texttt{a[i]} and $i + 1$ reads it
-via \texttt{a[i-j-1]} at $j = 0$ (witness $N = 3$, $i = 1, 2$). By contrast, \texttt{a[i] = a[i-k]} depends on free
+outside the \acd) are recorded separately in coverage reports (\Cref{ssec:eval-cost}). In the running example, every step $t$ writes all of
+\texttt{x} (witness $N = 1$, $T = 2$, $t = 0, 1$). By contrast, \texttt{a[i] = a[i-k]} depends on free
 parameter $k$ ($k > 0$ conflicts; $k = 0$ is parallel) and receives no unconditional witness.
 
 \begin{table}[t]

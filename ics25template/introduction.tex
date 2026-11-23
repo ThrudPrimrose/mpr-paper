@@ -14,9 +14,9 @@ code~\cite{nichols_can_2024}. Every agent repeats that analysis for every kernel
 legality discovery while diverging across parallelization strategies from run to run. \shriram{might be nice to also emphasize that the process is stochastic and they may or may not be able to achieve optimal performance for a kernel}
 
 The sparse matrix-vector kernel in \Cref{fig:running} illustrates why raw source hides parallelism from both compilers
-and agents. Three syntactic ordering constraints sit inside one loop: every row overwrites the shared scalar
-\texttt{sum}, the branch \texttt{i < K} merges two distinct phases, and the recurrence on \texttt{y} reads
-\texttt{y[i-1]} from the preceding iteration. Only the recurrence is an essential dependence of the computation, and
+and agents. Three syntactic ordering constraints sit inside the row loop: every row overwrites the shared scalar
+\texttt{s}, the branch \texttt{i < K} merges two distinct phases, and the recurrence on \texttt{y} reads
+\texttt{y[i-1]} from the preceding iteration. Within one time step, only the recurrence is an essential dependence, and
 even that dependence is a parallel prefix sum once split at $K$. Worse, the inner loop bounds read \texttt{row\_ptr[i]},
 placing the nest outside classical affine polyhedral analysis. Before any compiler pass or coding agent can parallelize
 this loop, it must strip away the two artificial constraints and expose the prefix sum.
@@ -25,33 +25,34 @@ this loop, it must strip away the two artificial constraints and expose the pref
 \centering
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
-for i in [0:N]:
-    sum = 0
-    for k in [row_ptr[i]:row_ptr[i+1]]:
-        sum += val[k] * x[col[k]]
-    if i < K:
-        y[i] = sum
-    else:
-        y[i] = sum + y[i-1]
+for t in [0:T]:
+    for i in [0:N]:
+        s = 0
+        for k in [row_ptr[i]:row_ptr[i+1]]:
+            s += val[k] * x[col[k]]
+        y[i] = s if i < K else s + y[i-1]
+    x = y
 \end{lstlisting}
-\caption{Input source computing a sparse matrix-vector product followed by a recurrence for $i \ge K$, under the
-declared precondition $1 \le K \le N$.}
+\caption{Input source: $T$ steps of a sparse matrix-vector product followed by a recurrence for $i \ge K$, for
+$K \ge 1$.}
 \label{sfig:running-source}
 \end{subfigure}
 
 \vspace{0.4em}
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
-doall i in [0:N]:            # parallel
-    sum[i] = 0
-    @reduce(+, sum[i])
-    doall k in [row_ptr[i]:row_ptr[i+1]]:
-        sum[i] += val[k] * x[col[k]]
-y[0:K] = sum[0:K]            # copy
-y[K:N] = scan(+, sum[K:N], seed=y[K-1])
+for t in [0:T]:                  # sequential
+    doall i in [0:N]:            # parallel
+        s[i] = 0
+        @reduce(+, s[i])
+        doall k in [row_ptr[i]:row_ptr[i+1]]:
+            s[i] += val[k] * x[col[k]]
+    y[0:min(K,N)] = s[0:min(K,N)]
+    y[K:N] = scan(+, s[K:N], seed=y[K-1])
+    x = y
 \end{lstlisting}
-\caption{Canonical parallel form leaves a Parallel Do-All Loop, a copy, and a scan after scalar expansion,
-distribution, operator lifting, and index-set splitting at $K$.}
+\caption{Canonical parallel form leaves, inside the sequential time loop, a Parallel Do-All Loop, a copy, and a scan
+after scalar expansion, distribution, operator lifting, and index-set splitting at $K$.}
 \label{sfig:running-cpf}
 \end{subfigure}
 \caption{High-level canonicalization on the running example removes both artificial ordering constraints and lifts the
@@ -76,8 +77,8 @@ before target optimization (\Cref{sec:model}). Four fixed stages transform diver
 replaces algebraic and control-flow patterns with library operators, (iii) three-level derivation over an Analyzable
 Control Domain (\acd) proves parallelism via subscript tests, exact affine wavefronts, and Satisfiability Modulo
 Theories (\smt) queries, and (iv) recomposition fuses compatible parallel scopes. Every loop exits as a Parallel Do-All
-Loop, a lifted operator, or a Sequential Loop carrying explicit evidence; in \Cref{sfig:running-cpf}, all sequential
-loops disappear.
+Loop, a lifted operator, or a Sequential Loop carrying explicit evidence; in \Cref{sfig:running-cpf}, only the time
+loop stays sequential, because each step reads the \texttt{x} the previous step wrote.
 
 This single proof-carrying state serves two consumers directly (\Cref{fig:two-consumers}). Compilers specialize \cpf
 solely for CPU or GPU profitability (\Cref{sec:specialization}), establishing a uniform performance floor. Coding agents
