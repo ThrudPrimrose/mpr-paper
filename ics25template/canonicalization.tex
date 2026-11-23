@@ -6,7 +6,8 @@
 \includegraphics[width=\linewidth]{figs/cpf-pipeline}
 \caption{Pipeline from imperative source to \cpf and target specialization. High-level normalization, symbolic lifting,
 three-step parallelism derivation, and recomposition produce \cpf, which specialization
-lowers for CPU and GPU execution. The \texttt{z} loop carries a proven dependence and stays sequential.}
+lowers for CPU and GPU execution, shown on the running example (\Cref{fig:running}). The time loop \texttt{t} carries a
+proven dependence and stays sequential.}
 \label{fig:pipeline}
 \Description{Diagram of the canonicalization and specialization pipeline from source to CPF and CPU/GPU code.}
 \end{figure*}
@@ -163,7 +164,7 @@ Level three discharges polynomial, indirect, and guarded loops inside the \acd v
 encodes each conflict formula (\Cref{sec:model}) in nonlinear integer arithmetic with read-only arrays and uninterpreted
 functions. Each query runs under a deterministic 50-million-unit Z3 \texttt{rlimit} that guarantees
 identical verdicts across machines, marking the loop unknown if the limit expires. For example, polynomial guards such
-as \texttt{i*i < N} (\Cref{fig:ppg-types}) and symbolic-stride writes such as \texttt{a[i*inc]} in Test Suite for
+as \texttt{i*i < N} and symbolic-stride writes such as \texttt{a[i*inc]} in Test Suite for
 Vectorizing Compilers (TSVC)~\cite{maleki_evaluation_2011} \texttt{s171} (\Cref{fig:s171}) lie outside affine analysis,
 yet Z3 discharges both directly under their entry or split predicates; on the running example (\Cref{fig:rendered}),
 derivation similarly clears the inner reduction while producing a concrete conflict witness for the time loop.
@@ -220,8 +221,8 @@ parallel loop paired with its sequential fallback whenever a predicate makes the
 TSVC \texttt{s171} (\Cref{fig:s171}). Second, proven~\cite{bhosale_automatic_2021} or caller-declared index-array
 properties such as nondecreasing \texttt{row\_ptr} enter the solver as premises. Third, renaming runs before the levels to remove WAR and WAW storage reuse by copying read-ahead
 slices~\cite{schaad_inductive_2026}, guarding symbolic read-ahead distances with a positivity check. Fourth, index-set splitting runs on unresolved loops, cutting at guard
-bounds such as \texttt{i < K} or crossing points of monotone guards such as \texttt{i*i < N} at $\lfloor\sqrt{N}\rfloor$
-(\Cref{fig:ppg-types}), retaining a split whenever a resulting piece proves parallel or lifts to a scan as in
+bounds such as \texttt{i < K} (\Cref{fig:ppg-types}) or crossing points of monotone guards such as \texttt{i*i < N} at
+$\lfloor\sqrt{N}\rfloor$, retaining a split whenever a resulting piece proves parallel or lifts to a scan as in
 \Cref{sfig:running-cpf}.
 
 \begin{proposition}\label[proposition]{prop:outcome}
