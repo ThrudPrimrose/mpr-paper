@@ -144,8 +144,15 @@ def main() -> None:
     for n, line in enumerate(
         ["for i in [0:N]:", "  if i < K:", "    y[i] = s[i]", "  else:", "    y[i] =", "     s[i]+y[i-1]"]
     ):
+        y_line = 24 + n * 5.2
+        text(7.2, y_line, str(n + 1), size=3.7, colour="#8C959F", anchor="end")
         text(
-            5, 24 + n * 5.2, line, anchor="start", colour=KW if line.strip().startswith(("for", "if", "else")) else TXT
+            9.2,
+            y_line,
+            line,
+            size=4.2,
+            anchor="start",
+            colour=KW if line.strip().startswith(("for", "if", "else")) else TXT,
         )
 
     # CFG.

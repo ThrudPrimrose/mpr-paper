@@ -16,7 +16,8 @@ COLW = (WIDTH - (COLS - 1) * GAP) / COLS
 HEAD_H, BUL_TOP, BUL_H, CODE_TOP = 15.0, 19.0, 30.0, 52.0
 FONT = "DejaVu Sans, Helvetica, Arial, sans-serif"
 MONO = "DejaVu Sans Mono, Courier New, monospace"
-CODE_PT, LINE = 4.6, 6.1
+CODE_PT, LINE = 4.3, 6.1
+LN_COLOR = "#8C959F"
 
 KEYWORDS = ("for ", "doall ", "if ", "else", " in ")
 ANNOTATIONS = ("@reduce", "@scan", "omp", "kernel", "block_scan", "warp_reduce", "cpf_scan", "memcpy")
@@ -70,7 +71,7 @@ COLUMNS = [
     (
         "Derive Parallelism",
         DARK,
-        ["Detect parallelism via:", "  i. idiom recognition,", "  ii. ISL, iii. solver queries"],
+        ["Detect parallelism via:", "  i. subscript tests,", "  ii. ISL, iii. solver queries"],
         [
             "for t in [0:T]:  # proven carried",
             "  doall i in [0:N]:",
@@ -149,13 +150,18 @@ def bullets(x: float, items: list[str], height: float = BUL_H) -> str:
 
 
 def listing(x: float, top: float, lines: list[str], height: float, border: str = "#D0D7DE") -> str:
-    """A code box holding ``lines``."""
+    """A code box holding ``lines`` with subtle right-aligned line numbers."""
     out = [
         f'<rect x="{x:.2f}" y="{top:.2f}" width="{COLW:.2f}" height="{height:.2f}" rx="2" fill="#FBF3EC" '
         f'stroke="{border}" stroke-width="0.4"/>'
     ]
     for n, line in enumerate(lines):
-        out.append(code_line(x + 3, top + 7 + n * LINE, line))
+        y = top + 7 + n * LINE
+        out.append(
+            f'<text x="{x + 5.8:.2f}" y="{y:.2f}" font-family="{MONO}" font-size="3.7" '
+            f'fill="{LN_COLOR}" text-anchor="end">{n + 1}</text>'
+        )
+        out.append(code_line(x + 8.0, y, line))
     return "".join(out)
 
 
