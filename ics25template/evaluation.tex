@@ -243,16 +243,16 @@ over the \cpf runtime ($>1$ favors \cpf).}
 \label{tab:spellings}
 \end{table}
 
-\begin{figure}[!t]
+\begin{figure*}[!t]
 \centering
-\includegraphics[width=\linewidth]{figs/e5-spellings}
+\includegraphics[width=\textwidth]{figs/e5-spellings}
 \caption{Runtime spread of each spelling family compiled from its source (hollow circles) and from \cpf (diamonds),
 one thread, strict flags, AMD Epyc~7742. Each marker is the geometric mean over five compilers, the bar behind it
-spans the compilers, and families are sorted by source spread; \cpf brings every family but \texttt{stride2\_recurrence}
+spans the compilers, and families run from the largest to the smallest source spread; \cpf brings every family but \texttt{stride2\_recurrence}
 to $1.08\times$ or less.}
 \label{fig:e5-spellings}
-\Description{Horizontal dot plot, one row per spelling family plus a geometric-mean row, comparing runtime spread compiled from source against CPF on a log axis.}
-\end{figure}
+\Description{Dot plot with one column per spelling family plus a geometric-mean column, comparing runtime spread compiled from source against CPF on a log2 axis.}
+\end{figure*}
 
 High-level normalization and symbolic lifting collapse equivalent source spellings into uniform canonical graphs before
 target code generation. Across 17 equivalence families (45 spellings), 16 families (41 spellings) converge to one canonical parallel topology
