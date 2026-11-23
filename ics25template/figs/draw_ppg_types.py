@@ -21,8 +21,16 @@ def esc(text: str) -> str:
     return html.escape(text, quote=False)
 
 
-def text(x: float, y: float, s: str, size: float = 4.6, colour: str = TXT, anchor: str = "middle", bold: bool = False,
-         mono: bool = True) -> None:
+def text(
+    x: float,
+    y: float,
+    s: str,
+    size: float = 4.6,
+    colour: str = TXT,
+    anchor: str = "middle",
+    bold: bool = False,
+    mono: bool = True,
+) -> None:
     """One line of text."""
     weight = ' font-weight="bold"' if bold else ""
     family = MONO if mono else FONT
@@ -62,15 +70,19 @@ def circle(cx: float, cy: float, label: str) -> None:
     text(cx, cy + 1.6, label, bold=True)
 
 
-def arrow(points: list[tuple[float, float]], colour: str = PURPLE, label: str = "", lx: float = 0, ly: float = 0,
-          dashed: bool = False) -> None:
+def arrow(
+    points: list[tuple[float, float]],
+    colour: str = PURPLE,
+    label: str = "",
+    lx: float = 0,
+    ly: float = 0,
+    dashed: bool = False,
+) -> None:
     """A polyline with an arrow head at its end; ``label`` at (lx, ly)."""
     d = " ".join(f"{'M' if n == 0 else 'L'} {x:.2f} {y:.2f}" for n, (x, y) in enumerate(points))
     marker = {PURPLE: "ap", RED: "ar", GREEN: "ag"}[colour]
     dash = ' stroke-dasharray="1.5,1"' if dashed else ""
-    parts.append(
-        f'<path d="{d}" fill="none" stroke="{colour}" stroke-width="0.6"{dash} marker-end="url(#{marker})"/>'
-    )
+    parts.append(f'<path d="{d}" fill="none" stroke="{colour}" stroke-width="0.6"{dash} marker-end="url(#{marker})"/>')
     if label:
         text(lx, ly, label, size=3.8, colour=colour, mono=False, bold=True)
 
@@ -121,14 +133,20 @@ def main() -> None:
     )
     parts.append(f'<rect x="0" y="0" width="{W}" height="{H}" fill="white"/>')
     # Top row dividers.
-    parts.append(f'<path d="M 56 2 L 56 80 M 140 2 L 140 80 M 2 82 L {W - 2} 82 M 121 84 L 121 {H - 2}" stroke="#B0B0B0" '
-                 'stroke-width="0.5" stroke-dasharray="1.5,1.5"/>')
+    parts.append(
+        f'<path d="M 56 2 L 56 80 M 140 2 L 140 80 M 2 82 L {W - 2} 82 M 121 84 L 121 {H - 2}" stroke="#B0B0B0" '
+        'stroke-width="0.5" stroke-dasharray="1.5,1.5"/>'
+    )
 
     # Pseudocode.
     title(2, 8, "Pseudocode")
     box(3, 18, 51, 34, STMT)
-    for n, line in enumerate(["for i in [0:N]:", "  if i < K:", "    y[i] = s[i]", "  else:", "    y[i] =", "     s[i]+y[i-1]"]):
-        text(5, 24 + n * 5.2, line, anchor="start", colour=KW if line.strip().startswith(("for", "if", "else")) else TXT)
+    for n, line in enumerate(
+        ["for i in [0:N]:", "  if i < K:", "    y[i] = s[i]", "  else:", "    y[i] =", "     s[i]+y[i-1]"]
+    ):
+        text(
+            5, 24 + n * 5.2, line, anchor="start", colour=KW if line.strip().startswith(("for", "if", "else")) else TXT
+        )
 
     # CFG.
     title(138, 8, "CFG", anchor="end")
