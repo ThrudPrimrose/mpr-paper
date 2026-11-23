@@ -256,7 +256,13 @@ timed families; \emph{Speed-up} $>1$ favors \cpf over direct \texttt{-O3})}
 \toprule
 Compiler & Direct & \cpf & Tighter & Speed-up \\
 \midrule
-\multicolumn{5}{@{}l@{}}{\pending{E5 v5 (\texttt{results/e5/}): per-compiler spreads, topology match}} \\
+GCC 16.2 & $1.73\times$ & $1.08\times$ & $1.60\times$ & $1.50\times$ \\
+Clang 22.1.8 & $1.81\times$ & $1.10\times$ & $1.65\times$ & $1.51\times$ \\
+Intel \texttt{icx} 2026.1 & $1.77\times$ & $1.08\times$ & $1.64\times$ & $1.53\times$ \\
+NVIDIA \texttt{nvc} 26.9 & $1.78\times$ & $1.05\times$ & $1.69\times$ & $1.52\times$ \\
+AMD AOCC 6.0 & $1.79\times$ & $1.13\times$ & $1.57\times$ & $1.59\times$ \\
+\midrule
+\multicolumn{5}{@{}l@{}}{\scriptsize Canonical topology match: 16/17 families (41/45 spellings); 23 spellings share their family's first digest} \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -272,16 +278,20 @@ $1.78\times$--$1.85\times$ to $1.11\times$--$1.19\times$.}
 \end{figure}
 
 High-level normalization and symbolic lifting collapse equivalent source spellings into uniform canonical graphs before
-target code generation. Across 17 equivalence families (45 spellings), \pending{E5 v5: families and spellings that
-converge to identical canonical parallel topologies (matching loop trees and operator kinds modulo identifiers and
-constant-versus-symbol parameterization), and exact renaming-invariant digests}.
+target code generation. Across 17 equivalence families (45 spellings), 16 families (41 spellings) converge to one canonical parallel topology
+(matching loop trees and operator kinds modulo identifiers and constant-versus-symbol parameterization); the four
+spellings of \texttt{shift\_add} give three. Under renaming-invariant hashing, 23 spellings share the exact digest of
+their family's first spelling, and four families match in full.
 
-Across all five x86 compilers, this structural collapse cuts single-thread runtime spread by \pending{E5 v5: tighter}
-while speeding up execution by \pending{E5 v5: speed-up} over direct \texttt{-O3} (\Cref{tab:spellings},
+Across all five x86 compilers, this structural collapse cuts single-thread runtime spread by $1.57\times$--$1.69\times$
+while speeding up execution by $1.50\times$--$1.59\times$ over direct \texttt{-O3} (\Cref{tab:spellings},
 \Cref{fig:e5-spellings}). Single-thread ($T{=}1$) strict execution (\texttt{-O3 -march=native -ffp-contract=fast
 -fstrict-aliasing}; \texttt{-Kieee -Mfma} on \texttt{nvc}) across the 17 families isolates auto-vectorization from
-OpenMP runtime overhead, cutting direct spread from \pending{E5 v5: direct spread} down to \pending{E5 v5: CPF spread}.
-\pending{E5 v5: \texttt{-ffast-math} and 64-thread strict results}.
+OpenMP runtime overhead, cutting direct spread from $1.73\times$--$1.81\times$ down to $1.05\times$--$1.13\times$.
+Comparable reductions hold under \texttt{-ffast-math} ($1.56\times$--$1.66\times$ tighter, $1.44\times$--$1.53\times$
+faster). At 64 threads with strict flags, \cpf tightens spread by $1.56\times$--$1.84\times$ and runs
+$1.94\times$--$3.23\times$ faster than direct \texttt{-O3} (GCC $1.84\times$ tighter and $2.18\times$ faster,
+\texttt{nvc} $1.56\times$ and $1.94\times$).
 
 Assembly inspection (\texttt{objdump} 256-bit AVX2 counts) traces these gains to two recurring auto-vectorization
 failures in raw source. First, loop-order and tiling variations disrupt stencil vectorization: in
