@@ -247,11 +247,13 @@ over the \cpf runtime ($>1$ favors \cpf).}
 \centering
 \includegraphics[width=\textwidth]{figs/e5-spellings}
 \caption{Runtime spread of each spelling family compiled from its source (hollow circles) and from \cpf (diamonds),
-one thread, strict flags, AMD Epyc~7742. Each marker is the geometric mean over five compilers, the bar behind it
-spans the compilers, and families run from the largest to the smallest source spread; \cpf brings every family but \texttt{stride2\_recurrence}
-to $1.08\times$ or less.}
+one thread, strict flags, AMD Epyc~7742. Each marker is the geometric mean over five compilers (GCC~16.2, Clang~22.1.8,
+ICX~2026.1, NVC~26.9, and AOCC~6.0), the bar behind it spans them, and families run from the largest to the smallest
+source spread. J2D Copy and J2D Tiled are separate families; a swapped-loop spelling of J2D Copy gets no AVX2
+instructions on any compiler, which causes its $24.1\times$--$50.8\times$ source spread. \cpf brings every family but
+Str2 Rec.\ (\texttt{stride2\_recurrence}) to $1.08\times$ or less.}
 \label{fig:e5-spellings}
-\Description{Dot plot with one column per spelling family plus a geometric-mean column, comparing runtime spread compiled from source against CPF on a log2 axis.}
+\Description{Dot plot with one column per spelling family plus a geometric-mean column, comparing runtime spread compiled from source against CPF on a log2 axis that starts at 1x.}
 \end{figure*}
 
 High-level normalization and symbolic lifting collapse equivalent source spellings into uniform canonical graphs before
