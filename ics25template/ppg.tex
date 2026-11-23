@@ -5,18 +5,6 @@ High-level canonicalization requires an explicit representation of data accesses
 equivalence relation, and a domain in which dependence queries reduce to first-order logic. Together, these define
 \cpf.
 
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=\linewidth]{figs/ppg-types.pdf}
-    \caption{The guarded update loop of the running example across five representations. Control flow and program
-    dependence graphs preserve source order, the program graph exposes per-statement accessed subsets, and \cpf splits
-    the loop at $\min(K, N)$ where \texttt{i < K} flips, isolating the loop-carried recurrence (subsequently lifted to a
-    scan in \Cref{sfig:running-cpf}) from the Parallel Do-All Loop.}
-    \label{fig:ppg-types}
-    \Description{A loop shown as pseudocode, a control flow graph, a program dependence graph, a program graph, and
-    its canonical parallel form.}
-\end{figure}
-
 \paragraph{Program graph.}
 Canonicalization operates on a dataflow program graph whose nodes are data references, statements, and structure nodes,
 and whose edges represent reads and writes labeled with accessed subsets (\Cref{fig:ppg-types}). A \emph{statement} is a sequential computation paired with its

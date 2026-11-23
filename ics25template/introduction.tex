@@ -13,6 +13,18 @@ prove iteration independence, a symbolic reasoning task where LLMs fail at a hig
 code~\cite{nichols_can_2024}. Every agent repeats this analysis on every kernel and run, spending tokens on legality discovery while stochastic search
 causes runs to diverge across strategies and miss strong schedules.
 
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/ppg-types.pdf}
+\caption{The guarded update loop of the running example (\Cref{fig:running}) in five representations. Control flow and
+program dependence graphs keep the source order of both branches, and the program graph exposes each statement's
+accessed subsets. The canonical parallel form splits the loop at $\min(K, N)$, where \texttt{i < K} flips, into a
+Parallel Do-All Loop and a loop that carries the recurrence (lifted to a scan in \Cref{sfig:running-cpf}).}
+\label{fig:ppg-types}
+\Description{One loop shown as pseudocode, a control flow graph, a program dependence graph, a program graph, and its
+canonical parallel form, side by side.}
+\end{figure*}
+
 The sparse matrix-vector kernel in \Cref{fig:running} illustrates why raw source hides parallelism from both compilers
 and agents. Three ordering constraints sit inside the row loop: every row overwrites the shared scalar \texttt{s}, the
 branch \texttt{i < K} merges two distinct phases, and the recurrence on \texttt{y} reads \texttt{y[i-1]} from the
@@ -20,7 +32,7 @@ preceding iteration. Within one time step, the first two are artificial storage 
 recurrence is an essential dependence, and even it becomes a parallel prefix sum once split at $K$. Worse, the inner
 loop bounds read \texttt{row\_ptr[i]}, placing the nest outside classical affine polyhedral analysis. Before any
 compiler pass or coding agent can parallelize this loop, it must strip away the two artificial constraints and expose
-the prefix sum.
+the prefix sum. \Cref{fig:ppg-types} shows the branch half of that task on the guarded update loop.
 
 \begin{figure}[t]
 \centering
@@ -81,24 +93,12 @@ Theories (\smt) queries, and (iv) recomposition fuses compatible parallel scopes
 Loop, a lifted operator, or a Sequential Loop carrying explicit evidence; in \Cref{sfig:running-cpf}, only the time
 loop stays sequential, because each step reads the \texttt{x} written by the previous step.
 
-This single proof-carrying state serves two consumers directly (\Cref{fig:two-consumers}). Compilers specialize \cpf
+This single proof-carrying state serves two consumers directly. Compilers specialize \cpf
 solely for CPU or GPU profitability (\Cref{sec:specialization}), establishing a uniform performance floor. Coding agents
 receive that specialized \cpf as drop-in C, C++, HIP, or CUDA code annotated with per-loop proof comments
 (\Cref{sec:agents}). Giving agents verified parallel code aims to (i) cut token cost by removing repeated legality
 discovery, (ii) help smaller models match frontier models through measurement-guided tuning, and (iii) narrow
 run-to-run variability by collapsing source diversity.
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\linewidth]{figs/cpf-two-consumers}
-\caption{End-to-end architecture of \cpf. Four-stage canonicalization collapses diverse input spellings into one
-proof-carrying program state shared by two consumers: profitability-only CPU/GPU specialization (\Cref{sec:specialization})
-and coding agents starting from drop-in C or HIP code with attached proof comments (\Cref{sec:agents}).}
-\label{fig:two-consumers}
-\Description{Architecture diagram showing diverse input spellings collapsing into the Canonical Parallel Form, which
-feeds both compiler specialization for CPU/GPU and coding agents via proof-annotated starting files and a four-rung
-comment ladder.}
-\end{figure*}
 
 Evaluation across coding agents, compiler baselines, and multi-compiler spelling families tests both consumers and the
 pipeline itself (\Cref{sec:evaluation}). On 100 single-node agent kernels (plus 20 distributed HIP kernels reported

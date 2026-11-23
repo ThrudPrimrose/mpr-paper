@@ -4,7 +4,7 @@
 We implement canonicalization, specialization, and the agent renderer on top of the open-source \dace compiler
 framework~\cite{ben-nun_stateful_2020}, packaging both the target-specialized performance floor
 (\Cref{sec:specialization}) and the loop legality proofs from target-neutral canonicalization (\Cref{sec:canon}) into
-one self-contained starting file (\Cref{fig:two-consumers}). Agents begin from uniform, compilable OpenMP or HIP code
+one self-contained starting file (\Cref{fig:rendered}). Agents begin from uniform, compilable OpenMP or HIP code
 with every loop's proof attached as a structured comment, spending their budget on the open runtime-dependent tuning
 choices left by specialization.
 
