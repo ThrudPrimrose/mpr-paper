@@ -10,9 +10,12 @@ Feautrier~\cite{feautrier_affine_1992b} and Lim and Lam~\cite{lim_maximizing_199
 Dependence Graphs~\cite{pdg}, parallel IRs~\cite{sarkar_parallel_1994, schardl_tapir_2017, su_parallel-semantics_2026},
 \sdfg{}s~\cite{ben-nun_stateful_2020}, and MLIR~\cite{lattner_mlir_2021, lucke_transform_2025} encode parallelism
 supplied externally; \sdfg front ends promote loops via symbolic checks~\cite{ziogas_datacentric_python_2021,
-calotoiu_lifting_2022} and copy storage dependences before pipelining~\cite{schaad_inductive_2026}. \cpf extends
+calotoiu_lifting_2022} and copy storage dependences before pipelining~\cite{schaad_inductive_2026}. Restricted languages make these analyses tractable, such as Fortran through its no-alias rule and
+Halide~\cite{ragan-kelley_halide_2013} through its separation of algorithm and schedule, yet they require code
+written in their discipline and compile each spelling as written. \cpf extends
 canonicalization to a proof-carrying parallel state across affine and non-affine loops, collapsing spellings and
-recording explicit per-loop evidence.
+recording explicit per-loop evidence. It treats such restrictions as a contract on
+existing kernels and returns the parallel form as plain source.
 
 \paragraph{Operator recognition and semantic lifting.}
 Storage-dependence removal and pattern lifters recover parallel operators from sequential loops, yet rely on rigid

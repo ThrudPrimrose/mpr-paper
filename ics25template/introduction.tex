@@ -75,8 +75,8 @@ remaining recurrence into a parallel scan. Compilers and coding agents both star
 \end{figure}
 
 % M2
-Current compiler canonicalization stops at low-level loop syntax and keeps dependence proofs internal to the compiler
-(\Cref{sec:related}). Standard passes normalize loop headers and local storage reuse, leaving high-level parallel
+Compiler canonicalization targets a sequential normal form: parallelism remains an analysis that each pass
+recomputes and that stays inside the compiler (\Cref{sec:related}). Standard passes normalize loop headers and local storage reuse, leaving high-level parallel
 operators unlifted and limiting exact dependence proofs to affine static control parts. On \Cref{sfig:running-source},
 the indirect bound \texttt{row\_ptr[i]} exits polyhedral analysis and the merged branch hides the prefix sum, while
 existing compiler remarks for agents~\cite{deo_remarks_2026} still describe unnormalized raw loops. Can a single
@@ -122,3 +122,10 @@ This paper makes four contributions:
     \item \textbf{Proof-annotated \cpf for coding agents (\Cref{sec:agents}):} drop-in C/HIP starting files with a
           four-rung comment ladder evaluated on cost, model catch-up, and variance (\Cref{ssec:eval-agents}).
 \end{enumerate}
+Two lessons extend beyond \cpf:
+\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
+    \item \textbf{For IR design:} the canonical form should be the parallel one, and the legality of that parallelism
+          belongs in the IR, proven once, kept with its evidence, and specialized per target afterwards.
+    \item \textbf{For coding agents:} agents should start from proven legality, so that proofs delivered as code
+          annotations leave their token budget for measurement-guided tuning.
+\end{itemize}

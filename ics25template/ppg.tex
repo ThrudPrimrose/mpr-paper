@@ -15,8 +15,12 @@ integer functions. This term language expresses affine (\texttt{A[2*i+1]}), poly
 (\texttt{A[idx[i]]}) subscripts uniformly. A structure node contains a nested graph and is a Sequential Loop, a Branch,
 a Parallel Do-All Loop (\texttt{doall} in listings), a Scan, a Reduce, or another library node such as a matrix
 product. A Sequential Loop orders its iterations and a Branch evaluates its predicate before either branch; any two nodes without
-a path between them may execute in any order. Analyses assume non-aliasing containers, static loop and branch structure,
-and explicit control flow.
+a path between them may execute in any order. Analyses assume an explicit input contract: (i) containers are dense tensors of
+scalars, without structs or pointers into other containers; (ii) arguments do not alias, and no call receives one
+container twice; (iii) control flow is explicit and structured, with static loop and branch nesting; and (iv) shapes
+are symbolic and fixed per call, with each reallocation starting a new container version. HPC tensor kernels meet this
+contract in practice; the front end enforces (iii) and (iv), and the caller guarantees (ii) under \texttt{restrict}
+semantics.
 
 \paragraph{Equivalence.}
 Every canonicalization rewrite preserves observable outputs across all admissible inputs. Read-only sizes, scalars, and
