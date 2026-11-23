@@ -50,8 +50,6 @@ floating-point reassociation permitted by \Cref{sec:model}. Argmin and argmax re
 preserving the original strict or nonstrict tie-breaking order.
 
 \begin{table}[t]
-\caption{Operators recognized by symbolic semantic lifting}
-\label{tab:lifts}
 \centering
 \small
 \begin{tabular}{@{}p{0.29\linewidth}p{0.63\linewidth}@{}}
@@ -68,6 +66,8 @@ Dense linear algebra & \texttt{syrk}, \texttt{syr2k}, \texttt{symm}, rank-$k$ up
 Copy and fill & element-wise copies and constant stores \\
 \bottomrule
 \end{tabular}
+\caption{Operators recognized by symbolic semantic lifting}
+\label{tab:lifts}
 \end{table}
 
 Four lifting mechanisms extend coverage beyond syntactic template matching. First, the scan, rank-$k$, and \texttt{symm}
@@ -101,8 +101,6 @@ last, escalating only unresolved access pairs or sequential affine nests so inex
 before exact solvers run.
 
 \begin{table}[t]
-\caption{Three cost-ordered parallelism derivation levels over \acds}
-\label{tab:levels}
 \centering
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
@@ -115,6 +113,8 @@ Level & Target loops & Analysis & Outcomes \\
 3. \smt & Polynomial, indirect, guarded in \acd & Z3 nonlinear integers + arrays (50M \texttt{rlimit}) & parallel, guarded, sequential, unknown \\
 \bottomrule
 \end{tabularx}
+\caption{Three cost-ordered parallelism derivation levels over \acds}
+\label{tab:levels}
 \end{table}
 
 \paragraph{Level one: subscript tests.}
@@ -189,8 +189,6 @@ outside the \acd) are recorded separately in coverage reports (\Cref{ssec:eval-c
 parameter $k$ ($k > 0$ conflicts; $k = 0$ is parallel) and receives no unconditional witness.
 
 \begin{table}[t]
-\caption{Loop classification outcomes and recorded evidence}
-\label{tab:outcomes}
 \centering
 \small
 \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.43\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}@{}}
@@ -205,6 +203,8 @@ sequential & concrete admissible input with conflicting iterations & conflict wi
 unknown & unresolved by levels or outside the \acd & blocking access \\
 \bottomrule
 \end{tabular}
+\caption{Loop classification outcomes and recorded evidence}
+\label{tab:outcomes}
 \end{table}
 
 \paragraph{Guarded loops, index facts, renaming, and splitting.}
