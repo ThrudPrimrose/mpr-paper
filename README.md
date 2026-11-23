@@ -25,6 +25,10 @@ optimizing LLM than source.
 
 `make -C ics25template`.
 
+This repository holds only the LaTeX sources and the drawn figures. The scripts that draw the figures, the
+data behind them, the colour registry (`palette.yaml`) and `REPRODUCE.md` live in `paper-tools/` of the
+cpf-workspace repository, which holds this one as its `paper` submodule.
+
 ## What changed from the ICS'25 draft
 
 - The microbenchmark cases and the hybrid-sparse walkthrough stay. They are the good part.
