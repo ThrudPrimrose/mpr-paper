@@ -1,0 +1,26 @@
+family,compiler,direct_spread,cpf_spread,tighter_ratio
+Jacobi-2D Copy,GCC 16.2,51.9757,1.0001,51.9689
+Jacobi-2D Copy,Clang 22.1,46.5463,1.0312,45.1373
+Jacobi-2D Copy,Intel icx,49.7943,1.0008,49.7559
+Jacobi-2D Copy,NVIDIA nvc,39.7864,1.0081,39.4672
+Jacobi-2D Copy,AMD AOCC,24.3877,1.0035,24.3033
+Jacobi-2D Tiled,GCC 16.2,7.4966,1.0084,7.4342
+Jacobi-2D Tiled,Clang 22.1,7.2026,1.0158,7.0906
+Jacobi-2D Tiled,Intel icx,5.2405,1.0308,5.0837
+Jacobi-2D Tiled,NVIDIA nvc,5.5336,1.0171,5.4405
+Jacobi-2D Tiled,AMD AOCC,7.6155,1.0098,7.5414
+Sum,GCC 16.2,1.7571,1.0088,1.7418
+Sum,Clang 22.1,2.2716,1.0025,2.2659
+Sum,Intel icx,2.2249,1.0241,2.1725
+Sum,NVIDIA nvc,2.2371,1.0257,2.1809
+Sum,AMD AOCC,2.4575,1.0259,2.3954
+Add-One,GCC 16.2,1.3027,1.0071,1.2935
+Add-One,Clang 22.1,1.1889,1.0045,1.1836
+Add-One,Intel icx,1.0183,1.0044,1.0138
+Add-One,NVIDIA nvc,1.144,1.005,1.1384
+Add-One,AMD AOCC,1.0648,1.0027,1.062
+Geomean (17),GCC 16.2,1.8081,1.1394,1.5868
+Geomean (17),Clang 22.1,1.8502,1.1612,1.5934
+Geomean (17),Intel icx,1.7752,1.1313,1.5691
+Geomean (17),NVIDIA nvc,1.7854,1.1062,1.6139
+Geomean (17),AMD AOCC,1.7972,1.1935,1.5059

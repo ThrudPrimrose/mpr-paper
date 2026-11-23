@@ -10,9 +10,9 @@ a structured comment, spending their budget on the open runtime-dependent tuning
 The rendered starting file compiles and runs with a stock toolchain, requiring zero \dace runtime headers or libraries.
 CPU targets emit one translation unit in C23 or C++20 with OpenMP, and GPU targets emit paired host and device units in
 HIP or CUDA. External libraries such as BLAS are declared directly when lifted operators bind to them, and the entry
-point preserves the exact call signature of the original kernel as a drop-in replacement. Canonicalization and cleanup
-passes keep variable names compact and remove framework boilerplate so the rendered unit remains concise in an agent's
-context window.
+point preserves the exact call signature of the original kernel as a drop-in replacement under the non-aliasing and
+precondition contract of \Cref{sec:model}. Canonicalization and cleanup passes keep variable names compact and remove
+framework boilerplate so the rendered unit remains concise in an agent's context window.
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codec]
@@ -40,28 +40,29 @@ while the inner loop is proven a parallel reduction.}
 \end{figure}
 
 \paragraph{Attached proof comments.}
-Every loop carries a concise comment stating its classification and compiler evidence, paired with a brief unit header
-explaining how to act on each class (\Cref{fig:rendered}). Loops fall into three actionable classes:
+Every loop carries a concise comment projecting the six compiler outcomes (\Cref{tab:outcomes}) into three actionable
+agent classes, paired with a brief unit header explaining the contract (\Cref{fig:rendered}):
 \begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt,topsep=2pt]
     \item \emph{Parallel} covers proven Parallel Do-All Loops, reductions (naming operator and accumulator), guarded
           parallel versions under their entry check, and wavefronts (stating the skew and parallel axis). Legality is
           already settled, directing the agent straight to scheduling, tiling, vectorization, fusion, and memory layout.
-    \item \emph{Sequential} distinguishes two cases: loops backed by an unconditional conflict witness (naming the
-          conflicting access and witness iterations, where parallelization requires an algorithmic rewrite such as a
-          scan reformulation), and loops kept sequential structurally or for locality (guarded fallbacks, outer
-          wavefront line loops, and chunk interiors in \Cref{sfig:spec-cpu}, whose comments state why they stay
-          sequential). Separating proven conflicts from locality-pinned and \emph{unknown} loops stops agents from
-          testing illegal parallel pragmas while preserving valid tuning freedom.
+    \item \emph{Sequential} distinguishes two cases: loops backed by a concrete conflict witness (naming the
+          conflicting access and witness iterations, where unconditional parallelization is illegal without an
+          algorithmic rewrite or extra precondition), and loops kept sequential structurally or for locality (guarded
+          fallbacks, outer wavefront line loops, and chunk interiors in \Cref{sfig:spec-cpu}, whose comments state why
+          they stay sequential). Separating proven conflicts from locality-pinned and \emph{unknown} loops stops agents
+          from testing illegal parallel pragmas while preserving valid tuning freedom.
     \item \emph{Unknown} identifies loops outside the \acd or exceeding the solver budget, naming the blocking access so
           the agent focuses manual legality reasoning strictly on those loops.
 \end{enumerate}
 
 \paragraph{Comment ladder and agent workflow.}
-Our evaluation (\Cref{sec:evaluation}) uses a four-rung starting-file ladder (\Cref{tab:ladder}) to separate
-canonicalized lowering from proof comments. Built directly from the \cpf renderer, the ladder tests token-cost
-reduction, small-model catch-up, and tighter run-to-run variability. A compact skill document explains the comment
-contract and instructs the agent to benchmark the verified drop-in file before editing. Every agent targeting a kernel
-on a given device starts from the identical pre-rendered file.
+To separate canonicalized target lowering from attached proof metadata, the renderer emits a four-rung starting-file
+ladder (\Cref{tab:ladder}). Comparing \emph{bare} against \emph{reference} bundles canonicalization with OpenMP or HIP
+emission, \emph{classes} isolates loop tags over identical lowered code, and \emph{evidence} isolates full proofs and
+witnesses. A compact skill document explains the three-class contract and instructs the agent to benchmark the verified
+drop-in file before editing; every agent targeting a kernel on a given device starts from the identical pre-rendered
+file.
 
 \begin{table}[t]
 \caption{Four-rung starting-file ladder for coding agents}

@@ -3,16 +3,16 @@
 
 With input spellings normalized and legality settled in target-neutral \cpf (\Cref{sec:model,sec:canon}),
 specialization focuses strictly on target profitability and sets the performance floor for coding agents. Wherever two
-valid parallel forms exist, \cpf retains the lowest-depth form (shortest critical path); specialization coarsens or
-serializes excess parallelism per target, unrolls short constant loops, and emits code via \dace.
+valid parallel forms exist, \cpf retains the lowest-depth form (shortest critical path, trading work for parallelism as
+in $E$-state scans); specialization coarsens or serializes excess parallelism per target, unrolls short constant loops,
+and emits code via \dace.
 
 \paragraph{One form, two lowerings.}
-Keeping a single low-depth canonical form allows CPU and GPU specialization to choose distinct memory-versus-parallelism
-tradeoffs. \Cref{fig:specialize-antidep} shows this on a read-ahead anti-dependence (\Cref{sfig:spec-input}). Renaming
-during canonicalization copies \texttt{A[K:N]} into a snapshot so every iteration runs in parallel
-(\Cref{sfig:spec-snap}). GPU specialization keeps the snapshot form directly to feed thousands of threads. CPU
-specialization recognizes the snapshot pattern (a transient 1D copy read by one Parallel Do-All Loop) and lowers it
-into a leading piece of $\min(K, N - K)$ iterations followed by $T$ parallel chunks of
+Read-ahead anti-dependences (\Cref{fig:specialize-antidep}) show how CPU and GPU specialization derive distinct memory
+tradeoffs from one canonical form. Renaming during canonicalization copies \texttt{A[K:N]} into a snapshot so every
+iteration runs in parallel (\Cref{sfig:spec-snap}). GPU specialization keeps the snapshot form directly to feed thousands
+of threads. CPU specialization recognizes the snapshot pattern (a transient 1D copy read by one Parallel Do-All Loop)
+and lowers it into a leading piece of $\min(K, N - K)$ iterations followed by $T$ parallel chunks of
 $C = \max(K, \lceil (N - 2K)/T \rceil)$ iterations (\Cref{sfig:spec-cpu}). Iterations run in order inside each chunk,
 and only reads crossing a chunk boundary touch a seam buffer holding the first $K$ elements of each chunk plus the
 final $K$ read-only tail elements. CPU memory overhead drops from $N - K$ elements to $K(T + 1)$, independent of $N$
@@ -81,15 +81,15 @@ GPU specialization selects kernel boundaries, thread-block geometry, memory resi
 implementations. It first fuses producer-consumer chains so intermediates remain in registers and batches loops of small
 vendor calls or copies into single batched launches. Parallel Do-All Loops then lower to device kernels, sequential
 loops over matching kernels move inside a single kernel where legal, and nested parallel scopes map onto threads inside
-the block. Block dimensions follow the iteration domain with at least half a warp along the contiguous axis, and kernels
-containing an inner parallel loop or reduction assign one thread block per outer iteration. Data-placement analysis
-keeps arrays resident on device or host memory, and lifted operators bind to device implementations such as block
-reductions or vendor BLAS calls.
+the block. Block dimensions follow the iteration domain with at least half a wavefront ($\ge 32$ lanes on 64-wide AMD
+wavefronts) along the contiguous axis, and kernels containing an inner parallel loop or reduction assign one thread block per outer
+iteration. Data-placement analysis keeps arrays resident on device or host memory, and lifted operators bind to device
+implementations such as block reductions or vendor BLAS calls.
 
 \paragraph{Code generation and open tuning choices.}
-\dace's backend lowers the specialized program to compilable source, expanding each library node once into the selected
-device implementation. Small constant-size transients reside on the stack, while dynamically sized transients allocate
-on first call and grow on demand (making generated units stateful across calls). Static specialization purposefully
-leaves machine- and workload-dependent tuning open: cache tile sizes, GPU block dimensions, cross-nest loop ordering,
-time tiling, and custom load balancing beyond \texttt{guided} schedules. These decisions require runtime feedback and
-become the primary focus of coding agents starting from \cpf (\Cref{sec:agents}).
+Static code generation produces compilable CPU and GPU units while leaving workload-dependent tuning open for coding
+agents. \dace's backend expands each library node once into the selected device implementation; small constant-size
+transients reside on the stack, while dynamically sized transients allocate on first call and grow on demand (making
+generated units stateful and non-reentrant across calls). Machine- and input-dependent choices (cache tile sizes, GPU
+block dimensions, cross-nest loop ordering, time tiling, and custom load balancing beyond \texttt{guided} schedules)
+require runtime feedback and become the primary focus of coding agents starting from \cpf (\Cref{sec:agents}).
