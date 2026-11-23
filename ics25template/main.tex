@@ -289,22 +289,20 @@
 \renewcommand{\shortauthors}{Y. K. Budanaz, P. Mazumder, A. Calotoiu, T. Hoefler}
 
 \begin{abstract}
-Optimizing compilers and coding agents both struggle with input diversity: HPC kernels arrive in many equivalent
-spellings with unrolled, tiled, or scalar-reusing loops. Compilers canonicalize loops at a low level yet leave
-high-level parallelism implicit, because dependence proofs stay tied to target passes and affine nests.
-Coding agents backed by large language models start from raw source, spend tokens re-deriving loop independence on every
-run, and drift across strategies. We extend compiler canonicalization to the Canonical Parallel Form (\cpf), a
-high-level, proof-carrying program state reached before target optimization. Four stages collapse diverse spellings into
-one uniform shape, lift parallel operators via symbolic equivalence, derive parallelism in three cost-ordered levels
-over analyzable control domains (subscript tests, affine wavefronts, and solver queries for polynomial, indirect, and
-guarded loops), and recompose compatible scopes. Every loop exits as a parallel loop, a lifted operator, or a sequential
-loop carrying explicit proof or blocking evidence. Compilers specialize \cpf for CPU or GPU profitability; coding agents receive
-drop-in C or HIP code with loop proofs as comments. Across 100 single-node kernels (120 total), \cpf cuts agent cost to
-\pending{E3: cost ratios}, improves score by \pending{E3: score ratio}, narrows the small-model gap
-(\pending{E3: catch-up}), and reduces variance across 20 duplicate agents (\pending{E3-variance: spread}). Specialized
-\cpf achieves \pending{E1: CPU/GPU speed-ups} over optimizing baselines across 441 kernels, collapses 17 of 18
-equivalence families (43 of 47 spellings) into matching parallel topologies, and tightens single-thread spread by
-$1.51\times$--$1.61\times$ across five x86 compilers ($1.23\times$--$1.32\times$ speed-up).
+Optimizing compilers and coding agents struggle with the same input diversity: HPC kernels arrive in many equivalent
+spellings with unrolled, tiled, or scalar-reusing loops. Compilers canonicalize loops at a low level but keep dependence
+proofs inside target passes and affine nests. Coding agents backed by large language models start from raw source, spend
+tokens re-deriving loop independence on every run, and drift across strategies. We extend compiler canonicalization to
+the Canonical Parallel Form (\cpf), a proof-carrying program state reached before target optimization. Four stages
+collapse equivalent spellings into one shape, lift parallel operators by symbolic equivalence, derive parallelism in
+three cost-ordered levels (subscript tests, affine wavefronts, and solver queries for polynomial, indirect, and guarded
+loops), and recompose compatible scopes. Every loop leaves as a parallel loop, a lifted operator, or a sequential loop
+with explicit proof or blocking evidence. Compilers specialize \cpf for CPU or GPU; agents receive drop-in C or HIP code
+with the proofs as comments. Across 100 single-node kernels, \cpf cuts agent cost to \pending{E3: cost ratios}, improves
+score by \pending{E3: score ratio}, narrows the small-model gap (\pending{E3: catch-up}), and reduces variance across 20
+duplicate agents (\pending{E3-variance: spread}). Specialized \cpf achieves \pending{E1: CPU/GPU speed-ups} over
+optimizing baselines across 441 kernels, collapses \pending{E5: families} equivalence families into matching parallel
+topologies, and tightens single-thread spread across five x86 compilers by \pending{E5: spread}.
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}

@@ -60,7 +60,7 @@ scans, argmax, anti-dependences, and scatters; the scientific corpus contributes
 agents run on three 40-kernel subsets: \texttt{llr40} and \texttt{scicomp40} (C on MI300A) and \texttt{ml40} (HIP on
 MI250X, whose 20 distributed kernels lack single-node forms and are reported apart, leaving 100 primary single-node
 kernels). Variability tests 20 duplicate agents on \texttt{scan\_affine\_decay}, \texttt{kmp}, \texttt{qe\_addusxx\_g}
-(MI300A), and \texttt{gelu} (MI250X), while RQ5 tests 18 verified equivalence families (47 spellings).
+(MI300A), and \texttt{gelu} (MI250X), while RQ5 tests 17 verified equivalence families (45 spellings).
 
 \paragraph{Compiler baselines.}
 We compare specialized \cpf against \dace \texttt{auto\_optimize} on the identical \sdfg and backend, alongside six
@@ -256,13 +256,7 @@ timed families; \emph{Speed-up} $>1$ favors \cpf over direct \texttt{-O3})}
 \toprule
 Compiler & Direct & \cpf & Tighter & Speed-up \\
 \midrule
-GCC 16.2 & $1.81\times$ & $1.14\times$ & $1.59\times$ & $1.26\times$ \\
-Clang 22.1.8 & $1.85\times$ & $1.16\times$ & $1.59\times$ & $1.28\times$ \\
-Intel \texttt{icx} 2026.1 & $1.78\times$ & $1.13\times$ & $1.57\times$ & $1.23\times$ \\
-NVIDIA \texttt{nvc} 26.9 & $1.79\times$ & $1.11\times$ & $1.61\times$ & $1.30\times$ \\
-AMD AOCC 6.0 & $1.80\times$ & $1.19\times$ & $1.51\times$ & $1.32\times$ \\
-\midrule
-\multicolumn{5}{@{}l@{}}{\scriptsize Canonical IR topology match: 17/18 families (43/47 spellings); 39 exact hashes} \\
+\multicolumn{5}{@{}l@{}}{\pending{E5 v5 (\texttt{results/e5/}): per-compiler spreads, topology match}} \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -278,21 +272,16 @@ $1.78\times$--$1.85\times$ to $1.11\times$--$1.19\times$.}
 \end{figure}
 
 High-level normalization and symbolic lifting collapse equivalent source spellings into uniform canonical graphs before
-target code generation. Across 18 equivalence families (47 spellings), 17 families (43 spellings) converge to identical
-canonical parallel topologies (matching loop trees and operator kinds modulo identifiers and constant-versus-symbol
-parameterization), with only \texttt{shift\_add} differing in loop count. Under renaming-invariant hashing, 39 spellings
-produce exact digests across four full-family matches, while the remaining eight differ solely in compile-time constant
-versus runtime symbol bounds.
+target code generation. Across 17 equivalence families (45 spellings), \pending{E5 v5: families and spellings that
+converge to identical canonical parallel topologies (matching loop trees and operator kinds modulo identifiers and
+constant-versus-symbol parameterization), and exact renaming-invariant digests}.
 
-Across all five x86 compilers, this structural collapse cuts single-thread runtime spread by $1.51\times$--$1.61\times$
-while speeding up execution by $1.23\times$--$1.32\times$ over direct \texttt{-O3} (\Cref{tab:spellings},
+Across all five x86 compilers, this structural collapse cuts single-thread runtime spread by \pending{E5 v5: tighter}
+while speeding up execution by \pending{E5 v5: speed-up} over direct \texttt{-O3} (\Cref{tab:spellings},
 \Cref{fig:e5-spellings}). Single-thread ($T{=}1$) strict execution (\texttt{-O3 -march=native -ffp-contract=fast
--fstrict-aliasing}; \texttt{-Kieee -Mfma} on \texttt{nvc}) across 17 verified families (excluding
-\texttt{conditional\_sum} due to a benchmark $K{=}1$ versus $K{=}0$ mismatch) isolates auto-vectorization from OpenMP
-runtime overhead, cutting direct spread from $1.78\times$--$1.85\times$ down to $1.11\times$--$1.19\times$. Comparable
-reductions hold under \texttt{-ffast-math} ($1.49\times$--$1.55\times$ tighter, $1.19\times$--$1.35\times$ faster), and
-64-thread strict runs widen the advantage further on GCC ($1.91\times$ tighter, $2.74\times$ over auto-parallel GCC) and
-\texttt{nvc} ($1.81\times$ tighter, $2.49\times$ faster).
+-fstrict-aliasing}; \texttt{-Kieee -Mfma} on \texttt{nvc}) across the 17 families isolates auto-vectorization from
+OpenMP runtime overhead, cutting direct spread from \pending{E5 v5: direct spread} down to \pending{E5 v5: CPF spread}.
+\pending{E5 v5: \texttt{-ffast-math} and 64-thread strict results}.
 
 Assembly inspection (\texttt{objdump} 256-bit AVX2 counts) traces these gains to two recurring auto-vectorization
 failures in raw source. First, loop-order and tiling variations disrupt stencil vectorization: in
