@@ -14,6 +14,8 @@ compilers) as well as the cost, proof coverage, and spelling-collapse properties
           loop share resolved by each level?
     \item[\textbf{RQ5}] \textbf{Spelling collapse:} Does \cpf collapse equivalent spellings into one graph and reduce
           cross-compiler performance spread?
+    \item[\textbf{RQ6}] \textbf{Production applications:} Do production HPC applications enter \cpf without manual
+          source changes, and how many of their loops end proven?
 \end{enumerate}
 
 \subsection{Experimental Setup}
@@ -214,6 +216,30 @@ Canonicalization handles routine loops through inexpensive lifting and subscript
 queries for remaining non-affine nests (\Cref{tab:cost-coverage}). E4 runs 24 concurrent 4-core workers across all 441
 kernels. \pending{E4 (\texttt{results/e4/}): fill \Cref{tab:cost-coverage} with wall times, Z3/\isl shares, and
 per-outcome loop shares from \texttt{canon\_stats.py}.}
+
+\subsection{Production Applications}
+\label{ssec:eval-apps}
+
+\begin{table}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Application & Loops & Proven (\%) & Witness / unknown & CPU speed-up & GPU speed-up \\
+\midrule
+ICON velocity advection & \pending{E7} & \pending{E7} & \pending{E7} & \pending{E7} & \pending{E7} \\
+CloudSC & \pending{E7} & \pending{E7} & \pending{E7} & \pending{E7} & \pending{E7} \\
+Quantum ESPRESSO \texttt{vexx} & \pending{E7} & \pending{E7} & \pending{E7} & \pending{E7} & \pending{E7} \\
+\bottomrule
+\end{tabular}
+\caption{Production Fortran applications in \cpf: loop outcomes and specialized speed-up over the original build}
+\label{tab:apps}
+\end{table}
+
+Three production Fortran applications enter \cpf through \texttt{dace-fortran} without manual source changes
+(\Cref{tab:apps}). \pending{E7 (\texttt{results/e7/}): loop outcomes from the rendered headers, CPU speed-up over
+gfortran \texttt{-O3 -fopenmp}, GPU speed-up over the application's own GPU build.}
 
 \subsection{Spelling Collapse}
 \label{ssec:eval-spellings}

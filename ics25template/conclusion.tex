@@ -3,7 +3,7 @@
 
 High-level parallel canonicalization makes the parallel form, together with its proofs, the canonical program state
 and unifies compiler optimization and agentic code generation around it. Collapsing syntactic diversity, lifting
-collective operators, and proving loop legality once in \cpf make legality part of the IR: target compilers focus purely on hardware profitability while coding agents spend their token budget strictly on
+collective operators, and proving loop legality once in \cpf attach checkable legality evidence to every loop: target compilers focus purely on hardware profitability while coding agents spend their token budget strictly on
 runtime-guided tuning. Empirical evaluation confirms that canonicalization collapses 16 of 17
 spelling families and stabilizes auto-vectorization across five x86 compilers ($1.57\times$--$1.69\times$ tighter spread, $1.50\times$--$1.59\times$ faster), with full MI300A/MI250X agent and compiler sweeps (\pending{E1--E4 summary})
 completing the study.

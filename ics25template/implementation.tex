@@ -10,9 +10,14 @@ choices left by specialization.
 
 \paragraph{Compiler implementation on \dace.}
 Our prototype represents the program graph (\Cref{sec:model}) as an analytical view over \dace's Stateful Dataflow
-multiGraph (\sdfg), using \dace's front ends for Python/NumPy and C, its loop and map nodes for Sequential and Parallel
-Do-All Loops, and its library nodes for lifted collective and linear-algebra operators. Fortran enters through
-\texttt{dace-fortran}, a new front end that lowers the source with flang to its high-level IR and emits an \sdfg.
+multiGraph (\sdfg). We build on the \sdfg because it keeps array shapes, non-aliasing containers, structured loop and
+branch regions, and library nodes explicit; LLVM IR lowers arrays to pointers and loops to branches, so its conflict
+queries would first have to recover shapes and aliasing. \dace's front ends cover Python/NumPy and C, its loop and map
+nodes hold Sequential and Parallel Do-All Loops, and its library nodes hold lifted collective and linear-algebra
+operators. For Fortran, we built \texttt{dace-fortran}, a new front end distinct from \dace's earlier parser-based
+translator \texttt{f2dace}. It lowers the source with flang to its high-level Fortran IR, which keeps Fortran's array
+shapes and its rule that dummy arguments do not alias, and emits an \sdfg, so the non-aliasing premise of
+\Cref{sec:model} holds by the language rule.
 Arrays of derived types become one array per component, jagged arrays become a flat data array with an offset array,
 and configuration constants fold into the program, so the loops reach canonicalization as affine or indirect accesses
 to plain arrays. During specialization

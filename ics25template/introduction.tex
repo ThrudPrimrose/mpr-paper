@@ -100,13 +100,18 @@ coding agents a verified parallel starting point?
 
 % M3
 We answer this question with the Canonical Parallel Form (\cpf), a high-level, proof-carrying program state reached
-before target optimization (\Cref{sec:model}). Four fixed stages transform diverse source spellings into \cpf
+before target optimization (\Cref{sec:model}). In \cpf, every loop carries its class together with checkable evidence:
+the proving level of a Parallel Do-All Loop, the operator of a reduction, the entry predicate of a guarded version, the
+skew of a wavefront, or a concrete conflict witness for a Sequential Loop. Four fixed stages reach this state
 (\Cref{sec:canon}): (i) statement normalization removes unrolling, tiling, and scalar reuse, (ii) symbolic lifting
 replaces algebraic and control-flow patterns with library operators, (iii) three-level derivation over an Analyzable
 Control Domain (\acd) proves parallelism by (a) subscript tests, (b) exact affine wavefronts, and (c) Satisfiability
-Modulo Theories (\smt) queries, and (iv) recomposition fuses compatible parallel scopes. Every loop exits as a Parallel Do-All
-Loop, a lifted operator, or a Sequential Loop carrying explicit evidence; in \Cref{sfig:running-cpf}, only the time
-loop stays sequential, because each step reads the \texttt{x} written by the previous step.
+Modulo Theories (\smt) queries that also version every loop whose conflicts vanish under an entry-checkable predicate,
+and (iv) recomposition fuses compatible parallel scopes. In \Cref{sfig:running-cpf}, only the time loop stays
+sequential, because each step reads the \texttt{x} written by the previous step. The IR restrictions behind this state
+(non-aliasing arrays, static loop and branch structure) match how production HPC codes are written: Fortran's argument
+rules already forbid aliasing, and ICON's velocity advection, CloudSC, and the Quantum ESPRESSO exchange operator enter
+\cpf without manual source changes (\Cref{ssec:eval-apps}).
 
 This single proof-carrying state serves two consumers directly. Compilers specialize \cpf
 solely for CPU or GPU profitability (\Cref{sec:specialization}), establishing a uniform performance floor. Coding agents
@@ -126,21 +131,31 @@ compilers (\pending{E2: summary}), and classifies loops across three proof level
 17 equivalence families on five x86 compilers, \cpf collapses 16 families into identical parallel
 topologies, tightening single-thread spread by $1.57\times$--$1.69\times$ with a $1.50\times$--$1.59\times$ speed-up.
 
-This paper makes four contributions:
+This paper makes two contributions:
 \begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
-    \item \textbf{The Canonical Parallel Form (\Cref{sec:model,sec:canon}):} a proof-carrying program state and the
-          four-stage pipeline with symbolic lifting that reaches it, evaluated on coverage and spelling collapse (\Cref{ssec:eval-cost,ssec:eval-spellings}).
-    \item \textbf{Three-step derivation over \acds (\Cref{ssec:derive}):} cost-ordered (i) subscript, (ii) affine
-          wavefront, and (iii) \smt proofs with concrete conflict witnesses and guarded versioning for polynomial and indirect loops (\Cref{ssec:eval-cost}).
-    \item \textbf{Profitability-only specialization (\Cref{sec:specialization}):} CPU/GPU lowering evaluated
-          against a same-backend optimizing baseline and six external compilers on 441 kernels (\Cref{ssec:eval-autoopt,ssec:eval-compilers}).
-    \item \textbf{Proof-annotated \cpf for coding agents (\Cref{sec:agents}):} drop-in C/HIP starting files with a
-          four-rung comment ladder evaluated on cost, model catch-up, and variance (\Cref{ssec:eval-agents}).
+    \item \textbf{The Canonical Parallel Form (\Cref{sec:model,sec:canon}):} a proof-carrying program state in which
+          every loop carries its class and checkable evidence (proving level, reduction operator, entry predicate,
+          skew, or conflict witness), so that consumers act on parallelism without re-deriving it, evaluated on proof
+          coverage, production applications, and spelling collapse
+          (\Cref{ssec:eval-cost,ssec:eval-apps,ssec:eval-spellings}).
+    \item \textbf{Proof-annotated \cpf for coding agents (\Cref{sec:agents}):} drop-in C/HIP starting files whose
+          per-loop comments project that evidence into three agent classes, evaluated on cost, model catch-up, and
+          variance with a four-rung comment ladder (\Cref{ssec:eval-agents}).
+\end{enumerate}
+Two engineering components make these contributions practical on real kernels:
+\begin{enumerate}[resume,leftmargin=*,itemsep=1pt,topsep=2pt]
+    \item \textbf{Derivation over \acds (\Cref{ssec:derive}):} classical subscript tests and affine wavefronts resolve
+          routine loops cheaply, while \smt queries over \acds resolve polynomial and indirect loops, return concrete
+          conflict witnesses, and version every loop whose conflicts vanish under an entry-checkable predicate
+          (\Cref{ssec:eval-cost}).
+    \item \textbf{Profitability-only specialization (\Cref{sec:specialization}):} CPU/GPU lowering that sets a
+          performance floor, evaluated against a same-backend optimizing baseline and six external compilers on 441
+          kernels (\Cref{ssec:eval-autoopt,ssec:eval-compilers}).
 \end{enumerate}
 Two lessons extend beyond \cpf:
 \begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
-    \item \textbf{For IR design:} the canonical form should be the parallel one, and the legality of that parallelism
-          belongs in the IR, proven once, kept with its evidence, and specialized per target afterwards.
+    \item \textbf{For IR design:} recording checkable evidence with each parallel loop gives every consumer (a target
+          compiler, an autotuner, or a coding agent) one legality contract to check and act on.
     \item \textbf{For coding agents:} agents should start from proven legality, so that proofs delivered as code
           annotations leave their token budget for measurement-guided tuning.
 \end{itemize}
