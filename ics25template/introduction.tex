@@ -5,11 +5,13 @@
 Imperative source code conflates what a kernel computes with an arbitrary sequential schedule and storage layout,
 restricting both optimizing compilers and coding agents. Real HPC kernels arrive hand-unrolled for one vector width,
 tiled for one cache, or reusing scalar temporaries across iterations. Because downstream
-passes struggle to recognize every syntactic variation, production compilers already canonicalize input loops before
-optimizing~\cite{lattner_llvm_2004, trumper_normalization_2025}. Coding agents backed by large language models (LLMs)
+passes struggle to recognize every syntactic variation, production compilers already canonicalize their input
+representation before optimizing~\cite{lattner_llvm_2004, lattner_mlir_2021, trumper_normalization_2025}. They normalize
+loop bounds and steps, induction variables, and expressions into one form~\cite{wolfe_optimizing_1990}. Coding agents backed by large language models (LLMs)
 now optimize kernels through iterative editing, compilation, and measurement~\cite{ouyang_kernelbench_2025,
-merouani_agentic_2025}, and they face the same variation. Starting from raw imperative source, an agent must untangle
-the loop spelling and prove iteration independence before it parallelizes anything. It repeats this analysis on every
+merouani_agentic_2025}, and they face the same variation. KernelBench starts agents from PyTorch operator graphs, whose
+tensor operators are parallel by construction~\cite{ouyang_kernelbench_2025}. HPC kernels arrive as imperative loops,
+so an agent must untangle the loop spelling and prove iteration independence before it parallelizes anything. It repeats this analysis on every
 kernel and every run: tokens go to legality discovery, and stochastic search lets runs diverge across strategies and
 miss strong schedules.
 
