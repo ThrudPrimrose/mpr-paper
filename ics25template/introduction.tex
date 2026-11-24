@@ -6,33 +6,42 @@ Imperative source code conflates what a kernel computes with an arbitrary sequen
 restricting both optimizing compilers and coding agents. Real HPC kernels arrive hand-unrolled for one vector width,
 tiled for one cache, fused for one memory pass, or reusing scalar temporaries across iterations. Because downstream
 passes struggle to recognize every syntactic variation, production compilers already canonicalize input loops before
-optimizing~\cite{lattner_llvm_2004, trumper_normalization_2025}. Coding agents backed by large language models
-(LLMs)~\cite{ouyang_kernelbench_2025} hit the same obstacle when optimizing HPC kernels through iterative editing,
-compilation, and measurement. Starting from raw imperative source, an agent must untangle arbitrary loop spellings and
-prove iteration independence, a symbolic reasoning task where LLMs fail at a higher rate than on serial
-code~\cite{nichols_can_2024}. Every agent repeats this analysis on every kernel and run, spending tokens on legality discovery while stochastic search
-causes runs to diverge across strategies and miss strong schedules.
+optimizing~\cite{lattner_llvm_2004, trumper_normalization_2025}. Coding agents backed by large language models (LLMs)
+now optimize kernels through iterative editing, compilation, and measurement~\cite{ouyang_kernelbench_2025,
+merouani_agentic_2025}, and they face the same variation. Starting from raw imperative source, an agent must untangle
+the loop spelling and prove iteration independence before it parallelizes anything. It repeats this analysis on every
+kernel and every run: tokens go to legality discovery, and stochastic search lets runs diverge across strategies and
+miss strong schedules.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/ppg-types.pdf}
-\caption{The guarded update loop of the running example (\Cref{fig:running}) in five representations. Control flow and
-program dependence graphs keep the source order of both branches, and the program graph exposes each statement's
-accessed subsets. The canonical parallel form splits the loop at $\min(K, N)$, where \texttt{i < K} flips, into a
-Parallel Do-All Loop and a loop that carries the recurrence (lifted to a scan in \Cref{sfig:running-cpf}).}
+\caption{The guarded update loop of the running example (\Cref{sfig:running-source}, line~6) in five representations.
+The control-flow graph (CFG) orders basic blocks and branches, and the program dependence graph (PDG) links
+statements by control and data dependences; both keep the sequential source order. The program graph labels each
+statement with the subsets it reads and writes, and the Canonical Parallel Form (CPF) splits the loop at
+$\min(K, N)$, where \texttt{i < K} flips, into a Parallel Do-All Loop and a Sequential Loop that carries the
+recurrence, which \Cref{sfig:running-cpf} then lifts to a scan.}
 \label{fig:ppg-types}
-\Description{One loop shown as pseudocode, a control flow graph, a program dependence graph, a program graph, and its
-canonical parallel form, in two rows.}
+\Description{Five panels in two rows showing line-numbered pseudocode, control-flow graph,
+program dependence graph with control and loop-carried RAW callouts, program graph with per-statement subsets, and
+Canonical Parallel Form splitting the loop at min(K, N) into a Parallel Do-All Loop and a Sequential Loop carrying the RAW recurrence.}
 \end{figure}
 
-The sparse matrix-vector kernel in \Cref{fig:running} illustrates why raw source hides parallelism from both compilers
-and agents. Three ordering constraints sit inside the row loop: every row overwrites the shared scalar \texttt{s}, the
-branch \texttt{i < K} merges two distinct phases, and the recurrence on \texttt{y} reads \texttt{y[i-1]} from the
-preceding iteration. Within one time step, the first two are artificial storage and control-flow artifacts; only the
-recurrence is an essential dependence, and even it becomes a parallel prefix sum once split at $K$. Worse, the inner
-loop bounds read \texttt{row\_ptr[i]}, placing the nest outside classical affine polyhedral analysis. Before any
-compiler pass or coding agent can parallelize this loop, it must strip away the two artificial constraints and expose
-the prefix sum. \Cref{fig:ppg-types} shows the branch half of that task on the guarded update loop.
+The sparse matrix-vector kernel in \Cref{sfig:running-source} shows how raw source hides parallelism from both
+consumers. Three ordering constraints sit inside the row loop: every row overwrites the shared scalar \texttt{s}, the
+branch \texttt{i < K} merges two phases, and the recurrence on \texttt{y} reads \texttt{y[i-1]} from the preceding
+iteration. Within one time step, the first two are artifacts of storage and control flow. Only the recurrence is an
+essential dependence, and even it becomes a parallel prefix sum once the loop is split at $K$. The inner loop bounds
+read \texttt{row\_ptr[i]}, which places the nest outside affine polyhedral analysis.
+
+\Cref{fig:ppg-types} follows the guarded update loop (line~6 of \Cref{sfig:running-source}) through the
+representations compilers analyze. The control-flow graph (CFG) and the program dependence graph (PDG) keep the
+sequential source order: the branch on \texttt{i < K} becomes a control dependence, and the read of \texttt{y[i-1]} a
+loop-carried read-after-write (RAW) dependence on the whole loop. The program graph labels each statement with the
+subsets it reads and writes, which locates the previous-iteration read in the \texttt{else} branch alone. \cpf uses
+this to split the loop at $\min(K, N)$ into a Parallel Do-All Loop and the recurrence, which it then lifts to a scan
+(\Cref{sfig:running-cpf}).
 
 \begin{figure}[t]
 \centering
@@ -47,7 +56,7 @@ for t in [0:T]:
     x = y
 \end{lstlisting}
 \caption{Input source: $T$ steps of a sparse matrix-vector product followed by a recurrence for $i \ge K$, for
-$K \ge 1$.}
+$K \ge 1$, arrays that do not alias, and in-bounds indices.}
 \label{sfig:running-source}
 \end{subfigure}
 
@@ -76,10 +85,10 @@ remaining recurrence into a parallel scan. Compilers and coding agents both star
 
 % M2
 Compiler canonicalization targets a sequential normal form: parallelism remains an analysis that each pass
-recomputes and that stays inside the compiler (\Cref{sec:related}). Standard passes normalize loop headers and local storage reuse, leaving high-level parallel
-operators unlifted and limiting exact dependence proofs to affine static control parts. On \Cref{sfig:running-source},
-the indirect bound \texttt{row\_ptr[i]} exits polyhedral analysis and the merged branch hides the prefix sum, while
-existing compiler remarks for agents~\cite{deo_remarks_2026} still describe unnormalized raw loops. Can a single
+recomputes and that stays inside the compiler (\Cref{sec:related}). Standard passes normalize loop headers and
+local storage reuse. They leave high-level parallel operators unlifted and limit exact dependence proofs to affine
+static control parts, which the indirect bound \texttt{row\_ptr[i]} already leaves. Compiler remarks written for
+agents~\cite{deo_remarks_2026} still describe the unnormalized source loops. Can a single
 high-level canonicalization step collapse spelling diversity and prove parallelism once, giving both compilers and
 coding agents a verified parallel starting point?
 
@@ -88,8 +97,8 @@ We answer this question with the Canonical Parallel Form (\cpf), a high-level, p
 before target optimization (\Cref{sec:model}). Four fixed stages transform diverse source spellings into \cpf
 (\Cref{sec:canon}): (i) statement normalization removes unrolling, tiling, and scalar reuse, (ii) symbolic lifting
 replaces algebraic and control-flow patterns with library operators, (iii) three-level derivation over an Analyzable
-Control Domain (\acd) proves parallelism via subscript tests, exact affine wavefronts, and Satisfiability Modulo
-Theories (\smt) queries, and (iv) recomposition fuses compatible parallel scopes. Every loop exits as a Parallel Do-All
+Control Domain (\acd) proves parallelism by (a) subscript tests, (b) exact affine wavefronts, and (c) Satisfiability
+Modulo Theories (\smt) queries, and (iv) recomposition fuses compatible parallel scopes. Every loop exits as a Parallel Do-All
 Loop, a lifted operator, or a Sequential Loop carrying explicit evidence; in \Cref{sfig:running-cpf}, only the time
 loop stays sequential, because each step reads the \texttt{x} written by the previous step.
 
@@ -113,10 +122,10 @@ topologies, tightening single-thread spread by $1.57\times$--$1.69\times$ with a
 
 This paper makes four contributions:
 \begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
-    \item \textbf{High-level parallel canonicalization (\Cref{sec:model,sec:canon}):} the proof-carrying \cpf state and
-          four-stage pipeline with symbolic lifting, evaluated on coverage and spelling collapse (\Cref{ssec:eval-cost,ssec:eval-spellings}).
-    \item \textbf{Three-step derivation over \acds (\Cref{ssec:derive}):} cost-ordered subscript, affine wavefront, and
-          \smt proofs with concrete conflict witnesses and guarded versioning for polynomial and indirect loops (\Cref{ssec:eval-cost}).
+    \item \textbf{The Canonical Parallel Form (\Cref{sec:model,sec:canon}):} a proof-carrying program state and the
+          four-stage pipeline with symbolic lifting that reaches it, evaluated on coverage and spelling collapse (\Cref{ssec:eval-cost,ssec:eval-spellings}).
+    \item \textbf{Three-step derivation over \acds (\Cref{ssec:derive}):} cost-ordered (i) subscript, (ii) affine
+          wavefront, and (iii) \smt proofs with concrete conflict witnesses and guarded versioning for polynomial and indirect loops (\Cref{ssec:eval-cost}).
     \item \textbf{Profitability-only specialization (\Cref{sec:specialization}):} CPU/GPU lowering evaluated
           against a same-backend optimizing baseline and six external compilers on 441 kernels (\Cref{ssec:eval-autoopt,ssec:eval-compilers}).
     \item \textbf{Proof-annotated \cpf for coding agents (\Cref{sec:agents}):} drop-in C/HIP starting files with a

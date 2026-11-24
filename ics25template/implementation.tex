@@ -11,7 +11,11 @@ choices left by specialization.
 \paragraph{Compiler implementation on \dace.}
 Our prototype represents the program graph (\Cref{sec:model}) as an analytical view over \dace's Stateful Dataflow
 multiGraph (\sdfg), using \dace's front ends for Python/NumPy and C, its loop and map nodes for Sequential and Parallel
-Do-All Loops, and its library nodes for lifted collective and linear-algebra operators. During specialization
+Do-All Loops, and its library nodes for lifted collective and linear-algebra operators. Fortran enters through
+\texttt{dace-fortran}, a new front end that lowers the source with flang to its high-level IR and emits an \sdfg.
+Arrays of derived types become one array per component, jagged arrays become a flat data array with an offset array,
+and configuration constants fold into the program, so the loops reach canonicalization as affine or indirect accesses
+to plain arrays. During specialization
 (\Cref{sec:specialization}), \dace's backend expands each lifted library node once into the selected CPU or GPU
 implementation and emits target source.
 

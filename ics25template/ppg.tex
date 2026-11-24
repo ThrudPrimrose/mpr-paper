@@ -7,7 +7,8 @@ equivalence relation, and a domain in which dependence queries reduce to first-o
 
 \paragraph{Program graph.}
 Canonicalization operates on a dataflow program graph whose nodes are data references, statements, and structure nodes,
-and whose edges represent reads and writes labeled with accessed subsets (\Cref{fig:ppg-types}). A \emph{statement} is a sequential computation paired with its
+and whose edges represent reads and writes labeled with accessed subsets (\Cref{fig:ppg-types}). Front ends lower
+Python/NumPy, C, and Fortran sources into this graph over plain arrays and structured loops (\Cref{sec:agents}). A \emph{statement} is a sequential computation paired with its
 iteration space and the data subsets it reads and writes, $A_0[\phi_0] \leftarrow f(A_1[\phi_1], \dots)$. Each access
 function $\phi_k$ is an integer term (or tuple of terms, one per array dimension) over symbolic parameters and enclosing iteration variables, composed from
 constants, $+$, $-$, $\times$, powers, $\min$, $\max$, constant-divisor division and modulo, array reads, and pure
@@ -33,7 +34,7 @@ semantics and overflow-free signed index arithmetic (\Cref{ssec:derive}). Two pr
 identical observable outputs on every admissible input: integer outputs and unlifted floating-point operations match
 bit-for-bit, while lifted operators match under real-number semantics (admitting reassociation, affine-step composition,
 and library rounding; \Cref{ssec:lift}). Lifted $\min$, $\max$, argmin, and argmax assume NaN- and signed-zero-free
-inputs. Under this equivalence, read-after-write (RAW) dependences transmit values and are essential, whereas
+inputs. Under this equivalence, RAW dependences transmit values and are essential, whereas
 storage-reuse write-after-read (WAR) and write-after-write (WAW) dependences vanish under renaming when locations are
 data-independent.
 

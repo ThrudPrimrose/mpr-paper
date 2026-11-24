@@ -1,19 +1,19 @@
 \section{Canonicalization}
 \label{sec:canon}
 
-\begin{figure*}[!t]
+\begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/cpf-pipeline}
-\caption{Pipeline from imperative source to \cpf and target specialization. High-level normalization, symbolic lifting,
-three-step parallelism derivation, and recomposition produce \cpf, which specialization
-lowers for CPU and GPU execution, shown on the running example (\Cref{fig:running}). The time loop \texttt{t} carries a
-proven dependence and stays sequential.}
+\caption{Canonicalization stages applied to the running example (input in \Cref{sfig:running-source}). Normalization,
+symbolic lifting, parallelism derivation, and recomposition produce \cpf, which specialization lowers for CPU and GPU
+execution. Recomposition finds nothing to fuse in this example. The
+time loop \texttt{t} carries a proven dependence and stays sequential.}
 \label{fig:pipeline}
-\Description{Diagram of the canonicalization and specialization pipeline from source to CPF and CPU/GPU code.}
-\end{figure*}
+\Description{Diagram of the canonicalization and specialization stages on the running example, one under the other,
+ending in CPU and GPU code.}
+\end{figure}
 
-Four fixed canonicalization stages constructively establish Properties~(i)--(iii) (\Cref{fig:pipeline}).
-Normalization and renaming establish Property~(i), semantic lifting and parallelism derivation
+Four fixed canonicalization stages constructively establish Properties~(i)--(iii) (\Cref{fig:pipeline}). Normalization and renaming establish Property~(i), semantic lifting and parallelism derivation
 establish Property~(ii), and post-stage dead-data pruning establishes Property~(iii). The stage order is fixed because
 rewrites interact: fusing a scan into an adjacent loop destroys its recurrence shape, and distribution must separate
 independent statements before dependence proofs can clear a loop. Before stage one, the front end raises unstructured
@@ -41,34 +41,17 @@ conditional update.
 \subsection{Lift Semantics}
 \label{ssec:lift}
 
-Semantic lifting recognizes loops implementing algebraic or collective operators and replaces them with target-neutral
-library nodes (\Cref{tab:lifts}). Algebraic reassociation exposes parallelism in reductions and scans whose raw loops
-carry RAW dependences. Each lifting rule pairs a structural pattern with first-order side conditions: (i) accumulators are read nowhere outside the reduction, (ii) scans write their output without aliasing their input, and
-(iii) the stored expression matches the operator definition. Reductions support an associative, commutative operator
-table covering $+$, $\times$, $\min$, $\max$, and bitwise or logical conjunction, disjunction, and exclusive or, with
-floating-point reassociation permitted by \Cref{sec:model}. Argmin and argmax reduce (value, index) pairs while
-preserving the original strict or nonstrict tie-breaking order.
-
-\begin{table}[t]
-\centering
-\small
-\begin{tabular}{@{}p{0.29\linewidth}p{0.63\linewidth}@{}}
-\toprule
-Operator & Loop pattern replaced \\
-\midrule
-Reduce & accumulation into one element with a table operator; argmax and argmin; conditional accumulation \\
-Scan & array recurrence reading the preceding element \\
-State scan & scalar recurrence $s_{k+1} = f(s_k, d_k)$ with finite state space or affine transitions over reals or $\mathrm{GF}(2)$ \\
-Find first & counted loop exiting on its first matching element \\
-Stream compaction & conditional append of matching elements into a dense output \\
-Einsum, transpose & tensor contractions and index permutations \\
-Dense linear algebra & \texttt{syrk}, \texttt{syr2k}, \texttt{symm}, rank-$k$ updates, inverse, lower-upper factorization without pivoting \\
-Copy and fill & element-wise copies and constant stores \\
-\bottomrule
-\end{tabular}
-\caption{Operators recognized by symbolic semantic lifting}
-\label{tab:lifts}
-\end{table}
+Semantic lifting recognizes loops implementing eight algebraic, control-flow, or collective operator families and
+replaces them with target-neutral library nodes: reductions (including conditional accumulations, argmin, and argmax),
+prefix scans, finite-state and affine state scans, find-first loops, stream compaction, tensor contractions (einsum and
+transpose), dense linear algebra (\texttt{syrk}, \texttt{syr2k}, \texttt{symm}, rank-$k$ updates, inverse, and
+unpivoted lower-upper factorization), and element-wise copies or fills. Algebraic reassociation exposes parallelism in
+reductions and scans whose raw loops carry RAW dependences. Each lifting rule pairs a structural pattern with
+first-order side conditions: (i) accumulators are read nowhere outside the reduction, (ii) scans write their output
+without aliasing their input, and (iii) the stored expression matches the operator definition. Reductions support an
+associative, commutative operator table covering $+$, $\times$, $\min$, $\max$, and bitwise or logical conjunction,
+disjunction, and exclusive or, with floating-point reassociation permitted by \Cref{sec:model}. Argmin and argmax
+reduce (value, index) pairs while preserving the original strict or nonstrict tie-breaking order.
 
 Four lifting mechanisms extend coverage beyond syntactic template matching. First, the scan, rank-$k$, and \texttt{symm}
 rules evaluate one iteration's stored value symbolically and require its difference from the operator definition to

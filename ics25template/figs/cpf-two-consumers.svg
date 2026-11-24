@@ -7,22 +7,20 @@
       rsvg-convert -f pdf -o figs/cpf-two-consumers.pdf figs/cpf-two-consumers.svg
 -->
 <svg xmlns="http://www.w3.org/2000/svg"
-     width="510pt" height="184pt" viewBox="0 0 510 184"
+     width="510pt" height="152pt" viewBox="0 0 510 152"
      version="1.1">
   <defs>
     <style type="text/css"><![CDATA[
       .hdr  { font-family: 'Linux Biolinum O', 'Inter', 'DejaVu Sans', sans-serif; font-size: 9.2px; font-weight: 700; fill: #FFFFFF; }
-      .subh { font-family: 'Linux Biolinum O', 'Inter', 'DejaVu Sans', sans-serif; font-size: 7.8px; font-weight: 700; fill: #1B4F8A; }
+      .subh { font-family: 'Linux Biolinum O', 'Inter', 'DejaVu Sans', sans-serif; font-size: 7.6px; font-weight: 700; fill: #1B4F8A; }
       .lbl  { font-family: 'Linux Biolinum O', 'Inter', 'DejaVu Sans', sans-serif; font-size: 7.2px; font-weight: 700; fill: #1F2328; }
       .body { font-family: 'Linux Biolinum O', 'Inter', 'DejaVu Sans', sans-serif; font-size: 6.9px; font-weight: 400; fill: #3F3F46; }
-      .note { font-family: 'Linux Biolinum O', 'Inter', 'DejaVu Sans', sans-serif; font-size: 6.8px; font-style: italic; fill: #3F3F46; }
-      .pill { font-family: 'Linux Biolinum O', 'Inter', 'DejaVu Sans', sans-serif; font-size: 6.6px; font-weight: 700; }
+      .pill { font-family: 'Linux Biolinum O', 'Inter', 'DejaVu Sans', sans-serif; font-size: 6.8px; font-weight: 700; }
       .tag  { font-family: 'Linux Biolinum O', 'Inter', 'DejaVu Sans', sans-serif; font-size: 6.1px; font-weight: 700; fill: #8250DF; }
       .code { font-family: 'Inconsolatazi4', 'DejaVu Sans Mono', monospace; font-size: 6.4px; fill: #1F2328; }
       .com  { font-family: 'Inconsolatazi4', 'DejaVu Sans Mono', monospace; font-size: 6.2px; font-style: italic; fill: #8250DF; }
       .ln   { font-family: 'Inconsolatazi4', 'DejaVu Sans Mono', monospace; font-size: 5.8px; fill: #8C959F; }
       .kw   { fill: #CF222E; font-weight: 700; }
-      .ann  { fill: #0550AE; font-weight: 700; }
       .arr  { fill: #953800; }
       .num  { fill: #098658; }
     ]]></style>
@@ -42,180 +40,170 @@
   </defs>
 
   <!-- White background -->
-  <rect x="0" y="0" width="510" height="184" fill="#FFFFFF"/>
+  <rect x="0" y="0" width="510" height="152" fill="#FFFFFF"/>
 
   <!-- ====================================================================== -->
-  <!-- ZONE 1: DIVERSE INPUT SPELLINGS (cpfin #5B2C87)                        -->
+  <!-- ZONE 1: INPUT SPELLINGS (cpfin #5B2C87)                                -->
   <!-- ====================================================================== -->
   <g id="zone-inputs">
-    <rect x="2" y="2" width="122" height="180" rx="4" fill="#ECEDEF" stroke="#D4D7DD" stroke-width="0.75"/>
-    <path d="M 2 6 Q 2 2 6 2 L 120 2 Q 124 2 124 6 L 124 23 L 2 23 Z" fill="#5B2C87"/>
-    <text x="63" y="15.5" text-anchor="middle" class="hdr">Diverse Input Spellings</text>
+    <rect x="2" y="2" width="122" height="148" rx="4" fill="#ECEDEF" stroke="#D4D7DD" stroke-width="0.75"/>
+    <path d="M 2 6 Q 2 2 6 2 L 120 2 Q 124 2 124 6 L 124 21 L 2 21 Z" fill="#5B2C87"/>
+    <text x="63" y="14.5" text-anchor="middle" class="hdr">Input Spellings</text>
 
-    <!-- Spelling A: unrolled / tiled -->
+    <!-- Spelling A -->
     <g id="spelling-a">
-      <rect x="8" y="29" width="110" height="42" rx="3" fill="#FFFFFF" stroke="#D4D7DD" stroke-width="0.75"/>
-      <rect x="8" y="29" width="3" height="42" rx="1.5" fill="#5B2C87"/>
-      <text x="15" y="39" class="lbl" fill="#5B2C87">Unrolled / tiled loop</text>
-      <text x="19" y="51" text-anchor="end" class="ln">1</text>
-      <text x="22" y="51" class="code"><tspan class="kw">for</tspan> t <tspan class="kw">in</tspan> [<tspan class="num">0</tspan>:N:<tspan class="num">4</tspan>]:</text>
-      <text x="19" y="62" text-anchor="end" class="ln">2</text>
-      <text x="27" y="62" class="code"><tspan class="arr">a</tspan>[t..t+<tspan class="num">3</tspan>] += <tspan class="arr">b</tspan>[t..t+<tspan class="num">3</tspan>]</text>
+      <rect x="8" y="26" width="110" height="36" rx="3" fill="#FFFFFF" stroke="#D4D7DD" stroke-width="0.75"/>
+      <rect x="8" y="26" width="3" height="36" rx="1.5" fill="#5B2C87"/>
+      <text x="15" y="35.5" class="lbl" fill="#5B2C87">Unrolled / tiled</text>
+      <text x="19" y="46.5" text-anchor="end" class="ln">1</text>
+      <text x="22" y="46.5" class="code"><tspan class="kw">for</tspan> t <tspan class="kw">in</tspan> [<tspan class="num">0</tspan>:N:<tspan class="num">4</tspan>]:</text>
+      <text x="19" y="56.5" text-anchor="end" class="ln">2</text>
+      <text x="27" y="56.5" class="code"><tspan class="arr">a</tspan>[t..t+<tspan class="num">3</tspan>] += <tspan class="arr">b</tspan>[t..t+<tspan class="num">3</tspan>]</text>
     </g>
 
-    <!-- Spelling B: scalar reuse -->
+    <!-- Spelling B -->
     <g id="spelling-b">
-      <rect x="8" y="77" width="110" height="42" rx="3" fill="#FFFFFF" stroke="#D4D7DD" stroke-width="0.75"/>
-      <rect x="8" y="77" width="3" height="42" rx="1.5" fill="#5B2C87"/>
-      <text x="15" y="87" class="lbl" fill="#5B2C87">Scalar reuse across rows</text>
-      <text x="19" y="99" text-anchor="end" class="ln">1</text>
-      <text x="22" y="99" class="code">s = <tspan class="num">0</tspan>; <tspan class="kw">for</tspan> k: s += ...</text>
-      <text x="19" y="110" text-anchor="end" class="ln">2</text>
-      <text x="22" y="110" class="code"><tspan class="arr">y</tspan>[i] = s</text>
+      <rect x="8" y="67" width="110" height="36" rx="3" fill="#FFFFFF" stroke="#D4D7DD" stroke-width="0.75"/>
+      <rect x="8" y="67" width="3" height="36" rx="1.5" fill="#5B2C87"/>
+      <text x="15" y="76.5" class="lbl" fill="#5B2C87">Scalar reuse</text>
+      <text x="19" y="87.5" text-anchor="end" class="ln">1</text>
+      <text x="22" y="87.5" class="code">s = <tspan class="num">0</tspan>; <tspan class="kw">for</tspan> k: s += ...</text>
+      <text x="19" y="97.5" text-anchor="end" class="ln">2</text>
+      <text x="22" y="97.5" class="code"><tspan class="arr">y</tspan>[i] = s</text>
     </g>
 
-    <!-- Spelling C: non-affine / guarded -->
+    <!-- Spelling C -->
     <g id="spelling-c">
-      <rect x="8" y="125" width="110" height="42" rx="3" fill="#FFFFFF" stroke="#D4D7DD" stroke-width="0.75"/>
-      <rect x="8" y="125" width="3" height="42" rx="1.5" fill="#5B2C87"/>
-      <text x="15" y="135" class="lbl" fill="#5B2C87">Indirect &amp; guarded nest</text>
-      <text x="19" y="147" text-anchor="end" class="ln">1</text>
-      <text x="22" y="147" class="code"><tspan class="kw">for</tspan> k <tspan class="kw">in</tspan> <tspan class="arr">row_ptr</tspan>[i..i+1]:</text>
-      <text x="19" y="158" text-anchor="end" class="ln">2</text>
-      <text x="27" y="158" class="code"><tspan class="kw">if</tspan> i &lt; K: ... <tspan class="kw">else</tspan>: ...</text>
+      <rect x="8" y="108" width="110" height="36" rx="3" fill="#FFFFFF" stroke="#D4D7DD" stroke-width="0.75"/>
+      <rect x="8" y="108" width="3" height="36" rx="1.5" fill="#5B2C87"/>
+      <text x="15" y="117.5" class="lbl" fill="#5B2C87">Indirect &amp; guarded</text>
+      <text x="19" y="128.5" text-anchor="end" class="ln">1</text>
+      <text x="22" y="128.5" class="code"><tspan class="kw">for</tspan> k <tspan class="kw">in</tspan> <tspan class="arr">row_ptr</tspan>[i..i+1]:</text>
+      <text x="19" y="138.5" text-anchor="end" class="ln">2</text>
+      <text x="27" y="138.5" class="code"><tspan class="kw">if</tspan> i &lt; K: ... <tspan class="kw">else</tspan>: ...</text>
     </g>
-
-    <text x="63" y="177" text-anchor="middle" class="note">Many spellings per computation</text>
   </g>
 
   <!-- ====================================================================== -->
-  <!-- CONVERGING COLLAPSE ARROWS (Zone 1 -> Zone 2)                          -->
+  <!-- CONVERGING ARROWS (Zone 1 -> Zone 2)                                   -->
   <!-- ====================================================================== -->
   <g id="arrows-collapse" fill="none" stroke="#1B4F8A" stroke-width="1.35">
-    <path d="M 124 50 L 132 50 L 132 98"/>
-    <path d="M 124 98 L 141 98" marker-end="url(#arrow-blue)"/>
-    <path d="M 124 146 L 132 146 L 132 98"/>
+    <path d="M 124 44 L 132 44 L 132 85"/>
+    <path d="M 124 85 L 141 85" marker-end="url(#arrow-blue)"/>
+    <path d="M 124 126 L 132 126 L 132 85"/>
   </g>
 
   <!-- ====================================================================== -->
-  <!-- ZONE 2: CANONICAL PARALLEL FORM (cpfdark #1B4F8A / cpflight #3E7CC0)   -->
+  <!-- ZONE 2: CANONICAL PARALLEL FORM (cpfdark #1B4F8A)                      -->
   <!-- ====================================================================== -->
   <g id="zone-cpf">
-    <rect x="144" y="2" width="150" height="180" rx="4" fill="#ECEDEF" stroke="#D4D7DD" stroke-width="0.75"/>
-    <path d="M 144 6 Q 144 2 148 2 L 290 2 Q 294 2 294 6 L 294 23 L 144 23 Z" fill="#1B4F8A"/>
-    <text x="219" y="15.5" text-anchor="middle" class="hdr">Canonical Parallel Form (CPF)</text>
+    <rect x="144" y="2" width="150" height="148" rx="4" fill="#ECEDEF" stroke="#D4D7DD" stroke-width="0.75"/>
+    <path d="M 144 6 Q 144 2 148 2 L 290 2 Q 294 2 294 6 L 294 21 L 144 21 Z" fill="#1B4F8A"/>
+    <text x="219" y="14.5" text-anchor="middle" class="hdr">Canonical Parallel Form (CPF)</text>
 
-    <!-- Four-stage canonicalization summary -->
+    <!-- Compact 4-stage flow bar -->
     <g id="cpf-stages">
-      <rect x="150" y="29" width="138" height="40" rx="3" fill="#FFFFFF" stroke="#3E7CC0" stroke-width="0.9"/>
-      <rect x="150" y="29" width="3.5" height="40" rx="1.5" fill="#3E7CC0"/>
-      <text x="158" y="40" class="subh">Four-Stage Canonicalization (§3)</text>
-      <text x="158" y="51.5" class="body">1. Normalize  →  2. Symbolic lifting</text>
-      <text x="158" y="62.5" class="body">3. 3-step ACD proofs  →  4. Recompose</text>
+      <rect x="150" y="26" width="138" height="28" rx="3" fill="#FFFFFF" stroke="#3E7CC0" stroke-width="0.9"/>
+      <rect x="150" y="26" width="3.5" height="28" rx="1.5" fill="#3E7CC0"/>
+      <text x="158" y="36.5" class="subh">Canonicalization</text>
+      <text x="158" y="47.5" class="body">Normalize → Lift → Derive → Recompose</text>
     </g>
 
     <!-- Proof-carrying loop state -->
     <g id="cpf-state">
-      <rect x="150" y="75" width="138" height="92" rx="3" fill="#FFFFFF" stroke="#1B4F8A" stroke-width="0.9"/>
-      <text x="158" y="86.5" class="subh">Proof-Carrying Loop State (§2)</text>
+      <rect x="150" y="59" width="138" height="85" rx="3" fill="#FFFFFF" stroke="#1B4F8A" stroke-width="0.9"/>
+      <text x="158" y="69.5" class="subh">Proof-Carrying Loop State</text>
 
-      <!-- Parallel Do-All badge -->
-      <rect x="156" y="92" width="126" height="21" rx="2.5" fill="#EBF7F1" stroke="#098658" stroke-width="0.6"/>
-      <rect x="156" y="92" width="3" height="21" rx="1" fill="#098658"/>
-      <text x="163" y="101.5" class="pill" fill="#098658">Parallel Do-All / Wavefront / Guarded</text>
-      <text x="163" y="110" class="body">L1 subscript, L2 isl skew, L3 Z3 SMT</text>
+      <!-- Parallel badge -->
+      <rect x="156" y="74" width="126" height="20" rx="2.5" fill="#EBF7F1" stroke="#098658" stroke-width="0.6"/>
+      <rect x="156" y="74" width="3" height="20" rx="1" fill="#098658"/>
+      <text x="163" y="83" class="pill" fill="#098658">Parallel / Wavefront / Guarded</text>
+      <text x="163" y="91" class="body">Subscript · isl · Z3 SMT</text>
 
       <!-- Lifted Operator badge -->
-      <rect x="156" y="117" width="126" height="21" rx="2.5" fill="#EDF4FC" stroke="#0550AE" stroke-width="0.6"/>
-      <rect x="156" y="117" width="3" height="21" rx="1" fill="#0550AE"/>
-      <text x="163" y="126.5" class="pill" fill="#0550AE">Lifted Library Operator</text>
-      <text x="163" y="135" class="body">Reduce, Scan, State scan, BLAS</text>
+      <rect x="156" y="97" width="126" height="20" rx="2.5" fill="#EDF4FC" stroke="#0550AE" stroke-width="0.6"/>
+      <rect x="156" y="97" width="3" height="20" rx="1" fill="#0550AE"/>
+      <text x="163" y="106" class="pill" fill="#0550AE">Lifted Operator</text>
+      <text x="163" y="114" class="body">Reduce · Scan · BLAS</text>
 
       <!-- Sequential / Unknown badge -->
-      <rect x="156" y="142" width="126" height="21" rx="2.5" fill="#FCEEEE" stroke="#B3261E" stroke-width="0.6"/>
-      <rect x="156" y="142" width="3" height="21" rx="1" fill="#B3261E"/>
-      <text x="163" y="151.5" class="pill" fill="#B3261E">Sequential / Unknown</text>
-      <text x="163" y="160" class="body">Conflict witness or blocking access</text>
+      <rect x="156" y="120" width="126" height="20" rx="2.5" fill="#FCEEEE" stroke="#B3261E" stroke-width="0.6"/>
+      <rect x="156" y="120" width="3" height="20" rx="1" fill="#B3261E"/>
+      <text x="163" y="129" class="pill" fill="#B3261E">Sequential / Unknown</text>
+      <text x="163" y="137" class="body">Witness · Blocking access</text>
     </g>
-
-    <text x="219" y="177" text-anchor="middle" class="note">One canonical graph (RQ4, RQ5)</text>
   </g>
 
   <!-- ====================================================================== -->
   <!-- FORK ARROWS TO TWO CONSUMERS (Zone 2 -> Zone 3)                        -->
   <!-- ====================================================================== -->
   <g id="arrows-fork" fill="none" stroke-width="1.35">
-    <path d="M 294 74 L 304 74 L 304 40 L 313 40" stroke="#B3261E" marker-end="url(#arrow-red)"/>
-    <path d="M 294 122 L 304 122 L 304 134 L 313 134" stroke="#0550AE" marker-end="url(#arrow-agent)"/>
+    <path d="M 294 60 L 304 60 L 304 34 L 313 34" stroke="#B3261E" marker-end="url(#arrow-red)"/>
+    <path d="M 294 104 L 304 104 L 304 112 L 313 112" stroke="#0550AE" marker-end="url(#arrow-agent)"/>
   </g>
 
   <!-- ====================================================================== -->
-  <!-- ZONE 3A: CONSUMER 1 — COMPILER SPECIALIZATION (cpfend #B3261E)         -->
+  <!-- ZONE 3A: CONSUMER 1 — COMPILERS (cpfend #B3261E)                       -->
   <!-- ====================================================================== -->
   <g id="zone-compiler">
-    <rect x="316" y="2" width="192" height="77" rx="4" fill="#ECEDEF" stroke="#D4D7DD" stroke-width="0.75"/>
-    <path d="M 316 6 Q 316 2 320 2 L 504 2 Q 508 2 508 6 L 508 21 L 316 21 Z" fill="#B3261E"/>
-    <text x="412" y="14.5" text-anchor="middle" class="hdr">Consumer 1: Compiler Specialization (§4)</text>
+    <rect x="316" y="2" width="192" height="63" rx="4" fill="#ECEDEF" stroke="#D4D7DD" stroke-width="0.75"/>
+    <path d="M 316 6 Q 316 2 320 2 L 504 2 Q 508 2 508 6 L 508 20 L 316 20 Z" fill="#B3261E"/>
+    <text x="412" y="14" text-anchor="middle" class="hdr">Consumer 1: Compilers</text>
 
-    <!-- CPU target card -->
-    <rect x="322" y="26" width="88" height="37" rx="3" fill="#FFFFFF" stroke="#D4D7DD" stroke-width="0.75"/>
-    <path d="M 322 29 Q 322 26 325 26 L 407 26 Q 410 26 410 29 L 410 38 L 322 38 Z" fill="#B3261E"/>
-    <text x="366" y="34.5" text-anchor="middle" class="pill" fill="#FFFFFF">CPU (MI300A)</text>
-    <text x="366" y="48" text-anchor="middle" class="body">OpenMP teams, vector,</text>
-    <text x="366" y="57.5" text-anchor="middle" class="body">O(KT) seam chunks</text>
+    <!-- CPU card -->
+    <rect x="322" y="25" width="88" height="34" rx="3" fill="#FFFFFF" stroke="#D4D7DD" stroke-width="0.75"/>
+    <path d="M 322 28 Q 322 25 325 25 L 407 25 Q 410 25 410 28 L 410 36.5 L 322 36.5 Z" fill="#B3261E"/>
+    <text x="366" y="33.2" text-anchor="middle" class="pill" fill="#FFFFFF">CPU</text>
+    <text x="366" y="46" text-anchor="middle" class="body">OpenMP · SIMD</text>
+    <text x="366" y="54.5" text-anchor="middle" class="body">O(KT) seam chunks</text>
 
-    <!-- GPU target card -->
-    <rect x="414" y="26" width="88" height="37" rx="3" fill="#FFFFFF" stroke="#D4D7DD" stroke-width="0.75"/>
-    <path d="M 414 29 Q 414 26 417 26 L 499 26 Q 502 26 502 29 L 502 38 L 414 38 Z" fill="#E2725B"/>
-    <text x="458" y="34.5" text-anchor="middle" class="pill" fill="#FFFFFF">GPU (MI250X)</text>
-    <text x="458" y="48" text-anchor="middle" class="body">HIP/CUDA kernels,</text>
-    <text x="458" y="57.5" text-anchor="middle" class="body">register fusion, snapshots</text>
-
-    <text x="412" y="74" text-anchor="middle" class="pill" fill="#B3261E">Profitability only → verified performance floor (RQ2, RQ3)</text>
+    <!-- GPU card -->
+    <rect x="414" y="25" width="88" height="34" rx="3" fill="#FFFFFF" stroke="#D4D7DD" stroke-width="0.75"/>
+    <path d="M 414 28 Q 414 25 417 25 L 499 25 Q 502 25 502 28 L 502 36.5 L 414 36.5 Z" fill="#E2725B"/>
+    <text x="458" y="33.2" text-anchor="middle" class="pill" fill="#FFFFFF">GPU</text>
+    <text x="458" y="46" text-anchor="middle" class="body">HIP/CUDA kernels</text>
+    <text x="458" y="54.5" text-anchor="middle" class="body">Fusion · Snapshots</text>
   </g>
 
   <!-- ====================================================================== -->
-  <!-- ZONE 3B: CONSUMER 2 — CODING AGENTS (codeann #0550AE / codecom #8250DF)-->
+  <!-- ZONE 3B: CONSUMER 2 — CODING AGENTS (codeann #0550AE)                  -->
   <!-- ====================================================================== -->
   <g id="zone-agents">
-    <rect x="316" y="85" width="192" height="97" rx="4" fill="#ECEDEF" stroke="#D4D7DD" stroke-width="0.75"/>
-    <path d="M 316 89 Q 316 85 320 85 L 504 85 Q 508 85 508 89 L 508 104 L 316 104 Z" fill="#0550AE"/>
-    <text x="412" y="97.5" text-anchor="middle" class="hdr">Consumer 2: Coding Agents (§5)</text>
+    <rect x="316" y="71" width="192" height="79" rx="4" fill="#ECEDEF" stroke="#D4D7DD" stroke-width="0.75"/>
+    <path d="M 316 75 Q 316 71 320 71 L 504 71 Q 508 71 508 75 L 508 89 L 316 89 Z" fill="#0550AE"/>
+    <text x="412" y="83" text-anchor="middle" class="hdr">Consumer 2: Coding Agents</text>
 
     <!-- Rendered starting file snippet -->
-    <rect x="322" y="109" width="180" height="38" rx="3" fill="#FFFFFF" stroke="#D4D7DD" stroke-width="0.75"/>
-    <rect x="322" y="109" width="3" height="38" rx="1.5" fill="#8250DF"/>
-    <!-- Top-right drop-in badge -->
-    <rect x="456" y="112" width="43" height="11" rx="2" fill="#F4EEFC" stroke="#8250DF" stroke-width="0.5"/>
-    <text x="477.5" y="119.5" text-anchor="middle" class="tag">drop-in C/HIP</text>
-    <text x="332.5" y="119.5" text-anchor="end" class="ln">1</text>
-    <text x="336" y="119.5" class="com">// parallel -- reduction: + into s</text>
-    <text x="332.5" y="130" text-anchor="end" class="ln">2</text>
-    <text x="336" y="130" class="com">// sequential -- proven dep (N=3, i=1,2)</text>
-    <text x="332.5" y="141" text-anchor="end" class="ln">3</text>
-    <text x="336" y="141" class="code"><tspan class="kw">for</tspan> (<tspan class="kw">int64_t</tspan> i=<tspan class="num">1</tspan>; i&lt;N; i++) { ... }</text>
+    <rect x="322" y="94" width="180" height="35" rx="3" fill="#FFFFFF" stroke="#D4D7DD" stroke-width="0.75"/>
+    <rect x="322" y="94" width="3" height="35" rx="1.5" fill="#8250DF"/>
+    <rect x="456" y="96.5" width="43" height="10.5" rx="2" fill="#F4EEFC" stroke="#8250DF" stroke-width="0.5"/>
+    <text x="477.5" y="103.7" text-anchor="middle" class="tag">drop-in C/HIP</text>
+    <text x="332.5" y="103.7" text-anchor="end" class="ln">1</text>
+    <text x="336" y="103.7" class="com">// parallel -- reduction: + into s</text>
+    <text x="332.5" y="113.7" text-anchor="end" class="ln">2</text>
+    <text x="336" y="113.7" class="com">// sequential -- proven dep (N=3, i=1,2)</text>
+    <text x="332.5" y="124" text-anchor="end" class="ln">3</text>
+    <text x="336" y="124" class="code"><tspan class="kw">for</tspan> (<tspan class="kw">int64_t</tspan> i=<tspan class="num">1</tspan>; i&lt;N; i++) { ... }</text>
 
-    <!-- Four-rung comment ladder (balanced widths across x=322..502, total 180pt) -->
+    <!-- Four-rung comment ladder -->
     <g id="comment-ladder">
-      <rect x="322" y="151" width="42" height="14" rx="2.5" fill="#FFFFFF" stroke="#8C959F" stroke-width="0.6"/>
-      <text x="343" y="160.2" text-anchor="middle" class="pill" fill="#3F3F46">reference</text>
+      <rect x="322" y="133" width="42" height="13" rx="2.5" fill="#FFFFFF" stroke="#8C959F" stroke-width="0.6"/>
+      <text x="343" y="141.7" text-anchor="middle" class="pill" fill="#3F3F46">reference</text>
 
-      <text x="369.5" y="160.2" text-anchor="middle" class="body">→</text>
+      <text x="369.5" y="141.7" text-anchor="middle" class="body">→</text>
 
-      <rect x="375" y="151" width="32" height="14" rx="2.5" fill="#EDF4FC" stroke="#3E7CC0" stroke-width="0.6"/>
-      <text x="391" y="160.2" text-anchor="middle" class="pill" fill="#1B4F8A">bare</text>
+      <rect x="375" y="133" width="32" height="13" rx="2.5" fill="#EDF4FC" stroke="#3E7CC0" stroke-width="0.6"/>
+      <text x="391" y="141.7" text-anchor="middle" class="pill" fill="#1B4F8A">bare</text>
 
-      <text x="412.5" y="160.2" text-anchor="middle" class="body">→</text>
+      <text x="412.5" y="141.7" text-anchor="middle" class="body">→</text>
 
-      <rect x="418" y="151" width="36" height="14" rx="2.5" fill="#DCEBFB" stroke="#3E7CC0" stroke-width="0.6"/>
-      <text x="436" y="160.2" text-anchor="middle" class="pill" fill="#1B4F8A">classes</text>
+      <rect x="418" y="133" width="36" height="13" rx="2.5" fill="#DCEBFB" stroke="#3E7CC0" stroke-width="0.6"/>
+      <text x="436" y="141.7" text-anchor="middle" class="pill" fill="#1B4F8A">classes</text>
 
-      <text x="459.5" y="160.2" text-anchor="middle" class="body">→</text>
+      <text x="459.5" y="141.7" text-anchor="middle" class="body">→</text>
 
-      <rect x="465" y="151" width="37" height="14" rx="2.5" fill="#0550AE"/>
-      <text x="483.5" y="160.2" text-anchor="middle" class="pill" fill="#FFFFFF">evidence</text>
+      <rect x="465" y="133" width="37" height="13" rx="2.5" fill="#0550AE"/>
+      <text x="483.5" y="141.7" text-anchor="middle" class="pill" fill="#FFFFFF">evidence</text>
     </g>
-
-    <text x="412" y="176" text-anchor="middle" class="pill" fill="#0550AE">Lower cost • Small-model catch-up • Lower variance (RQ1)</text>
   </g>
 </svg>
