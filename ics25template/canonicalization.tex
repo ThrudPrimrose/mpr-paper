@@ -195,10 +195,10 @@ unknown & unresolved by levels or outside the \acd & blocking access \\
 \end{table}
 
 \paragraph{Guarded loops, index facts, renaming, and splitting.}
-Four supporting rewrites expand the set of provably parallel loops. First, loop versioning tests a fixed catalogue of
-entry predicates (nonzero symbolic stride, positive read-ahead distance, injective index array) and emits a guarded
-parallel loop paired with its sequential fallback whenever a predicate makes the conflict query unsatisfiable, as in
-TSVC \texttt{s171} (\Cref{fig:s171}). Second, proven~\cite{bhosale_automatic_2021} or caller-declared index-array
+Four supporting rewrites expand the set of provably parallel loops. First, loop versioning turns every entry-checkable
+constraint under which the conflict query becomes unsatisfiable (nonzero symbolic stride, positive read-ahead distance,
+injective index array) into a guarded parallel loop paired with its sequential fallback, as in TSVC \texttt{s171}
+(\Cref{fig:s171}). Second, proven~\cite{bhosale_automatic_2021} or caller-declared index-array
 properties such as nondecreasing \texttt{row\_ptr} enter the solver as premises. Third, renaming runs before the levels to remove WAR and WAW storage reuse by copying read-ahead
 slices~\cite{schaad_inductive_2026}, guarding symbolic read-ahead distances with a positivity check. Fourth, index-set splitting runs on unresolved loops, cutting at guard
 bounds such as \texttt{i < K} (\Cref{fig:ppg-types}) or at crossing points of monotone guards such as \texttt{i*i < N}
