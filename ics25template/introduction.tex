@@ -89,8 +89,9 @@ remaining recurrence into a parallel scan. Compilers and coding agents both star
 \end{figure}
 
 % M2
-Compiler canonicalization targets a sequential normal form: parallelism remains an analysis that each pass
-recomputes and that stays inside the compiler (\Cref{sec:related}). Standard passes normalize loop headers and
+Compiler IRs can hold parallel loops, as MLIR's \texttt{scf.parallel} and OpenMP dialects~\cite{lattner_mlir_2021}
+and Tapir~\cite{schardl_tapir_2017} do, but directives or a dedicated pass supply that parallelism. Canonicalization
+itself normalizes the sequential form and records neither parallelism nor its proof (\Cref{sec:related}). Standard passes normalize loop headers and
 local storage reuse. They leave high-level parallel operators unlifted and limit exact dependence proofs to affine
 static control parts, which the indirect bound \texttt{row\_ptr[i]} already leaves. Compiler remarks written for
 agents~\cite{deo_remarks_2026} still describe the unnormalized source loops. Can a single
