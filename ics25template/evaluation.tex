@@ -40,8 +40,9 @@ Every experiment shares a unified benchmark suite, verification tolerance, stati
 Experiments run on AMD MI300A CPUs and MI250X GPUs for RQ1--RQ4, and on a dual-socket AMD Epyc~7742 node for
 five-compiler RQ5. On MI300A, CPU kernels execute on 24 Zen~4 cores bound to one non-uniform memory access domain; on
 MI250X, GPU kernels execute on one graphics compute die with device-resident data, one kernel at a time at default
-clocks. \pending{MI300A/MI250X software versions from run records: \dace commit, GCC, Clang/Polly, Pluto, PPCG, Numba,
-Triton, ROCm, Z3, \isl, Claude Code, vLLM, and model checkpoints.} RQ5 runs exclusively on the Epyc~7742 node (AVX2)
+clocks. Every run uses one pinned container image per platform with GCC~16.2.0, Clang~22.1.8 with Polly, ROCm~7.2.0,
+Python~3.12.3, Numba~0.68.0, Triton~3.6.0, Z3~5.1.0, and islpy~2026.2.2. \pending{\dace commit, Pluto, PPCG, Claude
+Code, vLLM, and model checkpoints from the run records.} RQ5 runs exclusively on the Epyc~7742 node (AVX2)
 hosting GCC~16.2.0, Clang~22.1.8, Intel oneAPI ICX~2026.1.1, NVIDIA HPC NVC~26.9, and the AMD
 Optimizing C/C++ Compiler (AOCC)~6.0.
 
