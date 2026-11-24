@@ -29,34 +29,50 @@ framework boilerplate so the rendered unit remains concise in an agent's context
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codec]
-// sequential -- proven dependence on x: two iterations
-//   write one element (solver: N=1, T=2, t=0 and t=1)
+// Summary of the loop comments below.
+//   parallel: i, k, i2, i3 (reduction into acc (+); scan)
+//   sequential: t, proven dependence on x[0:N]
+// cpf: proven: all
+// sequential -- proven dependence on x[0:N]: two
+//   iterations write the same element and the last
+//   write must win (example the solver found: N=1, T=2,
+//   iterations t=0 and t=1)
 for (int64_t t = 0; t < T; t += 1) {
-  #pragma omp parallel for   // parallel -- independent
+  // parallel -- independent: no iteration writes an
+  //   element another iteration reads or writes
+  #pragma omp parallel for
   for (int64_t i = 0; i < N; i += 1) {
     double acc = 0.0;
-    // parallel -- reduction: + into acc
+    // parallel -- reduction: + into acc; the other
+    //   accesses are independent
     #pragma omp simd reduction(+:acc)
-    for (int64_t k = row_ptr[i]; k < row_ptr[i+1]; k++)
+    for (int64_t k = row_ptr[i]; k < row_ptr[i+1]; k += 1)
       acc += val[k] * x[col[k]];
     s[i] = acc;
   }
-  for (int64_t i = 0; i < min(K, N); i++) y[i] = s[i];
-  // parallel -- scan: each output combines all earlier inputs
+  // parallel -- independent: (as above)
+  #pragma omp parallel for simd
+  for (int64_t i2 = 0; i2 < min(K, N); i2 += 1) y[i2] = s[i2];
+  // parallel -- scan: each output combines all earlier
+  //   inputs (two passes over per-thread chunks)
   scan_sum(&s[K], &y[K], N - K, /*seed*/ y[K - 1]);
-  memcpy(x, y, N * sizeof(double));
+  // parallel -- independent: (as above)
+  #pragma omp parallel for
+  for (int64_t i3 = 0; i3 < N; i3 += 1) x[i3] = y[i3];
 }
 \end{lstlisting}
-\caption{Rendered CPU \cpf for the running example (\Cref{fig:running}; identifiers shortened, helper calls inlined,
-the file header that explains the class contract once omitted). The time loop carries its conflict witness, the row
-loop is proven parallel, and the inner loop is a parallel reduction.}
+\caption{Rendered CPU \cpf for the running example (\Cref{fig:running}; identifiers shortened, comments wrapped,
+the scan helper called by name, and the header's class contract omitted). Every loop carries its class and reason above
+its pragma: the time loop with its conflict witness, the row, copy, and inner loops as parallel, the inner one as a
+reduction. The header summarizes the comments.}
 \label{fig:rendered}
 \Description{C source of a loop nest with a comment above each loop that states its class.}
 \end{figure}
 
 \paragraph{Attached proof comments.}
-Every loop carries a concise comment projecting the six compiler outcomes (\Cref{tab:outcomes}) into three actionable
-agent classes, paired with a brief unit header explaining the contract (\Cref{fig:rendered}):
+Every loop carries a concise comment, placed above its pragmas, projecting the six compiler outcomes
+(\Cref{tab:outcomes}) into three actionable agent classes, paired with a brief unit header that explains the contract
+and summarizes the loop classes (\Cref{fig:rendered}):
 \begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt,topsep=2pt]
     \item \emph{Parallel} covers proven Parallel Do-All Loops, reductions (naming operator and accumulator), guarded
           parallel versions under their entry check, and wavefronts (stating the skew and parallel axis). Legality is

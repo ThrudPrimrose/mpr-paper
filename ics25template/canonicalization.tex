@@ -1,17 +1,16 @@
 \section{Canonicalization}
 \label{sec:canon}
 
-\begin{figure}[t]
+\begin{figure*}[!t]
 \centering
-\includegraphics[width=\linewidth]{figs/cpf-pipeline}
-\caption{Canonicalization stages applied to the running example (input in \Cref{sfig:running-source}). Normalization,
-symbolic lifting, parallelism derivation, and recomposition produce \cpf, which specialization lowers for CPU and GPU
-execution. Recomposition finds nothing to fuse in this example. The
-time loop \texttt{t} carries a proven dependence and stays sequential.}
+\includegraphics[width=\textwidth]{figs/cpf-pipeline}
+\caption{Pipeline from imperative source to \cpf and target specialization, shown on the running example
+(\Cref{fig:running}). High-level normalization, symbolic lifting, three-step parallelism derivation, and recomposition
+produce \cpf, which specialization lowers for CPU and GPU execution. Recomposition finds nothing to fuse in this
+example, and the time loop \texttt{t} carries a proven dependence and stays sequential.}
 \label{fig:pipeline}
-\Description{Diagram of the canonicalization and specialization stages on the running example, one under the other,
-ending in CPU and GPU code.}
-\end{figure}
+\Description{Diagram of the canonicalization and specialization pipeline from source to CPF and CPU/GPU code.}
+\end{figure*}
 
 Four fixed canonicalization stages constructively establish Properties~(i)--(iii) (\Cref{fig:pipeline}). Normalization and renaming establish Property~(i), semantic lifting and parallelism derivation
 establish Property~(ii), and post-stage dead-data pruning establishes Property~(iii). The stage order is fixed because
@@ -116,8 +115,10 @@ has a positive inner product with $(2,1)$, points along each line $2i + j = t$ a
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codekernel]
-for t in [3:3*N-5]:              # sequential: one line
-    doall i in on_line(t):       # parallel: its points
+# sequential -- line t reads points of earlier lines
+for t in [3:3*N-5]:
+    # parallel -- the points of line 2i+j=t are independent
+    doall i in on_line(t):
         j = t - 2*i
         A[i,j] = (A[i-1,j-1] + ... + A[i+1,j+1]) / 9
 \end{lstlisting}
@@ -147,10 +148,13 @@ derivation likewise clears the inner reduction while producing a concrete confli
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codekernel]
-if inc != 0:        # parallel -- under guard
+# parallel -- under the guard inc != 0, every i writes
+#   its own element a[i*inc]
+if inc != 0:
     doall i in [0:N]:
         a[i*inc] += b[i]
-else:               # sequential -- fallback
+# sequential -- fallback: with inc == 0, every i updates a[0]
+else:
     for i in [0:N]:
         a[i*inc] += b[i]
 \end{lstlisting}

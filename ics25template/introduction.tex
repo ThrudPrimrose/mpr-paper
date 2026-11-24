@@ -63,13 +63,18 @@ $K \ge 1$, arrays that do not alias, and in-bounds indices.}
 \vspace{0.4em}
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
-for t in [0:T]:                  # sequential
-    doall i in [0:N]:            # parallel
+# sequential -- step t reads the x that step t-1 wrote
+for t in [0:T]:
+    # parallel -- iteration i writes only its own s[i]
+    doall i in [0:N]:
         s[i] = 0
+        # parallel -- reduction: + into s[i]
         @reduce(+, s[i])
         doall k in [row_ptr[i]:row_ptr[i+1]]:
             s[i] += val[k] * x[col[k]]
+    # parallel -- copy: rows below K read no earlier y
     y[0:min(K,N)] = s[0:min(K,N)]
+    # parallel -- scan: y[i] = y[i-1] + s[i] for i >= K
     y[K:N] = scan(+, s[K:N], seed=y[K-1])
     x = y
 \end{lstlisting}
