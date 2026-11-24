@@ -4,7 +4,7 @@
 % M1
 Imperative source code conflates what a kernel computes with an arbitrary sequential schedule and storage layout,
 restricting both optimizing compilers and coding agents. Real HPC kernels arrive hand-unrolled for one vector width,
-tiled for one cache, fused for one memory pass, or reusing scalar temporaries across iterations. Because downstream
+tiled for one cache, or reusing scalar temporaries across iterations. Because downstream
 passes struggle to recognize every syntactic variation, production compilers already canonicalize input loops before
 optimizing~\cite{lattner_llvm_2004, trumper_normalization_2025}. Coding agents backed by large language models (LLMs)
 now optimize kernels through iterative editing, compilation, and measurement~\cite{ouyang_kernelbench_2025,
