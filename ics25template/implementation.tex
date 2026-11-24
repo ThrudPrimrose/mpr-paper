@@ -14,10 +14,11 @@ multiGraph (\sdfg). We build on the \sdfg because it keeps array shapes, non-ali
 branch regions, and library nodes explicit; LLVM IR lowers arrays to pointers and loops to branches, so its conflict
 queries would first have to recover shapes and aliasing. \dace's front ends cover Python/NumPy and C, its loop and map
 nodes hold Sequential and Parallel Do-All Loops, and its library nodes hold lifted collective and linear-algebra
-operators. For Fortran, we built \texttt{dace-fortran}, a new front end distinct from \dace's earlier parser-based
-translator \texttt{f2dace}. It lowers the source with flang to its high-level Fortran IR, which keeps Fortran's array
-shapes and its rule that dummy arguments do not alias, and emits an \sdfg, so the non-aliasing premise of
-\Cref{sec:model} holds by the language rule.
+operators. For Fortran, we implemented \texttt{dace-fortran}, a front end that translates flang's high-level Fortran IR
+(HLFIR) into an \sdfg, for this work and for future work on Fortran codes. \dace's earlier Fortran front end,
+\texttt{f2dace}, parses the Fortran source text with fparser; \texttt{dace-fortran} instead starts from HLFIR after
+flang's semantic analysis, which keeps Fortran's array shapes and its rule that dummy arguments do not alias, so the
+non-aliasing premise of \Cref{sec:model} holds by the language rule.
 Arrays of derived types become one array per component, jagged arrays become a flat data array with an offset array,
 and configuration constants fold into the program, so the loops reach canonicalization as affine or indirect accesses
 to plain arrays. During specialization
