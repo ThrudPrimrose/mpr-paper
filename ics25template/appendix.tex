@@ -4,7 +4,8 @@
 The propositions of \Cref{sec:canon} rest on a central property of the \acd: every loop query reduces to a first-order
 formula whose truth holds on all inputs. The proofs assume the model of \Cref{sec:model} (non-aliasing containers,
 static loop and branch structure, explicit control flow, overflow-free index arithmetic, admissible inputs) and sound
-\unsat answers and models from Z3.
+\unsat answers and models from Z3. \Cref{lem:levels,lem:renaming,lem:split} and \Cref{prop:outcome} restate classical
+results for this model; \Cref{lem:acd,lem:chunks} are specific to \cpf.
 
 \subsection{The Analyzable Control Domain and Its Queries}
 \label{app:queries}
@@ -79,6 +80,8 @@ points within each line in parallel respects all dependences.
 
 \subsection{Rewrites Around the Levels}
 \label{app:rewrites}
+
+\Cref{lem:renaming} restates privatization and renaming~\cite{tu_automatic_1994} for reads that look ahead.
 
 \begin{lemma}[Renaming]\label[lemma]{lem:renaming}
 If no iteration before $i$ writes the element $X[\psi(i)]$ that iteration $i$ reads, reading it from a copy of $X$
