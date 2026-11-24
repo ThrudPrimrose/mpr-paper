@@ -140,7 +140,7 @@ loops whose iterator indexes no array stay unskewed.
 Level three discharges polynomial, indirect, and guarded loops inside the \acd via Z3~\cite{de_moura_z3_2008}. It
 encodes each conflict formula (\Cref{sec:model}) in nonlinear integer arithmetic with read-only arrays and uninterpreted
 functions. Each query runs under a deterministic 50-million-unit Z3 \texttt{rlimit} that guarantees
-identical verdicts across machines, marking the loop unknown if the limit expires. For example, polynomial guards such
+identical verdicts across machines; a loop whose query exceeds the limit stays unknown and is counted as a budget expiry. For example, polynomial guards such
 as \texttt{i*i < N} and symbolic-stride writes such as \texttt{a[i*inc]} in Test Suite for
 Vectorizing Compilers (TSVC)~\cite{maleki_evaluation_2011} \texttt{s171} (\Cref{fig:s171}) lie outside affine analysis,
 yet Z3 discharges both directly under their entry or split predicates. On the running example (\Cref{fig:rendered}),
@@ -170,8 +170,10 @@ a loop \emph{proven sequential} only when backed by a concrete conflict witness:
 distinct iterations accessing the same element (with at least one write) on every run at those sizes. Witnesses come either from Z3 or from branch-free constant-offset and scalar-carried patterns over unconditional
 accesses whose bounds and subscripts depend only on iterators and array sizes (excluding free scalar parameters and
 read-only array contents). Loops kept sequential by structure (small constant extent, pinned outer or
-library scopes, or unlifted early exits) and \emph{unknown} loops (unresolved under the solver limit versus unexamined
-outside the \acd) are recorded separately in coverage reports (\Cref{ssec:eval-cost}). In the running example, every step $t$ writes all of
+library scopes, or unlifted early exits) and \emph{unknown} loops, whose conflicts depend on values the loop itself
+writes (outside the \acd), are recorded separately in coverage reports, apart from loops whose solver budget expires
+(\Cref{ssec:eval-cost}). Unknown is a fallback class: the production applications of \Cref{ssec:eval-apps} reach no
+unknown loop, and run-time inspector checks for such loops~\cite{rauchwerger_lrpd_1995} are future work. In the running example, every step $t$ writes all of
 \texttt{x} (witness $N = 1$, $T = 2$, $t = 0, 1$). By contrast, \texttt{a[i] = a[i-k]} depends on free
 parameter $k$ ($k > 0$ conflicts; $k = 0$ is parallel) and receives no unconditional witness.
 
@@ -187,7 +189,7 @@ reduction & all conflicts lie on recognized accumulators & reduction operator \\
 guarded & conflict-free under an entry-checked predicate & runtime predicate \\
 wavefront & conflict-free along skewed diagonals & skew vector \\
 sequential & concrete admissible input with conflicting iterations & conflict witness \\
-unknown & unresolved by levels or outside the \acd & blocking access \\
+unknown & conflicts depend on values the loop writes (outside the \acd), or the budget expired & blocking access \\
 \bottomrule
 \end{tabular}
 \caption{Loop classification outcomes and recorded evidence}
