@@ -11,10 +11,10 @@ loop bounds and steps, induction variables, and expressions into one form~\cite{
 now optimize kernels by iterative editing, compilation, and measurement~\cite{ouyang_kernelbench_2025,
 merouani_agentic_2025}. Benchmarks such as KernelBench, TritonBench, robust-kbench, and MultiKernelBench start agents
 from PyTorch operators, which are parallel by construction~\cite{ouyang_kernelbench_2025, li_tritonbench_2025,
-lange_robustkbench_2025, wen_multikernelbench_2025}. An HPC loop nest, as in ParEval~\cite{nichols_pareval_2024}, gives
-no such start: the agent must first undo the loop's spelling and prove its iterations independent, on every kernel and
-every run. Tokens go to legality discovery, and stochastic search lets runs diverge across strategies and miss strong
-schedules.
+lange_robustkbench_2025, wen_multikernelbench_2025}. Imperative HPC loop nests, as in ParEval, PCEBench, and
+ParEval-Repo~\cite{nichols_can_2024, chen_pcebench_2025, davis_parevalrepo_2025}, give no such start: the agent must
+first undo the loop's spelling and prove its iterations independent, on every kernel and every run. Tokens go to
+legality discovery, and stochastic search lets runs diverge across strategies and miss strong schedules.
 
 \begin{figure}[t]
 \centering
@@ -31,15 +31,13 @@ program dependence graph with control and loop-carried RAW callouts, program gra
 Canonical Parallel Form splitting the loop at min(K, N) into a Parallel Do-All Loop and a Sequential Loop carrying the RAW recurrence.}
 \end{figure}
 
-\Cref{fig:ppg-types} shows how sequential representations hide parallelism, on one guarded update loop:
-\texttt{y[i]} takes \texttt{s} for $i < K$ and adds \texttt{y[i-1]} otherwise. The control-flow graph (CFG) and the
-program dependence graph (PDG) keep the sequential source order: the branch on \texttt{i < K} becomes a control
-dependence, and the read of \texttt{y[i-1]} a loop-carried read-after-write (RAW) dependence on the whole loop. The
-program graph labels each statement with the subsets it reads and writes, which locates the previous-iteration read in
-the \texttt{else} branch alone. \cpf uses this to split the loop at $\min(K, N)$ into a Parallel Do-All Loop and a
-Sequential Loop that carries the recurrence.
+\Cref{fig:ppg-types} illustrates how sequential representations obscure this parallelism on one guarded update loop:
+the CFG turns \texttt{i < K} into a branch and the PDG attaches a loop-carried read-after-write (RAW) dependence from
+\texttt{y[i-1]} to the entire loop. Only a dataflow program graph over logical arrays isolates that dependence to the
+\texttt{else} branch, letting \cpf split the loop at $\min(K, N)$ into a Parallel Do-All Loop and a scan-ready
+Sequential Loop.
 
-Our running example (\Cref{sfig:running-source}) runs $T$ steps of a sparse matrix-vector product in CSR format,
+Our running example (\Cref{sfig:running-source}) runs $T$ steps of a compressed sparse row (CSR) matrix-vector product,
 followed by a recurrence for rows $i \ge K$; the guarded update of \Cref{fig:ppg-types} is its line~7. Three ordering
 constraints sit inside its row loop: every row overwrites the shared scalar \texttt{s}, the branch
 \texttt{i < K} merges two phases, and the recurrence on \texttt{y} reads \texttt{y[i-1]} from the preceding iteration.
@@ -94,25 +92,29 @@ remaining recurrence into a parallel scan. Compilers and coding agents both star
 \end{figure}
 
 % M2
-Compiler IRs can hold parallel loops, as MLIR's \texttt{scf.parallel} and OpenMP dialects~\cite{lattner_mlir_2021}
-and Tapir~\cite{schardl_tapir_2017} do, but directives or a dedicated pass supply that parallelism. Canonicalization
-itself normalizes the sequential form and records neither parallelism nor its proof (\Cref{sec:related}). Standard passes normalize loop headers and
-local storage reuse. They leave high-level parallel operators unlifted and limit exact dependence proofs to affine
-static control parts, which the indirect bound \texttt{row\_ptr[i]} already leaves. Compiler remarks written for
-agents~\cite{deo_remarks_2026} still describe the unnormalized source loops. Can a single
-high-level canonicalization step collapse spelling diversity and prove parallelism once, giving both compilers and
-coding agents a verified parallel starting point?
+OpenMP directives, MLIR's \texttt{scf.parallel} dialect~\cite{lattner_mlir_2021}, and Tapir~\cite{schardl_tapir_2017}
+can represent parallel loops, but they attach unchecked, target-coupled annotations to selected loops while leaving
+every unmarked \texttt{for} loop ambiguous. Canonicalization itself normalizes the sequential form and records neither
+parallelism nor its proof (\Cref{sec:related}). Standard passes normalize loop headers and local storage reuse. They
+leave high-level parallel operators unlifted and limit exact dependence proofs to affine static control parts, which
+the indirect bound \texttt{row\_ptr[i]} already leaves. Compiler remarks written for agents~\cite{deo_remarks_2026}
+still describe the unnormalized source loops. Can a single high-level canonicalization step collapse spelling diversity
+and prove parallelism once, giving both compilers and coding agents a verified parallel starting point?
 
 % M3
-We answer this question with the Canonical Parallel Form (\cpf), a high-level, proof-carrying program state reached
-before target optimization (\Cref{sec:model}). \cpf rests on three principles:
+We argue that compiler IRs for both optimizing backends and LLM coding agents should invert this baseline: instead of
+lowering programs into sequential pointer operations and re-deriving legality downstream, canonicalization should
+establish \cpf, a high-level, proof-carrying program state reached before target optimization (\Cref{sec:model}). \cpf
+rests on three invariants:
 \begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt,topsep=2pt]
-    \item \emph{Parallel by default:} every loop is a Parallel Do-All Loop, a Scan, or a Reduce, and a Sequential Loop
-          must carry its reason, a conflict witness or a structural cause.
+    \item \emph{Sequentiality by certificate only:} unlike OpenMP or MLIR, where parallelism is opt-in and unmarked
+          loops remain ambiguous, \cpf promotes every provably independent loop to a Parallel Do-All Loop, Scan,
+          Reduce, or wavefront, and permits a Sequential Loop only with an explicit certificate (a conflict witness, a
+          structural cause, or a named blocking access).
     \item \emph{One canonical form:} equivalent spellings of a kernel reach one parallel form.
-    \item \emph{Explicit assumptions:} every fact a proof uses is proven from the producing code, checked at entry, or
-          declared by the caller, in that order of preference. A CSR kernel's nondecreasing \texttt{row\_ptr}, which the
-          layout guarantees but the loop code no longer shows, is checked once at entry and guards the parallel version.
+    \item \emph{Explicit assumptions:} every scalar or logical-array fact a proof uses (nonnegative sizes, non-aliasing
+          containers, monotone \texttt{row\_ptr}, injective index arrays) is proven from the producing code, checked
+          once at entry, or declared by the caller, in that order of preference.
 \end{enumerate}
 In \cpf, every loop carries its class together with checkable evidence:
 the proving level of a Parallel Do-All Loop, the operator of a reduction, the entry predicate of a guarded version, the
@@ -123,9 +125,10 @@ Control Domain (\acd) proves parallelism by (a) subscript tests, (b) exact affin
 Modulo Theories (\smt) queries that also version every loop whose conflicts vanish under an entry-checkable predicate,
 and (iv) recomposition fuses compatible parallel scopes. In \Cref{sfig:running-cpf}, only the time loop stays
 sequential, because each step reads the \texttt{x} written by the previous step. The IR restrictions behind this state
-(non-aliasing arrays, static loop and branch structure) match how production HPC codes are written: Fortran's argument
-rules already forbid aliasing, and ICON's velocity advection, CloudSC, and the Quantum ESPRESSO exchange operator enter
-\cpf without manual source changes (\Cref{ssec:eval-apps}).
+(non-aliasing logical arrays, static loop and branch structure) match how production HPC codes are written: Fortran's
+argument rules already forbid aliasing, and the ICOsahedral Non-hydrostatic (ICON) velocity advection~\cite{icon1},
+CloudSC~\cite{muller_escape_2019}, and the Quantum ESPRESSO (QE) exchange operator~\cite{giannozzi_qe_2017} enter \cpf
+without manual source changes (\Cref{ssec:eval-apps}).
 
 This single proof-carrying state serves two consumers directly. Compilers specialize \cpf
 solely for CPU or GPU profitability (\Cref{sec:specialization}), establishing a uniform performance floor. Coding agents

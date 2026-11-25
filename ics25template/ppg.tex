@@ -20,17 +20,24 @@ a path between them may execute in any order. Analyses assume an explicit input 
 scalars, without structs or pointers into other containers; (ii) arguments do not alias, and no call receives one
 container twice; (iii) control flow is explicit and structured, with static loop and branch nesting; and (iv) shapes
 are symbolic and fixed per call, with each reallocation starting a new container version. HPC tensor kernels meet this
-contract in practice; the front end enforces (iii) and (iv), and the caller guarantees (ii) under \texttt{restrict}
-semantics.
+contract in practice; the front end enforces (iii) and (iv), and the caller guarantees (ii) under \texttt{restrict} or
+Fortran dummy-argument semantics. Keeping logical arrays, multidimensional shapes, and accessed subsets explicit avoids
+the information loss of pointer-based IRs such as LLVM IR, where lowering arrays to flat byte offsets and loops to
+control-flow blocks forces downstream passes to reconstruct shapes, induction variables, and pointer provenance before
+proving independence~\cite{lee_reconciling_2018, weber_relaxing_2025}.
 
-\paragraph{Equivalence.}
+\paragraph{Equivalence and explicit assumptions.}
 Every canonicalization rewrite preserves observable outputs across all admissible inputs. Read-only sizes, scalars, and
 unmodified arrays form the \emph{parameters}; live-out containers form the \emph{observable outputs}. An input is \emph{admissible} when (i) the source runs on it
 without error, (ii) it satisfies every declared kernel precondition (including non-aliasing pointer arguments and
 caller-declared index-array facts), (iii) every signed integer parameter that sizes an array or indexes an access is
-nonnegative, and (iv) it satisfies every entry predicate emitted by canonicalization. The generated code checks (iii)
-and (iv) at entry and traps on violation, while the caller guarantees (ii) under standard C/C++ \texttt{restrict}
-semantics and overflow-free signed index arithmetic (\Cref{ssec:derive}). Two programs are equivalent when they produce
+nonnegative, and (iv) it satisfies every entry predicate emitted by canonicalization. Unlike computer-algebra assumption
+systems such as SymPy~\cite{meurer_sympy_2017} (which attach local predicates such as \texttt{nonnegative} to isolated
+symbols for algebraic simplification) or ephemeral compiler hints such as LLVM \texttt{assume} and \texttt{noalias}, \cpf
+tracks both scalar domain facts and logical-array content invariants (e.g., nondecreasing CSR \texttt{row\_ptr} or
+injective index arrays) in one three-tier provenance contract: proven from producing code, checked once at entry with a
+trap or sequential fallback, or declared by the caller under \texttt{restrict} and overflow-free index semantics
+(\Cref{ssec:derive}). Two programs are equivalent when they produce
 identical observable outputs on every admissible input: integer outputs and unlifted floating-point operations match
 bit-for-bit, while lifted operators match under real-number semantics (admitting reassociation, affine-step composition,
 and library rounding; \Cref{ssec:lift}). Lifted $\min$, $\max$, argmin, and argmax assume NaN- and signed-zero-free

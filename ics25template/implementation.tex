@@ -14,22 +14,26 @@ subscript tests and affine wavefronts, and sends only polynomial and indirect lo
 CPU and GPU code that sets the performance floor (\Cref{sec:specialization}), measured against a same-backend
 optimizing baseline and six external compilers on 441 kernels (\Cref{ssec:eval-autoopt,ssec:eval-compilers}).
 
-\paragraph{Compiler implementation on \dace.}
+\paragraph{Dataflow IR over \dace versus LLVM IR}
 Our prototype represents the program graph (\Cref{sec:model}) as an analytical view over \dace's Stateful Dataflow
-multiGraph (\sdfg). We build on the \sdfg because it keeps array shapes, non-aliasing containers, structured loop and
-branch regions, and library nodes explicit; LLVM IR lowers arrays to pointers and loops to branches, so its conflict
-queries would first have to recover shapes and aliasing. \dace's front ends cover Python/NumPy and C, its loop and map
-nodes hold Sequential and Parallel Do-All Loops, and its library nodes hold lifted collective and linear-algebra
-operators. For Fortran, we implemented \texttt{dace-fortran}, a front end that translates flang's high-level Fortran IR
-(HLFIR) into an \sdfg, for this work and for future work on Fortran codes. \dace's earlier Fortran front end,
-\texttt{f2dace}, parses the Fortran source text with fparser; \texttt{dace-fortran} instead starts from HLFIR after
-flang's semantic analysis, which keeps Fortran's array shapes and its rule that dummy arguments do not alias, so the
-non-aliasing premise of \Cref{sec:model} holds by the language rule.
-Arrays of derived types become one array per component, jagged arrays become a flat data array with an offset array,
-and configuration constants fold into the program, so the loops reach canonicalization as affine or indirect accesses
-to plain arrays. During specialization
-(\Cref{sec:specialization}), \dace's backend expands each lifted library node once into the selected CPU or GPU
-implementation and emits target source.
+multiGraph (\sdfg). Building on a logical-array dataflow IR rather than a pointer-based IR such as LLVM IR is decisive
+for both canonicalization and coding agents. LLVM IR flattens multidimensional arrays into byte pointers and structured
+loops into unstructured basic blocks with $\phi$-nodes; answering conflict queries there first requires fragile
+delinearization, induction-variable recovery, and alias analysis under pointer provenance rules~\cite{lee_reconciling_2018,
+weber_relaxing_2025}, and machine-level static single assignment (SSA) cannot serve directly as an agent starting file. By contrast, an \sdfg keeps
+logical-array containers, symbolic shapes, non-aliasing edges, structured loop and branch scopes, explicit per-edge access
+subsets, and library nodes intact throughout canonicalization, allowing \smt queries to read logical-array subscripts
+directly and the renderer to emit concise, drop-in source code. \dace's front ends cover Python/NumPy and C, its loop
+and map nodes hold Sequential and Parallel Do-All Loops, and its library nodes hold lifted collective and linear-algebra
+operators. For Fortran, we implemented \texttt{dace-fortran}, a front end that translates LLVM Flang's High-Level
+Fortran IR (HLFIR)~\cite{brown_flang_2024} into an \sdfg. Whereas \dace's earlier parser-based front end
+(\texttt{f2dace}) operated on raw syntax trees, \texttt{dace-fortran} starts from HLFIR after Flang's semantic analysis,
+preserving array shapes, extents, and Fortran's rule that dummy arguments do not alias so the contract of
+\Cref{sec:model} holds by language semantics. Arrays of derived types split into one logical array per component
+(structure-of-arrays), jagged arrays lower to a flat data array paired with an offset array, and configuration constants
+fold into the graph, so loops reach canonicalization as affine or indirect accesses over plain arrays with explicit
+assumptions. During specialization (\Cref{sec:specialization}), \dace's backend expands each lifted library node once
+into the selected CPU or GPU implementation and emits target source.
 
 \paragraph{Self-contained rendering.}
 The rendered starting file compiles and runs with a stock toolchain, requiring zero \dace runtime headers or libraries.
@@ -102,11 +106,14 @@ and summarizes the loop classes (\Cref{fig:rendered}):
 
 \paragraph{Agent configurations and workflow.}
 Agents start from one of the files in \Cref{tab:ladder}. \emph{none} gives the original source and no skill;
-\emph{cpf-src} gives the specialized \cpf with its per-loop comments and header, and the full skill. Two ablations, run
-when compute allows, remove the skill or strip the comments (with a bare skill), so a comparison with \emph{cpf-src}
-isolates what each adds. A compact skill document explains the three-class contract and instructs the agent to benchmark the verified
-drop-in file before editing; every agent targeting a kernel on a given device starts from the identical pre-rendered
-file.
+\emph{cpf-src} gives the specialized \cpf with its per-loop comments and header, and the full skill. Two ablations
+separate what the skill and the proof certificates each contribute: \emph{no skill} removes the skill while keeping
+\emph{cpf-src}, and \emph{no comments} strips all proof comments and the header (with a bare skill), serving as a
+parallel OpenMP/HIP starting point whose sequential loops remain silent and unexplained. Comparing \emph{cpf-src}
+against \emph{no comments} thus isolates the value of total loop classification and proof certificates over parallel
+directives alone. A compact skill document explains the three-class contract and instructs the agent to benchmark the
+verified drop-in file before editing; every agent targeting a kernel on a given device starts from the identical
+pre-rendered file.
 
 \begin{table}[t]
 \centering
@@ -119,9 +126,9 @@ Configuration & Starting file & Skill & Isolates \\
 \emph{none} & Original source & None & Baseline \\
 \emph{cpf-src} & Specialized \cpf, comments, header & Full & \cpf as delivered \\
 no skill$^{*}$ & As \emph{cpf-src} & None & The skill \\
-no comments$^{*}$ & Specialized \cpf, comments stripped & Bare & The comments \\
+no comments$^{*}$ & Specialized \cpf, comments stripped & Bare & Proof comments (vs.\ silent OpenMP/HIP) \\
 \bottomrule
 \end{tabularx}
-\caption{Agent configurations; $^{*}$ ablations of \emph{cpf-src}, run when compute allows}
+\caption{Agent configurations; $^{*}$ ablations of \emph{cpf-src} (\emph{no comments} provides parallel OpenMP/HIP starting code without proof certificates)}
 \label{tab:ladder}
 \end{table}

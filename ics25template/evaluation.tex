@@ -40,15 +40,15 @@ MI250X, GPU kernels execute on one graphics compute die with device-resident dat
 clocks. Every run uses one pinned container image per platform with GCC~16.2.0, Clang~22.1.8 with Polly, ROCm~7.2.0,
 Python~3.12.3, Numba~0.68.0, Triton~3.6.0, Z3~5.1.0, and islpy~2026.2.2. \pending{\dace commit, Pluto, PPCG, Claude
 Code, vLLM, and model checkpoints from the run records.} The spelling study runs exclusively on the Epyc~7742 node (AVX2)
-hosting GCC~16.2.0, Clang~22.1.8, Intel oneAPI ICX~2026.1.1, NVIDIA HPC NVC~26.9, and the AMD
+hosting GCC~16.2.0, Clang~22.1.8, Intel oneAPI C++ Compiler (ICX)~2026.1.1, NVIDIA HPC C compiler (NVC)~26.9, and the AMD
 Optimizing C/C++ Compiler (AOCC)~6.0.
 
 \paragraph{Kernels.}
 Our evaluation spans 441 benchmark kernels from HPCAgent-Bench~\pending{cite: HPCAgent-Bench} across three workloads
-targeting loop legality, scientific applications, and spelling diversity. The loop-level corpus (262 kernels, 249
+targeting loop legality, scientific applications, and spelling diversity. The loop-level reasoning (LLR) corpus (262 kernels, 249
 single-nest) pairs 150 adapted TSVC loops~\cite{maleki_evaluation_2011} with 112 kernels testing fusion, wavefronts,
 scans, argmax, anti-dependences, and scatters; the scientific corpus contributes 179 application kernels. For the agent experiments,
-agents run on three 40-kernel subsets: \texttt{llr40} and \texttt{scicomp40} (C on MI300A) and \texttt{ml40} (HIP on
+agents run on three 40-kernel subsets: \texttt{llr40} (from the LLR track) and \texttt{scicomp40} (C on MI300A) and \texttt{ml40} (HIP on
 MI250X, whose 20 distributed kernels lack single-node forms and are reported apart, leaving 100 primary single-node
 kernels). Variability tests 20 duplicate agents on \texttt{scan\_affine\_decay}, \texttt{kmp}, \texttt{qe\_addusxx\_g}
 (MI300A), and \texttt{gelu} (MI250X), while the spelling study tests 17 verified equivalence families (45 spellings).
@@ -58,7 +58,7 @@ We compare specialized \cpf against \dace \texttt{auto\_optimize} on the identic
 external CPU and GPU compilers. CPU baselines include Numba~\cite{lam_numba_2015} (\texttt{parallel=True} strict and
 \texttt{fastmath}), GCC \texttt{-O3} with and without auto-parallelization, Clang Polly~\cite{grosser_polly_2012}
 (\texttt{-polly-\allowbreak parallel}), and Pluto~\cite{bondhugula_practical_2008}. GPU baselines include
-PPCG~\cite{Verdoolaege2013PPCG} translated to HIP and full-sweep autotuned Triton~\cite{tillet_triton_2019}. Pluto,
+the Polyhedral Parallel Code Generator (PPCG)~\cite{Verdoolaege2013PPCG} translated to HIP and full-sweep autotuned Triton~\cite{tillet_triton_2019}. Pluto,
 PPCG, and Polly evaluate the C subset their front ends accept, with Pluto covering Polygeist's~\cite{moses_polygeist_2021}
 schedule class.
 
@@ -112,10 +112,12 @@ mutually-solved speed-up ratios, McNemar verdicts, 20-kernel distributed \texttt
 
 \paragraph{Comments, skill, and compiler floor.}
 Removing the skill or the comments from \emph{cpf-src} (\Cref{fig:ladder-eval}) separates what the proof comments and
-the skill each add, and the unedited \emph{cpf-src} file gives the compiler floor the agents build on.
+the skill each add, and the unedited \emph{cpf-src} file gives the compiler floor the agents build on. Comparing
+\emph{cpf-src} against \emph{no comments} specifically tests whether explicit per-loop proof certificates improve over
+providing parallel OpenMP/HIP starting code with silent sequential loops.
 \pending{E3 ablation (\texttt{results/e3/}): fill \Cref{fig:ladder-eval} on the 100 single-node kernels for
 \texttt{gpt-oss-120b} (reporting \texttt{Qwen3.8-27B} in text), split edited from unchanged submissions, and stratify
-C-to-C versus C-to-HIP; the two ablations run if compute allows.}
+C-to-C versus C-to-HIP.}
 
 \begin{figure}[t]
 \centering
@@ -190,26 +192,26 @@ autotuned Triton leads.}
 \begin{table}[!t]
 \centering
 \footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lcc@{}}
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}>{\RaggedRight\arraybackslash}Xcc@{}}
 \toprule
-Metric & Loop-level (262) & Scientific (179) \\
+Metric & LLR (262) & Sci. (179) \\
 \midrule
-Canonicalize: median / p90 / max (s) & \pending{E4} & \pending{E4} \\
+Canonicalize: med.\ / p90 / max (s) & \pending{E4} & \pending{E4} \\
 Specialization: median (s) & \pending{E4} & \pending{E4} \\
-Solver time share: Z3 / \isl (\%) & \pending{E4} & \pending{E4} \\
+Solver share: Z3 / \isl (\%) & \pending{E4} & \pending{E4} \\
 \midrule
 Lifted library operators (\%) & \pending{E4} & \pending{E4} \\
 Level 1: subscript parallel (\%) & \pending{E4} & \pending{E4} \\
 Level 2: \isl wavefront (\%) & \pending{E4} & \pending{E4} \\
 Level 3: \smt parallel / guarded (\%) & \pending{E4} & \pending{E4} \\
 Sequential: witness / pattern (\%) & \pending{E4} & \pending{E4} \\
-Kept sequential: pinned / exit / while (\%) & \pending{E4} & \pending{E4} \\
-Unknown: index / read / scalar / model / budget / small (\%) & \pending{E4} & \pending{E4} \\
-Parallel under a declared fact / an entry check (\%) & \pending{E4} & \pending{E4} \\
+Kept seq.: pinned / exit / while (\%) & \pending{E4} & \pending{E4} \\
+Unknown: idx / rd / sc / mod / bud / sm (\%) & \pending{E4} & \pending{E4} \\
+Parallel via declared fact / entry check (\%) & \pending{E4} & \pending{E4} \\
 \bottomrule
-\end{tabular}
-\caption{Canonicalization cost and per-level loop coverage}
+\end{tabularx}
+\caption{Canonicalization cost and per-level loop coverage across the LLR and scientific (Sci.) corpora (unknown groups: index, read, scalar, model, budget, small)}
 \label{tab:cost-coverage}
 \end{table}
 
@@ -223,24 +225,26 @@ per-outcome loop shares from \texttt{canon\_stats.py}.}
 
 \begin{table}[!t]
 \centering
-\footnotesize
+\scriptsize
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}lccccc@{}}
+\begin{tabularx}{\linewidth}{@{}>{\RaggedRight\arraybackslash}Xccc@{}}
 \toprule
-Application & Loops & Proven (\%) & Witness / unknown & CPU speed-up & GPU speed-up \\
+Application & Loops (Prv / Wit / Unk) & CPU & GPU \\
 \midrule
-ICON velocity advection & \pending{E7} & \pending{E7} & \pending{E7} & \pending{E7} & \pending{E7} \\
-CloudSC & \pending{E7} & \pending{E7} & \pending{E7} & \pending{E7} & \pending{E7} \\
-Quantum ESPRESSO \texttt{vexx} & \pending{E7} & \pending{E7} & \pending{E7} & \pending{E7} & \pending{E7} \\
+ICON vel.\ adv.~\cite{icon1} & \pending{E7} & \pending{E7} & \pending{E7} \\
+CloudSC~\cite{muller_escape_2019} & \pending{E7} & \pending{E7} & \pending{E7} \\
+QE \texttt{vexx}~\cite{giannozzi_qe_2017} & \pending{E7} & \pending{E7} & \pending{E7} \\
 \bottomrule
-\end{tabular}
-\caption{Production Fortran applications in \cpf: loop outcomes and specialized speed-up over the original build}
+\end{tabularx}
+\caption{Production Fortran applications in \cpf: total loops with proven-parallel (Prv), witness (Wit), and unknown (Unk) counts, and specialized CPU/GPU speed-up over the original build}
 \label{tab:apps}
 \end{table}
 
-Three production Fortran applications enter \cpf through \texttt{dace-fortran} without manual source changes
-(\Cref{tab:apps}). \pending{E7 (\texttt{results/e7/}): loop outcomes from the rendered headers, CPU speed-up over
-gfortran \texttt{-O3 -fopenmp}, GPU speed-up over the application's own GPU build.}
+Three production Fortran applications (ICON velocity advection~\cite{icon1}, CloudSC~\cite{muller_escape_2019,
+noauthor_ecmwf-ifsdwarf-p-cloudsc_2025}, and the Quantum ESPRESSO exchange operator~\cite{giannozzi_qe_2017}) enter \cpf
+through \texttt{dace-fortran} without manual source changes (\Cref{tab:apps}). \pending{E7 (\texttt{results/e7/}): loop
+outcomes from the rendered headers, CPU speed-up over gfortran \texttt{-O3 -fopenmp}, GPU speed-up over the
+application's own GPU build.}
 
 \subsection{Spelling Collapse}
 \label{ssec:eval-spellings}
@@ -270,18 +274,19 @@ over the \cpf runtime ($>1$ favors \cpf).}
 \label{tab:spellings}
 \end{table}
 
-\begin{figure*}[!t]
+\begin{figure}[!t]
 \centering
-\includegraphics[width=\textwidth]{figs/e5-spellings}
-\caption{Runtime spread of each spelling family compiled from its source (hollow circles) and from \cpf (diamonds),
-one thread, strict flags, AMD Epyc~7742. Each marker is the geometric mean over five compilers (GCC~16.2, Clang~22.1.8,
-ICX~2026.1, NVC~26.9, and AOCC~6.0), the bar behind it spans them, and families run from the largest to the smallest
-source spread. J2D Copy and J2D Tiled are separate families; a swapped-loop spelling of J2D Copy gets no AVX2
-instructions on any compiler, which causes its $24.1\times$--$50.8\times$ source spread. \cpf brings every family but
-Str2 Rec.\ (\texttt{stride2\_recurrence}) to $1.08\times$ or less.}
+\includegraphics[width=\linewidth]{figs/e5-spellings}
+\caption{Within-family runtime spread (slowest over fastest spelling, log$_2$ scale from $1\times$) compiled from source
+(hollow circles) versus \cpf (filled diamonds) across five x86 compilers (GCC~16.2, Clang~22.1.8, ICX~2026.1, NVC~26.9,
+and AOCC~6.0; one thread, strict flags, AMD Epyc~7742). Shown are all families with source geomean spread $> 1.2\times$
+plus the geometric mean over all 17 families (the remaining 11 families all have source spread $\le 1.18\times$ and \cpf
+spread $\le 1.14\times$). J2D Copy and J2D Tiled are distinct families; a swapped-loop spelling of J2D Copy emits zero
+AVX2 ops on all five compilers ($24.1\times$--$50.8\times$ spread). \cpf collapses the four largest-spread families to
+$1.02\times$--$1.04\times$, leaving only Str2 Rec.\ (\texttt{stride2\_recurrence}) uncollapsed ($2.14\times$).}
 \label{fig:e5-spellings}
-\Description{Dot plot with one column per spelling family plus a geometric-mean column, comparing runtime spread compiled from source against CPF on a log2 axis that starts at 1x.}
-\end{figure*}
+\Description{Per-compiler dot plot on a log2 axis starting at 1x showing within-family runtime spread from source versus CPF across five named compilers for the six families above 1.2x source spread plus the 17-family geometric mean.}
+\end{figure}
 
 High-level normalization and symbolic lifting collapse equivalent source spellings into uniform canonical graphs before
 target code generation. Across 17 equivalence families (45 spellings), 16 families (41 spellings) converge to one canonical parallel topology

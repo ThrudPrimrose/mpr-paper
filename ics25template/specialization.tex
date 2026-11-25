@@ -62,8 +62,9 @@ whereas CPU specialization rewrites it into parallel chunks with an $O(KT)$ seam
 
 \paragraph{CPU specialization.}
 CPU specialization walks each nest top-down using static profitability rules to map proven parallel loops onto threads
-and vector lanes. Loops with a small constant trip count or a \texttt{SMALL} extent run sequentially to avoid parallel
-fork-join overhead, whereas symbolic counts (such as the $i$ loop in \Cref{fig:rendered}) count as large. Outer Parallel Do-All Loops collapse into one OpenMP team until every core holds multiple iterations, while deeper
+and vector lanes. Proven-parallel loops with a small constant trip count or a \texttt{SMALL} extent are coarsened to run
+sequentially so they avoid fork-join overhead (distinct from unproven small loops classified \emph{unknown} in
+\Cref{ssec:derive}), whereas symbolic counts (such as the $i$ loop in \Cref{fig:rendered}) count as large. Outer Parallel Do-All Loops collapse into one OpenMP team until every core holds multiple iterations, while deeper
 parallel loops run inside that team. The innermost contiguous parallel loop is reserved for vectorization via explicit
 OpenMP \texttt{simd} directives, including \texttt{simd} reductions on inner loops (\Cref{fig:rendered}). Reductions
 parallelize output dimensions while accumulating reduced dimensions per thread, and data-dependent scatters privatize
