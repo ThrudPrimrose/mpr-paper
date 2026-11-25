@@ -110,23 +110,27 @@ For affine nests where every original loop carries a dependence, level two deriv
 exact Integer Set Library (\isl)~\cite{verdoolaege_isl_2010} dependence relations. In one sweep of \texttt{seidel-2d}
 from PolyBench~\cite{pouchet_polybench_2016}, interior updates ($1 \le i, j \le N-2$) read neighbors updated earlier in
 the sweep, keeping both raw loops sequential. Because every dependence distance $(0,1)$, $(1,-1)$, $(1,0)$, and $(1,1)$
-has a positive inner product with $(2,1)$, points along each line $2i + j = t$ are mutually independent
-(\Cref{fig:wavefront}).
+has a positive inner product with $(2,1)$, points along each line $2i + j = t$ are mutually independent. For this
+sweep, the pass emits the tiled wavefront of \Cref{fig:wavefront}.
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codekernel]
-# sequential -- line t reads points of earlier lines
-for t in [3:3*N-5]:
-    # parallel -- the points of line 2i+j=t are independent
-    doall i in on_line(t):
-        j = t - 2*i
-        A[i,j] = (A[i-1,j-1] + ... + A[i+1,j+1]) / 9
+# sequential -- diagonal d reads tiles of earlier diagonals
+for d in [0:D]:
+    # parallel -- the 64x64 tiles of diagonal d are independent
+    doall tj in tiles_on(d):
+        ti = d - tj
+        # sequential -- original order inside one tile
+        for i in rows(ti):
+            for w in skewed_cols(tj, i):    # w = j + i
+                j = w - i
+                A[i,j] = (A[i-1,j-1] + ... + A[i+1,j+1]) / 9
 \end{lstlisting}
-\caption{Level two on one \texttt{seidel-2d} sweep: the lines $2i + j = t$ run in order, and the points on each line in
-parallel.}
+\caption{Level two on one \texttt{seidel-2d} sweep: CPF skews the nest to $w = j + i$ and tiles it $64 \times 64$. The
+tile diagonals run in order, the tiles on one diagonal in parallel, and each tile in original order.}
 \label{fig:wavefront}
-\Description{Pseudocode of a line wavefront: a sequential loop over lines t with a parallel loop over the points of each
-line.}
+\Description{Pseudocode of a tiled wavefront: a sequential loop over tile diagonals, a parallel loop over the tiles of
+one diagonal, and in-order loops inside each tile.}
 \end{figure}
 
 The pass checks six candidate schedules $t = a\,i + b\,j$ with $(a, b) \in \{(1, \pm 1), (2, \pm 1), (1, \pm 2)\}$ and
@@ -148,12 +152,13 @@ derivation likewise clears the inner reduction while producing a concrete confli
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codekernel]
-# parallel -- under the guard inc != 0, every i writes
-#   its own element a[i*inc]
+# parallel -- guarded by if (inc != 0), one test per call:
+#   then no iteration writes an element another reads
 if inc != 0:
     doall i in [0:N]:
         a[i*inc] += b[i]
-# sequential -- fallback: with inc == 0, every i updates a[0]
+# sequential -- the else arm, taken when inc == 0: the loop
+#   sums into a[0], kept in order for its rounding
 else:
     for i in [0:N]:
         a[i*inc] += b[i]
