@@ -41,12 +41,13 @@ framework boilerplate so the rendered unit remains concise in an agent's context
 \begin{lstlisting}[style=codec]
 // Summary of the loop comments below.
 //   parallel: i, k, i2, i3 (reduction into acc (+); scan)
-//   sequential: t, proven dependence on x[0:N]
+//   sequential: t, proven dependence on y[0:N]
 // cpf: proven: all
-// sequential -- proven dependence on x[0:N]: two
-//   iterations write the same element and the last
-//   write must win (example the solver found: N=1, T=2,
-//   iterations t=0 and t=1)
+// sequential -- proven dependence on y[0:N]: an
+//   iteration reads what an earlier one wrote (example
+//   the solver found: N=1, T=2, K=1, iterations t=0
+//   and t=1); x (x = y) carries the values from one
+//   iteration to the next
 for (int64_t t = 0; t < T; t += 1) {
   // parallel -- independent: no iteration writes an
   //   element another iteration reads or writes
