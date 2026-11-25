@@ -1,21 +1,18 @@
 \section{Evaluation}
 \label{sec:evaluation}
 
-Our evaluation tests how high-level canonicalization into \cpf performs across both consumers (coding agents and
-compilers) as well as the cost, proof coverage, and spelling-collapse properties of the pipeline itself:
-\begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
-    \item[\textbf{RQ1}] \textbf{Coding agents:} How does \cpf affect token cost, score, small-model catch-up, and
-          run-to-run variance across the code-versus-comments ladder?
-    \item[\textbf{RQ2}] \textbf{\dace auto-optimizer:} How does specialized \cpf compare with \dace \texttt{auto\_optimize}
-          on identical CPU and GPU backends?
-    \item[\textbf{RQ3}] \textbf{External compilers:} How does specialized \cpf compare with Numba, auto-parallel GCC,
-          Polly, Pluto, the Polyhedral Parallel Code Generator (PPCG), and Triton?
-    \item[\textbf{RQ4}] \textbf{Pipeline cost and coverage:} What is the compile-time cost of canonicalization and the
-          loop share resolved by each level?
-    \item[\textbf{RQ5}] \textbf{Spelling collapse:} Does \cpf collapse equivalent spellings into one graph and reduce
-          cross-compiler performance spread?
-    \item[\textbf{RQ6}] \textbf{Production applications:} Do production HPC applications enter \cpf without manual
-          source changes, and how many of their loops end proven?
+Our evaluation follows the two consumers of \cpf and the pipeline that serves them:
+\begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt,topsep=2pt]
+    \item \textbf{Coding agents} (\Cref{ssec:eval-agents}): token cost, score, small-model catch-up, and run-to-run
+          variance from \cpf starting files.
+    \item \textbf{Compiler performance floor} (\Cref{ssec:eval-autoopt,ssec:eval-compilers}): specialized \cpf against
+          the same-backend \dace auto-optimizer and six external compilers on 441 kernels.
+    \item \textbf{Proof coverage and cost} (\Cref{ssec:eval-cost}): the loops each derivation level resolves and the
+          compile time it takes.
+    \item \textbf{Production applications} (\Cref{ssec:eval-apps}): ICON velocity advection, CloudSC, and the Quantum
+          ESPRESSO exchange operator enter \cpf unchanged; their loop outcomes and speed-ups.
+    \item \textbf{Spelling collapse} (\Cref{ssec:eval-spellings}): equivalent spellings reach one canonical form and
+          one runtime across five compilers.
 \end{enumerate}
 
 \subsection{Experimental Setup}
@@ -24,25 +21,25 @@ compilers) as well as the cost, proof coverage, and spelling-collapse properties
 \begin{figure*}[t]
 \centering
 \figslot{figs/e3-agents}{\linewidth}{4.2cm}
-\caption{Agent performance and billed cost starting from \cpf (\emph{evidence}) against \emph{reference} on the 100
+\caption{Agent performance and billed cost starting from \emph{cpf-src} against \emph{none} on the 100
 single-node kernels, one row per model (\texttt{gpt-oss-120b}, \texttt{Qwen3.8-27B}, \texttt{Kimi-K2.7},
-\texttt{GLM-5.3}). Panels: solved kernels of 100 for both starts; then \emph{evidence}/\emph{reference} ratios with 95\%
+\texttt{GLM-5.3}). Panels: solved kernels of 100 for both starts; then \emph{cpf-src}/\emph{none} ratios with 95\%
 confidence intervals on a log axis for score, speed-up on kernels both solve, and cost under the \texttt{1/0.1/1} and
 \texttt{1/0.1/5} cost cards, with the equivalence band at $1.2\times$ shaded. \pending{E3: drawn from the run records;
 verified \cpf fallback rate}}
 \label{fig:agents}
-\Description{Forest plot of evidence over reference ratios per model, for solved counts, score, speed-up and two cost cards.}
+\Description{Forest plot of cpf-src over none ratios per model, for solved counts, score, speed-up and two cost cards.}
 \end{figure*}
 
 Every experiment shares a unified benchmark suite, verification tolerance, statistical protocol, and agent budget.
 
 \paragraph{Hardware and software.}
-Experiments run on AMD MI300A CPUs and MI250X GPUs for RQ1--RQ4, and on a dual-socket AMD Epyc~7742 node for
-five-compiler RQ5. On MI300A, CPU kernels execute on 24 Zen~4 cores bound to one non-uniform memory access domain; on
+Experiments run on AMD MI300A CPUs and MI250X GPUs for the agent, compiler, and coverage experiments, and on a dual-socket AMD Epyc~7742 node for
+the five-compiler spelling study. On MI300A, CPU kernels execute on 24 Zen~4 cores bound to one non-uniform memory access domain; on
 MI250X, GPU kernels execute on one graphics compute die with device-resident data, one kernel at a time at default
 clocks. Every run uses one pinned container image per platform with GCC~16.2.0, Clang~22.1.8 with Polly, ROCm~7.2.0,
 Python~3.12.3, Numba~0.68.0, Triton~3.6.0, Z3~5.1.0, and islpy~2026.2.2. \pending{\dace commit, Pluto, PPCG, Claude
-Code, vLLM, and model checkpoints from the run records.} RQ5 runs exclusively on the Epyc~7742 node (AVX2)
+Code, vLLM, and model checkpoints from the run records.} The spelling study runs exclusively on the Epyc~7742 node (AVX2)
 hosting GCC~16.2.0, Clang~22.1.8, Intel oneAPI ICX~2026.1.1, NVIDIA HPC NVC~26.9, and the AMD
 Optimizing C/C++ Compiler (AOCC)~6.0.
 
@@ -50,11 +47,11 @@ Optimizing C/C++ Compiler (AOCC)~6.0.
 Our evaluation spans 441 benchmark kernels from HPCAgent-Bench~\pending{cite: HPCAgent-Bench} across three workloads
 targeting loop legality, scientific applications, and spelling diversity. The loop-level corpus (262 kernels, 249
 single-nest) pairs 150 adapted TSVC loops~\cite{maleki_evaluation_2011} with 112 kernels testing fusion, wavefronts,
-scans, argmax, anti-dependences, and scatters; the scientific corpus contributes 179 application kernels. For RQ1,
+scans, argmax, anti-dependences, and scatters; the scientific corpus contributes 179 application kernels. For the agent experiments,
 agents run on three 40-kernel subsets: \texttt{llr40} and \texttt{scicomp40} (C on MI300A) and \texttt{ml40} (HIP on
 MI250X, whose 20 distributed kernels lack single-node forms and are reported apart, leaving 100 primary single-node
 kernels). Variability tests 20 duplicate agents on \texttt{scan\_affine\_decay}, \texttt{kmp}, \texttt{qe\_addusxx\_g}
-(MI300A), and \texttt{gelu} (MI250X), while RQ5 tests 17 verified equivalence families (45 spellings).
+(MI300A), and \texttt{gelu} (MI250X), while the spelling study tests 17 verified equivalence families (45 spellings).
 
 \paragraph{Compiler baselines.}
 We compare specialized \cpf against \dace \texttt{auto\_optimize} on the identical \sdfg and backend, alongside six
@@ -97,11 +94,11 @@ pass-conditioned spread so clamped failures cannot mask low pass rates.
 \paragraph{Agent configurations and cost cards.}
 Agents execute inside Claude Code under equal limits of 16 hours and 50 million tokens per kernel. Episodes stopping
 without explicit submission grade the workspace file directly. Smaller open-weight models (\texttt{gpt-oss-120b},
-\texttt{Qwen3.8-27B}) are paired with frontier-scale references (\texttt{Kimi-K2.7}, \texttt{GLM-5.3}) across the
-four-rung ladder (\Cref{tab:ladder}); kernels without a verified \cpf form fall back to \emph{reference} (shares
+\texttt{Qwen3.8-27B}) are paired with frontier-scale references (\texttt{Kimi-K2.7}, \texttt{GLM-5.3}) in the
+configurations of \Cref{tab:ladder}; kernels without a verified \cpf form fall back to \emph{none} (shares
 reported in \Cref{fig:agents}). Token cost is reported under two normalized (fresh / cached / output) pricing cards:
 \texttt{1/0.1/1} (equal fresh and output cost) and \texttt{1/0.1/5} ($5\times$ output cost). The pre-registered primary
-comparison is \emph{evidence} against \emph{reference} on \texttt{gpt-oss-120b}.
+comparison is \emph{cpf-src} against \emph{none} on \texttt{gpt-oss-120b}.
 
 \subsection{Coding Agents}
 \label{ssec:eval-agents}
@@ -113,27 +110,29 @@ cost, improves score, and narrows the small-model gap (\Cref{fig:agents}). \pend
 mutually-solved speed-up ratios, McNemar verdicts, 20-kernel distributed \texttt{ml40} report, and catch-up vs.\
 \texttt{Kimi-K2.7} / \texttt{GLM-5.3}.}
 
-\paragraph{Comment ladder and compiler floor.}
-Ablating the starting file across the four rungs (\Cref{fig:ladder-eval}) quantifies agent uplift above the no-edit
-\emph{form alone} compiler floor and isolates lowering from proof comments. \pending{E3 ladder (\texttt{results/e3/}):
-fill \Cref{fig:ladder-eval} on the 100 single-node kernels for \texttt{gpt-oss-120b} (reporting \texttt{Qwen3.8-27B} in
-text), split edited from unchanged submissions, and stratify C-to-C versus C-to-HIP.}
+\paragraph{Comments, skill, and compiler floor.}
+Removing the skill or the comments from \emph{cpf-src} (\Cref{fig:ladder-eval}) separates what the proof comments and
+the skill each add, and the unedited \emph{cpf-src} file gives the compiler floor the agents build on.
+\pending{E3 ablation (\texttt{results/e3/}): fill \Cref{fig:ladder-eval} on the 100 single-node kernels for
+\texttt{gpt-oss-120b} (reporting \texttt{Qwen3.8-27B} in text), split edited from unchanged submissions, and stratify
+C-to-C versus C-to-HIP; the two ablations run if compute allows.}
 
 \begin{figure}[t]
 \centering
 \figslot{figs/e3-ladder}{\linewidth}{3.4cm}
-\caption{Comment ladder ablation against \emph{reference} on 100 single-node kernels (\texttt{gpt-oss-120b}). Rungs on the
-horizontal axis (\emph{form alone}, \emph{bare}, \emph{classes}, \emph{evidence}); small multiples give solved
+\caption{Ablation of \emph{cpf-src} against \emph{none} on 100 single-node kernels (\texttt{gpt-oss-120b}). Configurations
+on the horizontal axis (unedited \emph{cpf-src} file, \emph{cpf-src} without comments, without skill, and full
+\emph{cpf-src}); small multiples give solved
 kernels, score, cost under \texttt{1/0.1/5}, and the unchanged share. \pending{E3: drawn from the run records}}
 \label{fig:ladder-eval}
-\Description{Small multiples of solved count, score, cost and unchanged share across the four ladder rungs.}
+\Description{Small multiples of solved count, score, cost and unchanged share across the agent configurations.}
 \end{figure}
 
 \paragraph{Run-to-run variability.}
 Running 20 duplicate agents per kernel tests whether proof-annotated \cpf reduces score dispersion and steers agents
 toward consistent parallelization strategies (\Cref{fig:variance}). For each model and kernel, we extract a submission's
 strategy as its normalized OpenMP directive or HIP launch set (stripping whitespace and numeric tile or thread literals)
-across \emph{reference} versus \emph{evidence} runs. \pending{E3-variance (\texttt{results/e3-variance/}): solved
+across \emph{none} versus \emph{cpf-src} runs. \pending{E3-variance (\texttt{results/e3-variance/}): solved
 counts, \texttt{sd\_log\_score} and pass-conditioned spread, Holm-corrected $p$-values, distinct strategies, unchanged
 shares, median scores, and costs for \texttt{gpt-oss-120b} and \texttt{Qwen3.8-27B}.}
 

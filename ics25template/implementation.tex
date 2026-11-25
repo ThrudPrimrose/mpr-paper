@@ -100,11 +100,11 @@ and summarizes the loop classes (\Cref{fig:rendered}):
           uses, each with what would make the loop parallel.
 \end{enumerate}
 
-\paragraph{Comment ladder and agent workflow.}
-To separate canonicalized target lowering from attached proof metadata, the renderer emits a four-rung starting-file
-ladder (\Cref{tab:ladder}). Comparing \emph{bare} against \emph{reference} bundles canonicalization with OpenMP or HIP
-emission, \emph{classes} isolates loop tags over identical lowered code, and \emph{evidence} isolates full proofs and
-witnesses. A compact skill document explains the three-class contract and instructs the agent to benchmark the verified
+\paragraph{Agent configurations and workflow.}
+Agents start from one of the files in \Cref{tab:ladder}. \emph{none} gives the original source and no skill;
+\emph{cpf-src} gives the specialized \cpf with its per-loop comments and header, and the full skill. Two ablations, run
+when compute allows, remove the skill or strip the comments (with a bare skill), so a comparison with \emph{cpf-src}
+isolates what each adds. A compact skill document explains the three-class contract and instructs the agent to benchmark the verified
 drop-in file before editing; every agent targeting a kernel on a given device starts from the identical pre-rendered
 file.
 
@@ -114,14 +114,14 @@ file.
 \setlength{\tabcolsep}{3.5pt}
 \begin{tabularx}{\linewidth}{@{}l>{\RaggedRight\arraybackslash}X>{\RaggedRight\arraybackslash}X>{\RaggedRight\arraybackslash}X@{}}
 \toprule
-Rung & Starting code & Attached metadata & Isolates \\
+Configuration & Starting file & Skill & Isolates \\
 \midrule
-\emph{reference} & Original source & None & Raw-source baseline \\
-\emph{bare} & Specialized \cpf & Comments stripped & Canonicalized lowering \\
-\emph{classes} & Specialized \cpf & Class tag per loop & Class labels vs.\ code \\
-\emph{evidence} & Specialized \cpf & Proofs, witnesses, header & Full proof comments \\
+\emph{none} & Original source & None & Baseline \\
+\emph{cpf-src} & Specialized \cpf, comments, header & Full & \cpf as delivered \\
+no skill$^{*}$ & As \emph{cpf-src} & None & The skill \\
+no comments$^{*}$ & Specialized \cpf, comments stripped & Bare & The comments \\
 \bottomrule
 \end{tabularx}
-\caption{Four-rung starting-file ladder for coding agents}
+\caption{Agent configurations; $^{*}$ ablations of \emph{cpf-src}, run when compute allows}
 \label{tab:ladder}
 \end{table}
