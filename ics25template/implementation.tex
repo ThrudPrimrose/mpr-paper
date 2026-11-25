@@ -8,6 +8,12 @@ one self-contained starting file (\Cref{fig:rendered}). Agents begin from unifor
 with every loop's proof attached as a structured comment, spending their budget on the open runtime-dependent tuning
 choices left by specialization.
 
+Two components carry the cost on real kernels. Derivation over \acds resolves routine loops cheaply with classical
+subscript tests and affine wavefronts, and sends only polynomial and indirect loops to \smt queries
+(\Cref{ssec:derive}, measured in \Cref{ssec:eval-cost}). Profitability-only specialization lowers the proven state to
+CPU and GPU code that sets the performance floor (\Cref{sec:specialization}), measured against a same-backend
+optimizing baseline and six external compilers on 441 kernels (\Cref{ssec:eval-autoopt,ssec:eval-compilers}).
+
 \paragraph{Compiler implementation on \dace.}
 Our prototype represents the program graph (\Cref{sec:model}) as an analytical view over \dace's Stateful Dataflow
 multiGraph (\sdfg). We build on the \sdfg because it keeps array shapes, non-aliasing containers, structured loop and

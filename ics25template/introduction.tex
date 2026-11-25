@@ -8,17 +8,18 @@ tiled for one cache, or reusing scalar temporaries across iterations. Because do
 passes struggle to recognize every syntactic variation, production compilers already canonicalize their input
 representation before optimizing~\cite{lattner_llvm_2004, lattner_mlir_2021, trumper_normalization_2025}. They normalize
 loop bounds and steps, induction variables, and expressions into one form~\cite{wolfe_optimizing_1990}. Coding agents backed by large language models (LLMs)
-now optimize kernels through iterative editing, compilation, and measurement~\cite{ouyang_kernelbench_2025,
-merouani_agentic_2025}, and they face the same variation. KernelBench starts agents from PyTorch operator graphs, whose
-tensor operators are parallel by construction~\cite{ouyang_kernelbench_2025}. HPC kernels arrive as imperative loops,
-so an agent must untangle the loop spelling and prove iteration independence before it parallelizes anything. It repeats this analysis on every
-kernel and every run: tokens go to legality discovery, and stochastic search lets runs diverge across strategies and
-miss strong schedules.
+now optimize kernels by iterative editing, compilation, and measurement~\cite{ouyang_kernelbench_2025,
+merouani_agentic_2025}. Benchmarks such as KernelBench, TritonBench, robust-kbench, and MultiKernelBench start agents
+from PyTorch operators, which are parallel by construction~\cite{ouyang_kernelbench_2025, li_tritonbench_2025,
+lange_robustkbench_2025, wen_multikernelbench_2025}. An HPC loop nest, as in ParEval~\cite{nichols_pareval_2024}, gives
+no such start: the agent must first undo the loop's spelling and prove its iterations independent, on every kernel and
+every run. Tokens go to legality discovery, and stochastic search lets runs diverge across strategies and miss strong
+schedules.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/ppg-types.pdf}
-\caption{The guarded update loop of the running example (\Cref{sfig:running-source}, line~6) in five representations.
+\caption{The guarded update loop of the running example (\Cref{sfig:running-source}, line~7) in five representations.
 The control-flow graph (CFG) orders basic blocks and branches, and the program dependence graph (PDG) links
 statements by control and data dependences; both keep the sequential source order. The program graph labels each
 statement with the subsets it reads and writes, and the Canonical Parallel Form (CPF) splits the loop at
@@ -38,8 +39,9 @@ program graph labels each statement with the subsets it reads and writes, which 
 the \texttt{else} branch alone. \cpf uses this to split the loop at $\min(K, N)$ into a Parallel Do-All Loop and a
 Sequential Loop that carries the recurrence.
 
-The loop is line~6 of our running example, the sparse matrix-vector kernel in \Cref{sfig:running-source}. Three
-ordering constraints sit inside its row loop: every row overwrites the shared scalar \texttt{s}, the branch
+Our running example (\Cref{sfig:running-source}) runs $T$ steps of a sparse matrix-vector product in CSR format,
+followed by a recurrence for rows $i \ge K$; the guarded update of \Cref{fig:ppg-types} is its line~7. Three ordering
+constraints sit inside its row loop: every row overwrites the shared scalar \texttt{s}, the branch
 \texttt{i < K} merges two phases, and the recurrence on \texttt{y} reads \texttt{y[i-1]} from the preceding iteration.
 Within one time step, the first two are artifacts of storage and control flow. Only the recurrence is an essential
 dependence, and even it becomes a parallel prefix sum once the loop is split at $K$ (\Cref{sfig:running-cpf}). The
@@ -49,16 +51,17 @@ inner loop bounds read \texttt{row\_ptr[i]}, which places the nest outside affin
 \centering
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
+# assumes: x and y do not alias; 0 <= col[k] < N; K >= 1
 for t in [0:T]:
     for i in [0:N]:
         s = 0
         for k in [row_ptr[i]:row_ptr[i+1]]:
             s += val[k] * x[col[k]]
-        y[i] = s if i < K else s + y[i-1]
+(*\codehlline*)        y[i] = s if i < K else s + y[i-1]
     x = y
 \end{lstlisting}
-\caption{Input source: $T$ steps of a sparse matrix-vector product followed by a recurrence for $i \ge K$, for
-$K \ge 1$, arrays that do not alias, and in-bounds indices.}
+\caption{Input source: $T$ steps of a sparse matrix-vector product followed by a recurrence for $i \ge K$. Line~1
+states the facts the parallel form relies on; the shaded line~7 is the loop of \Cref{fig:ppg-types}.}
 \label{sfig:running-source}
 \end{subfigure}
 
@@ -102,7 +105,16 @@ coding agents a verified parallel starting point?
 
 % M3
 We answer this question with the Canonical Parallel Form (\cpf), a high-level, proof-carrying program state reached
-before target optimization (\Cref{sec:model}). In \cpf, every loop carries its class together with checkable evidence:
+before target optimization (\Cref{sec:model}). \cpf rests on three principles:
+\begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt,topsep=2pt]
+    \item \emph{Parallel by default:} every loop is a Parallel Do-All Loop, a Scan, or a Reduce, and a Sequential Loop
+          must carry its reason, a conflict witness or a structural cause.
+    \item \emph{One canonical form:} equivalent spellings of a kernel reach one parallel form.
+    \item \emph{Explicit assumptions:} every fact a proof uses is proven from the producing code, checked at entry, or
+          declared by the caller, in that order of preference. A CSR kernel's nondecreasing \texttt{row\_ptr}, which the
+          layout guarantees but the loop code no longer shows, is checked once at entry and guards the parallel version.
+\end{enumerate}
+In \cpf, every loop carries its class together with checkable evidence:
 the proving level of a Parallel Do-All Loop, the operator of a reduction, the entry predicate of a guarded version, the
 skew of a wavefront, or a concrete conflict witness for a Sequential Loop. Four fixed stages reach this state
 (\Cref{sec:canon}): (i) statement normalization removes unrolling, tiling, and scalar reuse, (ii) symbolic lifting
@@ -137,22 +149,15 @@ This paper makes two contributions:
 \begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
     \item \textbf{The Canonical Parallel Form (\Cref{sec:model,sec:canon}):} a proof-carrying program state in which
           every loop carries its class and checkable evidence (proving level, reduction operator, entry predicate,
-          skew, or conflict witness), so that consumers act on parallelism without re-deriving it, evaluated on proof
-          coverage, production applications, and spelling collapse
-          (\Cref{ssec:eval-cost,ssec:eval-apps,ssec:eval-spellings}).
+          skew, or conflict witness), so that consumers act on parallelism without re-deriving it. Derivation over \acds
+          combines subscript tests, affine wavefronts, and \smt queries that return conflict witnesses and version
+          loops under entry-checkable predicates (\Cref{ssec:derive}), and compilers specialize the state for CPU or
+          GPU by profitability alone (\Cref{sec:specialization}). We evaluate proof coverage, production applications,
+          spelling collapse, and the specialized performance floor
+          (\Cref{ssec:eval-cost,ssec:eval-apps,ssec:eval-spellings,ssec:eval-autoopt,ssec:eval-compilers}).
     \item \textbf{Proof-annotated \cpf for coding agents (\Cref{sec:agents}):} drop-in C/HIP starting files whose
           per-loop comments project that evidence into three agent classes, evaluated on cost, model catch-up, and
           variance with a four-rung comment ladder (\Cref{ssec:eval-agents}).
-\end{enumerate}
-Two engineering components make these contributions practical on real kernels:
-\begin{enumerate}[resume,leftmargin=*,itemsep=1pt,topsep=2pt]
-    \item \textbf{Derivation over \acds (\Cref{ssec:derive}):} classical subscript tests and affine wavefronts resolve
-          routine loops cheaply, while \smt queries over \acds resolve polynomial and indirect loops, return concrete
-          conflict witnesses, and version every loop whose conflicts vanish under an entry-checkable predicate
-          (\Cref{ssec:eval-cost}).
-    \item \textbf{Profitability-only specialization (\Cref{sec:specialization}):} CPU/GPU lowering that sets a
-          performance floor, evaluated against a same-backend optimizing baseline and six external compilers on 441
-          kernels (\Cref{ssec:eval-autoopt,ssec:eval-compilers}).
 \end{enumerate}
 Two lessons extend beyond \cpf:
 \begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]

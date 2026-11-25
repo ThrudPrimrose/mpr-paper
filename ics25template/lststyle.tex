@@ -71,7 +71,12 @@
     stepnumber=1,
     numbersep=5pt,
     xleftmargin=1.5em,
+    escapeinside={(*}{*)},
 }
+
+% A light gray band behind one listing line, placed with (*\codehlline*) at the start of that line: the line the
+% text discusses. The band spans the listing width minus its left margin.
+\newcommand{\codehlline}{\makebox[0pt][l]{\hspace{-0.2em}\textcolor{codehl}{\rule[-0.3em]{\dimexpr\linewidth-1.3em\relax}{1.1em}}}}
 
 \lstnewenvironment{pseudocode}[1][]
 {\leavevmode\vspace{0.5em}\lstset{style=codekernel,#1}}
