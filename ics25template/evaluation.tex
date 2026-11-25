@@ -273,15 +273,15 @@ over the \cpf runtime ($>1$ favors \cpf).}
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\linewidth]{figs/e5-spellings}
-\caption{Within-family runtime spread (slowest over fastest spelling, log$_2$ scale from $1\times$) compiled from source
-(hollow circles) versus \cpf (filled diamonds) across five x86 compilers (GCC~16.2, Clang~22.1.8, ICX~2026.1, NVC~26.9,
-and AOCC~6.0; one thread, strict flags, AMD Epyc~7742). Shown are all families with source geomean spread $> 1.2\times$
-plus the geometric mean over all 17 families (the remaining 11 families all have source spread $\le 1.18\times$ and \cpf
-spread $\le 1.14\times$). J2D Copy and J2D Tiled are distinct families; a swapped-loop spelling of J2D Copy emits zero
-AVX2 ops on all five compilers ($24.1\times$--$50.8\times$ spread). \cpf collapses the four largest-spread families to
-$1.02\times$--$1.04\times$, leaving only Str2 Rec.\ (\texttt{stride2\_recurrence}) uncollapsed ($2.14\times$).}
+\caption{Within-family runtime spread (slowest over fastest spelling, log scale anchored at $1\times$) compiled from
+source (coral bars) versus \cpf (blue bars), with overlaid markers for all five x86 compilers (GCC~16.2,
+Clang~22.1.8, ICX~2026.1, NVC~26.9, and AOCC~6.0; one thread, strict flags, AMD Epyc~7742). Shown are all families with
+source geomean spread $> 1.2\times$ plus the 17-family geometric mean (the remaining 11 families all have source spread
+$\le 1.18\times$ and \cpf spread $\le 1.14\times$). \cpf collapses all vectorizable families down to $1.02\times$--$1.04\times$
+($1.57\times$--$1.69\times$ tighter overall), leaving only Str2 Rec.\ (\texttt{stride2\_recurrence}, runtime stride
+$K{=}2$) uncollapsed at $T{=}1$.}
 \label{fig:e5-spellings}
-\Description{Per-compiler dot plot on a log2 axis starting at 1x showing within-family runtime spread from source versus CPF across five named compilers for the six families above 1.2x source spread plus the 17-family geometric mean.}
+\Description{Paired bar chart on a log y-axis anchored at 1x showing within-family runtime spread from source versus CPF with overlaid markers for five x86 compilers across the six families above 1.2x source spread plus the 17-family geometric mean, with two callout boxes explaining J2D Copy and Str2 Rec.}
 \end{figure}
 
 High-level normalization and symbolic lifting collapse equivalent source spellings into uniform canonical graphs before
