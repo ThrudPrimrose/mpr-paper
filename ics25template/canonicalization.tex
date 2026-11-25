@@ -169,11 +169,16 @@ Every loop exits derivation with one of six outcomes and attached proof metadata
 a loop \emph{proven sequential} only when backed by a concrete conflict witness: an admissible size assignment and two
 distinct iterations accessing the same element (with at least one write) on every run at those sizes. Witnesses come either from Z3 or from branch-free constant-offset and scalar-carried patterns over unconditional
 accesses whose bounds and subscripts depend only on iterators and array sizes (excluding free scalar parameters and
-read-only array contents). Loops kept sequential by structure (small constant extent, pinned outer or
-library scopes, or unlifted early exits) and \emph{unknown} loops, whose conflicts depend on values the loop itself
-writes (outside the \acd), are recorded separately in coverage reports, apart from loops whose solver budget expires
-(\Cref{ssec:eval-cost}). Unknown is a fallback class: the production applications of \Cref{ssec:eval-apps} reach no
-unknown loop, and run-time inspector checks for such loops~\cite{rauchwerger_lrpd_1995} are future work. In the running example, every step $t$ writes all of
+read-only array contents). Loops kept sequential by structure (pinned outer or library scopes, unlifted early exits,
+while loops, and the in-order arms of guards, chunks, and wavefronts) carry the reason for their order. An
+\emph{unknown} loop is one that derivation neither proves parallel nor refutes. Its comment names the blocking access
+and one reason from five groups (\extref{tab:unknown-reasons}): (i) writes whose indices fall outside the \acd
+(non-unique, overlapping, conditional, or assigned in the loop), (ii) reads that may see an earlier iteration's write,
+including guards and reads known only as a bounded range, (iii) scalars carried to the next iteration or read after
+the loop, (iv) bounds or bodies the test cannot model, and (v) an expired solver budget. A loop of a few literal
+iterations that no level proves is also unknown, because threads would not pay off. Coverage reports count each group
+separately (\Cref{ssec:eval-cost}), and \Cref{tab:apps} counts the unknown loops of the production applications.
+Run-time inspector checks for unknown loops~\cite{rauchwerger_lrpd_1995} are future work. In the running example, every step $t$ writes all of
 \texttt{x} (witness $N = 1$, $T = 2$, $t = 0, 1$). By contrast, \texttt{a[i] = a[i-k]} depends on free
 parameter $k$ ($k > 0$ conflicts; $k = 0$ is parallel) and receives no unconditional witness.
 
@@ -188,8 +193,9 @@ parallel & no two iterations conflict & proving level \\
 reduction & all conflicts lie on recognized accumulators & reduction operator \\
 guarded & conflict-free under an entry-checked predicate & runtime predicate \\
 wavefront & conflict-free along skewed diagonals & skew vector \\
-sequential & concrete admissible input with conflicting iterations & conflict witness \\
-unknown & conflicts depend on values the loop writes (outside the \acd), or the budget expired & blocking access \\
+sequential & concrete admissible input with conflicting iterations & conflict witness and dependence kind (flow,
+anti, output) \\
+unknown & proven neither way (\extref{tab:unknown-reasons}) & reason and blocking access \\
 \bottomrule
 \end{tabular}
 \caption{Loop classification outcomes and recorded evidence}

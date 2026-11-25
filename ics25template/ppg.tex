@@ -54,8 +54,8 @@ A program graph is in \cpf when three properties hold:
     \item Every enforced dependence is an essential RAW dependence or a WAR/WAW dependence outside the renaming rules.
     \item Every loop is a Parallel Do-All Loop, a Scan, a Reduce, or another library node, except Sequential Loops
           carrying an explicit classification: a proven conflicting witness pair, the fallback branch of a guarded loop,
-          the outer line loop of a wavefront (\Cref{ssec:derive}), a structurally kept-sequential loop (small constant
-          extent, pinned scope, or unlifted early exit), or an unknown outcome naming its blocking access.
+          the outer line loop of a wavefront (\Cref{ssec:derive}), a structurally kept-sequential loop (pinned scope,
+          unlifted early exit, or while loop), or an unknown outcome naming its reason and blocking access.
     \item Every computation lies on a dataflow path to an observable output, and no further rewrite of Stages 1--4
           applies.
 \end{enumerate}

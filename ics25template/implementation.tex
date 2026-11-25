@@ -89,8 +89,9 @@ and summarizes the loop classes (\Cref{fig:rendered}):
           fallbacks, outer wavefront line loops, and chunk interiors in \Cref{sfig:spec-cpu}, whose comments state why
           they stay sequential). Separating proven conflicts from locality-pinned and \emph{unknown} loops stops agents
           from testing illegal parallel pragmas while preserving valid tuning freedom.
-    \item \emph{Unknown} identifies loops outside the \acd or exceeding the solver budget, naming the blocking access so
-          the agent focuses manual legality reasoning strictly on those loops.
+    \item \emph{Unknown} names why a loop is unproven (\extref{tab:unknown-reasons}) and its blocking access, so the
+          agent focuses manual legality reasoning on those loops. The unit header lists only the reasons the unit
+          uses, each with what would make the loop parallel.
 \end{enumerate}
 
 \paragraph{Comment ladder and agent workflow.}

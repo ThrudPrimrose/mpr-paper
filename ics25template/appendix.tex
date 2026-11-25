@@ -167,3 +167,44 @@ These proofs establish output preservation and soundness of every recorded loop 
 Termination assumes simplification terminates (\Cref{ssec:recompose}), and lifted $\min$, $\max$, argmin, and argmax
 assume NaN-free inputs. Lifting an affine recurrence composes steps as $(c_2 c_1,\, c_2 d_1 + d_2)$, which in floating
 point distributes a product over a sum and may introduce rounding differences beyond reassociation.
+
+\section{Reasons of Unknown Loops}
+\label{app:unknown-reasons}
+Every unknown loop names one reason in its comment, from the five groups of \Cref{ssec:derive}
+(\Cref{tab:unknown-reasons}). The last column states the fact or rewrite that would let derivation prove the loop
+parallel.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.14\linewidth}>{\raggedright\arraybackslash}p{0.42\linewidth}>{\raggedright\arraybackslash}p{0.36\linewidth}@{}}
+\toprule
+Group & Reason & What would make it parallel \\
+\midrule
+(i) index & two iterations may write one element & distinct indices (a permutation) \\
+ & every iteration writes the same elements & a private copy or a reduction \\
+ & conditional write at an unfixed index & distinct indices \\
+ & writes may overlap across iterations & disjoint writes \\
+ & an index the loop assigns, not modeled & an affine index \\
+\midrule
+(ii) read & a read may see an earlier iteration's write & no earlier write to what it reads \\
+ & a guard reads data the loop writes & no earlier write to what it reads \\
+ & a read known only as a bounded range & an affine index \\
+ & the conflict needs a value computed before the loop & a fact bounding that value \\
+\midrule
+(iii) scalar & a scalar may hand a value to the next iteration & assign it before each read \\
+ & a scalar is read after the loop & keep the last value (last-private) \\
+\midrule
+(iv) model & bounds or step not analyzable & integer bounds fixed before the loop \\
+ & the body holds a block the test cannot read & rewrite it as a branch \\
+ & a side effect whose order counts & an effect whose order does not matter \\
+ & the test refused the loop, naming the array & see the named array \\
+\midrule
+(v) budget & the solver gave up within its budget & a simpler index or a fact \\
+\midrule
+small & unproven, too few iterations to share & nothing; not worth threads \\
+\bottomrule
+\end{tabular}
+\caption{Reasons an unknown loop names, grouped as in \Cref{ssec:derive}, with the fact or rewrite that would prove it parallel}
+\label{tab:unknown-reasons}
+\end{table}
