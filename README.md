@@ -1,9 +1,12 @@
 # CPF paper (`mpr-paper`)
 
-> **Updated 2026-11-20:** Renamed from MPR to **The Canonical Parallel Form (CPF)** for **ICS '27** (ACM `sigconf`,
-> `acmart` v2.16, 11 pages + references, double-blind, no appendices). Build the anonymous ICS '27 submission with
-> `make -C ics25template` (default) or the named arXiv build with appendices using `make -C ics25template named`.
-> Every claim maps to a reproducible experiment under `../experiments/` (`../experiments/reproduce.sh`).
+> **Updated 2026-11-25:** **The Canonical Parallel Form (CPF)** for **ICS '27** (ACM `sigconf`, `acmart` v2.16,
+> 11-page body limit + references, double-blind, no appendices in review build). Build the anonymous ICS '27 submission
+> with `make -C ics25template` (default) or the named arXiv build with appendices using `make -C ics25template named`.
+> CPF is positioned as an **evidence-carrying canonical parallel state** over logical arrays (realized over DaCe SDFG +
+> `dace-fortran` HLFIR front end; Z3/ISL checks run during canonicalization and attach checkable witnesses/guards plus
+> structured evidence summaries—no downstream proof-object checking claim). Figures regenerate via `../paper-tools/figs/`
+> (`draw_pipeline.py` for Fig. 3, `plot_e5_spread.py` for Fig. 11). Every claim maps to `../experiments/` (`../EXPERIMENT.md`).
 > Sections below retain earlier MPR design notes for historical reference.
 
 Sources for **Maximally Parallel Representation (MPR)**: canonicalization produces one maximally

@@ -1,20 +1,18 @@
 \section{Introduction}
 \label{sec:intro}
 
-% M1
 Imperative source code conflates what a kernel computes with an arbitrary sequential schedule and storage layout,
-restricting both optimizing compilers and coding agents. Real HPC kernels arrive hand-unrolled for one vector width,
-tiled for one cache, or reusing scalar temporaries across iterations. Because downstream
-passes struggle to recognize every syntactic variation, production compilers already canonicalize their input
-representation before optimizing~\cite{lattner_llvm_2004, lattner_mlir_2021, trumper_normalization_2025}. They normalize
-loop bounds and steps, induction variables, and expressions into one form~\cite{wolfe_optimizing_1990}. Coding agents backed by large language models (LLMs)
-now optimize kernels by iterative editing, compilation, and measurement~\cite{ouyang_kernelbench_2025,
-merouani_agentic_2025}. Benchmarks such as KernelBench, TritonBench, robust-kbench, and MultiKernelBench start agents
-from PyTorch operators, which are parallel by construction~\cite{ouyang_kernelbench_2025, li_tritonbench_2025,
-lange_robustkbench_2025, wen_multikernelbench_2025}. Imperative HPC loop nests, as in ParEval, PCEBench, and
-ParEval-Repo~\cite{nichols_can_2024, chen_pcebench_2025, davis_parevalrepo_2025}, give no such start: the agent must
-first undo the loop's spelling and prove its iterations independent, on every kernel and every run. Tokens go to
-legality discovery, and stochastic search lets runs diverge across strategies and miss strong schedules.
+hindering both optimizing compilers and coding agents. Real HPC kernels arrive hand-unrolled for one vector width,
+tiled for one cache, or reusing scalar temporaries across iterations. Because downstream passes are brittle to such
+syntactic variation~\cite{gong_stability_2018, theodoridis_refined_2024}, compilers canonicalize loop headers, induction
+variables, and expressions before optimization~\cite{lattner_llvm_2004, wolfe_optimizing_1990,
+trumper_normalization_2025}. Coding agents backed by large language models (LLMs) face the same diversity when
+optimizing kernels via iterative editing and benchmarking~\cite{ouyang_kernelbench_2025, merouani_agentic_2025}.
+Benchmarks such as KernelBench, TritonBench, robust-kbench, and MultiKernelBench start agents from PyTorch operators,
+which are parallel by construction~\cite{ouyang_kernelbench_2025, li_tritonbench_2025, lange_robustkbench_2025,
+wen_multikernelbench_2025}. Imperative HPC loop nests, as in ParEval, PCEBench, and ParEval-Repo~\cite{nichols_can_2024,
+chen_pcebench_2025, davis_parevalrepo_2025}, offer no such start: the agent must undo the loop's spelling and re-derive
+legality on every kernel and every run, burning tokens on dependence reasoning and diverging across schedules.
 
 \begin{figure}[t]
 \centering
@@ -31,32 +29,27 @@ program dependence graph with control and loop-carried RAW callouts, program gra
 Canonical Parallel Form splitting the loop at min(K, N) into a Parallel Do-All Loop and a Sequential Loop carrying the RAW recurrence.}
 \end{figure}
 
-\Cref{fig:ppg-types} illustrates how sequential representations obscure this parallelism on one guarded update loop:
-the CFG turns \texttt{i < K} into a branch and the PDG attaches a loop-carried read-after-write (RAW) dependence from
-\texttt{y[i-1]} to the entire loop. Only a dataflow program graph over logical arrays isolates that dependence to the
-\texttt{else} branch, letting \cpf split the loop at $\min(K, N)$ into a Parallel Do-All Loop and a scan-ready
-Sequential Loop.
-
 Our running example (\Cref{sfig:running-source}) runs $T$ steps of a compressed sparse row (CSR) matrix-vector product,
-followed by a recurrence for rows $i \ge K$; the guarded update of \Cref{fig:ppg-types} is its line~7. Three ordering
-constraints sit inside its row loop: every row overwrites the shared scalar \texttt{s}, the branch
-\texttt{i < K} merges two phases, and the recurrence on \texttt{y} reads \texttt{y[i-1]} from the preceding iteration.
-Within one time step, the first two are artifacts of storage and control flow. Only the recurrence is an essential
-dependence, and even it becomes a parallel prefix sum once the loop is split at $K$ (\Cref{sfig:running-cpf}). The
-inner loop bounds read \texttt{row\_ptr[i]}, which places the nest outside affine polyhedral analysis.
+followed by a guarded update for rows $i \ge K$ (\Cref{fig:ppg-types}, line~7). Three ordering constraints sit inside
+its row loop: every row overwrites the shared scalar \texttt{s}, the branch \texttt{i < K} merges two phases, and the
+recurrence reads \texttt{y[i-1]}. On sequential graphs such as the CFG and PDG, those artifacts collapse the entire loop
+into a single loop-carried read-after-write (RAW) dependence. Only a dataflow graph over logical arrays isolates the
+recurrence to the \texttt{else} arm, allowing scalar expansion, loop distribution, index-set splitting at $K$, and scan
+lifting to expose parallelism across every inner loop (\Cref{sfig:running-cpf}). Meanwhile, the indirect bound
+\texttt{row\_ptr[i]} already places the nest outside affine polyhedral static control parts (SCoPs).
 
 \begin{figure}[t]
 \centering
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
-# assumes: x and y do not alias; 0 <= col[k] < N; K >= 1
+# assumes: arguments do not alias; 0 <= col[k] < N; K >= 1
 for t in [0:T]:
     for i in [0:N]:
         s = 0
         for k in [row_ptr[i]:row_ptr[i+1]]:
             s += val[k] * x[col[k]]
 (*\codehlline*)        y[i] = s if i < K else s + y[i-1]
-    x = y
+    x[:] = y
 \end{lstlisting}
 \caption{Input source: $T$ steps of a sparse matrix-vector product followed by a recurrence for $i \ge K$. Line~1
 states the facts the parallel form relies on; the shaded line~7 is the loop of \Cref{fig:ppg-types}.}
@@ -78,8 +71,9 @@ for t in [0:T]:
     # parallel -- copy: rows below K read no earlier y
     y[0:min(K,N)] = s[0:min(K,N)]
     # parallel -- scan: y[i] = y[i-1] + s[i] for i >= K
-    y[K:N] = scan(+, s[K:N], seed=y[K-1])
-    x = y
+    if K < N:
+        y[K:N] = scan(+, s[K:N], seed=y[K-1])
+    x[:] = y
 \end{lstlisting}
 \caption{After scalar expansion, distribution, operator lifting, and index-set splitting at $K$, canonical parallel form
 leaves a Parallel Do-All Loop, a copy, and a scan inside the sequential time loop.}
@@ -91,81 +85,64 @@ remaining recurrence into a parallel scan. Compilers and coding agents both star
 \Description{Pseudocode of the running example before and after canonicalization.}
 \end{figure}
 
-% M2
-OpenMP directives, MLIR's \texttt{scf.parallel} dialect~\cite{lattner_mlir_2021}, and Tapir~\cite{schardl_tapir_2017}
-can represent parallel loops, but they attach unchecked, target-coupled annotations to selected loops while leaving
-every unmarked \texttt{for} loop ambiguous. Canonicalization itself normalizes the sequential form and records neither
-parallelism nor its proof (\Cref{sec:related}). Standard passes normalize loop headers and local storage reuse. They
-leave high-level parallel operators unlifted and limit exact dependence proofs to affine static control parts, which
-the indirect bound \texttt{row\_ptr[i]} already leaves. Compiler remarks written for agents~\cite{deo_remarks_2026}
-still describe the unnormalized source loops. Can a single high-level canonicalization step collapse spelling diversity
-and prove parallelism once, giving both compilers and coding agents a verified parallel starting point?
+Three bodies of prior work address pieces of this gap, yet none establishes a shared, evidence-carrying parallel
+boundary. Source-to-source auto-parallelizers such as Cetus~\cite{dave_cetus_2009}, Polaris~\cite{blume_polaris_1995},
+and SUIF~\cite{hall_maximizing_1996} emit OpenMP directives onto existing source loops, but leave unmarked loops
+ambiguous, remain sensitive to source spellings, and do not persist per-loop conflict witnesses or runtime-guarded
+non-affine proofs. Polyhedral and sparse dependence frameworks (Polly~\cite{grosser_polly_2012},
+Pluto~\cite{bondhugula_practical_2008}, MLIR's \texttt{affine} and \texttt{linalg} dialects~\cite{lattner_mlir_2021},
+and the Sparse Polyhedral Framework~\cite{strout_sparse_2018, mohammadi_sparse_2019}) either reject indirect bounds such
+as \texttt{row\_ptr[i]} or keep dependence verdicts ephemeral inside pass-local analyses. Finally, compiler optimization
+remarks and agent-guidance tools~\cite{deo_remarks_2026, qian_repoomp_2026} annotate raw, unnormalized source loops
+rather than collapsing spellings and settling legality upfront.
 
-% M3
-We argue that compiler IRs for both optimizing backends and LLM coding agents should invert this baseline: instead of
-lowering programs into sequential pointer operations and re-deriving legality downstream, canonicalization should
-establish \cpf, a high-level, proof-carrying program state reached before target optimization (\Cref{sec:model}). \cpf
-rests on three invariants:
+We address this gap with \cpf, an IR-independent canonicalization contract realized over logical arrays before target
+optimization (\Cref{sec:model}). Rather than introducing a new general-purpose IR, \cpf defines a preferred parallel
+state governed by three invariants:
 \begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt,topsep=2pt]
-    \item \emph{Sequentiality by certificate only:} unlike OpenMP or MLIR, where parallelism is opt-in and unmarked
-          loops remain ambiguous, \cpf promotes every provably independent loop to a Parallel Do-All Loop, Scan,
-          Reduce, or wavefront, and permits a Sequential Loop only with an explicit certificate (a conflict witness, a
-          structural cause, or a named blocking access).
-    \item \emph{One canonical form:} equivalent spellings of a kernel reach one parallel form.
-    \item \emph{Explicit assumptions:} every scalar or logical-array fact a proof uses (nonnegative sizes, non-aliasing
-          containers, monotone \texttt{row\_ptr}, injective index arrays) is proven from the producing code, checked
-          once at entry, or declared by the caller, in that order of preference.
+    \item \emph{Total loop disposition with typed evidence:} every loop leaves canonicalization in one of four explicit
+          categories (proven parallel or lifted, \texttt{doall}-refuted sequential with a conflict witness,
+          structurally sequential, or unresolved \emph{unknown} naming its blocking access), mapped into six compiler
+          outcomes (\Cref{tab:outcomes}) and three agent classes (\Cref{sec:agents}). Unlike partial directive
+          insertion or ephemeral compiler remarks, no loop remains silently sequential.
+    \item \emph{Measured spelling convergence:} high-level normalization and symbolic lifting collapse equivalent
+          unrolled, tiled, reordered, and scalar-reusing spellings toward one canonical parallel topology before target
+          code generation.
+    \item \emph{Explicit fact provenance:} every scalar domain fact (nonnegative sizes, nonzero strides) and
+          logical-array invariant (non-aliasing containers, monotone \texttt{row\_ptr}, injective index arrays) records
+          its trust tier: proven from producing code, checked once at entry with a trap or sequential fallback, or
+          declared by the caller.
 \end{enumerate}
-In \cpf, every loop carries its class together with checkable evidence:
-the proving level of a Parallel Do-All Loop, the operator of a reduction, the entry predicate of a guarded version, the
-skew of a wavefront, or a concrete conflict witness for a Sequential Loop. Four fixed stages reach this state
-(\Cref{sec:canon}): (i) statement normalization removes unrolling, tiling, and scalar reuse, (ii) symbolic lifting
-replaces algebraic and control-flow patterns with library operators, (iii) three-level derivation over an Analyzable
-Control Domain (\acd) proves parallelism by (a) subscript tests, (b) exact affine wavefronts, and (c) Satisfiability
-Modulo Theories (\smt) queries that also version every loop whose conflicts vanish under an entry-checkable predicate,
-and (iv) recomposition fuses compatible parallel scopes. In \Cref{sfig:running-cpf}, only the time loop stays
-sequential, because each step reads the \texttt{x} written by the previous step. The IR restrictions behind this state
-(non-aliasing logical arrays, static loop and branch structure) match how production HPC codes are written: Fortran's
-argument rules already forbid aliasing, and the ICOsahedral Non-hydrostatic (ICON) velocity advection~\cite{icon1},
-CloudSC~\cite{muller_escape_2019}, and the Quantum ESPRESSO (QE) exchange operator~\cite{giannozzi_qe_2017} enter \cpf
-without manual source changes (\Cref{ssec:eval-apps}).
 
-This single proof-carrying state serves two consumers directly. Compilers specialize \cpf
-solely for CPU or GPU profitability (\Cref{sec:specialization}), establishing a uniform performance floor. Coding agents
-receive that specialized \cpf as drop-in C, C++, HIP, or CUDA code annotated with per-loop proof comments
-(\Cref{sec:agents}). Giving agents verified parallel code aims to (i) cut token cost by removing repeated legality
-discovery, (ii) help smaller models match frontier models through measurement-guided tuning, and (iii) narrow
-run-to-run variability by collapsing source diversity.
+Four fixed stages establish \cpf (\Cref{sec:canon}): statement normalization, symbolic lifting across eight operator
+families, three-level derivation over an Analyzable Control Domain (\acd) combining subscript tests, exact affine
+wavefronts, and Satisfiability Modulo Theories (\smt) queries with guarded versioning and conflict witnesses, and scope
+recomposition. Because \cpf operates over explicit logical arrays rather than flattened byte pointers, it preserves the
+shapes and aliasing guarantees already present in scientific codes: Python/NumPy, C, and production Fortran applications
+(the ICOsahedral Non-hydrostatic (ICON) velocity advection~\cite{icon1}, CloudSC~\cite{muller_escape_2019}, and the
+Quantum ESPRESSO (QE) exchange operator~\cite{giannozzi_qe_2017}) enter \cpf via LLVM Flang's High-Level Fortran IR
+(HLFIR)~\cite{flang_hlfir_2023} without manual source rewrites (\Cref{sec:agents,ssec:eval-apps}).
 
-Evaluation across coding agents, compiler baselines, and multi-compiler spelling families tests both consumers and the
-pipeline itself (\Cref{sec:evaluation}). On 100 single-node agent kernels (plus 20 distributed HIP kernels reported
-separately), \cpf cuts token cost (\pending{E3: cost ratio under 1/0.1/1 and 1/0.1/5}), improves score
-(\pending{E3: score ratio}), narrows the gap between smaller (\texttt{gpt-oss-120b}, \texttt{Qwen3.8-27B}) and
-frontier-scale (\texttt{Kimi-K2.7}, \texttt{GLM-5.3}) models (\pending{E3: catch-up}), and reduces run-to-run spread
-across duplicate agents (\pending{E3-variance: spread}). Across 441 loop-level and scientific kernels, specialized \cpf
-achieves \pending{E1: CPU and GPU geomean speed-ups} over a same-backend auto-optimizing baseline, competes with six external
-compilers (\pending{E2: summary}), and classifies loops across three proof levels (\pending{E4: loop shares}). Across
-17 equivalence families on five x86 compilers, \cpf collapses 16 families into identical parallel
-topologies, tightening single-thread spread by $1.57\times$--$1.69\times$ with a $1.50\times$--$1.59\times$ speed-up.
+One canonical state serves both downstream consumers. Compilers specialize \cpf solely for CPU or GPU profitability
+(\Cref{sec:specialization}), setting a uniform performance floor. Coding agents start from that specialized \cpf
+rendered as drop-in C, C++, HIP, or CUDA code carrying every loop's disposition and evidence as structured comments
+(\Cref{sec:agents}). Comparing full \emph{cpf-src} against \emph{no comments} (the identical parallel OpenMP/HIP
+starting file with evidence comments stripped) directly isolates whether explicit per-loop evidence improves agent cost,
+score, small-model catch-up, and variance beyond bare parallel directives (\Cref{ssec:eval-agents}). Across 17
+equivalence families on five x86 compilers, \cpf converges 16 families into identical parallel topologies, tightening
+single-thread spread by $1.57\times$--$1.69\times$ ($1.50\times$--$1.59\times$ geometric-mean speed-up,
+$1.00\times$--$1.01\times$ median); full MI300A/MI250X compiler, coverage, production Fortran, and coding-agent sweeps
+(\pending{E1--E4, E7}) complete the evaluation (\Cref{sec:evaluation}).
 
 This paper makes two contributions:
 \begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=2pt]
-    \item \textbf{The Canonical Parallel Form (\Cref{sec:model,sec:canon}):} a proof-carrying program state in which
-          every loop carries its class and checkable evidence (proving level, reduction operator, entry predicate,
-          skew, or conflict witness), so that consumers act on parallelism without re-deriving it. Derivation over \acds
-          combines subscript tests, affine wavefronts, and \smt queries that return conflict witnesses and version
-          loops under entry-checkable predicates (\Cref{ssec:derive}), and compilers specialize the state for CPU or
-          GPU by profitability alone (\Cref{sec:specialization}). We evaluate proof coverage, production applications,
-          spelling collapse, and the specialized performance floor
-          (\Cref{ssec:eval-cost,ssec:eval-apps,ssec:eval-spellings,ssec:eval-autoopt,ssec:eval-compilers}).
-    \item \textbf{Proof-annotated \cpf for coding agents (\Cref{sec:agents}):} drop-in C/HIP starting files whose
-          per-loop comments project that evidence into three agent classes, evaluated on cost, model catch-up, and
-          variance, with ablations that remove the comments or the skill (\Cref{ssec:eval-agents}).
+    \item \textbf{The \cpf contract and non-affine derivation pipeline (\Cref{sec:model,sec:canon,sec:specialization}):}
+          an evidence-carrying canonical parallel state over logical arrays that unifies total loop disposition,
+          three-tier fact provenance, symbolic operator lifting, and \acd-based \smt derivation (with conflict witnesses
+          and entry-guarded versioning), paired with profitability-only CPU/GPU specialization and a Flang HLFIR
+          Fortran front end.
+    \item \textbf{Dual-consumer evaluation with causal agent ablations (\Cref{sec:agents,sec:evaluation}):} drop-in
+          evidence-annotated C/HIP starting files evaluated against raw source and comment-stripped parallel code on
+          billed token cost, score, small-model catch-up, and run-to-run variability, alongside 441-kernel compiler
+          baselines, production Fortran applications, and five-compiler spelling convergence.
 \end{enumerate}
-Two lessons extend beyond \cpf:
-\begin{itemize}[leftmargin=*,itemsep=1pt,topsep=2pt]
-    \item \textbf{For IR design:} recording checkable evidence with each parallel loop gives every consumer (a target
-          compiler, an autotuner, or a coding agent) one legality contract to check and act on.
-    \item \textbf{For coding agents:} agents should start from proven legality, so that proofs delivered as code
-          annotations leave their token budget for measurement-guided tuning.
-\end{itemize}

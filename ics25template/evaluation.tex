@@ -5,7 +5,7 @@ Our evaluation follows the two consumers of \cpf and the pipeline that serves th
 \begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt,topsep=2pt]
     \item \textbf{Coding agents} (\Cref{ssec:eval-agents}): token cost, score, small-model catch-up, and run-to-run
           variance from \cpf starting files.
-    \item \textbf{Compiler performance floor} (\Cref{ssec:eval-autoopt,ssec:eval-compilers}): specialized \cpf against
+    \item \textbf{Compiler performance floor} (\Cref{ssec:eval-compilers}): specialized \cpf against
           the same-backend \dace auto-optimizer and six external compilers on 441 kernels.
     \item \textbf{Proof coverage and cost} (\Cref{ssec:eval-cost}): the loops each derivation level resolves and the
           compile time it takes.
@@ -44,14 +44,15 @@ hosting GCC~16.2.0, Clang~22.1.8, Intel oneAPI C++ Compiler (ICX)~2026.1.1, NVID
 Optimizing C/C++ Compiler (AOCC)~6.0.
 
 \paragraph{Kernels.}
-Our evaluation spans 441 benchmark kernels from HPCAgent-Bench~\pending{cite: HPCAgent-Bench} across three workloads
-targeting loop legality, scientific applications, and spelling diversity. The loop-level reasoning (LLR) corpus (262 kernels, 249
-single-nest) pairs 150 adapted TSVC loops~\cite{maleki_evaluation_2011} with 112 kernels testing fusion, wavefronts,
-scans, argmax, anti-dependences, and scatters; the scientific corpus contributes 179 application kernels. For the agent experiments,
-agents run on three 40-kernel subsets: \texttt{llr40} (from the LLR track) and \texttt{scicomp40} (C on MI300A) and \texttt{ml40} (HIP on
-MI250X, whose 20 distributed kernels lack single-node forms and are reported apart, leaving 100 primary single-node
-kernels). Variability tests 20 duplicate agents on \texttt{scan\_affine\_decay}, \texttt{kmp}, \texttt{qe\_addusxx\_g}
-(MI300A), and \texttt{gelu} (MI250X), while the spelling study tests 17 verified equivalence families (45 spellings).
+Our compiler evaluation spans 441 benchmark kernels from HPCAgent-Bench~\pending{cite: HPCAgent-Bench} across two
+primary corpora: a loop-level reasoning (LLR) corpus (262 kernels, 249 single-nest, pairing 150 adapted TSVC
+loops~\cite{maleki_evaluation_2011} with 112 kernels testing fusion, wavefronts, scans, argmax, anti-dependences, and
+scatters) and a scientific corpus (179 application kernels). For the agent experiments, agents run on three 40-kernel
+subsets: \texttt{llr40} (from LLR) and \texttt{scicomp40} (from the scientific corpus, both in C on MI300A) plus
+\texttt{ml40} (from HPCAgent-Bench's ML track, in HIP on MI250X, whose 20 distributed kernels lack single-node forms
+and are reported apart, leaving 100 primary single-node kernels). Variability tests 20 duplicate agents on
+\texttt{scan\_affine\_decay}, \texttt{kmp}, \texttt{qe\_addusxx\_g} (MI300A), and \texttt{gelu} (MI250X), while the
+spelling study tests 17 verified equivalence families (45 spellings).
 
 \paragraph{Compiler baselines.}
 We compare specialized \cpf against \dace \texttt{auto\_optimize} on the identical \sdfg and backend, alongside six
@@ -170,21 +171,16 @@ kernels, relative to the faster of Numba and auto-parallelized GCC) are reported
 \label{tab:compilers}
 \end{table*}
 
-\subsection{\cpf and the \dace Auto-Optimizer}
+\subsection{Compiler Performance Floor}
 \label{ssec:eval-autoopt}
-
-Comparing specialized \cpf with \dace \texttt{auto\_optimize} on the identical backend isolates the value of settling
-spelling diversity and legality upfront (\Cref{tab:compilers}). \pending{E1 (\texttt{results/e1e2/}): fill \cpf and
-\texttt{auto\_optimize} rows of \Cref{tab:compilers}, report answered-rate verdicts (10 pp) and paired ratios
-($1.1\times$), failure causes, and top two wins and losses.}
-
-\subsection{External Compilers and Languages}
 \label{ssec:eval-compilers}
 
-Comparing \cpf against six external compilers and GPU kernel languages evaluates how high-level canonicalization trades
-broad coverage against domain-specific code generation (\Cref{tab:compilers}). \pending{E2 (\texttt{results/e1e2/}):
-fill external CPU/GPU rows of \Cref{tab:compilers}, break down rejection causes, and analyze kernels where Pluto or
-autotuned Triton leads.}
+Comparing specialized \cpf against \dace \texttt{auto\_optimize} on the identical \sdfg and backend isolates the value
+of settling spelling diversity and legality upfront, while comparing against six external CPU and GPU compilers
+evaluates how high-level canonicalization trades broad coverage against domain-specific code generation
+(\Cref{tab:compilers}). \pending{E1/E2 (\texttt{results/e1e2/}): fill all rows of \Cref{tab:compilers}, report
+\cpf vs.\ \texttt{auto\_optimize} answered-rate verdicts (10 pp) and paired ratios ($1.1\times$), external rejection
+causes, and top wins and losses against Pluto and autotuned Triton.}
 
 \subsection{Canonicalization Cost and Proof Coverage}
 \label{ssec:eval-cost}
@@ -294,20 +290,25 @@ target code generation. Across 17 equivalence families (45 spellings), 16 famili
 spellings of \texttt{shift\_add} give three.
 
 Across all five x86 compilers, this structural collapse cuts single-thread runtime spread by $1.57\times$--$1.69\times$
-while speeding up execution by $1.50\times$--$1.59\times$ over the source compiled with \texttt{-O3} (\Cref{tab:spellings},
-\Cref{fig:e5-spellings}). Single-thread ($T{=}1$) strict execution (\texttt{-O3 -march=native -ffp-contract=fast
--fstrict-aliasing}; \texttt{-Kieee -Mfma} on NVC) across the 17 families isolates auto-vectorization from
-OpenMP runtime overhead, cutting source spread from $1.73\times$--$1.81\times$ down to $1.05\times$--$1.13\times$.
-Under \texttt{-ffast-math}, \cpf is $1.56\times$--$1.66\times$ tighter and $1.44\times$--$1.53\times$ faster; at 64
-threads (strict), $1.56\times$--$1.84\times$ tighter and $1.94\times$--$3.23\times$ faster.
+with a geometric-mean speed-up of $1.50\times$--$1.59\times$ (and a median speed-up of $1.00\times$--$1.01\times$ across
+all 17 families) over source compiled with \texttt{-O3} (\Cref{tab:spellings}, \Cref{fig:e5-spellings}). Parity at the
+median confirms that \cpf does not collapse spellings down to mediocre code: the 11 families that already vectorize
+uniformly in raw source match \texttt{-O3}, while the vectorization-breaking stencil and unrolled families converge upward
+to vectorized performance and account for the geometric-mean gain. Single-thread ($T{=}1$) strict execution (\texttt{-O3
+-march=native -ffp-contract=fast -fstrict-aliasing}; \texttt{-Kieee -Mfma} on NVC) across the 17 families isolates
+auto-vectorization from OpenMP runtime overhead, cutting source spread from $1.73\times$--$1.81\times$ down to
+$1.05\times$--$1.13\times$. Under \texttt{-ffast-math}, \cpf is $1.56\times$--$1.66\times$ tighter and
+$1.44\times$--$1.53\times$ faster; at 64 threads (strict), $1.56\times$--$1.84\times$ tighter and
+$1.94\times$--$3.23\times$ faster.
 
-Assembly inspection (\texttt{objdump} 256-bit AVX2 counts) traces these gains to two recurring auto-vectorization
-failures in raw source. First, loop-order and tiling variations disrupt stencil vectorization: in
-\texttt{jacobi2d\_sweep\_copy}, swapped dimensions suppress AVX2 code generation across all five compilers (0 vector
-ops) while a tiled spelling vectorizes, creating $24.1\times$--$50.8\times$ source spread. \cpf unifies both into one
-contiguous loop with matching vector counts ($1.01\times$--$1.06\times$ spread, $40.5\times$--$49.9\times$ speed-up),
-and similarly cuts \texttt{jacobi2d\_tiled\_sweep} spread from $4.52\times$--$5.91\times$ to $1.01\times$--$1.06\times$.
-Second, hand-unrolling and multi-accumulator idioms obscure simple parallel loops: in \texttt{sum} (11-accumulator
-unrolling and strength-reduced counters) and \texttt{add\_one} (prime-17 unrolling that blocks GCC auto-parallelization),
-rerolling and \texttt{Reduce} lifting unify emitted vector counts to $1.00\times$--$1.08\times$ spread and enable
-64-thread scaling ($4.02\times$ on GCC and $3.09\times$ on NVC for \texttt{sum}).
+Assembly inspection (\texttt{objdump} 256-bit AVX2 counts) traces these gains to two recurring code-generation
+failures in raw source. First, loop-order and tiling variations disrupt both memory locality and stencil vectorization:
+in \texttt{jacobi2d\_sweep\_copy}, swapped dimensions cause strided memory traversal and suppress AVX2 emission across
+all five compilers (0 vector ops), while a tiled spelling vectorizes cleanly, creating $24.1\times$--$50.8\times$
+source spread. \cpf unifies both into one contiguous loop with matching vector counts ($1.01\times$--$1.06\times$
+spread, $40.5\times$--$49.9\times$ speed-up), and similarly cuts \texttt{jacobi2d\_tiled\_sweep} spread from
+$4.52\times$--$5.91\times$ to $1.01\times$--$1.06\times$. Second, hand-unrolling and multi-accumulator idioms obscure
+simple parallel loops: in \texttt{sum} (11-accumulator unrolling and strength-reduced counters, where \texttt{Reduce}
+lifting also enables reassociation under \Cref{sec:model}) and \texttt{add\_one} (prime-17 unrolling that blocks GCC
+auto-parallelization), rerolling and \texttt{Reduce} lifting unify emitted vector counts to $1.00\times$--$1.08\times$
+spread and enable 64-thread scaling ($4.02\times$ on GCC and $3.09\times$ on NVC for \texttt{sum}).

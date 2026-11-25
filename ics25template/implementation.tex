@@ -11,29 +11,23 @@ choices left by specialization.
 Two components carry the cost on real kernels. Derivation over \acds resolves routine loops cheaply with classical
 subscript tests and affine wavefronts, and sends only polynomial and indirect loops to \smt queries
 (\Cref{ssec:derive}, measured in \Cref{ssec:eval-cost}). Profitability-only specialization lowers the proven state to
-CPU and GPU code that sets the performance floor (\Cref{sec:specialization}), measured against a same-backend
-optimizing baseline and six external compilers on 441 kernels (\Cref{ssec:eval-autoopt,ssec:eval-compilers}).
+CPU and GPU code that sets the performance floor (\Cref{sec:specialization}), measured against a same-backend optimizing baseline and six external compilers on 441 kernels (\Cref{ssec:eval-compilers}).
 
-\paragraph{Dataflow IR over \dace versus LLVM IR}
-Our prototype represents the program graph (\Cref{sec:model}) as an analytical view over \dace's Stateful Dataflow
-multiGraph (\sdfg). Building on a logical-array dataflow IR rather than a pointer-based IR such as LLVM IR is decisive
-for both canonicalization and coding agents. LLVM IR flattens multidimensional arrays into byte pointers and structured
-loops into unstructured basic blocks with $\phi$-nodes; answering conflict queries there first requires fragile
-delinearization, induction-variable recovery, and alias analysis under pointer provenance rules~\cite{lee_reconciling_2018,
-weber_relaxing_2025}, and machine-level static single assignment (SSA) cannot serve directly as an agent starting file. By contrast, an \sdfg keeps
-logical-array containers, symbolic shapes, non-aliasing edges, structured loop and branch scopes, explicit per-edge access
-subsets, and library nodes intact throughout canonicalization, allowing \smt queries to read logical-array subscripts
-directly and the renderer to emit concise, drop-in source code. \dace's front ends cover Python/NumPy and C, its loop
-and map nodes hold Sequential and Parallel Do-All Loops, and its library nodes hold lifted collective and linear-algebra
-operators. For Fortran, we implemented \texttt{dace-fortran}, a front end that translates LLVM Flang's High-Level
-Fortran IR (HLFIR)~\cite{brown_flang_2024} into an \sdfg. Whereas \dace's earlier parser-based front end
-(\texttt{f2dace}) operated on raw syntax trees, \texttt{dace-fortran} starts from HLFIR after Flang's semantic analysis,
-preserving array shapes, extents, and Fortran's rule that dummy arguments do not alias so the contract of
-\Cref{sec:model} holds by language semantics. Arrays of derived types split into one logical array per component
-(structure-of-arrays), jagged arrays lower to a flat data array paired with an offset array, and configuration constants
-fold into the graph, so loops reach canonicalization as affine or indirect accesses over plain arrays with explicit
-assumptions. During specialization (\Cref{sec:specialization}), \dace's backend expands each lifted library node once
-into the selected CPU or GPU implementation and emits target source.
+\paragraph{Implementation over \dace and Fortran HLFIR.}
+We realize the \cpf contract (\Cref{sec:model}) as an analytical view, canonicalization pass, and evidence store over
+\dace's \sdfg~\cite{ben-nun_stateful_2020}. \dace provides the base dataflow graph, symbolic access subsets, library
+nodes, and Python/NumPy and C front ends~\cite{ziogas_datacentric_python_2021, calotoiu_lifting_2022}; \cpf adds
+high-level rerolling and untiling normalization, symbolic equivalence lifting across eight operator families, the
+three-level \acd derivation pipeline with \smt conflict witnesses and entry-guarded versioning, persistent per-loop
+disposition and fact-provenance metadata, and the evidence-annotated agent renderer. For Fortran, we implemented
+\texttt{dace-fortran}, a front end translating LLVM Flang's HLFIR~\cite{flang_hlfir_2023, brown_flang_2024} into an
+\sdfg. Whereas \dace's earlier parser-based \texttt{f2dace} frontend operated on syntax trees, \texttt{dace-fortran}
+consumes HLFIR after Flang's semantic analysis, directly preserving array shapes, bounds, and Fortran's dummy-argument
+non-aliasing rule so the input contract of \Cref{sec:model} holds by language semantics. Arrays of derived types split
+into one logical array per component (structure-of-arrays), jagged arrays lower to a flat data array paired with an
+offset array, and compile-time configuration constants fold into the graph, exposing plain affine or indirect array
+accesses to canonicalization. During specialization (\Cref{sec:specialization}), \dace's backend expands each lifted
+library node once into the selected CPU or GPU implementation and emits target source.
 
 \paragraph{Self-contained rendering.}
 The rendered starting file compiles and runs with a stock toolchain, requiring zero \dace runtime headers or libraries.
@@ -71,7 +65,8 @@ for (int64_t t = 0; t < T; t += 1) {
   for (int64_t i2 = 0; i2 < min(K, N); i2 += 1) y[i2] = s[i2];
   // parallel -- scan: each output combines all earlier
   //   inputs (two passes over per-thread chunks)
-  scan_sum(&s[K], &y[K], N - K, /*seed*/ y[K - 1]);
+  if (K < N)
+    scan_sum(&s[K], &y[K], N - K, /*seed*/ y[K - 1]);
   // parallel -- independent: (as above)
   #pragma omp parallel for
   for (int64_t i3 = 0; i3 < N; i3 += 1) x[i3] = y[i3];

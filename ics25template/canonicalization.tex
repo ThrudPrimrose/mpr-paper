@@ -110,8 +110,9 @@ For affine nests where every original loop carries a dependence, level two deriv
 exact Integer Set Library (\isl)~\cite{verdoolaege_isl_2010} dependence relations. In one sweep of \texttt{seidel-2d}
 from PolyBench~\cite{pouchet_polybench_2016}, interior updates ($1 \le i, j \le N-2$) read neighbors updated earlier in
 the sweep, keeping both raw loops sequential. Because every dependence distance $(0,1)$, $(1,-1)$, $(1,0)$, and $(1,1)$
-has a positive inner product with $(2,1)$, points along each line $2i + j = t$ are mutually independent. For this
-sweep, the pass emits the tiled wavefront of \Cref{fig:wavefront}.
+has a positive inner product with $(2,1)$, points along each line $2i + j = t$ are mutually independent. Skewing the
+columns to $w = j + i$ aligns tile diagonals $t_i + t_j = d$ with $i + w = 2i + j$, emitting the tiled wavefront of
+\Cref{fig:wavefront}.
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codekernel]
@@ -133,18 +134,20 @@ tile diagonals run in order, the tiles on one diagonal in parallel, and each til
 one diagonal, and in-order loops inside each tile.}
 \end{figure}
 
-The pass checks six candidate schedules $t = a\,i + b\,j$ with $(a, b) \in \{(1, \pm 1), (2, \pm 1), (1, \pm 2)\}$ and
-selects the first under which every dependence steps strictly forward ($a\,\Delta i + b\,\Delta j > 0$). Whenever dependences are nonnegative along $i$ and a
-skewed axis $w = j + k\,i$, the pass emits a $64 \times 64$ tiled wavefront whose tile diagonals run sequentially while
-tiles on the same diagonal run in parallel; otherwise it emits a line wavefront. Inside each tile, iterations execute in
-original order on the CPU and diagonally on the GPU. Time-step
-loops whose iterator indexes no array stay unskewed.
+The pass checks six candidate hyperplane schedules~\cite{lamport_parallel_1974, wolf_loop_1991} $t = a\,i + b\,j$ with
+$(a, b) \in \{(1, \pm 1), (2, \pm 1), (1, \pm 2)\}$ and selects the first under which every dependence steps strictly
+forward ($a\,\Delta i + b\,\Delta j > 0$). Checking a fixed small set of skews avoids full integer linear programming
+compile-time overhead on routine 2D stencils while leaving general multidimensional affine scheduling to polyhedral
+compilers such as Pluto~\cite{bondhugula_practical_2008}. Whenever dependences are nonnegative along $i$ and a skewed
+axis $w = j + k\,i$, the pass emits a $64 \times 64$ tiled wavefront whose tile diagonals run sequentially while tiles
+on the same diagonal run in parallel; otherwise it emits a line wavefront. Inside each tile, iterations execute in
+original order on the CPU and diagonally on the GPU. Time-step loops whose iterator indexes no array stay unskewed.
 
 \paragraph{Level three: \smt queries over \acds.}
 Level three discharges polynomial, indirect, and guarded loops inside the \acd via Z3~\cite{de_moura_z3_2008}. It
 encodes each conflict formula (\Cref{sec:model}) in nonlinear integer arithmetic with read-only arrays and uninterpreted
 functions. Each query runs under a deterministic 50-million-unit Z3 \texttt{rlimit} that guarantees
-identical verdicts across machines; a loop whose query exceeds the limit stays unknown and is counted as a budget expiry. For example, polynomial guards such
+identical verdicts for a pinned Z3 build and query text; a loop whose query exceeds the limit stays unknown and is counted as a budget expiry. For example, polynomial guards such
 as \texttt{i*i < N} and symbolic-stride writes such as \texttt{a[i*inc]} in Test Suite for
 Vectorizing Compilers (TSVC)~\cite{maleki_evaluation_2011} \texttt{s171} (\Cref{fig:s171}) lie outside affine analysis,
 yet Z3 discharges both directly under their entry or split predicates. On the running example (\Cref{fig:rendered}),
@@ -183,7 +186,8 @@ including guards and reads known only as a bounded range, (iii) scalars carried 
 the loop, (iv) bounds or bodies the test cannot model, and (v) an expired solver budget. A loop of a few literal
 iterations that no level proves is also unknown, because threads would not pay off. Coverage reports count each group
 separately (\Cref{ssec:eval-cost}), and \Cref{tab:apps} counts the unknown loops of the production applications.
-Run-time inspector checks for unknown loops~\cite{rauchwerger_lrpd_1995} are future work. In the running example, every step $t$ writes all of
+Speculative run-time inspector checks for general \emph{unknown} loops~\cite{rauchwerger_lrpd_1995} (beyond the
+deterministic entry predicates of Tier~(b)) are outside our current scope. In the running example, every step $t$ writes all of
 \texttt{x} (witness $N = 1$, $T = 2$, $t = 0, 1$). By contrast, \texttt{a[i] = a[i-k]} depends on free
 parameter $k$ ($k > 0$ conflicts; $k = 0$ is parallel) and receives no unconditional witness.
 
@@ -213,7 +217,7 @@ constraint under which the conflict query becomes unsatisfiable (nonzero symboli
 injective index array) into a guarded parallel loop paired with its sequential fallback, as in TSVC \texttt{s171}
 (\Cref{fig:s171}). Second, proven~\cite{bhosale_automatic_2021} or caller-declared index-array
 properties such as nondecreasing \texttt{row\_ptr} enter the solver as premises. Third, renaming runs before the levels to remove WAR and WAW storage reuse by copying read-ahead
-slices~\cite{schaad_inductive_2026}, guarding symbolic read-ahead distances with a positivity check. Fourth, index-set splitting runs on unresolved loops, cutting at guard
+slices~\cite{schaad_inductive_2026}, guarding symbolic read-ahead distances with a positivity check. Fourth, index-set splitting~\cite{griebl_splitting_2000} runs on unresolved loops, cutting at guard
 bounds such as \texttt{i < K} (\Cref{fig:ppg-types}) or at crossing points of monotone guards such as \texttt{i*i < N}
 at $\lfloor\sqrt{N}\rfloor$, and retaining a split whenever a resulting piece proves parallel or lifts to a scan as in
 \Cref{sfig:running-cpf}.

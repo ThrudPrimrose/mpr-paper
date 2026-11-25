@@ -1,22 +1,22 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-High-level parallel canonicalization makes the parallel form, together with its proofs, the canonical program state
-and unifies compiler optimization and agentic code generation around it. Collapsing syntactic diversity, lifting
-collective operators, and proving loop legality once in \cpf attach checkable legality evidence to every loop: target compilers focus purely on hardware profitability while coding agents spend their token budget strictly on
-runtime-guided tuning. Empirical evaluation confirms that canonicalization collapses 16 of 17
-spelling families and stabilizes auto-vectorization across five x86 compilers ($1.57\times$--$1.69\times$ tighter spread, $1.50\times$--$1.59\times$ faster), with full MI300A/MI250X agent and compiler sweeps (\pending{E1--E4 summary})
-completing the study.
+High-level parallel canonicalization establishes an evidence-carrying parallel state over logical arrays as the shared
+boundary for both optimizing compilers and coding agents. Collapsing spelling diversity, lifting collective operators,
+deriving non-affine legality over \acds, and recording both total loop dispositions and three-tier assumption
+provenance let target backends focus purely on profitability while coding agents spend their budget on runtime-guided
+tuning rather than repeated legality discovery. Empirical evaluation shows that \cpf converges 16 of 17 spelling
+families into matching parallel topologies and stabilizes auto-vectorization across five x86 compilers
+($1.57\times$--$1.69\times$ tighter spread, $1.50\times$--$1.59\times$ geometric-mean speed-up,
+$1.00\times$--$1.01\times$ median), with full MI300A/MI250X compiler, production Fortran, and coding-agent sweeps
+(\pending{E1--E4, E7 summary}) completing the study.
 
-\paragraph{Limitations and threats to validity.}
+\paragraph{IR restrictions and threats to validity.}
 Four technical boundaries and two methodological considerations frame our scope. Technically, canonicalization uses a
-fixed four-stage order and six 2D wavefront skews without time tiling, \acd queries omit inductive invariants, Z3 caps
-at a deterministic 50M \texttt{rlimit}, and evaluation covers single-node kernels of one to four nests on AMD
-MI300A/MI250X and Epyc~7742. Methodologically, we pair score clamping ($1.0$ for unsolved runs) with mutually
-solved speed-ups, solved rates, unchanged shares, and uplift over unedited \emph{cpf-src}; emitted C/HIP units assume
-non-aliasing arguments and are non-reentrant due to cached transient buffers.
-
-\paragraph{Future work.}
-Three extensions build directly on \cpf's recorded proofs. Future work adds a \emph{tuned} agent configuration (grid-tuned
-defaults and profiles), a learned cost model for snapshot versus seam-buffered lowering (\Cref{fig:specialize-antidep}),
-and a pre-benchmark contract rejecting edits that parallelize witness-backed sequential loops.
+fixed four-stage order without a formal confluence proof and checks six 2D wavefront skews without time tiling; \acd
+queries omit inductive invariants; Z3 caps at a deterministic 50M \texttt{rlimit}; and runtime entry checks for
+logical-array properties incur an $O(N)$ inspector cost while caller-declared facts (including floating-point
+reassociation for lifted operators and overflow-free indexing) remain trusted premises. Methodologically, we pair score
+clamping ($1.0$ for unsolved runs) with mutually solved speed-ups, solved rates, unchanged shares, and ablations
+against \emph{no comments} and unedited \emph{cpf-src}; emitted C/HIP units assume non-aliasing arguments and are
+non-reentrant due to cached transient buffers.

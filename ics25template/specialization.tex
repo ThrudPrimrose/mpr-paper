@@ -51,7 +51,7 @@ doall c in [0:T]:          # in order inside a chunk
         A[i] = f(A[i], A[i+K] if i+K < s(c+1)
                        else seam[c+1][i+K-s(c+1)])
 \end{lstlisting}
-\caption{CPU chunked lowering using $KT$ seam cells while executing each chunk sequentially in place.}
+\caption{CPU chunked lowering using $K(T+1)$ seam cells while executing each chunk sequentially in place.}
 \label{sfig:spec-cpu}
 \end{subfigure}
 \caption{Specializing one canonical anti-dependence ($1 \le K \le N$) for two devices. GPU specialization keeps the full snapshot (b),
