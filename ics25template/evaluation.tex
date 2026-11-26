@@ -45,7 +45,7 @@ Pluto~\cite{bondhugula_practical_2008}, Polyhedral Parallel Code Generator (PPCG
 hand-tuned Triton reference solutions~\cite{tillet_triton_2019} (full autotuning). Execution time is the median of 10
 timed runs after warm-up; outputs must match references within $(10^{-9}\text{ rel}, 10^{-11}\text{ abs})$ in
 \texttt{fp64} and $(10^{-3}\text{ rel}, 10^{-5}\text{ abs})$ in \texttt{fp32}. Compiler tables report validated counts
-and geometric-mean speed-ups over Numba (95\% log-space CIs~\cite{hoefler_scientific_2015}), paired over mutually
+and geometric-mean speed-ups over Numba (95\% log-space confidence intervals (CIs)~\cite{hoefler_scientific_2015}), paired over mutually
 validated cases for \emph{Time / \cpf}.
 
 \paragraph{Agent protocol and statistics.}
@@ -150,7 +150,7 @@ validated cases. Automatic \cpf closely matches hand-tuned, autotuned Triton ref
 ($1.46\times$) by $3.39\times$, Pluto ($1.27\times$, 191/262) by $3.03\times$, auto-parallelized GCC ($1.22\times$) by
 $4.07\times$, and Clang Polly ($0.64\times$) by $7.69\times$. Among external baselines, \texttt{s353\_2d\_\allowbreak row\_\allowbreak unroll\_K}
 fails validation in GCC, auto-parallel GCC, and Polly, while Numba \texttt{fastmath} crashes on two kernels.
-\pending{E1/E2 SciComp: fill scientific-corpus columns and re-swept 1.0.3 native/Pluto/PPCG build costs.}
+\pending{E1/E2 SciComp: fill scientific-corpus columns and re-swept 1.0.3 native, Pluto, and PPCG build costs.}
 
 \subsection{Discovery Cost and Proof Coverage}
 \label{ssec:eval-cost}

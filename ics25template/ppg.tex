@@ -72,7 +72,7 @@ language contract (C/C++ \texttt{restrict}, Fortran non-aliasing, overflow-free 
 caller facts as in \Cref{sfig:running-source}, line~1).
 
 \paragraph{The Analyzable Control Domain.}
-A loop $L$ lies in the \acd when its bounds, branch guards, and array subscripts read only unmodified parameters
+A loop $L$ lies in the Analyzable Control Domain (\acd) when its bounds, branch guards, and array subscripts read only unmodified parameters
 (scalars, sizes, read-only arrays) and enclosing iterators, writing no container read by those expressions. In
 \Cref{sfig:running-source}, the row loop \texttt{i} lies in the \acd despite indirect bounds \texttt{row\_ptr[i]}
 because \texttt{row\_ptr} is read-only.

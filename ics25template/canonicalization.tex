@@ -69,6 +69,7 @@ outputs under the equivalence of \Cref{sec:model} (\extref{app:lifting}).
 \label{ssec:derive}
 
 Parallelism derivation classifies every remaining loop through a cost-ordered three-level pipeline over \acds
+combining subscript tests, exact affine wavefronts, and Satisfiability Modulo Theories (\smt) queries
 (\Cref{tab:levels}). Each conflict query asks whether two distinct iterations $i \ne i'$ access the same element with at
 least one write; an unsatisfiable query proves the loop parallel across all admissible inputs. Routine loops settle
 cheaply at early levels so exact solvers run only on unresolved pairs or sequential affine nests.
