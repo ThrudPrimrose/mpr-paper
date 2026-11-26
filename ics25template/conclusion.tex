@@ -1,22 +1,21 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-High-level parallel canonicalization establishes an evidence-carrying parallel state over logical arrays as the shared
-boundary for both optimizing compilers and coding agents. Collapsing spelling diversity, lifting collective operators,
-deriving non-affine legality over \acds, and recording both total loop dispositions and three-tier assumption
-provenance let target backends focus purely on profitability while coding agents spend their budget on runtime-guided
-tuning rather than repeated legality discovery. Empirical evaluation shows that \cpf converges 16 of 17 spelling
-families into matching parallel topologies and stabilizes auto-vectorization across five x86 compilers
-($1.57\times$--$1.69\times$ tighter spread, $1.50\times$--$1.59\times$ geometric-mean speed-up,
-$1.00\times$--$1.01\times$ median), with full MI300A/MI250X compiler, production Fortran, and coding-agent sweeps
-(\pending{E1--E4, E7 summary}) completing the study.
+Separating deterministic parallelism discovery from parallelism exploitation resolves the central barrier to optimizing
+imperative scientific programs with untrusted coding agents. By normalizing source spellings, lifting algebraic
+operators, deriving non-affine legality over \acds, and persisting total loop dispositions with three-tier assumption
+provenance, \cpf gives optimizing compilers a clean profitability target and gives coding agents verified,
+evidence-annotated parallel starting code. On 262 MI300A loop-level cases, specialized \cpf validates every case and
+reaches $4.95\times$ on CPU and $43.7\times$ on GPU over Numba, matching hand-tuned Triton reference solutions
+($49.2\times$, 261/262). Across 17 spelling families on five x86 compilers, \cpf recovers matching parallel topologies
+for 16 families and tightens single-thread spread by $1.57\times$--$1.69\times$ ($1.50\times$--$1.59\times$ speed-up),
+with full coding-agent, coverage, and scientific-corpus sweeps (\pending{E1--E4, E7 summary}) completing the evaluation.
 
 \paragraph{IR restrictions and threats to validity.}
-Four technical boundaries and two methodological considerations frame our scope. Technically, canonicalization uses a
-fixed four-stage order without a formal confluence proof and checks six 2D wavefront skews without time tiling; \acd
-queries omit inductive invariants; Z3 caps at a deterministic 50M \texttt{rlimit}; and runtime entry checks for
-logical-array properties incur an $O(N)$ inspector cost while caller-declared facts (including floating-point
-reassociation for lifted operators and overflow-free indexing) remain trusted premises. Methodologically, we pair score
-clamping ($1.0$ for unsolved runs) with mutually solved speed-ups, solved rates, unchanged shares, and ablations
-against \emph{no comments} and unedited \emph{cpf-src}; emitted C/HIP units assume non-aliasing arguments and are
-non-reentrant due to cached transient buffers.
+Canonicalization uses a fixed three-stage order without a formal confluence proof, checks six 2D wavefront skews
+without time tiling, and incurs Python/\texttt{SymPy} pass overhead (11--19\,s median per kernel, amortized by caching
+and reducible via C++ pass implementation). \acd queries omit inductive invariants and cap Z3 at a deterministic 50M \texttt{rlimit}; entry
+checks for logical-array properties incur $O(N)$ inspector cost, while caller-declared facts (reassociation for lifted
+operators, overflow-free indexing, non-aliasing) remain trusted premises. Methodologically, we report score clamping
+($1.0$ when unsolved) alongside mutually solved speed-ups, solved rates, unchanged shares, and ablations against
+\emph{no comments} and unedited \emph{cpf-src}; emitted C/HIP units are non-reentrant due to cached transient buffers.

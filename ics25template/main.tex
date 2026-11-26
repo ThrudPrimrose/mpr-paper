@@ -289,22 +289,19 @@
 \renewcommand{\shortauthors}{Y. K. Budanaz, P. Mazumder, A. Calotoiu, T. Hoefler}
 
 \begin{abstract}
-Optimizing compilers and coding agents face the same barrier on imperative HPC kernels: equivalent computations arrive
-in diverse hand-unrolled, tiled, or scalar-reusing spellings, while pointer-based IRs and pass-local dependence
-analyses discard legality facts before downstream consumers can act on them. Coding agents backed by large language
-models therefore spend tokens re-deriving loop independence on every kernel and run, and drift across schedules. We
-introduce the Canonical Parallel Form (\cpf), an evidence-carrying canonical parallel state reached over logical arrays
-before target specialization. Four stages normalize loop spellings, lift collective and algebraic operators by symbolic
-equivalence, classify remaining loops via subscript tests, affine wavefronts, and Satisfiability Modulo Theories
-queries over an Analyzable Control Domain, and recompose compatible scopes. Every loop exits with a total disposition (proven parallel or
-lifted, witness-refuted sequential, structurally ordered, or \emph{unknown} with a named blocker) and explicit
-provenance for every scalar and logical-array assumption (proven, entry-checked, or caller-declared). Compilers
-specialize \cpf for CPU or GPU by profitability alone, while coding agents receive drop-in C or HIP code annotated with
-per-loop evidence. Across 100 single-node kernels, \cpf changes agent cost by \pending{E3: cost ratios}, improves score
-by \pending{E3: score ratio}, narrows the small-model gap (\pending{E3: catch-up}), and reduces run-to-run spread
-(\pending{E3-variance: spread}). Specialized \cpf achieves \pending{E1: CPU/GPU speed-ups} over optimizing baselines
-across 441 kernels, converges 16 of 17 equivalence families to matching parallel topologies, and tightens single-thread
-spread across five x86 compilers by $1.57\times$--$1.69\times$.
+Coding agents optimize kernels beyond fixed compiler passes, yet existing gains center on explicitly parallel operators
+such as PyTorch primitives. Imperative scientific array programs intertwine computation with implementation choices,
+forcing untrusted agents to discover parallelism, prove legality, and optimize simultaneously. We separate parallelism
+discovery from exploitation via the Canonical Parallel Form (\cpf), an evidence-carrying parallel representation over
+logical arrays. Three deterministic stages normalize source spellings, lift algebraic and collective operators, and
+derive affine and non-affine parallelism over an Analyzable Control Domain via subscript tests, wavefronts, and
+Satisfiability Modulo Theories queries with runtime guards. Every loop carries a total disposition and explicit
+assumption provenance; compilers specialize \cpf by profitability alone, while agents start from drop-in C or HIP code
+with per-loop legality evidence. On 262 MI300A loop-level cases, specialized \cpf validates every case, reaching
+$4.95\times$ on CPU and $43.7\times$ on GPU over Numba, matching hand-tuned Triton reference solutions ($49.2\times$,
+261/262). Across 17 spelling families on five x86 compilers, \cpf recovers 16 matching topologies and tightens
+single-thread margin by $1.57\times$--$1.69\times$ ($1.50\times$--$1.59\times$ speed-up), with controlled agent
+ablations (\pending{E3: cost, score, variance}) isolating parallel structure and legality evidence.
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}

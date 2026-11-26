@@ -11,12 +11,12 @@
      version="1.1">
   <defs>
     <style type="text/css"><![CDATA[
-      .hdr  { font-family: 'Linux Biolinum O', 'Inter', 'DejaVu Sans', sans-serif; font-size: 9.2px; font-weight: 700; fill: #FFFFFF; }
-      .subh { font-family: 'Linux Biolinum O', 'Inter', 'DejaVu Sans', sans-serif; font-size: 7.6px; font-weight: 700; fill: #1B4F8A; }
-      .lbl  { font-family: 'Linux Biolinum O', 'Inter', 'DejaVu Sans', sans-serif; font-size: 7.2px; font-weight: 700; fill: #1F2328; }
-      .body { font-family: 'Linux Biolinum O', 'Inter', 'DejaVu Sans', sans-serif; font-size: 6.9px; font-weight: 400; fill: #3F3F46; }
-      .pill { font-family: 'Linux Biolinum O', 'Inter', 'DejaVu Sans', sans-serif; font-size: 6.8px; font-weight: 700; }
-      .tag  { font-family: 'Linux Biolinum O', 'Inter', 'DejaVu Sans', sans-serif; font-size: 6.1px; font-weight: 700; fill: #8250DF; }
+      .hdr  { font-family: 'Helvetica', 'Nimbus Sans', 'TeX Gyre Heros', Arial, sans-serif; font-size: 9.2px; font-weight: 700; fill: #FFFFFF; }
+      .subh { font-family: 'Helvetica', 'Nimbus Sans', 'TeX Gyre Heros', Arial, sans-serif; font-size: 7.6px; font-weight: 700; fill: #1B4F8A; }
+      .lbl  { font-family: 'Helvetica', 'Nimbus Sans', 'TeX Gyre Heros', Arial, sans-serif; font-size: 7.2px; font-weight: 700; fill: #1F2328; }
+      .body { font-family: 'Helvetica', 'Nimbus Sans', 'TeX Gyre Heros', Arial, sans-serif; font-size: 6.9px; font-weight: 400; fill: #3F3F46; }
+      .pill { font-family: 'Helvetica', 'Nimbus Sans', 'TeX Gyre Heros', Arial, sans-serif; font-size: 6.8px; font-weight: 700; }
+      .tag  { font-family: 'Helvetica', 'Nimbus Sans', 'TeX Gyre Heros', Arial, sans-serif; font-size: 6.1px; font-weight: 700; fill: #8250DF; }
       .code { font-family: 'Inconsolatazi4', 'DejaVu Sans Mono', monospace; font-size: 6.4px; fill: #1F2328; }
       .com  { font-family: 'Inconsolatazi4', 'DejaVu Sans Mono', monospace; font-size: 6.2px; font-style: italic; fill: #8250DF; }
       .ln   { font-family: 'Inconsolatazi4', 'DejaVu Sans Mono', monospace; font-size: 5.8px; fill: #8C959F; }
@@ -101,30 +101,30 @@
     <path d="M 144 6 Q 144 2 148 2 L 290 2 Q 294 2 294 6 L 294 21 L 144 21 Z" fill="#1B4F8A"/>
     <text x="219" y="14.5" text-anchor="middle" class="hdr">Canonical Parallel Form (CPF)</text>
 
-    <!-- Compact 4-stage flow bar -->
+    <!-- Compact 3-stage flow bar -->
     <g id="cpf-stages">
       <rect x="150" y="26" width="138" height="28" rx="3" fill="#FFFFFF" stroke="#3E7CC0" stroke-width="0.9"/>
       <rect x="150" y="26" width="3.5" height="28" rx="1.5" fill="#3E7CC0"/>
-      <text x="158" y="36.5" class="subh">Canonicalization</text>
-      <text x="158" y="47.5" class="body">Normalize → Lift → Derive → Recompose</text>
+      <text x="158" y="36.5" class="subh">Three-Stage Discovery</text>
+      <text x="158" y="47.5" class="body">Normalize → Lift → Derive</text>
     </g>
 
-    <!-- Proof-carrying loop state -->
+    <!-- Evidence-carrying loop state -->
     <g id="cpf-state">
       <rect x="150" y="59" width="138" height="85" rx="3" fill="#FFFFFF" stroke="#1B4F8A" stroke-width="0.9"/>
-      <text x="158" y="69.5" class="subh">Proof-Carrying Loop State</text>
+      <text x="158" y="69.5" class="subh">Evidence-Carrying State</text>
 
       <!-- Parallel badge -->
       <rect x="156" y="74" width="126" height="20" rx="2.5" fill="#EBF7F1" stroke="#098658" stroke-width="0.6"/>
       <rect x="156" y="74" width="3" height="20" rx="1" fill="#098658"/>
       <text x="163" y="83" class="pill" fill="#098658">Parallel / Wavefront / Guarded</text>
-      <text x="163" y="91" class="body">Subscript · isl · Z3 SMT</text>
+      <text x="163" y="91" class="body">Subscript · ISL · Z3 SMT</text>
 
-      <!-- Lifted Operator badge -->
+      <!-- Lifted + Provenance badge -->
       <rect x="156" y="97" width="126" height="20" rx="2.5" fill="#EDF4FC" stroke="#0550AE" stroke-width="0.6"/>
       <rect x="156" y="97" width="3" height="20" rx="1" fill="#0550AE"/>
-      <text x="163" y="106" class="pill" fill="#0550AE">Lifted Operator</text>
-      <text x="163" y="114" class="body">Reduce · Scan · BLAS</text>
+      <text x="163" y="106" class="pill" fill="#0550AE">Lifted &amp; Provenance</text>
+      <text x="163" y="114" class="body">Declared · Proven · Guarded</text>
 
       <!-- Sequential / Unknown badge -->
       <rect x="156" y="120" width="126" height="20" rx="2.5" fill="#FCEEEE" stroke="#B3261E" stroke-width="0.6"/>
@@ -185,25 +185,25 @@
     <text x="332.5" y="124" text-anchor="end" class="ln">3</text>
     <text x="336" y="124" class="code"><tspan class="kw">for</tspan> (<tspan class="kw">int64_t</tspan> i=<tspan class="num">1</tspan>; i&lt;N; i++) { ... }</text>
 
-    <!-- Four-rung comment ladder -->
+    <!-- Four-configuration ablation ladder (matches Table 4) -->
     <g id="comment-ladder">
-      <rect x="322" y="133" width="42" height="13" rx="2.5" fill="#FFFFFF" stroke="#8C959F" stroke-width="0.6"/>
-      <text x="343" y="141.7" text-anchor="middle" class="pill" fill="#3F3F46">reference</text>
+      <rect x="322" y="133" width="30" height="13" rx="2.5" fill="#FFFFFF" stroke="#8C959F" stroke-width="0.6"/>
+      <text x="337" y="141.7" text-anchor="middle" class="pill" fill="#3F3F46">none</text>
 
-      <text x="369.5" y="141.7" text-anchor="middle" class="body">→</text>
+      <text x="357" y="141.7" text-anchor="middle" class="body">→</text>
 
-      <rect x="375" y="133" width="32" height="13" rx="2.5" fill="#EDF4FC" stroke="#3E7CC0" stroke-width="0.6"/>
-      <text x="391" y="141.7" text-anchor="middle" class="pill" fill="#1B4F8A">bare</text>
+      <rect x="362" y="133" width="52" height="13" rx="2.5" fill="#EDF4FC" stroke="#3E7CC0" stroke-width="0.6"/>
+      <text x="388" y="141.7" text-anchor="middle" class="pill" fill="#1B4F8A">no comments</text>
 
-      <text x="412.5" y="141.7" text-anchor="middle" class="body">→</text>
+      <text x="419" y="141.7" text-anchor="middle" class="body">→</text>
 
-      <rect x="418" y="133" width="36" height="13" rx="2.5" fill="#DCEBFB" stroke="#3E7CC0" stroke-width="0.6"/>
-      <text x="436" y="141.7" text-anchor="middle" class="pill" fill="#1B4F8A">classes</text>
+      <rect x="424" y="133" width="34" height="13" rx="2.5" fill="#DCEBFB" stroke="#3E7CC0" stroke-width="0.6"/>
+      <text x="441" y="141.7" text-anchor="middle" class="pill" fill="#1B4F8A">no skill</text>
 
-      <text x="459.5" y="141.7" text-anchor="middle" class="body">→</text>
+      <text x="463" y="141.7" text-anchor="middle" class="body">→</text>
 
-      <rect x="465" y="133" width="37" height="13" rx="2.5" fill="#0550AE"/>
-      <text x="483.5" y="141.7" text-anchor="middle" class="pill" fill="#FFFFFF">evidence</text>
+      <rect x="468" y="133" width="34" height="13" rx="2.5" fill="#0550AE"/>
+      <text x="485" y="141.7" text-anchor="middle" class="pill" fill="#FFFFFF">cpf-src</text>
     </g>
   </g>
 </svg>

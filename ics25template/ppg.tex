@@ -1,21 +1,27 @@
-\section{Program Model, Contract, and Representation}
+\section{Program Model and Contract}
 \label{sec:model}
 
-High-level parallel canonicalization requires an explicit representation of logical arrays and structured control flow,
-an equivalence relation with explicit fact provenance, a domain where conflict queries reduce to order-independent
-first-order logic, and a total disposition lattice for loops. Together, these define \cpf.
+Separating parallelism discovery from exploitation requires a logical-array representation, an equivalence contract with
+explicit assumption provenance, an order-independent conflict domain, and a total disposition for every loop. Together,
+these define \cpf.
 
-\paragraph{Program graph and representation choice.}
+\paragraph{Program graph and logical arrays.}
 Canonicalization operates on a dataflow program graph whose nodes are data references, statements, and structure nodes,
-and whose edges carry accessed subsets (\Cref{fig:ppg-types}). Front ends lower Python/NumPy, C, and Fortran sources
-into plain arrays and structured loops (\Cref{sec:agents}). A \emph{statement} pairs a sequential computation with its
-iteration space and accessed subsets, $A_0[\phi_0] \leftarrow f(A_1[\phi_1], \dots)$. Each access function $\phi_k$ is
-an integer term (one per array dimension) over symbolic parameters and enclosing iterators, built from constants, $+$,
-$-$, $\times$, powers, $\min$, $\max$, constant-divisor division and modulo, array reads, and pure integer functions.
-This term language captures affine (\texttt{A[2*i+1]}), polynomial (\texttt{A[i*i]}), and indirect (\texttt{A[idx[i]]})
-subscripts uniformly. A structure node holds a nested graph and is a Sequential Loop, Branch, Parallel Do-All Loop
-(\texttt{doall} in listings), Scan, Reduce, or library node (e.g., matrix product). Any two nodes without a graph path
-between them may execute in any order.
+and whose edges carry accessed subsets (\Cref{fig:ppg-types}). A \emph{statement} pairs a sequential computation with
+its iteration space and accessed subsets, $A_0[\phi_0] \leftarrow f(A_1[\phi_1], \dots)$. Each access function $\phi_k$
+is an integer term over symbolic parameters and enclosing iterators built from constants, $+$, $-$, $\times$, powers,
+$\min$, $\max$, constant-divisor division and modulo, array reads, and pure integer functions, capturing affine
+(\texttt{A[2*i+1]}), polynomial (\texttt{A[i*i]}), and indirect (\texttt{A[idx[i]]}) subscripts uniformly. A structure
+node holds a nested graph and is one of six parallel or control constructs:
+\begin{enumerate*}[label=(\roman*)]
+    \item Sequential Loop,
+    \item Branch,
+    \item Parallel Do-All Loop (\texttt{doall}),
+    \item Scan,
+    \item Reduce, or
+    \item library node.
+\end{enumerate*}
+Nodes without a graph path between them may execute in any order.
 
 \begin{table}[t]
 \centering
@@ -28,7 +34,7 @@ Representation & Shapes & Indirect & Loops & Lib.\ ops & Source out & Evidence \
 LLVM IR~\cite{lattner_llvm_2004} & lost & ptr & CFG$^{*}$ & intrinsics & hard & opt-remarks \\
 MLIR \texttt{affine}~\cite{lattner_mlir_2021} & yes & no & yes & no & \texttt{emitc} & pass-local \\
 MLIR \texttt{scf}+\texttt{memref}+\texttt{linalg} & yes & yes$^{\dagger}$ & yes & \texttt{linalg} & \texttt{emitc} & none \\
-Flang HLFIR~\cite{flang_hlfir_2023} & yes & yes & yes & Fortran & no & none \\
+Flang High-Level Fortran IR (HLFIR)~\cite{flang_hlfir_2023} & yes & yes & yes & Fortran & no & none \\
 \cpf over \dace & yes & yes & yes & yes & C/HIP & persistent \\
 \bottomrule
 \end{tabularx}
@@ -36,53 +42,40 @@ Flang HLFIR~\cite{flang_hlfir_2023} & yes & yes & yes & Fortran & no & none \\
 \label{tab:ir-compare}
 \end{table}
 
-\Cref{tab:ir-compare} summarizes why \cpf operates on logical arrays rather than flattened pointers. Lowering
-multidimensional arrays to byte pointers in LLVM IR forces downstream passes to perform optimistic
-delinearization~\cite{maslov_delinearization_1992, grosser_delinearization_2015} and alias recovery under
-pointer-provenance rules~\cite{lee_reconciling_2018, weber_relaxing_2025}, while machine-level static single assignment
-cannot render cleanly back to an agent starting file. Multi-level IRs preserve much of this structure (MLIR composes
-\texttt{memref}, \texttt{affine}, \texttt{linalg}, \texttt{scf}, and \texttt{emitc}, and Flang's HLFIR preserves Fortran
-array semantics without a Fortran source emitter), yet none persists a total per-loop legality disposition and
-fact-provenance record across indirect subscripts and C/HIP rendering. The \cpf contract itself is IR-independent (it
-could attach evidence attributes to MLIR \texttt{scf} loops); we realize it as a canonical state over \dace's Stateful
-Dataflow multiGraph (\sdfg)~\cite{ben-nun_stateful_2020} because \sdfg{}s supply symbolic subsets, structured scopes,
-library nodes, and target codegen directly (\Cref{sec:agents}).
+\Cref{tab:ir-compare} shows why \cpf operates on logical arrays. Flattening multidimensional arrays to byte pointers in
+LLVM IR forces delinearization~\cite{maslov_delinearization_1992, grosser_delinearization_2015} and pointer-provenance
+recovery~\cite{lee_reconciling_2018, weber_relaxing_2025}, and hinders clean source rendering for agents. Multi-level
+IRs preserve higher-level structure, yet none persists a total per-loop disposition and assumption record across indirect
+subscripts and C/HIP rendering. The \cpf contract is IR-independent; we realize it over \dace's Stateful Dataflow
+multiGraph (\sdfg)~\cite{ben-nun_stateful_2020} because \sdfg{}s supply symbolic subsets, structured scopes, library
+nodes, and target codegen directly (\Cref{sec:agents}).
 
-\paragraph{Input contract and fact provenance.}
-Analyses assume four container and control-flow preconditions: (i) containers are dense scalar tensors without structs
-or embedded pointers; (ii) container arguments do not alias and no call passes one container twice; (iii) control flow
-is structured with static loop and branch nesting; and (iv) shapes are symbolic and fixed per call. Every rewrite
-preserves observable outputs (live-out containers) across all \emph{admissible} inputs: inputs on which the source runs
-without error and that satisfy every declared precondition, nonnegative integer sizing/indexing bounds, and emitted
-entry predicate. Integer outputs and unlifted floating-point operations match bit-for-bit, whereas lifted operators
-match under real-number semantics (admitting reassociation, affine-step composition, and library rounding;
-\Cref{ssec:lift}), assuming NaN- and signed-zero-free inputs for lifted $\min$, $\max$, argmin, and argmax. Under this
-equivalence, RAW dependences are essential, while storage-reuse write-after-read (WAR) and write-after-write (WAW)
-dependences vanish under renaming when locations are data-independent.
+\paragraph{Equivalence and three-tier assumption provenance.}
+Analyses assume four preconditions:
+\begin{enumerate*}[label=(\roman*)]
+    \item dense scalar tensors without structs or embedded pointers;
+    \item non-aliasing container arguments;
+    \item structured loops and branches; and
+    \item fixed symbolic shapes per call.
+\end{enumerate*}
+Rewrites preserve live-out containers on all \emph{admissible} inputs (error-free inputs satisfying declared
+preconditions, nonnegative bounds, and entry predicates): unlifted operations match bit-for-bit, while lifted algebraic
+operators admit real-number reassociation and library rounding (\Cref{ssec:lift,sec:conclusion}). Read-after-write (RAW)
+dependences are essential, whereas data-independent write-after-read (WAR) and write-after-write (WAW) reuse vanishes
+under renaming.
 
-Crucially, \cpf records the provenance and trust boundary of every scalar and logical-array assumption across three
-ordered tiers:
-\begin{enumerate}[label=(\alph*),leftmargin=*,itemsep=1pt,topsep=2pt]
-    \item \emph{Proven from producing code:} inferred statically from earlier assignments (zero runtime cost; cf.\ static
-          index-property analysis~\cite{bhosale_automatic_2021}).
-    \item \emph{Checked once at entry:} emitted as a runtime guard with a trap (for domain bounds) or sequential
-          fallback (for guarded parallel loops, \Cref{fig:s171}). Scalar predicates such as $\mathit{inc} \neq 0$ or
-          $K \ge 1$ cost $O(1)$; logical-array predicates such as nondecreasing CSR \texttt{row\_ptr} cost an $O(N)$
-          scan (or $O(N)$ with $O(\text{range})$ scratch / $O(N \log N)$ sort for injectivity), amortized only when
-          hoisted outside enclosing invariant loops~\cite{saltz_runtime_1991}.
-    \item \emph{Declared by the caller or language contract:} trusted premises not re-verified at run time, including
-          C/C++ \texttt{restrict}, Fortran dummy-argument non-aliasing, overflow-free signed index arithmetic,
-          real-number reassociation and NaN-/signed-zero-free inputs for lifted operators, and caller-supplied
-          index-array facts (line~1 of \Cref{sfig:running-source}).
-\end{enumerate}
-Separating these three tiers makes explicit which assumptions are inferred, which incur runtime checks, and which sit
-in the trusted caller boundary, and exports that provenance per loop to downstream consumers.
+To distinguish settled facts from open premises for untrusted optimizers, \cpf records every scalar and array assumption
+in three tiers: (a)~\emph{proven} statically from producing code at zero runtime cost~\cite{bhosale_automatic_2021};
+(b)~\emph{guarded at entry} via $O(1)$ scalar checks (e.g., $\mathit{inc}\neq 0$, \Cref{fig:s171}) or $O(N)$ hoisted
+array checks (e.g., nondecreasing \texttt{row\_ptr}~\cite{saltz_runtime_1991}); and (c)~\emph{declared} by the caller or
+language contract (C/C++ \texttt{restrict}, Fortran non-aliasing, overflow-free indexing, lifted reassociation, and
+caller facts as in \Cref{sfig:running-source}, line~1).
 
 \paragraph{The Analyzable Control Domain.}
-A loop $L$ belongs to the \acd when its bounds, branch guards, and array subscripts read only parameters (unmodified
-scalars, sizes, and read-only arrays) and enclosing iteration variables, writing no container read by those expressions.
-In \Cref{sfig:running-source}, the row loop \texttt{i} lies in the \acd because no statement modifies \texttt{row\_ptr},
-even though its inner bounds depend indirectly on \texttt{row\_ptr[i]}.
+A loop $L$ lies in the \acd when its bounds, branch guards, and array subscripts read only unmodified parameters
+(scalars, sizes, read-only arrays) and enclosing iterators, writing no container read by those expressions. In
+\Cref{sfig:running-source}, the row loop \texttt{i} lies in the \acd despite indirect bounds \texttt{row\_ptr[i]}
+because \texttt{row\_ptr} is read-only.
 
 \begin{lemma}[Order-independent conflict query]\label[lemma]{lem:acd-body}
 For any loop $L$ in the \acd, ``iterations $i \neq i'$ conflict'' reduces to a quantifier-free first-order formula over
@@ -90,28 +83,23 @@ unbounded nonlinear integer arithmetic, read-only arrays, and uninterpreted func
 is independent of execution order (\extref{lem:acd}).
 \end{lemma}
 
-Because \Cref{lem:acd-body} holds, conjoining the admissibility premises into the query means an \unsat answer from Z3
-rules out conflicts under every schedule (assuming overflow-free index arithmetic per Tier~(c)), while a satisfying
-model over unconditional accesses yields a concrete admissible counterexample witness refuting naive \texttt{doall}
-parallelization. The combined theory is undecidable in general; any query exhausting Z3's deterministic budget exits as
-\emph{unknown}, as do loops outside the \acd.
+Conjoining admissibility premises into this query means an \unsat answer from Z3 rules out conflicts under every
+schedule, whereas a satisfying model over unconditional accesses yields a concrete admissible witness refuting naive
+\texttt{doall} parallelization. Queries exhausting Z3's deterministic budget and loops outside the \acd exit as
+\emph{unknown}.
 
-\paragraph{The Canonical Parallel Form and evidence contract.}
+\paragraph{The Canonical Parallel Form.}
 A program graph is in \cpf when three conditions hold:
-\begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt,topsep=2pt]
-    \item Every enforced dependence is an essential RAW dependence or a WAR/WAW dependence outside the renaming rules.
-    \item Every loop carries a total disposition in one of four explicit buckets: (a) \emph{proven parallel or lifted}
-          (Parallel Do-All Loop, Scan, Reduce, wavefront, or entry-guarded parallel loop), (b) \emph{refuted sequential}
-          with a concrete conflict witness, (c) \emph{structurally sequential} (guarded fallback arm, outer wavefront
-          diagonal loop, pinned scope, unlifted early exit, or while loop), or (d) \emph{unknown} naming its blocking
-          access and analysis limitation (meaning \emph{not proved either way}, not \emph{proved sequential}).
-    \item Every computation lies on a dataflow path to an observable output, and no further rewrite of Stages 1--4
-          applies.
-\end{enumerate}
-\cpf is a preferred representative reached by a fixed four-stage pipeline (\Cref{sec:canon}), with convergence measured
-empirically rather than claimed via formal confluence (\Cref{ssec:eval-spellings}). Its attached metadata is
-\emph{evidence-carrying} rather than strict proof-carrying code~\cite{necula_proof-carrying_1997}: conflict witnesses
-and entry-checked predicates are independently checkable by execution, whereas proving levels, operator tags, and
-unknown blockers are structured compiler-emitted summaries that guide downstream specialization and coding agents. \cpf
-omits thread counts, memory spaces, and launch geometry, consulting a target tag only at five legality-preserving
-algorithmic choices (\Cref{ssec:recompose}).
+\begin{enumerate*}[label=(\roman*)]
+    \item every enforced dependence is an essential RAW dependence or a WAR/WAW dependence outside the renaming rules;
+    \item every loop carries a total disposition in four explicit buckets: \emph{proven parallel or lifted} (Parallel
+          Do-All Loop, Scan, Reduce, wavefront, or entry-guarded parallel loop), \emph{refuted sequential} with a
+          conflict witness, \emph{structurally sequential} (guarded fallback, outer wavefront diagonal, pinned scope,
+          unlifted early exit, or while loop), or \emph{unknown} naming its blocking access and analysis limit; and
+    \item every computation lies on a dataflow path to an observable output, with no further Stage 1--3 discovery
+          rewrite applicable.
+\end{enumerate*}
+\cpf is reached by a fixed three-stage discovery pipeline (\Cref{sec:canon}), with convergence measured empirically
+(\Cref{ssec:eval-spellings}). Its metadata is \emph{evidence-carrying}: witnesses and entry checks are executable, while
+proving levels, operator tags, and unknown blockers guide compilers and coding agents without committing to thread
+counts, memory spaces, or launch geometry.

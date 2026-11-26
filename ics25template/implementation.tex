@@ -1,41 +1,32 @@
 \section{Implementation and \cpf for Coding Agents}
 \label{sec:agents}
 
-We implement canonicalization, specialization, and the agent renderer on top of the open-source \dace compiler
-framework~\cite{ben-nun_stateful_2020}, packaging both the target-specialized performance floor
-(\Cref{sec:specialization}) and the loop legality proofs from target-neutral canonicalization (\Cref{sec:canon}) into
-one self-contained starting file (\Cref{fig:rendered}). Agents begin from uniform, compilable OpenMP or HIP code
-with every loop's proof attached as a structured comment, spending their budget on the open runtime-dependent tuning
-choices left by specialization.
+To let untrusted coding agents exploit established parallelism directly, we implement canonicalization, specialization,
+and an evidence-annotated renderer on top of \dace~\cite{ben-nun_stateful_2020}, delivering one self-contained C or HIP
+starting file carrying every loop's legality evidence (\Cref{fig:rendered}). Agents begin from a verified performance
+floor and focus their search budget on architecture- and workload-specific tuning.
 
-Two components carry the cost on real kernels. Derivation over \acds resolves routine loops cheaply with classical
-subscript tests and affine wavefronts, and sends only polynomial and indirect loops to \smt queries
-(\Cref{ssec:derive}, measured in \Cref{ssec:eval-cost}). Profitability-only specialization lowers the proven state to
-CPU and GPU code that sets the performance floor (\Cref{sec:specialization}), measured against a same-backend optimizing baseline and six external compilers on 441 kernels (\Cref{ssec:eval-compilers}).
+\paragraph{Implementation over \dace and production Fortran.}
+We realize \cpf as an analytical view, three-stage canonicalization pass, persistent evidence store, and renderer over
+\dace's \sdfg~\cite{ben-nun_stateful_2020}, reusing \dace's Python/NumPy and C front
+ends~\cite{ziogas_datacentric_python_2021, calotoiu_lifting_2022} and target code generation while adding high-level
+normalization, symbolic lifting, \acd derivation with witnesses and guards, and three-tier provenance tracking. To verify
+that our persistent IR imposes no structural limitations on real production HPC applications, we also built a compact
+Fortran front end (\texttt{dace-fortran}) consuming LLVM Flang's HLFIR~\cite{flang_hlfir_2023, brown_flang_2024} after
+semantic analysis: it preserves array shapes and Fortran dummy-argument non-aliasing, splits derived-type arrays into
+structure-of-arrays, and lowers jagged arrays to flat data plus offset arrays, admitting full production kernels
+unchanged (\Cref{ssec:eval-apps}).
 
-\paragraph{Implementation over \dace and Fortran HLFIR.}
-We realize the \cpf contract (\Cref{sec:model}) as an analytical view, canonicalization pass, and evidence store over
-\dace's \sdfg~\cite{ben-nun_stateful_2020}. \dace provides the base dataflow graph, symbolic access subsets, library
-nodes, and Python/NumPy and C front ends~\cite{ziogas_datacentric_python_2021, calotoiu_lifting_2022}; \cpf adds
-high-level rerolling and untiling normalization, symbolic equivalence lifting across eight operator families, the
-three-level \acd derivation pipeline with \smt conflict witnesses and entry-guarded versioning, persistent per-loop
-disposition and fact-provenance metadata, and the evidence-annotated agent renderer. For Fortran, we implemented
-\texttt{dace-fortran}, a front end translating LLVM Flang's HLFIR~\cite{flang_hlfir_2023, brown_flang_2024} into an
-\sdfg. Whereas \dace's earlier parser-based \texttt{f2dace} frontend operated on syntax trees, \texttt{dace-fortran}
-consumes HLFIR after Flang's semantic analysis, directly preserving array shapes, bounds, and Fortran's dummy-argument
-non-aliasing rule so the input contract of \Cref{sec:model} holds by language semantics. Arrays of derived types split
-into one logical array per component (structure-of-arrays), jagged arrays lower to a flat data array paired with an
-offset array, and compile-time configuration constants fold into the graph, exposing plain affine or indirect array
-accesses to canonicalization. During specialization (\Cref{sec:specialization}), \dace's backend expands each lifted
-library node once into the selected CPU or GPU implementation and emits target source.
-
-\paragraph{Self-contained rendering.}
-The rendered starting file compiles and runs with a stock toolchain, requiring zero \dace runtime headers or libraries.
-CPU targets emit one translation unit in C23 or C++20 with OpenMP, and GPU targets emit paired host and device units in
-HIP or CUDA. External libraries such as BLAS are declared directly when lifted operators bind to them, and the entry
-point preserves the exact call signature of the original kernel as a drop-in replacement under the non-aliasing and
-precondition contract of \Cref{sec:model}. Canonicalization and cleanup passes keep variable names compact and remove
-framework boilerplate so the rendered unit remains concise in an agent's context window.
+\paragraph{Self-contained rendering and attached evidence.}
+The rendered starting file compiles with a stock toolchain with zero \dace runtime headers or libraries: one C23/C++20
+OpenMP unit for CPU or paired host/device HIP/CUDA units for GPU, preserving the exact original call signature as a
+drop-in replacement. Cleanup passes shorten transient names and strip boilerplate to keep agent context compact. Every
+loop carries a structured comment above its pragmas projecting the six compiler outcomes (\Cref{tab:outcomes}) into
+three actionable agent classes, summarized in a unit header (\Cref{fig:rendered}): \emph{parallel} (proven
+\texttt{doall}, reduction operator, entry predicate, or wavefront skew) directs agents straight to scheduling and layout
+tuning; \emph{sequential} distinguishes conflict-witnessed illegal parallelization from loops serialized structurally or
+for locality; and \emph{unknown} names the blocking access and analysis limit (\extref{tab:unknown-reasons}) so manual
+legality checks focus strictly on unresolved loops.
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codec]
@@ -73,43 +64,20 @@ for (int64_t t = 0; t < T; t += 1) {
   for (int64_t i3 = 0; i3 < N; i3 += 1) x[i3] = y[i3];
 }
 \end{lstlisting}
-\caption{Rendered CPU \cpf for the running example (\Cref{fig:running}; identifiers shortened, comments wrapped,
-the scan helper called by name, and the header's class contract omitted). Every loop carries its class and reason above
-its pragma: the time loop with its conflict witness, the row, copy, and inner loops as parallel, the inner one as a
-reduction. The header summarizes the comments.}
+\caption{Rendered CPU \cpf for the running example (\Cref{fig:running}; identifiers shortened and scan helper called by
+name). Every loop carries its class and legality evidence above its pragma, summarized in the header.}
 \label{fig:rendered}
 \Description{C source of a loop nest with a comment above each loop that states its class.}
 \end{figure}
 
-\paragraph{Attached proof comments.}
-Every loop carries a concise comment, placed above its pragmas, projecting the six compiler outcomes
-(\Cref{tab:outcomes}) into three actionable agent classes, paired with a brief unit header that explains the contract
-and summarizes the loop classes (\Cref{fig:rendered}):
-\begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=1pt,topsep=2pt]
-    \item \emph{Parallel} covers proven Parallel Do-All Loops, reductions (naming operator and accumulator), guarded
-          parallel versions under their entry check, and wavefronts (stating the skew and parallel axis). Legality is
-          already settled, directing the agent straight to scheduling, tiling, vectorization, fusion, and memory layout.
-    \item \emph{Sequential} distinguishes two cases: loops backed by a concrete conflict witness (naming the
-          conflicting access and witness iterations, where unconditional parallelization is illegal without an
-          algorithmic rewrite or extra precondition), and loops kept sequential structurally or for locality (guarded
-          fallbacks, outer wavefront line loops, and chunk interiors in \Cref{sfig:spec-cpu}, whose comments state why
-          they stay sequential). Separating proven conflicts from locality-pinned and \emph{unknown} loops stops agents
-          from testing illegal parallel pragmas while preserving valid tuning freedom.
-    \item \emph{Unknown} names why a loop is unproven (\extref{tab:unknown-reasons}) and its blocking access, so the
-          agent focuses manual legality reasoning on those loops. The unit header lists only the reasons the unit
-          uses, each with what would make the loop parallel.
-\end{enumerate}
-
-\paragraph{Agent configurations and workflow.}
-Agents start from one of the files in \Cref{tab:ladder}. \emph{none} gives the original source and no skill;
-\emph{cpf-src} gives the specialized \cpf with its per-loop comments and header, and the full skill. Two ablations
-separate what the skill and the proof certificates each contribute: \emph{no skill} removes the skill while keeping
-\emph{cpf-src}, and \emph{no comments} strips all proof comments and the header (with a bare skill), serving as a
-parallel OpenMP/HIP starting point whose sequential loops remain silent and unexplained. Comparing \emph{cpf-src}
-against \emph{no comments} thus isolates the value of total loop classification and proof certificates over parallel
-directives alone. A compact skill document explains the three-class contract and instructs the agent to benchmark the
-verified drop-in file before editing; every agent targeting a kernel on a given device starts from the identical
-pre-rendered file.
+\paragraph{Agent configurations and controlled ablations.}
+\Cref{tab:ladder} defines four configurations isolating recovered parallel structure from explicit legality evidence and
+prompting. Baseline \emph{none} provides original source; \emph{cpf-src} supplies specialized \cpf with per-loop
+evidence comments, header, and a concise skill describing the three-class contract. Ablation \emph{no skill} removes the
+skill while keeping \emph{cpf-src}, whereas \emph{no comments} strips all evidence comments and the header, providing
+equivalent parallel OpenMP/HIP starting code with silent sequential loops. Comparing \emph{cpf-src} against \emph{no
+comments} isolates whether explicit legality evidence improves agent optimization beyond recovered parallel directives
+alone.
 
 \begin{table}[t]
 \centering
@@ -122,9 +90,9 @@ Configuration & Starting file & Skill & Isolates \\
 \emph{none} & Original source & None & Baseline \\
 \emph{cpf-src} & Specialized \cpf, comments, header & Full & \cpf as delivered \\
 no skill$^{*}$ & As \emph{cpf-src} & None & The skill \\
-no comments$^{*}$ & Specialized \cpf, comments stripped & Bare & Proof comments (vs.\ silent OpenMP/HIP) \\
+no comments$^{*}$ & Specialized \cpf, comments stripped & Bare & Legality evidence (vs.\ bare OpenMP/HIP) \\
 \bottomrule
 \end{tabularx}
-\caption{Agent configurations; $^{*}$ ablations of \emph{cpf-src} (\emph{no comments} provides parallel OpenMP/HIP starting code without proof certificates)}
+\caption{Agent configurations; $^{*}$ ablations of \emph{cpf-src} (\emph{no comments} supplies equivalent parallel OpenMP/HIP starting code without legality comments)}
 \label{tab:ladder}
 \end{table}

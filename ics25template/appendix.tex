@@ -164,7 +164,7 @@ first piece every read goes to the seam, since $i + K \ge s_0$, so the first pie
 \label{app:limits}
 
 These proofs establish output preservation and soundness of every recorded loop outcome for our fixed rewrite pipeline.
-Termination assumes simplification terminates (\Cref{ssec:recompose}), and lifted $\min$, $\max$, argmin, and argmax
+Termination assumes simplification terminates (\Cref{sec:specialize}), and lifted $\min$, $\max$, argmin, and argmax
 assume NaN-free inputs. Lifting an affine recurrence composes steps as $(c_2 c_1,\, c_2 d_1 + d_2)$, which in floating
 point distributes a product over a sum and may introduce rounding differences beyond reassociation.
 
