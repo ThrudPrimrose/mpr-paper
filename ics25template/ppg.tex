@@ -23,24 +23,24 @@ node holds a nested graph and is one of six parallel or control constructs:
 \end{enumerate*}
 Nodes without a graph path between them may execute in any order.
 
-\begin{table*}[t]
+\begin{table}[t]
 \centering
 \normalsize
-\setlength{\tabcolsep}{5pt}
-\begin{tabularx}{\textwidth}{@{}>{\RaggedRight\arraybackslash}Xcccccc@{}}
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabularx}{\linewidth}{@{}>{\RaggedRight\arraybackslash}Xcccccc@{}}
 \toprule
-Representation & Shapes & Indirect & Loops & Lib.\ ops & Source out & Evidence \\
+IR & \shortstack{Array\\shapes} & \shortstack{Indir.\\idx.} & Loops & \shortstack{Lib.\\ops} & \shortstack{Src.\\out} & Evid. \\
 \midrule
-LLVM IR~\cite{lattner_llvm_2004} & lost & ptr & CFG$^{*}$ & intrinsics & hard & opt-remarks \\
-MLIR \texttt{affine}~\cite{lattner_mlir_2021} & yes & no & yes & no & \texttt{emitc} & pass-local \\
-MLIR \texttt{scf}+\texttt{memref}+\texttt{linalg} & yes & yes$^{\dagger}$ & yes & \texttt{linalg} & \texttt{emitc} & none \\
-Flang High-Level Fortran IR (HLFIR)~\cite{flang_hlfir_2023} & yes & yes & yes & Fortran & no & none \\
-\cpf over \dace & yes & yes & yes & yes & C/HIP & persistent \\
+LLVM~\cite{lattner_llvm_2004} & lost & ptr & CFG$^{*}$ & intr. & hard & rem. \\
+\texttt{affine}~\cite{lattner_mlir_2021} & yes & no & yes & no & \texttt{emitc} & local \\
+\texttt{scf+linalg} & yes & yes$^{\dagger}$ & yes & \texttt{linalg} & \texttt{emitc} & none \\
+HLFIR~\cite{flang_hlfir_2023} & yes & yes & yes & Ftn & no & none \\
+\cpf (\dace) & yes & yes & yes & yes & C/HIP & pers. \\
 \bottomrule
 \end{tabularx}
-\caption{Scoped IR comparison for canonical parallelization and agent rendering. $^{*}$LLVM recovers loops via \texttt{LoopInfo}. $^{\dagger}$MLIR \texttt{linalg} requires structured maps and \texttt{sparse\_tensor}~\cite{bik_sparse_2022} targets declared sparse formats; \texttt{memref} aliases unless annotated, whereas \cpf relies on a caller/language non-aliasing contract.}
+\caption{Scoped IR comparison for canonical parallelization and agent rendering (\texttt{affine} and \texttt{scf}+\texttt{memref}+\texttt{linalg} are MLIR dialects; HLFIR is Flang's High-Level Fortran IR; \emph{Evid.}: optimization remarks, pass-local, or persistent per-loop evidence). $^{*}$LLVM recovers loops via \texttt{LoopInfo}. $^{\dagger}$MLIR \texttt{linalg} requires structured maps and \texttt{sparse\_tensor}~\cite{bik_sparse_2022} targets declared sparse formats; \texttt{memref} aliases unless annotated, whereas \cpf relies on a caller/language non-aliasing contract.}
 \label{tab:ir-compare}
-\end{table*}
+\end{table}
 
 \Cref{tab:ir-compare} shows why \cpf operates on logical arrays. Flattening multidimensional arrays to byte pointers in
 LLVM IR forces delinearization~\cite{maslov_delinearization_1992, grosser_delinearization_2015} and pointer-provenance
