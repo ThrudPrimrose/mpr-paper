@@ -157,8 +157,8 @@ fails validation in GCC, auto-parallel GCC, and Polly, while Numba \texttt{fastm
 
 \begin{table}[!t]
 \centering
-\footnotesize
-\setlength{\tabcolsep}{3pt}
+\small
+\setlength{\tabcolsep}{2.8pt}
 \begin{tabularx}{\linewidth}{@{}>{\RaggedRight\arraybackslash}Xcc@{}}
 \toprule
 Metric & LLR (262) & Sci. (179) \\
@@ -210,7 +210,7 @@ gfortran \texttt{-O3 -fopenmp} and vendor GPU builds}).
 
 \begin{table}[!t]
 \centering
-\footnotesize
+\small
 \setlength{\tabcolsep}{2.2pt}
 \begin{tabularx}{\linewidth}{@{}l>{\centering\arraybackslash}X>{\centering\arraybackslash}X>{\centering\arraybackslash}X>{\centering\arraybackslash}X@{}}
 \toprule
@@ -222,7 +222,7 @@ ICX 2026.1 & $1.77\times$ & $1.08\times$ & $1.64\times$ & $1.53\times$ \\
 NVC 26.9 & $1.78\times$ & $1.05\times$ & $1.69\times$ & $1.52\times$ \\
 AOCC 6.0 & $1.79\times$ & $1.13\times$ & $1.57\times$ & $1.59\times$ \\
 \midrule
-\multicolumn{5}{@{}l@{}}{\scriptsize Topology match: 16/17 families (41/45 spellings); 23 spellings share the first digest} \\
+\multicolumn{5}{@{}l@{}}{\footnotesize Topology match: 16/17 families (41/45 spellings); 23 share first digest} \\
 \bottomrule
 \end{tabularx}
 \caption{Spelling convergence across all 17 verified equivalence families (45 spellings) mined from the 262-kernel LLR

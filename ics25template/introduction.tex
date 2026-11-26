@@ -43,13 +43,13 @@ the implementation choices that obscure parallelism.
 \centering
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
-# assumes: arguments do not alias; 0 <= col[k] < N; K >= 1
+# assumes: no alias; 0 <= col[k] < N; K >= 1
 for t in [0:T]:
     for i in [0:N]:
         s = 0
         for k in [row_ptr[i]:row_ptr[i+1]]:
             s += val[k] * x[col[k]]
-        # Fig. 1 loop: parallel i < K, carried RAW i >= K
+        # Fig. 1: parallel i < K, carried RAW i >= K
 (*\codehlline*)        y[i] = s if i < K else s + y[i-1]
     x[:] = y
 \end{lstlisting}
