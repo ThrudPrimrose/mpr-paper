@@ -290,18 +290,18 @@
 
 \begin{abstract}
 Coding agents optimize kernels beyond fixed compiler passes, yet existing gains center on explicitly parallel operators
-such as PyTorch primitives. Imperative scientific array programs intertwine computation with implementation choices,
-forcing untrusted agents to discover parallelism, prove legality, and optimize simultaneously. We separate parallelism
-discovery from exploitation via the Canonical Parallel Form (\cpf), an evidence-carrying parallel representation over
-logical arrays. Three deterministic stages normalize source spellings, lift algebraic and collective operators, and
-derive affine and non-affine parallelism over an Analyzable Control Domain via subscript tests, wavefronts, and
-Satisfiability Modulo Theories queries with runtime guards. Every loop carries a total disposition and explicit
-assumption provenance; compilers specialize \cpf by profitability alone, while agents start from drop-in C or HIP code
-with per-loop legality evidence. On 262 MI300A loop-level cases, specialized \cpf validates every case, reaching
-$4.95\times$ on CPU and $43.7\times$ on GPU over Numba, matching hand-tuned Triton reference solutions ($49.2\times$,
-261/262). Across 17 spelling families on five x86 compilers, \cpf recovers 16 matching topologies and tightens
-single-thread margin by $1.57\times$--$1.69\times$ ($1.50\times$--$1.59\times$ speed-up), with controlled agent
-ablations (\pending{E3: cost, score, variance}) isolating parallel structure and legality evidence.
+such as PyTorch primitives. Imperative scientific array programs intertwine computational semantics with implementation
+choices, forcing untrusted optimizers to discover parallel structure, establish legality, and tune simultaneously. We
+separate parallelism discovery from parallelism exploitation via the Canonical Parallel Form (\cpf), a persistent,
+evidence-carrying parallel representation over logical arrays. Three deterministic stages normalize source spellings,
+lift algebraic operators, and derive affine and non-affine parallelism via subscript tests, wavefronts, and
+Satisfiability Modulo Theories queries with runtime guards, recording a total disposition and explicit assumption
+provenance on every loop. Compilers specialize this persistent parallel state by profitability alone, while coding
+agents exploit it from drop-in C or HIP code annotated with per-loop legality evidence. On 262 MI300A loop-level cases,
+specialized \cpf validates every case, reaching $4.95\times$ on CPU and $43.7\times$ on GPU over Numba and matching
+hand-tuned Triton reference solutions ($49.2\times$, 261/262); controlled ablations across 100 kernels and a 20-agent
+variability study (\pending{E3: correctness, speed-up, cost, variance}) isolate recovered parallel structure from
+legality evidence.
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}
