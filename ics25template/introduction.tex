@@ -22,15 +22,13 @@ constraints.
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/ppg-types.pdf}
-\caption{The guarded update loop of the running example (\Cref{sfig:running-source}, shaded line~8) in five
-representations. The control-flow graph (CFG) and program dependence graph keep the sequential source order. The
-program graph labels each statement with accessed subsets, and the Canonical Parallel Form (\cpf) splits the loop at
-$\min(K, N)$ into a Parallel Do-All Loop and a Sequential Loop carrying the recurrence, which \Cref{sfig:running-cpf}
-lifts to a scan.}
+\caption{Guarded update loop of the running example (\Cref{sfig:running-source}, shaded line~8).
+\textbf{Top:} sequential source (which control-flow and program dependence graphs keep ordered).
+\textbf{Bottom left:} the program graph attaches logical-array subset edges, isolating the green loop-carried RAW
+dependence to $i \ge K$. \textbf{Bottom right:} \cpf splits the loop at $K$ into a Parallel Do-All Loop and a lifted
+parallel scan (\Cref{sfig:running-cpf}).}
 \label{fig:ppg-types}
-\Description{Five panels in two rows showing line-numbered pseudocode, control-flow graph,
-program dependence graph with control and loop-carried RAW callouts, program graph with per-statement subsets, and
-Canonical Parallel Form splitting the loop at min(K, N) into a Parallel Do-All Loop and a Sequential Loop carrying the RAW recurrence.}
+\Description{Three-step diagram showing the guarded loop source at top, the program graph isolating the loop-carried RAW dependence to i >= K at bottom left, and CPF splitting it into a parallel doall loop and a lifted parallel scan at bottom right.}
 \end{figure}
 
 Conventional parallelizers and dependence analyzers address pieces of this barrier without giving an independent,

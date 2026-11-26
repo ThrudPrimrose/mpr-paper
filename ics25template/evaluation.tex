@@ -234,16 +234,13 @@ fastest-to-slowest margin; \emph{Tighter} is Source over \cpf margin; \emph{Spee
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\linewidth]{figs/e5-spellings}
-\caption{Performance and spelling stability across the 17 equivalence families mined from the 262-kernel LLR corpus on
-five x86 compilers (GCC~16.2, Clang~22.1.8, ICX~2026.1, NVC~26.9, AOCC~6.0; one thread, strict flags, AMD Epyc~7742).
-Shown are all six families with source margin $>1.2\times$ plus the 17-family geometric mean (the other 11 families all
-have source margin $\le 1.18\times$ and \cpf margin $\le 1.14\times$). \textbf{Top:} \cpf speed-up over raw source
-($\uparrow$ faster), confirming \cpf converges upward to vectorized performance ($43.8\times$ on Jacobi-2D Copy,
-$1.50\times$--$1.59\times$ overall geomean, $1.00\times$--$1.01\times$ median). \textbf{Bottom:} fastest-to-slowest
-margin within each family ($\downarrow$ tighter), collapsing all vectorizable families to $1.02\times$--$1.04\times$
-except Stride-2 Rec.\ (\texttt{stride2\_recurrence}, runtime stride $K{=}2$, which collapses at $T{=}64$).}
+\caption{Per-family spelling spread (slowest / fastest spelling, 5-compiler geometric mean, one thread, strict
+\texttt{-O3}) complementing \Cref{tab:spellings}'s per-compiler breakdown. Shown are all six families with source
+spread $>1.2\times$ plus the 17-family geometric mean (the other 11 families stay $\le 1.18\times$). Bold blue labels
+give \cpf speed-up over raw source, confirming \cpf collapses spelling spread to $1.0\times$ \emph{upward} to fast
+vectorized code ($43.8\times$ faster on Jacobi-2D Copy, $1.53\times$ overall).}
 \label{fig:e5-spellings}
-\Description{Two-panel HPCAgent-Bench-styled figure on log y-axes: top panel shows CPF speed-up over source -O3 across five x86 compilers, and bottom panel shows slowest-to-fastest spelling margin for Source -O3 versus CPF -O3, with two callout boxes explaining Jacobi-2D Copy and Stride-2 Rec.}
+\Description{Single compact log-scale bar chart comparing Source -O3 versus CPF -O3 slowest-to-fastest spelling spread across six high-spread kernel families plus the 17-family geometric mean, with blue speed-up labels above each family and a callout explaining Stride-2 Rec.}
 \end{figure}
 
 Normalization and symbolic lifting collapse equivalent source spellings into uniform parallel topologies before code
