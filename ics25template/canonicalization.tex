@@ -76,8 +76,8 @@ cheaply at early levels so exact solvers run only on unresolved pairs or sequent
 
 \begin{table}[t]
 \centering
-\small
-\setlength{\tabcolsep}{3.0pt}
+\normalsize
+\setlength{\tabcolsep}{2.5pt}
 \begin{tabularx}{\linewidth}{@{}l>{\RaggedRight\arraybackslash}X>{\RaggedRight\arraybackslash}X>{\RaggedRight\arraybackslash}X@{}}
 \toprule
 Level & Target loops & Analysis & Outcomes \\
@@ -161,8 +161,9 @@ parallel or lift to a scan (\Cref{sfig:running-cpf}).
 
 \begin{table}[t]
 \centering
-\small
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.19\linewidth}>{\raggedright\arraybackslash}p{0.43\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}@{}}
+\normalsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\linewidth}{@{}l>{\RaggedRight\arraybackslash}X>{\RaggedRight\arraybackslash}X@{}}
 \toprule
 Outcome & Proven condition & Evidence attached \\
 \midrule
@@ -173,7 +174,7 @@ wavefront & conflict-free along skewed diagonals & skew vector \\
 sequential & concrete admissible input with conflicting iterations & conflict witness and dependence kind \\
 unknown & proven neither way (\extref{tab:unknown-reasons}) & reason and blocking access \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \caption{Loop classification outcomes and recorded evidence}
 \label{tab:outcomes}
 \end{table}

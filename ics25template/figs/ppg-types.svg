@@ -1,79 +1,79 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="242.0pt" height="126.0pt" viewBox="0 0 242.0 126.0">
-<defs><marker id="ap" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M 0 1 L 7.5 4 L 0 7 Z" fill="#5B2C87"/></marker><marker id="ag" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M 0 1 L 7.5 4 L 0 7 Z" fill="#2E8540"/></marker><marker id="ab" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M 0 1 L 7.5 4 L 0 7 Z" fill="#1B4F8A"/></marker></defs>
-<rect x="0.0" y="0.0" width="242.0" height="126.0" rx="0" fill="#FFFFFF" stroke="none" stroke-width="0.6"/>
-<rect x="2.0" y="2.0" width="238.0" height="28.0" rx="1.0" fill="#FBF3EC" stroke="#CBD5E1" stroke-width="0.6"/>
-<text x="7.0" y="10.5" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="6.0" fill="#1F2328" text-anchor="start" font-weight="bold" xml:space="preserve">1. Imperative Loop</text>
-<text x="235.0" y="10.5" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="5.4" fill="#4B5563" text-anchor="end" xml:space="preserve">CFG / PDG keep loop sequential (loop-carried RAW)</text>
-<text x="7.0" y="22.8" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="6.0" fill="#1F2328" xml:space="preserve"><tspan fill="#CF222E" font-weight="bold">for</tspan> i <tspan fill="#CF222E" font-weight="bold">in</tspan> [0:N]:  <tspan fill="#CF222E" font-weight="bold">if</tspan> i &lt; K: y[i] = s[i]   <tspan fill="#CF222E" font-weight="bold">else</tspan>: y[i] = s[i] + y[i-1]</text>
-<path d="M 56.0 30.5 L 56.0 37.5" fill="none" stroke="#1B4F8A" stroke-width="0.9" marker-end="url(#ab)"/>
-<rect x="2.0" y="39.0" width="108.0" height="85.0" rx="1.0" fill="#F8FAFC" stroke="#64748B" stroke-width="0.75"/>
-<rect x="2.0" y="39.0" width="108.0" height="11.5" rx="1.0" fill="#E2E8F0" stroke="#64748B" stroke-width="0.65"/>
-<text x="6.5" y="47.0" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="5.6" fill="#1F2328" text-anchor="start" font-weight="bold" xml:space="preserve">2. Program Graph  (for i in [0, N))</text>
-<rect x="6.0" y="54.0" width="42.0" height="57.0" rx="0.8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.55"/>
-<rect x="6.0" y="54.0" width="42.0" height="9.5" rx="0.5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.5"/>
-<text x="27.0" y="60.8" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="5.4" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">i &lt; K</text>
-<circle cx="27.0" cy="72.0" r="5.2" fill="#DCCBF0" stroke="#5B2C87" stroke-width="0.7"/>
-<text x="27.0" y="74.1" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="6.0" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">s</text>
-<rect x="21.5" y="82.8" width="11.0" height="8.5" rx="0.8" fill="#FBE1C8" stroke="#C98A4B" stroke-width="0.55"/>
-<text x="27.0" y="89.0" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="6.0" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">=</text>
-<circle cx="27.0" cy="103.0" r="5.2" fill="#DCCBF0" stroke="#5B2C87" stroke-width="0.7"/>
-<text x="27.0" y="105.1" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="6.0" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">y</text>
-<path d="M 27.0 77.4 L 27.0 82.2" fill="none" stroke="#5B2C87" stroke-width="0.75" marker-end="url(#ap)"/>
-<path d="M 27.0 91.4 L 27.0 97.2" fill="none" stroke="#5B2C87" stroke-width="0.75" marker-end="url(#ap)"/>
-<text x="18.5" y="81.2" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="5.0" fill="#5B2C87" text-anchor="middle" font-weight="bold" xml:space="preserve">[i]</text>
-<text x="18.5" y="96.0" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="5.0" fill="#5B2C87" text-anchor="middle" font-weight="bold" xml:space="preserve">[i]</text>
-<rect x="52.0" y="54.0" width="54.0" height="57.0" rx="0.8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.55"/>
-<rect x="52.0" y="54.0" width="54.0" height="9.5" rx="0.5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.5"/>
-<text x="79.0" y="60.8" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="5.2" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">ELSE (i &gt;= K)</text>
-<circle cx="65.0" cy="72.0" r="5.2" fill="#DCCBF0" stroke="#5B2C87" stroke-width="0.7"/>
-<text x="65.0" y="74.1" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="6.0" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">s</text>
-<circle cx="85.0" cy="72.0" r="5.2" fill="#DCCBF0" stroke="#5B2C87" stroke-width="0.7"/>
-<text x="85.0" y="74.1" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="6.0" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">y</text>
-<rect x="69.5" y="82.8" width="11.0" height="8.5" rx="0.8" fill="#FBE1C8" stroke="#C98A4B" stroke-width="0.55"/>
-<text x="75.0" y="89.0" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="6.0" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">+</text>
-<circle cx="75.0" cy="103.0" r="5.2" fill="#DCCBF0" stroke="#5B2C87" stroke-width="0.7"/>
-<text x="75.0" y="105.1" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="6.0" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">y</text>
-<path d="M 67.0 77.0 L 72.5 82.3" fill="none" stroke="#5B2C87" stroke-width="0.75" marker-end="url(#ap)"/>
-<path d="M 83.0 77.0 L 77.5 82.3" fill="none" stroke="#5B2C87" stroke-width="0.75" marker-end="url(#ap)"/>
-<path d="M 75.0 91.4 L 75.0 97.2" fill="none" stroke="#5B2C87" stroke-width="0.75" marker-end="url(#ap)"/>
-<text x="60.5" y="82.2" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="4.9" fill="#5B2C87" text-anchor="middle" font-weight="bold" xml:space="preserve">[i]</text>
-<text x="89.5" y="82.2" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="4.8" fill="#5B2C87" text-anchor="middle" font-weight="bold" xml:space="preserve">[i-1]</text>
-<text x="66.5" y="96.0" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="4.9" fill="#5B2C87" text-anchor="middle" font-weight="bold" xml:space="preserve">[i]</text>
-<path d="M 80.4 103.0 L 100.5 103.0 L 100.5 72.0 L 91.2 72.0" fill="none" stroke="#2E8540" stroke-width="0.9" marker-end="url(#ag)"/>
-<rect x="85.0" y="98.5" width="19.0" height="8.2" rx="0.8" fill="#2E8540" stroke="none" stroke-width="0.6"/>
-<text x="94.5" y="104.5" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="4.9" fill="#FFFFFF" text-anchor="middle" font-weight="bold" xml:space="preserve">RAW</text>
-<text x="56.0" y="119.5" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="5.2" fill="#4B5563" text-anchor="middle" font-weight="bold" xml:space="preserve">Subset edges isolate RAW to i &gt;= K</text>
-<path d="M 111.5 81.0 L 125.0 81.0" fill="none" stroke="#1B4F8A" stroke-width="1.1" marker-end="url(#ab)"/>
-<text x="118.5" y="74.5" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="5.4" fill="#1B4F8A" text-anchor="middle" font-weight="bold" xml:space="preserve">split</text>
-<text x="118.5" y="89.5" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="5.4" fill="#1B4F8A" text-anchor="middle" font-weight="bold" xml:space="preserve">at K</text>
-<rect x="127.0" y="39.0" width="113.0" height="85.0" rx="1.0" fill="#F8FBFF" stroke="#1B4F8A" stroke-width="0.85"/>
-<rect x="127.0" y="39.0" width="113.0" height="11.5" rx="1.0" fill="#1B4F8A" stroke="#1B4F8A" stroke-width="0.65"/>
-<text x="131.5" y="47.0" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="5.6" fill="#FFFFFF" text-anchor="start" font-weight="bold" xml:space="preserve">3. Canonical Parallel Form (CPF)</text>
-<rect x="131.0" y="54.0" width="48.0" height="57.0" rx="0.8" fill="#FFFFFF" stroke="#5B2C87" stroke-width="0.8"/>
-<rect x="131.0" y="54.0" width="48.0" height="9.5" rx="0.5" fill="#5B2C87" stroke="#5B2C87" stroke-width="0.5"/>
-<text x="155.0" y="60.8" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="5.2" fill="#FFFFFF" text-anchor="middle" font-weight="bold" xml:space="preserve">doall [0, K)</text>
-<circle cx="155.0" cy="72.0" r="5.2" fill="#DCCBF0" stroke="#5B2C87" stroke-width="0.7"/>
-<text x="155.0" y="74.1" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="6.0" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">s</text>
-<rect x="149.5" y="82.8" width="11.0" height="8.5" rx="0.8" fill="#FBE1C8" stroke="#C98A4B" stroke-width="0.55"/>
-<text x="155.0" y="89.0" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="6.0" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">=</text>
-<circle cx="155.0" cy="103.0" r="5.2" fill="#DCCBF0" stroke="#5B2C87" stroke-width="0.7"/>
-<text x="155.0" y="105.1" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="6.0" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">y</text>
-<path d="M 155.0 77.4 L 155.0 82.2" fill="none" stroke="#5B2C87" stroke-width="0.75" marker-end="url(#ap)"/>
-<path d="M 155.0 91.4 L 155.0 97.2" fill="none" stroke="#5B2C87" stroke-width="0.75" marker-end="url(#ap)"/>
-<text x="146.5" y="81.2" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="5.0" fill="#5B2C87" text-anchor="middle" font-weight="bold" xml:space="preserve">[i]</text>
-<text x="146.5" y="96.0" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="5.0" fill="#5B2C87" text-anchor="middle" font-weight="bold" xml:space="preserve">[i]</text>
-<rect x="183.0" y="54.0" width="53.0" height="57.0" rx="0.8" fill="#FFFFFF" stroke="#0550AE" stroke-width="0.8"/>
-<rect x="183.0" y="54.0" width="53.0" height="9.5" rx="0.5" fill="#0550AE" stroke="#0550AE" stroke-width="0.5"/>
-<text x="209.5" y="60.8" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="5.2" fill="#FFFFFF" text-anchor="middle" font-weight="bold" xml:space="preserve">@scan [K, N)</text>
-<circle cx="209.5" cy="72.0" r="5.2" fill="#DCCBF0" stroke="#5B2C87" stroke-width="0.7"/>
-<text x="209.5" y="74.1" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="6.0" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">s</text>
-<rect x="193.5" y="82.5" width="32.0" height="9.5" rx="0.8" fill="#DCEBFB" stroke="#0550AE" stroke-width="0.65"/>
-<text x="209.5" y="89.2" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="5.2" fill="#0550AE" text-anchor="middle" font-weight="bold" xml:space="preserve">Prefix (+)</text>
-<circle cx="209.5" cy="103.0" r="5.2" fill="#DCCBF0" stroke="#5B2C87" stroke-width="0.7"/>
-<text x="209.5" y="105.1" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="6.0" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">y</text>
-<path d="M 209.5 77.4 L 209.5 82.0" fill="none" stroke="#0550AE" stroke-width="0.75" marker-end="url(#ab)"/>
-<path d="M 209.5 92.2 L 209.5 97.2" fill="none" stroke="#0550AE" stroke-width="0.75" marker-end="url(#ab)"/>
-<text x="195.5" y="81.0" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="4.8" fill="#0550AE" text-anchor="middle" font-weight="bold" xml:space="preserve">[K:N]</text>
-<text x="195.5" y="96.2" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="4.8" fill="#0550AE" text-anchor="middle" font-weight="bold" xml:space="preserve">[K:N]</text>
-<text x="183.5" y="119.5" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="5.2" fill="#1B4F8A" text-anchor="middle" font-weight="bold" xml:space="preserve">Parallel copy + lifted parallel scan</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="242.0pt" height="142.0pt" viewBox="0 0 242.0 142.0">
+<defs><marker id="ap" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="4.4" markerHeight="4.4" orient="auto"><path d="M 0 1 L 7.5 4 L 0 7 Z" fill="#5B2C87"/></marker><marker id="ag" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="4.4" markerHeight="4.4" orient="auto"><path d="M 0 1 L 7.5 4 L 0 7 Z" fill="#2E8540"/></marker><marker id="ab" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="4.6" markerHeight="4.6" orient="auto"><path d="M 0 1 L 7.5 4 L 0 7 Z" fill="#1B4F8A"/></marker></defs>
+<rect x="0.0" y="0.0" width="242.0" height="142.0" rx="0" fill="#FFFFFF" stroke="none" stroke-width="0.6"/>
+<rect x="2.0" y="2.0" width="238.0" height="32.0" rx="1.0" fill="#FBF3EC" stroke="#CBD5E1" stroke-width="0.65"/>
+<text x="6.0" y="11.8" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="7.2" fill="#1F2328" text-anchor="start" font-weight="bold" xml:space="preserve">1. Imperative Loop</text>
+<text x="236.0" y="11.8" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="6.4" fill="#4B5563" text-anchor="end" xml:space="preserve">CFG / PDG keep loop sequential</text>
+<text x="6.0" y="26.5" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="6.6" fill="#1F2328" xml:space="preserve"><tspan fill="#CF222E" font-weight="bold">for</tspan> i <tspan fill="#CF222E" font-weight="bold">in</tspan> [0:N]: <tspan fill="#CF222E" font-weight="bold">if</tspan> i&lt;K: y[i]=s[i] <tspan fill="#CF222E" font-weight="bold">else</tspan>: y[i]=s[i]+y[i-1]</text>
+<path d="M 56.0 34.5 L 56.0 42.0" fill="none" stroke="#1B4F8A" stroke-width="0.95" marker-end="url(#ab)"/>
+<rect x="2.0" y="43.5" width="108.0" height="96.5" rx="1.0" fill="#F8FAFC" stroke="#64748B" stroke-width="0.75"/>
+<rect x="2.0" y="43.5" width="108.0" height="13.5" rx="1.0" fill="#E2E8F0" stroke="#64748B" stroke-width="0.65"/>
+<text x="6.0" y="52.9" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="6.6" fill="#1F2328" text-anchor="start" font-weight="bold" xml:space="preserve">2. Program Graph (for)</text>
+<rect x="5.5" y="60.5" width="42.0" height="64.0" rx="0.8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.55"/>
+<rect x="5.5" y="60.5" width="42.0" height="11.0" rx="0.5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.5"/>
+<text x="26.5" y="68.3" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="6.4" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">i &lt; K</text>
+<circle cx="26.5" cy="81.5" r="6.0" fill="#DCCBF0" stroke="#5B2C87" stroke-width="0.75"/>
+<text x="26.5" y="83.9" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="7.2" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">s</text>
+<rect x="20.2" y="93.8" width="12.5" height="9.5" rx="0.8" fill="#FBE1C8" stroke="#C98A4B" stroke-width="0.6"/>
+<text x="26.5" y="100.8" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="7.0" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">=</text>
+<circle cx="26.5" cy="116.0" r="6.0" fill="#DCCBF0" stroke="#5B2C87" stroke-width="0.75"/>
+<text x="26.5" y="118.4" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="7.2" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">y</text>
+<path d="M 26.5 87.7 L 26.5 93.0" fill="none" stroke="#5B2C87" stroke-width="0.8" marker-end="url(#ap)"/>
+<path d="M 26.5 103.5 L 26.5 109.3" fill="none" stroke="#5B2C87" stroke-width="0.8" marker-end="url(#ap)"/>
+<text x="17.0" y="91.7" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="6.0" fill="#5B2C87" text-anchor="middle" font-weight="bold" xml:space="preserve">[i]</text>
+<text x="17.0" y="108.0" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="6.0" fill="#5B2C87" text-anchor="middle" font-weight="bold" xml:space="preserve">[i]</text>
+<rect x="51.0" y="60.5" width="55.5" height="64.0" rx="0.8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.55"/>
+<rect x="51.0" y="60.5" width="55.5" height="11.0" rx="0.5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="0.5"/>
+<text x="78.8" y="68.3" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="6.1" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">ELSE (i&gt;=K)</text>
+<circle cx="64.0" cy="81.5" r="6.0" fill="#DCCBF0" stroke="#5B2C87" stroke-width="0.75"/>
+<text x="64.0" y="83.9" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="7.2" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">s</text>
+<circle cx="85.0" cy="81.5" r="6.0" fill="#DCCBF0" stroke="#5B2C87" stroke-width="0.75"/>
+<text x="85.0" y="83.9" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="7.2" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">y</text>
+<rect x="68.2" y="93.8" width="12.5" height="9.5" rx="0.8" fill="#FBE1C8" stroke="#C98A4B" stroke-width="0.6"/>
+<text x="74.5" y="100.8" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="7.0" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">+</text>
+<circle cx="74.5" cy="116.0" r="6.0" fill="#DCCBF0" stroke="#5B2C87" stroke-width="0.75"/>
+<text x="74.5" y="118.4" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="7.2" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">y</text>
+<path d="M 66.2 87.3 L 71.5 93.1" fill="none" stroke="#5B2C87" stroke-width="0.8" marker-end="url(#ap)"/>
+<path d="M 82.8 87.3 L 77.5 93.1" fill="none" stroke="#5B2C87" stroke-width="0.8" marker-end="url(#ap)"/>
+<path d="M 74.5 103.5 L 74.5 109.3" fill="none" stroke="#5B2C87" stroke-width="0.8" marker-end="url(#ap)"/>
+<text x="59.2" y="92.7" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="5.8" fill="#5B2C87" text-anchor="middle" font-weight="bold" xml:space="preserve">[i]</text>
+<text x="90.2" y="92.7" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="5.8" fill="#5B2C87" text-anchor="middle" font-weight="bold" xml:space="preserve">[i-1]</text>
+<text x="65.0" y="108.0" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="5.8" fill="#5B2C87" text-anchor="middle" font-weight="bold" xml:space="preserve">[i]</text>
+<path d="M 80.7 116.0 L 102.0 116.0 L 102.0 81.5 L 91.8 81.5" fill="none" stroke="#2E8540" stroke-width="0.95" marker-end="url(#ag)"/>
+<rect x="83.5" y="111.0" width="22.0" height="9.6" rx="0.8" fill="#2E8540" stroke="none" stroke-width="0.6"/>
+<text x="94.5" y="118.1" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="5.8" fill="#FFFFFF" text-anchor="middle" font-weight="bold" xml:space="preserve">RAW</text>
+<text x="56.0" y="134.7" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="6.2" fill="#4B5563" text-anchor="middle" font-weight="bold" xml:space="preserve">Isolates RAW to i &gt;= K</text>
+<path d="M 111.5 91.5 L 125.0 91.5" fill="none" stroke="#1B4F8A" stroke-width="1.2" marker-end="url(#ab)"/>
+<text x="118.5" y="84.5" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="6.2" fill="#1B4F8A" text-anchor="middle" font-weight="bold" xml:space="preserve">split</text>
+<text x="118.5" y="100.5" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="6.2" fill="#1B4F8A" text-anchor="middle" font-weight="bold" xml:space="preserve">at K</text>
+<rect x="127.0" y="43.5" width="113.0" height="96.5" rx="1.0" fill="#F8FBFF" stroke="#1B4F8A" stroke-width="0.85"/>
+<rect x="127.0" y="43.5" width="113.0" height="13.5" rx="1.0" fill="#1B4F8A" stroke="#1B4F8A" stroke-width="0.65"/>
+<text x="131.0" y="52.9" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="6.6" fill="#FFFFFF" text-anchor="start" font-weight="bold" xml:space="preserve">3. Canonical Parallel Form</text>
+<rect x="130.5" y="60.5" width="48.0" height="64.0" rx="0.8" fill="#FFFFFF" stroke="#5B2C87" stroke-width="0.8"/>
+<rect x="130.5" y="60.5" width="48.0" height="11.0" rx="0.5" fill="#5B2C87" stroke="#5B2C87" stroke-width="0.5"/>
+<text x="154.5" y="68.3" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="6.0" fill="#FFFFFF" text-anchor="middle" font-weight="bold" xml:space="preserve">doall [0,K)</text>
+<circle cx="154.5" cy="81.5" r="6.0" fill="#DCCBF0" stroke="#5B2C87" stroke-width="0.75"/>
+<text x="154.5" y="83.9" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="7.2" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">s</text>
+<rect x="148.2" y="93.8" width="12.5" height="9.5" rx="0.8" fill="#FBE1C8" stroke="#C98A4B" stroke-width="0.6"/>
+<text x="154.5" y="100.8" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="7.0" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">=</text>
+<circle cx="154.5" cy="116.0" r="6.0" fill="#DCCBF0" stroke="#5B2C87" stroke-width="0.75"/>
+<text x="154.5" y="118.4" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="7.2" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">y</text>
+<path d="M 154.5 87.7 L 154.5 93.0" fill="none" stroke="#5B2C87" stroke-width="0.8" marker-end="url(#ap)"/>
+<path d="M 154.5 103.5 L 154.5 109.3" fill="none" stroke="#5B2C87" stroke-width="0.8" marker-end="url(#ap)"/>
+<text x="145.0" y="91.7" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="6.0" fill="#5B2C87" text-anchor="middle" font-weight="bold" xml:space="preserve">[i]</text>
+<text x="145.0" y="108.0" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="6.0" fill="#5B2C87" text-anchor="middle" font-weight="bold" xml:space="preserve">[i]</text>
+<rect x="182.0" y="60.5" width="54.5" height="64.0" rx="0.8" fill="#FFFFFF" stroke="#0550AE" stroke-width="0.8"/>
+<rect x="182.0" y="60.5" width="54.5" height="11.0" rx="0.5" fill="#0550AE" stroke="#0550AE" stroke-width="0.5"/>
+<text x="209.2" y="68.3" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="6.0" fill="#FFFFFF" text-anchor="middle" font-weight="bold" xml:space="preserve">@scan [K,N)</text>
+<circle cx="209.2" cy="81.5" r="6.0" fill="#DCCBF0" stroke="#5B2C87" stroke-width="0.75"/>
+<text x="209.2" y="83.9" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="7.2" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">s</text>
+<rect x="189.5" y="93.0" width="39.5" height="11.2" rx="0.8" fill="#DCEBFB" stroke="#0550AE" stroke-width="0.65"/>
+<text x="209.2" y="101.0" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="6.2" fill="#0550AE" text-anchor="middle" font-weight="bold" xml:space="preserve">Prefix (+)</text>
+<circle cx="209.2" cy="116.0" r="6.0" fill="#DCCBF0" stroke="#5B2C87" stroke-width="0.75"/>
+<text x="209.2" y="118.4" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, Courier New, monospace" font-size="7.2" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">y</text>
+<path d="M 209.2 87.7 L 209.2 92.5" fill="none" stroke="#0550AE" stroke-width="0.8" marker-end="url(#ab)"/>
+<path d="M 209.2 104.4 L 209.2 109.3" fill="none" stroke="#0550AE" stroke-width="0.8" marker-end="url(#ab)"/>
+<text x="193.5" y="91.1" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="5.7" fill="#0550AE" text-anchor="middle" font-weight="bold" xml:space="preserve">[K:N]</text>
+<text x="193.5" y="108.5" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="5.7" fill="#0550AE" text-anchor="middle" font-weight="bold" xml:space="preserve">[K:N]</text>
+<text x="183.5" y="134.7" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="6.2" fill="#1B4F8A" text-anchor="middle" font-weight="bold" xml:space="preserve">Parallel copy + lifted scan</text>
 </svg>
