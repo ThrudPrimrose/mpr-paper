@@ -5,9 +5,9 @@ With parallel legality settled in target-neutral \cpf (\Cref{sec:model,sec:canon
 hardware-specific schedules (fusing adjacent Parallel Loops, coarsening excess parallelism, selecting collective
 implementations, and mapping work onto CPU threads/SIMD or GPU blocks) using target cost heuristics without re-running
 dependence analysis. Because \cpf retains the lowest-depth parallel form whenever multiple valid forms exist,
-specialization starts from maximum available parallelism and coarsens downward to fit the target hardware. Immediately
-before code generation, each Conditionally Parallel Loop lowers to \texttt{if ($P$) parallel else sequential} (or a
-single loop if $P$ resolves statically).
+specialization starts from maximum available parallelism and coarsens downward to fit the target hardware. Code generation
+emits the guard of every Conditionally Parallel Loop as a runtime check, \texttt{if ($P$) parallel else sequential};
+a guard decided at compile time leaves a single loop.
 
 \paragraph{One canonical form, two target lowerings.}
 Read-ahead anti-dependences (\Cref{fig:specialize-antidep}) illustrate how one discovered parallel form lowers

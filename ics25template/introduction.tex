@@ -57,8 +57,8 @@ splitting at $K$. Both coding agents and compilers start from this representatio
 We address this gap with the Canonical Parallel Form (\cpf), a parallel-first intermediate representation (IR) that
 separates deterministic parallelism discovery from exploitation (\Cref{sec:model}). Two design choices distinguish \cpf
 from prior IRs and remark pipelines. First, \cpf makes both data assumptions and parallelism state \emph{persistent}:
-every logical array carries its assumptions (such as non-aliasing or monotonic index arrays) in its data descriptor
-across all stages, and every loop persistently carries its proven parallelism state across passes, targets, and
+distinct logical arrays never overlap, and every logical array carries its assumptions (such as index bounds or a
+monotonic index array) in its data descriptor across all stages, and every loop persistently carries its proven parallelism state across passes, targets, and
 consumers.
 Second, \cpf introduces the \emph{Analyzable Control Domain (\acd)} for loops whose bounds, branches, and subscripts
 depend only on unmodified values, allowing conflict checks independent of execution order even on polynomial and

@@ -10,8 +10,10 @@ analysis blocker).
 \cpf builds on four high-level constructs (\Cref{fig:ppg-types}):
 \begin{enumerate}[label=(\roman*)]
     \item \textbf{Logical arrays with persistent data-descriptor conditions.} Arrays retain their multidimensional
-          symbolic shapes and carry known scalar or array assumptions directly in their data descriptors (such as
-          non-aliasing, index bounds \texttt{0 <= col[k] < N}, or monotonic \texttt{row\_ptr}). Unlike byte-pointer IRs
+          symbolic shapes, and distinct logical arrays never overlap: the front end admits a source only under its
+          non-aliasing premise (C \texttt{restrict}, Fortran argument rules). Each data descriptor carries the known
+          scalar or array assumptions (such as index bounds \texttt{0 <= col[k] < N} or a monotonic
+          \texttt{row\_ptr}). Unlike byte-pointer IRs
           such as LLVM, logical arrays avoid delinearization~\cite{maslov_delinearization_1992,
           grosser_delinearization_2015} and pointer-provenance recovery~\cite{lee_reconciling_2018,
           weber_relaxing_2025}, enabling clean C/HIP rendering for coding agents (\Cref{tab:ir-compare}).
@@ -26,9 +28,8 @@ analysis blocker).
           (b)~\emph{Parallel Loop} (commonly referred to as \texttt{doall}), whose iterations have no cross-iteration
           conflicts and execute in any order; or
           (c)~\emph{Conditionally Parallel Loop}, a native IR loop paired with a guard predicate $P$ under which its
-          iterations are conflict-free. Keeping guarded parallelism as one native node avoids duplicating loop bodies
-          during analysis and specialization; immediately before code generation, it reduces to
-          \texttt{if ($P$) parallel else sequential} (or collapses to a single loop when $P$ resolves statically).
+          iterations are conflict-free. Analysis and specialization treat it as one loop with one copy of the body;
+          only code generation turns $P$ into a runtime check (\Cref{sec:specialization}).
     \item \textbf{Collective and library nodes.} First-class \texttt{Reduce}, \texttt{Scan}, and dense linear-algebra
           nodes represent parallelizable algebraic operators directly.
 \end{enumerate}

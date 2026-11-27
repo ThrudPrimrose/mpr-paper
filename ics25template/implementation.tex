@@ -24,8 +24,9 @@ and multi-file boilerplate hurt LLM edit reliability, our agent-oriented single-
 two cleanup passes over standard compiler output (\emph{cpf-std}): (i)~compact renaming shortens generated temporaries,
 symbols, and static helpers (\texttt{arr0}, \texttt{sym0}, \texttt{f0}) while preserving entry signatures and stripping
 dead helpers; and (ii)~single-file workspace lowering co-locates \texttt{\_\_global\_\_} kernels with default-stream
-launches, drops host/device state wrappers, and carves persistent temporaries from one 64-byte-aligned caller workspace
-(sized by a symbolic header expression that the judge parses and grows if an agent requests scratchpad memory).
+launches, drops host/device state wrappers, and carves persistent temporaries from one 64-byte-aligned caller workspace.
+A symbolic expression in the file header sizes the workspace; the judge applies it to every request that names no size
+and fails any call that writes past the bytes it was given.
 
 \paragraph{Per-loop legality comments.}
 Proven parallelism is encoded structurally in the emitted OpenMP pragmas, HIP kernels, entry guards, and lifted
@@ -82,37 +83,32 @@ legality comments above each pragma.}
 \end{figure}
 
 \paragraph{Agent configurations and ablations.}
-\Cref{tab:ladder} isolates three factors: recovered parallel structure, agent-interface cleanliness, and legality
-comments. Baseline \emph{none} gives original source without a skill; the \cpf skill supplies only the three-class
-comment legend (no hardware tuning recipes). Pairing standard compiler output \emph{cpf-std} (two-file GPU wrappers,
-static transient caches, reference-copy staging, unanchored prompt) against \emph{cpf-agent} (single-file workspace
-lowering, direct editable staging, verified starting speed-up in prompt), both with and without comments (\emph{bare})
-plus \emph{no skill}, separates each factor stratified by CPU and GPU. We omit remarks on raw sequential source because
-entangled dependences leave truthful remarks reporting only blocked loops without structural parallelization.
+\Cref{tab:ladder} lists the configurations; each ablation changes one factor of its parent. \emph{none} starts from
+the original source without a skill. \emph{cpf-std} starts from standard compiler output: GPU code split over two
+files, transients cached in static state, and a reference copy beside the editable file. \emph{cpf-agent} starts from
+the single-file lowering above, staged as the editable file, and the prompt states its verified speed-up. The skill
+supplies only the legend of the three comment classes, with no hardware tuning recipes. We attach no remarks to raw
+sequential source: with its dependences still entangled, truthful remarks could only report blocked loops.
 
 \begin{table}[t]
 \centering
 \normalsize
 \tablegridsetup
-\setlength{\tabcolsep}{2.2pt}
-\begin{tabularx}{\linewidth}{@{}l|>{\RaggedRight\arraybackslash}X|>{\RaggedRight\arraybackslash}X@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l|l|c|c@{}}
 \toptable
-Configuration & Starting file \& staging & Isolates \\
+Configuration & Starting code & Comments & Skill \\
 \midtable
-\emph{none} & Original source, no skill & Baseline \\
+\emph{none} & original source & -- & -- \\
 \rowsep
-\emph{cpf-std} & Two-file GPU/copy, comments, skill & Standard compiler output \\
+\emph{cpf-std} & standard \cpf output & \checkmark & \checkmark \\
+\emph{cpf-std} (bare)$^{*}$ & standard \cpf output & -- & \checkmark \\
 \rowsep
-\emph{cpf-std} (bare)$^{*}$ & \emph{cpf-std}, comments stripped & Comments on \emph{cpf-std} \\
-\rowsep
-\emph{cpf-agent} & Single-file, workspace, prompt, skill & Agent-oriented interface \\
-\rowsep
-\emph{cpf-agent} (bare)$^{*}$ & \emph{cpf-agent}, comments stripped & Comments on \emph{cpf-agent} \\
-\rowsep
-\emph{cpf-agent} (no skill)$^{*}$ & \emph{cpf-agent} without skill & Skill legend \\
+\emph{cpf-agent} & single-file \cpf & \checkmark & \checkmark \\
+\emph{cpf-agent} (bare)$^{*}$ & single-file \cpf & -- & \checkmark \\
+\emph{cpf-agent} (no skill)$^{*}$ & single-file \cpf & \checkmark & -- \\
 \bottable
-\end{tabularx}
-\caption{Agent configurations ($^{*}$ablations) isolating recovered parallel structure, interface cleanliness, and
-legality comments.}
+\end{tabular}
+\caption{Agent configurations ($^{*}$ablations). Each ablation differs from its parent in one column.}
 \label{tab:ladder}
 \end{table}
