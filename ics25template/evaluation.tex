@@ -13,11 +13,12 @@ applicability (\Cref{ssec:eval-apps}); and five-compiler spelling convergence (\
 \begin{figure*}[t]
 \centering
 \figslot{figs/e3-agents}{\linewidth}{4.0cm}
-\caption{Agent performance and billed cost starting from \emph{cpf-src} against \emph{none} on the 100
+\caption{Agent performance and billed cost starting from \emph{cpf-agent} against \emph{none} on the 100
 single-node kernels, one row per model (\texttt{gpt-oss-120b}, \texttt{Qwen3.8-27B}, \texttt{Kimi-K2.7},
-\texttt{GLM-5.3}). Panels show solved kernels of 100 and \emph{cpf-src}/\emph{none} ratios (95\% confidence intervals, log axis) for
-score, mutually solved speed-up, and cost under \texttt{1/0.1/1} and \texttt{1/0.1/5} cards ($1.2\times$ equivalence
-band shaded). \pending{E3: drawn from 1.0.5 run records}}
+\texttt{GLM-5.3}). Panels show solved kernels of 100, \emph{cpf-agent}/\emph{none} ratios (with unedited \cpf static
+floor and marginal post-agent uplift overlaid), mutually solved speed-up, and cost under \texttt{1/0.1/1} and
+\texttt{1/0.1/5} cards (95\% CIs, log axis, $1.2\times$ equivalence band shaded). \pending{TODO E3: drawn from 1.0.5 run
+records}}
 \label{fig:agents}
 \Description{Forest plot of cpf-src over none ratios per model, for solved counts, score, speed-up and two cost cards.}
 \end{figure*}
@@ -29,39 +30,45 @@ Python~3.12.3, Numba~0.68.0, Triton~3.6.0, Z3~5.1.0, islpy~2026.2.2, \dace-exten
 \pending{1.0.5 commit, Pluto, PPCG, Claude Code, vLLM, model checkpoints}). Spelling convergence runs on a dual-socket
 AMD Epyc~7742 (AVX2) with GCC~16.2.0, Clang~22.1.8, Intel oneAPI C++ Compiler (ICX)~2026.1.1, NVIDIA HPC C compiler
 (NVC)~26.9, and AMD Optimizing C/C++ Compiler (AOCC)~6.0. Compiler evaluation spans 441 HPCAgent-Bench~\pending{cite:
-HPCAgent-Bench} kernels: the 262-case loop-level reasoning (LLR) corpus (kernels $\times$ 2 datatypes, 249 single-nest,
-pairing adapted TSVC loops~\cite{maleki_evaluation_2011} with fusion, wavefront, scan, argmax, anti-dependence, and
-scatter) and the 179-kernel scientific corpus. Agent runs cover \texttt{llr40}, \texttt{scicomp40} (C), and
-\texttt{ml40} (HIP; 20 distributed kernels reported apart, leaving 100 primary single-node kernels). Variability mirrors
-HPCAgent-Bench's 20-agent A/A study on three scientific CPU kernels (\texttt{scan\_affine\_decay}, \texttt{kmp},
-\texttt{qe\_addusxx\_g}) and one GPU ML kernel (\texttt{gelu}); spelling convergence covers all 17 verified equivalence
-families (45 spellings) mined from the 262-kernel LLR corpus.
+HPCAgent-Bench} kernels: the 262-case (131-kernel $\times$ 2 datatypes) loop-level reasoning (LLR) corpus (249
+single-nest, pairing adapted TSVC loops~\cite{maleki_evaluation_2011} with fusion, wavefront, scan, argmax,
+anti-dependence, and scatter) and the 179-kernel scientific corpus. Agent runs cover \texttt{llr40}, \texttt{scicomp40}
+(C), and \texttt{ml40} (HIP; 20 distributed kernels reported apart in \extref{app:proofs}, leaving 100 primary
+single-node kernels). Variability mirrors HPCAgent-Bench's 20-agent A/A study on three scientific CPU kernels
+(\texttt{scan\_affine\_decay}, \texttt{kmp}, \texttt{qe\_addusxx\_g}) and one GPU ML kernel (\texttt{gelu}); spelling
+convergence covers all 17 verified equivalence families (45 spellings) mined from the 262-case LLR corpus.
 
 \paragraph{Baselines and validation.}
 Specialized \cpf is compared against \dace \texttt{auto\_optimize} on the identical backend plus six external baselines:
-Numba~\cite{lam_numba_2015} (\texttt{parallel=True} strict and \texttt{fastmath}), GCC~\texttt{-O3} (plain and
-auto-parallel), Clang Polly~\cite{grosser_polly_2012} (\texttt{-polly-\allowbreak parallel}),
+Numba~\cite{lam_numba_2015} (\texttt{parallel=True} strict and \texttt{fastmath}), GCC~\texttt{-O3} (single-threaded
+and 24-core auto-parallel), Clang Polly~\cite{grosser_polly_2012} (\texttt{-polly-\allowbreak parallel}),
 Pluto~\cite{bondhugula_practical_2008}, Polyhedral Parallel Code Generator (PPCG)~\cite{Verdoolaege2013PPCG} (HIP), and
-hand-tuned Triton reference solutions~\cite{tillet_triton_2019} (full autotuning). Execution time is the median of 10
-timed runs after warm-up; outputs must match references within $(10^{-9}\text{ rel}, 10^{-11}\text{ abs})$ in
-\texttt{fp64} and $(10^{-3}\text{ rel}, 10^{-5}\text{ abs})$ in \texttt{fp32}. Compiler tables report validated counts
-and geometric-mean speed-ups over Numba (95\% log-space confidence intervals (CIs)~\cite{hoefler_scientific_2015}), paired over mutually
-validated cases for \emph{Time / \cpf}.
+hand-tuned Triton reference solutions~\cite{tillet_triton_2019} (full autotuning). All parallel CPU baselines use all 24
+MI300A cores (plain GCC~\texttt{-O3} is single-threaded), and external C/polyhedral baselines run under strict IEEE-754
+\texttt{-O3} (floating-point reassociation effects are evaluated directly via \texttt{-ffast-math} in
+\Cref{ssec:eval-spellings}). Execution time is the median of 10 timed runs after warm-up; outputs must match references
+within $(10^{-9}\text{ rel}, 10^{-11}\text{ abs})$ in \texttt{fp64} and $(10^{-3}\text{ rel}, 10^{-5}\text{ abs})$ in
+\texttt{fp32}. Compiler tables report validated counts and geometric-mean speed-ups over Numba (95\% log-space
+confidence intervals (CIs)~\cite{hoefler_scientific_2015}), paired over mutually validated cases for \emph{Sys.\ / \cpf}.
 
 \paragraph{Agent protocol and statistics.}
-Agents run inside Claude Code under equal 16-hour and 50M-token budgets across \Cref{tab:ladder} and two pricing cards
-(\texttt{1/0.1/1} and \texttt{1/0.1/5} fresh/cached/output), reporting solved counts (exact McNemar), clamped score
-($1.0$ if unsolved), mutually solved speed-up (sign-flip permutation + Benjamini--Hochberg~\cite{benjamini_controlling_1995}
-/ two one-sided tests equivalence~\cite{schuirmann_comparison_1987} at $1.2\times$ and 10~pp), and log-score dispersion
-(Brown--Forsythe + Holm) alongside pass-conditioned spread and unchanged share.
+Agents run inside Claude Code under equal 16-hour per-suite wall-clock limits (CPF upfront discovery and gating takes
+$<0.2\%$ of budget) and 50M-token budgets across \Cref{tab:ladder} and two pricing cards (\texttt{1/0.1/1} and
+\texttt{1/0.1/5}: relative weights $1.0{:}0.1{:}1.0$ and $1.0{:}0.1{:}5.0$ for fresh input, cached input, and output
+tokens). The judge grades each episode's final submission as-is with no automatic rollback: broken final edits count
+as unsolved (clamped to $1.0\times$), while unchanged verified starting forms count as solved. To separate agent search
+from the static compiler floor, we report solved counts (exact McNemar), clamped score, mutually solved speed-up
+(sign-flip permutation + Benjamini--Hochberg~\cite{benjamini_controlling_1995} / two one-sided tests
+equivalence~\cite{schuirmann_comparison_1987} at $1.2\times$ and 10~pp), marginal post-agent uplift over unedited \cpf,
+unchanged share, and log-score dispersion (Brown--Forsythe + Holm alongside pass-conditioned spread).
 
 \begin{figure*}[t]
 \centering
 \figslot{figs/e3-variance}{\linewidth}{3.4cm}
 \caption{A/A run-to-run variability study mirroring HPCAgent-Bench: 20 duplicate agents per kernel on three scientific
-kernels (CPU) and one ML kernel (GPU), comparing \emph{cpf-src} against \emph{none}. Each panel plots the 20 scores on a
-log axis with median, $\mathrm{sd}(\log\text{score})$, Brown--Forsythe $p_{\text{Holm}}$, distinct strategies, and
-unchanged share. \pending{E3-variance: drawn from 1.0.5 run records}}
+kernels (CPU) and one ML kernel (GPU), comparing \emph{cpf-agent} against \emph{none}. Each panel plots the 20 scores on
+a log axis with median, $\mathrm{sd}(\log\text{score})$, Brown--Forsythe $p_{\text{Holm}}$, distinct strategies, and
+unchanged share. \pending{TODO E3-variance: drawn from 1.0.5 run records}}
 \label{fig:variance}
 \Description{Dot plots of 20 agent scores per kernel for reference and evidence starts.}
 \end{figure*}
@@ -80,28 +87,28 @@ score, mutually solved speed-up, and McNemar verdicts; expected outcome: higher 
 lower token cost across both loop-level and scientific kernels, with smaller models (\texttt{Qwen3.8-27B},
 \texttt{gpt-oss-120b}) narrowing the gap to larger reference-only models.}
 
-\paragraph{Ablations: recovered structure, code cleanliness, and legality comments.}
-Varying both rendering cleanliness (\emph{v1} boilerplate-bearing two-file GPU/reference-copy form versus \emph{v2}
-single-file boilerplate-free editable form) and legality annotations (\emph{cpf-src}, \emph{no comments} bare parallel
-code, and \emph{no skill}) in \Cref{fig:ladder-eval} isolates how much recovered parallel structure, LLM-friendly code
-generation, and per-loop comments each contribute to agent build reliability, token cost, and final speed-up.
-\pending{TODO (E3 ablation, \texttt{results/e3/}, HB~1.0.4 + \dace-extended~1.0.5): fill \Cref{fig:ladder-eval} across
-\emph{v1}, \emph{v1 bare}, \emph{v2}, \emph{v2 bare}, and \emph{no skill} for \texttt{gpt-oss-120b} and
-\texttt{Qwen3.8-27B} on \texttt{llr40}, \texttt{scicomp40}, and \texttt{ml40} (splitting edited vs.\ unchanged and C vs.\
-HIP). Early \emph{v1} \texttt{gpt-oss-120b} \texttt{llr40} pilots showed verbose comments were within run-to-run noise
-over bare \emph{v1} ($0.95\times$ C, $0.93\times$ HIP, $+2$ median turns) while GPU boilerplate tripled build failures;
-clean paired \emph{v1}-vs-\emph{v2} runs are expected to confirm that recovered parallel structure plus boilerplate-free
-\emph{v2} lowering account for most of the agent speed-up and build-reliability gains.}
+\paragraph{Ablations: recovered structure, interface ergonomics, and legality comments.}
+Varying the end-to-end agent interface (standard compiler output \emph{cpf-std} versus agent-oriented single-file
+\emph{cpf-agent}, stratified by CPU and GPU) and legality annotations (commented, \emph{bare} parallel code, and
+\emph{no skill}) in \Cref{fig:ladder-eval} separates recovered parallel structure, interface ergonomics, and per-loop
+comments. \pending{TODO (E3 ablation, \texttt{results/e3/}, HB~1.0.4 + \dace-extended~1.0.5): fill \Cref{fig:ladder-eval}
+across \emph{cpf-std}, \emph{cpf-std} (bare), \emph{cpf-agent}, \emph{cpf-agent} (bare), and \emph{cpf-agent} (no skill)
+for \texttt{gpt-oss-120b} and \texttt{Qwen3.8-27B} on \texttt{llr40}, \texttt{scicomp40}, and \texttt{ml40} (splitting
+edited vs.\ unchanged, C vs.\ HIP, and kernels retaining \emph{sequential}/\emph{unknown} loops to test comment
+guardrails). Early \emph{cpf-std} \texttt{gpt-oss-120b} \texttt{llr40} pilots showed verbose comments were within noise
+over bare \emph{cpf-std} ($0.95\times$ C, $0.93\times$ HIP, $+2$ median turns) while GPU boilerplate tripled build
+failures; paired \emph{cpf-std} vs.\ \emph{cpf-agent} runs are expected to confirm that recovered parallel structure
+plus the single-file \emph{cpf-agent} interface account for most speed-up and build-reliability gains.}
 
 \begin{figure}[t]
 \centering
 \figslot{figs/e3-ladder}{\linewidth}{3.2cm}
 \caption{Controlled ablation on 100 single-node kernels (\texttt{gpt-oss-120b}, \texttt{Qwen3.8-27B}): comparing
-boilerplate-bearing \emph{v1} against clean single-file \emph{v2} (each with and without legality comments) plus
-\emph{no skill} and unedited \cpf versus \emph{none}, reporting solved count, build-failure rate, score,
-\texttt{1/0.1/5} cost, and unchanged share. \pending{E3: drawn from 1.0.5 run records}}
+standard compiler output \emph{cpf-std} against agent-oriented single-file \emph{cpf-agent} (each with and without
+legality comments) plus \emph{no skill} and unedited \cpf versus \emph{none}, reporting solved count, build-failure
+rate, score, \texttt{1/0.1/5} cost, and unchanged share. \pending{TODO E3: drawn from 1.0.5 run records}}
 \label{fig:ladder-eval}
-\Description{Small multiples of solved count, build-failure rate, score, cost, and unchanged share across v1 and v2 CPF agent configurations.}
+\Description{Small multiples of solved count, build-failure rate, score, cost, and unchanged share across cpf-std and cpf-agent configurations.}
 \end{figure}
 
 \paragraph{A/A run-to-run variability.}
@@ -120,16 +127,16 @@ tighter log-score dispersion under \cpf.}
 \toprule
 & & \multicolumn{4}{c}{Loop-level corpus (262 cases, MI300A)} & \multicolumn{3}{c}{Scientific corpus (179)} \\
 \cmidrule(lr){3-6}\cmidrule(lr){7-9}
-Dev. & System & Valid. & Speed-up (95\% CI) & Time/\cpf ($n$) & Build (s) & Valid. & Speed-up & Time/\cpf \\
+Dev. & System & Valid. & Speed-up (95\% CI) & Sys./\cpf ($n$) & Build (s) & Valid. & Speed-up & Sys./\cpf \\
 \midrule
 CPU & \cpf (specialized, 1.0.3) & 262/262 & \textbf{4.95$\times$} [4.11, 5.96] & 1.00 (262) & 11.1 & \pending{E1} & \pending{E1} & 1.00 \\
 CPU & \dace \texttt{auto\_optimize} & 262/262 & 1.46$\times$ [1.23, 1.72] & 3.39 (262) & 7.7 & \pending{E1} & \pending{E1} & \pending{E1} \\
 CPU & Pluto & 191/262 & 1.27$\times$ [1.05, 1.53] & 3.03 (191) & 0.21$^{*}$ & \pending{E2} & \pending{E2} & \pending{E2} \\
 CPU & GCC auto-parallel & 261/262 & 1.22$\times$ [1.06, 1.40] & 4.07 (261) & 0.21$^{*}$ & \pending{E1} & \pending{E1} & \pending{E1} \\
 CPU & Numba (\texttt{fastmath}) & 260/262 & 1.03$\times$ [0.99, 1.07] & 4.76 (260) & 1.55 & \pending{E2} & \pending{E2} & \pending{E2} \\
-CPU & Numba (\texttt{parallel}) & 262/262 & 1.00$\times$ [1.00, 1.00] & 4.95 (262) & -- & \pending{E1} & \pending{E1} & \pending{E1} \\
+CPU & Numba (\texttt{parallel}) & 262/262 & 1.00$\times$ [1.00, 1.00] & 4.95 (262) & --$^{\ddagger}$ & \pending{E1} & \pending{E1} & \pending{E1} \\
 CPU & Clang Polly & 261/262 & 0.64$\times$ [0.54, 0.77] & 7.69 (261) & 0.25$^{*}$ & \pending{E2} & \pending{E2} & \pending{E2} \\
-CPU & GCC \texttt{-O3} & 261/262 & 0.60$\times$ [0.51, 0.71] & 8.29 (261) & 0.21$^{*}$ & \pending{E1} & \pending{E1} & \pending{E1} \\
+CPU & GCC \texttt{-O3} (1 thread) & 261/262 & 0.60$\times$ [0.51, 0.71] & 8.29 (261) & 0.21$^{*}$ & \pending{E1} & \pending{E1} & \pending{E1} \\
 \midrule
 GPU & Triton (hand-tuned ref.) & 261/262$^{\dagger}$ & \textbf{49.2$\times$} [40.3, 60.0] & 0.89 (261) & 1.40 & \pending{E2} & \pending{E2} & \pending{E2} \\
 GPU & \cpf (specialized, 1.0.3) & 262/262 & \textbf{43.7$\times$} [35.8, 53.3] & 1.00 (262) & 18.9 & \pending{E1} & \pending{E1} & 1.00 \\
@@ -137,12 +144,13 @@ GPU & PPCG (HIP) & 126/262 & 18.0$\times$ [13.5, 24.0] & 1.53 (126) & 1.91$^{*}$
 GPU & \dace \texttt{auto\_optimize} & 262/262 & 4.03$\times$ [3.07, 5.28] & 10.86 (262) & 17.4 & \pending{E1} & \pending{E1} & \pending{E1} \\
 \bottomrule
 \end{tabular}
-\caption{Compiler performance floor on MI300A across the 262 loop-level cases (verified from \dace-extended~1.0.3 /
-1.0.2 baselines) and the 179-kernel scientific corpus (\pending{E1/E2 SciComp}). Speed-ups are geometric means over
-Numba across validated cases; \emph{Time / \cpf} pairs each system against \cpf on the $n$ mutually validated cases
-($>1$: \cpf is faster). $^{\dagger}$The sole Triton failure (\texttt{tsvc\_2\_s317}) is fixed via error-free fused
-multiply-add squaring pending GPU re-sweep. $^{*}$Native, Polly, Pluto, and PPCG build times come from 1.0.2
-instrumentation and await 1.0.3 re-sweep.}
+\caption{Compiler performance floor on MI300A across the 262 loop-level cases (\dace-extended~1.0.3 / 1.0.2 baselines)
+and the 179-kernel scientific corpus (\pending{TODO E1/E2 SciComp}; SciComp build times appear in
+\Cref{tab:cost-coverage}). Speed-ups are geometric means over 24-core Numba across each system's validated cases;
+\emph{Sys./\cpf ($n$)} is the paired runtime ratio $\text{Time}_{\text{sys}} / \text{Time}_{\cpf}$ on the $n$ mutually
+validated cases ($>1$: \cpf is faster). $^{\dagger}$Sole Triton failure (\texttt{tsvc\_2\_s317}) fixed via error-free
+fused multiply-add squaring pending GPU re-sweep. $^{*}$Native, Polly, Pluto, and PPCG build times come from 1.0.2
+instrumentation pending 1.0.3 re-sweep. $^{\ddagger}$Reference Numba JIT time was not separately logged in E1.}
 \label{tab:compilers}
 \end{table*}
 
@@ -153,13 +161,18 @@ instrumentation and await 1.0.3 re-sweep.}
 On the 262 loop-level cases on MI300A, specialized \cpf validates every case (262/262) and establishes a strong
 deterministic performance floor on both CPU and GPU (\Cref{tab:compilers}). On GPU, \cpf reaches $43.7\times$ geometric-mean
 speed-up over Numba (outperforming Numba on 261 of 262 cases), beating \dace \texttt{auto\_optimize} ($4.03\times$) by
-$10.86\times$ on the identical backend and beating PPCG ($18.0\times$, 126/262 validated) by $1.53\times$ on mutually
-validated cases. Automatic \cpf closely matches hand-tuned, autotuned Triton reference solutions
-($49.2\times$ across 261/262 cases; paired Time / \cpf ratio $0.89\times$, with \cpf achieving 100\% validation). On CPU,
-\cpf reaches $4.95\times$ over Numba (faster on 214/262 cases), outperforming \dace \texttt{auto\_optimize}
-($1.46\times$) by $3.39\times$, Pluto ($1.27\times$, 191/262) by $3.03\times$, auto-parallelized GCC ($1.22\times$) by
-$4.07\times$, and Clang Polly ($0.64\times$) by $7.69\times$. Among external baselines, \texttt{s353\_2d\_\allowbreak row\_\allowbreak unroll\_K}
-fails validation in GCC, auto-parallel GCC, and Polly, while Numba \texttt{fastmath} crashes on two kernels.
+$10.86\times$ on the identical backend and beating PPCG ($18.0\times$, 126/262 validated) by $1.53\times$ on PPCG's own
+126 affine validated cases (the unpaired ratio $43.7/18.0 = 2.43\times$ differs because PPCG skips harder non-affine
+cases). Automatic \cpf closely matches hand-tuned, autotuned Triton reference solutions ($49.2\times$ across 261/262
+cases; paired Sys./\cpf ratio $0.89\times$, with \cpf achieving 100\% validation). On CPU, \cpf reaches $4.95\times$ over
+24-core Numba (faster on 214/262 cases), outperforming \dace \texttt{auto\_optimize} ($1.46\times$) by $3.39\times$,
+Pluto ($1.27\times$, 191/262) by $3.03\times$ on Pluto's own 191 affine validated cases, 24-core auto-parallelized GCC
+($1.22\times$) by $4.07\times$, single-threaded GCC \texttt{-O3} ($0.60\times$) by $8.29\times$, and multi-threaded Clang
+Polly ($0.64\times$, slowed by SCoP rejections on non-affine/unrolled nests and fork-join overhead on un-coarsened loops)
+by $7.69\times$. Source-to-source CPU-only parallelizers (e.g., Cetus) omit GPU lowering and collective scan/tensor
+lifting and are therefore outside \Cref{tab:compilers}. Among external baselines,
+\texttt{s353\_2d\_\allowbreak row\_\allowbreak unroll\_K} hits a runtime error in GCC, auto-parallel GCC, and Polly,
+while Numba \texttt{fastmath} crashes on two kernels.
 \pending{TODO (E1/E2 SciComp + 1.0.3 build-cost refresh): collect 179-kernel scientific-corpus compiler baselines
 (alongside \texttt{scicomp40} agent runs in \Cref{ssec:eval-agents}), re-sweep native, Pluto, and PPCG build costs, and
 confirm the Triton \texttt{tsvc\_2\_s317} GPU fix; expected outcome: specialized \cpf preserves high validation and
@@ -177,8 +190,8 @@ outperforms \dace \texttt{auto\_optimize} and affine compilers on indirect/multi
 Metric & LLR (262) & Sci. (179) \\
 \midrule
 Total build (1.0.3): CPU / GPU med.\ (s) & 11.1 / 18.9 & \pending{E4} \\
-Transform / codegen / compile CPU (s sum) & 2514 / 169 / 552 & \pending{E4} \\
-Transform / codegen / compile GPU (s sum) & 3182 / 183 / 2210 & \pending{E4} \\
+Discover+spec.\ / codegen / compile CPU (s) & 2514 / 169 / 552 & \pending{E4} \\
+Discover+spec.\ / codegen / compile GPU (s) & 3182 / 183 / 2210 & \pending{E4} \\
 Solver share: Z3 / \isl (\%) & \pending{E4} & \pending{E4} \\
 \midrule
 Lifted library operators (\%) & \pending{E4} & \pending{E4} \\
@@ -188,34 +201,36 @@ Unknown (outside \acd / Z3 budget / other) (\%) & \pending{E4} & \pending{E4} \\
 Parallel via declared fact / entry check (\%) & \pending{E4} & \pending{E4} \\
 \bottomrule
 \end{tabularx}
-\caption{Canonicalization build cost (LLR 1.0.3 verified on MI300A) and per-level loop coverage (\pending{E4})}
+\caption{Canonicalization build cost (LLR 1.0.3 verified on MI300A; per-stage sums rounded individually) and per-level
+loop coverage (\pending{TODO E4})}
 \label{tab:cost-coverage}
 \end{table}
 
-Across the 262 LLR cases on \dace-extended~1.0.3, \cpf's upfront discovery and build takes a median of 11.1\,s per case
-on CPU (3234\,s total: 2514\,s transform, 169\,s codegen, 552\,s compile) and 18.9\,s on GPU (5575\,s total: 3182\,s
-transform, 183\,s codegen, 2210\,s compile), compared to 1.40\,s median for hand-tuned Triton tuning (495\,s total, 482\,s
-tuning) and 0.21--1.91\,s for non-canonicalizing compilers (\Cref{tab:compilers,tab:cost-coverage}). Three factors put
-this transform time in perspective:
+Across the 262 LLR cases on \dace-extended~1.0.3, \cpf's upfront discovery, specialization, and build takes a median of
+11.1\,s per case on CPU (3234\,s unrounded sum: 2514\,s discovery+specialization, 169\,s codegen, 552\,s compile) and
+18.9\,s on GPU (5575\,s sum: 3182\,s discovery+specialization, 183\,s codegen, 2210\,s compile; the CPU/GPU difference
+reflects target-specific specialization passes), compared to 1.40\,s median for hand-tuned Triton tuning (495\,s total,
+482\,s tuning) and 0.21--1.91\,s for non-canonicalizing compilers (\Cref{tab:compilers,tab:cost-coverage}). Three factors
+put this pass time in perspective:
 \begin{enumerate*}[label=(\roman*)]
-    \item discovery runs once per kernel and caches across CPU/GPU specializations, agent turns, and repeated runs,
-          amortizing 11--19\,s against multi-minute agent optimization episodes;
-    \item transform time comes primarily from our pure-Python \dace/\texttt{SymPy} graph-rewrite prototype
+    \item target-neutral discovery runs once per kernel and caches across CPU/GPU specializations, agent turns, and
+          repeated runs, amortizing 11--19\,s against multi-minute agent optimization episodes;
+    \item pass time comes primarily from our pure-Python \dace/\texttt{SymPy} graph-rewrite prototype
           (reimplementing these deterministic passes in C++ as in LLVM/MLIR removes interpreter and symbolic-algebra
           overhead); and
     \item routine kernels are cached once compiled so unchanged routines skip re-canonicalization.
 \end{enumerate*}
-\pending{TODO (E4, \texttt{results/e4/}): fill Z3/\isl shares and per-outcome loop shares from \texttt{canon\_stats.py}
-on both LLR (262) and SciComp (179); expected outcome: Level~1 subscript tests and algebraic lifting settle most loops
-cheaply, Level~3 Z3 discharges non-affine/guarded \acds, and Python/\texttt{SymPy} pass overhead dominates Z3/\isl
-solver time.}
+\pending{TODO (E4, \texttt{results/e4/}): fill Z3/\isl shares, p95/max transform time, and per-outcome loop shares from
+\texttt{canon\_stats.py} on both LLR (262) and SciComp (179); expected outcome: Level~1 subscript tests and algebraic
+lifting settle most loops cheaply, Level~3 Z3 discharges non-affine/guarded \acds, and Python/\texttt{SymPy} pass
+overhead dominates Z3/\isl solver time.}
 
 \subsection{Production Fortran Applicability}
 \label{ssec:eval-apps}
 
 To verify that our persistent logical-array IR imposes no structural limitations on real production HPC applications,
-we pass three unmodified Fortran codes into \cpf through \texttt{dace-fortran} (Flang HLFIR): the ICOsahedral
-Non-hydrostatic velocity advection kernel~\cite{icon1}, CloudSC~\cite{muller_escape_2019,
+we pass three unmodified Fortran codes into \cpf through \texttt{dace-fortran} (Flang HLFIR): the ICON (ICOsahedral
+Non-hydrostatic) velocity advection kernel~\cite{icon1}, CloudSC~\cite{muller_escape_2019,
 noauthor_ecmwf-ifsdwarf-p-cloudsc_2025}, and the Quantum ESPRESSO exchange operator (\texttt{vexx})~\cite{giannozzi_qe_2017}. All three lower cleanly into \cpf without
 manual source edits, preserving production array semantics, derived-type structure-of-arrays layouts, and per-loop
 legality evidence (\pending{TODO (E7, \texttt{results/e7/}): proven/witness/unknown loop counts and CPU/GPU speed-ups
@@ -228,10 +243,10 @@ vertical and column loops with competitive CPU/GPU speed-ups}).
 \begin{table}[!t]
 \centering
 \normalsize
-\setlength{\tabcolsep}{2.0pt}
+\setlength{\tabcolsep}{1.8pt}
 \begin{tabularx}{\linewidth}{@{}l>{\centering\arraybackslash}X>{\centering\arraybackslash}X>{\centering\arraybackslash}X>{\centering\arraybackslash}X@{}}
 \toprule
-Compiler & Source & \cpf & Tighter & Speed-up \\
+Compiler & Src.\ ($\downarrow$) & \cpf ($\downarrow$) & Tighter ($\uparrow$) & Speed-up ($\uparrow$) \\
 \midrule
 GCC 16.2 & $1.73\times$ & $1.08\times$ & $1.60\times$ & $1.50\times$ \\
 Clang 22.1.8 & $1.81\times$ & $1.10\times$ & $1.65\times$ & $1.51\times$ \\
@@ -239,32 +254,35 @@ ICX 2026.1 & $1.77\times$ & $1.08\times$ & $1.64\times$ & $1.53\times$ \\
 NVC 26.9 & $1.78\times$ & $1.05\times$ & $1.69\times$ & $1.52\times$ \\
 AOCC 6.0 & $1.79\times$ & $1.13\times$ & $1.57\times$ & $1.59\times$ \\
 \midrule
-\multicolumn{5}{@{}l@{}}{\small Topology: 16/17 families (41/45 spellings); 23 share digest} \\
+\multicolumn{5}{@{}l@{}}{\small Topology: 16/17 families (41/45 spellings); 23/45 identical digest} \\
 \bottomrule
 \end{tabularx}
-\caption{Spelling convergence across all 17 verified equivalence families (45 spellings) mined from the 262-kernel LLR
-corpus on five x86 compilers (one thread, strict \texttt{-O3}, AMD Epyc~7742). \emph{Source} and \cpf give geometric-mean
-fastest-to-slowest margin; \emph{Tighter} is Source over \cpf margin; \emph{Speed-up} is Source over \cpf runtime.}
+\caption{Spelling convergence across all 17 verified equivalence families (45 spellings) mined from the 262-case LLR
+corpus on five x86 compilers (one thread, strict \texttt{-O3}, AMD Epyc~7742). \emph{Src.} and \cpf report geometric-mean
+intra-family slowest/fastest spelling spread ($1.00\times$ ideal); \emph{Tighter} is Src./\cpf spread ratio (computed
+before rounding); \emph{Speed-up} is geometric mean of per-family Src./\cpf runtime ratios across the 17 families.}
 \label{tab:spellings}
 \end{table}
 
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\linewidth]{figs/e5-spellings}
-\caption{Per-family spelling spread (slowest / fastest spelling, 5-compiler geometric mean, one thread, strict
-\texttt{-O3}) complementing \Cref{tab:spellings}'s per-compiler breakdown. Shown are all six families with source
-spread $>1.2\times$ plus the 17-family geometric mean (the other 11 families stay $\le 1.18\times$). Bold blue labels
-give \cpf speed-up over raw source, confirming \cpf collapses spelling spread to $1.0\times$ \emph{upward} to fast
-vectorized code ($43.8\times$ faster on Jacobi-2D Copy, $1.53\times$ overall).}
+\caption{Per-family spelling spread (bar height: slowest / fastest spelling, 5-compiler geometric mean, one thread,
+strict \texttt{-O3}) complementing \Cref{tab:spellings}. Shown are all six families with source spread $>1.2\times$ plus
+the 17-family geometric mean (the other 11 families, including \texttt{shift\_add}, stay $\le 1.18\times$). Bold blue
+callouts above each pair report the separate metric of per-family geometric-mean \cpf speed-up over raw source,
+confirming \cpf collapses spelling spread to $1.0\times$ \emph{upward} to fast vectorized code ($43.8\times$ faster on
+Jacobi-2D Copy, $1.53\times$ overall).}
 \label{fig:e5-spellings}
 \Description{Single compact log-scale bar chart comparing Source -O3 versus CPF -O3 slowest-to-fastest spelling spread across six high-spread kernel families plus the 17-family geometric mean, with blue speed-up labels above each family and a callout explaining Stride-2 Rec.}
 \end{figure}
 
 Normalization and symbolic lifting collapse equivalent source spellings into uniform parallel topologies before code
-generation. Mining the 262-kernel LLR corpus under a pre-registered equivalence rule yields 17 families (45 distinct
-spellings); 16 families (41 spellings) converge to one canonical parallel topology (with \texttt{shift\_add} the sole
-exception in the recorded baseline; \pending{TODO (E5 refresh): re-run on \dace-extended~1.0.5 to confirm 17/17
-convergence after the \texttt{shift\_add} affine-scan lifting fix}).
+generation. Mining the 262-case LLR corpus under a pre-registered equivalence rule yields 17 families (45 distinct
+spellings); 16 families (41 spellings) converge to one canonical parallel topology and 23/45 emit identical canonical
+structural digests (with \texttt{shift\_add} the sole topological exception in the recorded baseline; \pending{TODO (E5
+refresh): re-run on \dace-extended~1.0.5 to confirm 17/17 convergence after the \texttt{shift\_add} affine-scan lifting
+fix}).
 
 Across all five x86 compilers, \cpf tightens single-thread spelling margin by $1.57\times$--$1.69\times$ while speeding
 up execution by $1.50\times$--$1.59\times$ in geometric mean (\Cref{tab:spellings} and \Cref{fig:e5-spellings}). Source margin

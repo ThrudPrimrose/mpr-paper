@@ -1,23 +1,20 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-Separating deterministic parallelism discovery from parallelism exploitation resolves the central barrier to optimizing
-imperative scientific programs with untrusted coding agents. By normalizing source spellings, lifting algebraic
-operators, deriving non-affine legality over \acds, and persisting total loop dispositions with three-tier assumption
-provenance, \cpf gives optimizing compilers a clean profitability target and gives coding agents verified,
-evidence-annotated parallel starting code. On 262 MI300A loop-level cases, specialized \cpf validates every case and
-reaches $4.95\times$ on CPU and $43.7\times$ on GPU over Numba, matching hand-tuned Triton reference solutions
-($49.2\times$, 261/262). Across 17 spelling families on five x86 compilers, \cpf recovers matching parallel topologies
-for 16 families and tightens single-thread spread by $1.57\times$--$1.69\times$ ($1.50\times$--$1.59\times$ speed-up),
-with full coding-agent, coverage, and scientific-corpus sweeps (\pending{E1--E4, E7: expected consistent speed-up and
-cost/reliability gains from clean v2 parallel forms}) completing the evaluation.
+Separating deterministic parallelism discovery from exploitation resolves a central barrier to optimizing imperative
+scientific programs with untrusted coding agents. By normalizing spellings, lifting algebraic operators, deriving
+non-affine legality over \acds, and emitting clean single-file code with three-tier assumption provenance, \cpf sets a
+strong compiler floor ($4.95\times$ CPU, $43.7\times$ GPU on 262 MI300A cases, 262/262 validated) and collapses
+five-compiler spelling spread by $1.57\times$--$1.69\times$ ($1.50\times$--$1.59\times$ faster), with full agent,
+coverage, and scientific-corpus sweeps (\pending{TODO E1--E4, E7: expected speed-up and cost/reliability gains from
+agent-oriented \emph{cpf-agent} parallel forms}) completing the evaluation.
 
 \paragraph{IR restrictions and threats to validity.}
 Canonicalization uses a fixed three-stage order without a formal confluence proof, checks six 2D wavefront skews
-without time tiling, and incurs Python/\texttt{SymPy} pass overhead (11--19\,s median per kernel, amortized by caching
-and reducible via C++ pass implementation). \acd queries omit inductive invariants and cap Z3 at a deterministic 50M \texttt{rlimit}; entry
-checks for logical-array properties incur $O(N)$ inspector cost, while caller-declared facts (reassociation for lifted
-operators, overflow-free indexing, non-aliasing) remain trusted premises. Methodologically, we report score clamping
-($1.0$ when unsolved) alongside mutually solved speed-ups, solved rates, unchanged shares, and ablations across
-\emph{v1}/\emph{v2}, \emph{no comments}, and unedited \emph{cpf-src}; standalone \emph{v1} units cache transient buffers
-(non-reentrant), whereas \emph{v2} agent units use a caller-owned workspace.
+without time tiling, and incurs Python/\texttt{SymPy} pass overhead (11--19\,s median, amortized by caching and
+reducible in C++). \acd queries omit inductive invariants and cap Z3 at a deterministic 50M \texttt{rlimit}; entry
+checks for array properties incur $O(N)$ inspector cost, while caller-declared facts (reassociation/distributivity for
+lifted operators, overflow-free indexing, non-aliasing) remain trusted premises. Methodologically (\Cref{ssec:setup}),
+we report clamped scores ($1.0$ when unsolved) alongside mutually solved speed-ups, unchanged shares, marginal uplift
+over unedited \cpf, and ablations across \emph{cpf-std}, \emph{cpf-agent}, and \emph{bare}; standard \emph{cpf-std}
+units cache transient buffers (non-reentrant), whereas \emph{cpf-agent} units use a caller-owned workspace.

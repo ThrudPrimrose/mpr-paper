@@ -17,9 +17,8 @@ node holds a nested graph and is one of six parallel or control constructs:
     \item Sequential Loop,
     \item Branch,
     \item Parallel Do-All Loop (\texttt{doall}),
-    \item Scan,
-    \item Reduce, or
-    \item library node.
+    \item Scan and Reduce (first-class collective library nodes), or
+    \item general library node.
 \end{enumerate*}
 Nodes without a graph path between them may execute in any order.
 
@@ -29,16 +28,16 @@ Nodes without a graph path between them may execute in any order.
 \setlength{\tabcolsep}{2.2pt}
 \begin{tabularx}{\linewidth}{@{}>{\RaggedRight\arraybackslash}Xcccccc@{}}
 \toprule
-IR & \shortstack{Array\\shapes} & \shortstack{Indir.\\idx.} & Loops & \shortstack{Lib.\\ops} & \shortstack{Src.\\out} & Evid. \\
+IR & \shortstack{Array\\shapes} & \shortstack{Indir.\\idx.} & Loops & \shortstack{Lib.\\ops} & \shortstack{Par.\\C/HIP} & Evid. \\
 \midrule
 LLVM~\cite{lattner_llvm_2004} & lost & ptr & CFG$^{*}$ & intr. & hard & rem. \\
-\texttt{affine}~\cite{lattner_mlir_2021} & yes & no & yes & no & \texttt{emitc} & local \\
-\texttt{scf+linalg} & yes & yes$^{\dagger}$ & yes & \texttt{linalg} & \texttt{emitc} & none \\
+\texttt{affine}~\cite{lattner_mlir_2021} & yes & no & yes & no & \texttt{emitc}$^{\ddagger}$ & local \\
+\texttt{scf+linalg} & yes & yes$^{\dagger}$ & yes & \texttt{linalg} & \texttt{emitc}$^{\ddagger}$ & none \\
 HLFIR~\cite{flang_hlfir_2023} & yes & yes & yes & Ftn & no & none \\
 \cpf (\dace) & yes & yes & yes & yes & C/HIP & pers. \\
 \bottomrule
 \end{tabularx}
-\caption{Scoped IR comparison for canonical parallelization and agent rendering (\texttt{affine} and \texttt{scf}+\texttt{memref}+\texttt{linalg} are MLIR dialects; HLFIR is Flang's High-Level Fortran IR; \emph{Lib.\ ops}: intrinsics (\emph{intr.}) or Fortran (\emph{Ftn}); \emph{Evid.}: optimization remarks (\emph{rem.}), pass-local, or persistent per-loop evidence (\emph{pers.})). $^{*}$LLVM recovers loops via \texttt{LoopInfo}. $^{\dagger}$MLIR \texttt{linalg} requires structured maps and \texttt{sparse\_tensor}~\cite{bik_sparse_2022} targets declared sparse formats; \texttt{memref} aliases unless annotated, whereas \cpf relies on a caller/language non-aliasing contract.}
+\caption{Scoped IR comparison for canonical parallelization and standalone parallel C/HIP rendering (\texttt{affine} and \texttt{scf}+\texttt{memref}+\texttt{linalg} are MLIR dialects; HLFIR is Flang's High-Level Fortran IR; \emph{Lib.\ ops}: intrinsics (\emph{intr.}) or Fortran (\emph{Ftn}); \emph{Evid.}: optimization remarks (\emph{rem.}), pass-local, or persistent three-tier provenance and witnesses (\emph{pers.})). $^{*}$LLVM recovers loops via \texttt{LoopInfo}. $^{\dagger}$Indirect indexing falls outside \texttt{linalg} affine indexing maps into unstructured region loads (\texttt{sparse\_tensor}~\cite{bik_sparse_2022} targets declared sparse formats); unlike \texttt{memref} \texttt{noalias} annotations, \cpf persists three-tier provenance and witnesses across passes. $^{\ddagger}$\texttt{emitc} emits sequential C after scalarizing loops.}
 \label{tab:ir-compare}
 \end{table}
 
@@ -60,7 +59,8 @@ Analyses assume four preconditions:
 \end{enumerate*}
 Rewrites preserve live-out containers on all \emph{admissible} inputs (error-free inputs satisfying declared
 preconditions, nonnegative bounds, and entry predicates): unlifted operations match bit-for-bit, while lifted algebraic
-operators admit real-number reassociation and library rounding (\Cref{ssec:lift,sec:conclusion}). Read-after-write (RAW)
+operators admit real-number reassociation (plus distributivity for affine state scans) and library rounding
+(\Cref{ssec:lift,sec:conclusion}). Read-after-write (RAW)
 dependences are essential, whereas data-independent write-after-read (WAR) and write-after-write (WAW) reuse vanishes
 under renaming.
 
@@ -78,24 +78,31 @@ A loop $L$ lies in the Analyzable Control Domain (\acd) when its bounds, branch 
 because \texttt{row\_ptr} is read-only.
 
 \begin{lemma}[Order-independent conflict query]\label[lemma]{lem:acd-body}
-For any loop $L$ in the \acd, ``iterations $i \neq i'$ conflict'' reduces to a quantifier-free first-order formula over
-unbounded nonlinear integer arithmetic, read-only arrays, and uninterpreted functions whose truth on an admissible input
-is independent of execution order (\extref{lem:acd}).
+For any loop $L$ in the \acd, ``iterations $i \neq i'$ conflict'' reduces to the quantifier-free formula
+$C(i, i') = \bigvee_{a,b} g_a(i) \land g_b(i') \land \phi_a(i) = \phi_b(i')$ over pairs $(a, b)$ accessing the same
+container with at least one write (where $g_a, \phi_a$ are path predicates and subscripts over unbounded nonlinear
+integer arithmetic, read-only arrays, and uninterpreted functions), whose truth on an admissible input is independent of
+execution order (\extref{lem:acd}).
 \end{lemma}
 
-Conjoining admissibility premises into this query means an \unsat answer from Z3 rules out conflicts under every
-schedule, whereas a satisfying model over unconditional accesses yields a concrete admissible witness refuting naive
-\texttt{doall} parallelization. Queries exhausting Z3's deterministic budget and loops outside the \acd exit as
-\emph{unknown}.
+Conjoining premises $\Pi$ (including declared index-array bounds and quantifier-free pairwise instantiations of
+relational array properties over $(i, i')$, such as $i < i' \implies \texttt{row\_ptr}[i+1] \le \texttt{row\_ptr}[i']$
+or $i \neq i' \implies \texttt{idx}[i] \neq \texttt{idx}[i']$) into $\Pi \land (i \neq i') \land C(i, i')$ means an
+\unsat answer from Z3 rules out conflicts under every schedule. To keep counterexample witnesses unconditionally sound
+and executable, witness extraction restricts to unconditional accesses whose subscripts and bounds depend only on
+iterators and container sizes; guarded accesses and free scalar parameters first attempt guarded versioning or
+index-set splitting (\Cref{ssec:derive}) and otherwise exit as \emph{unknown} alongside queries that exhaust Z3's budget
+or lie outside the \acd.
 
 \paragraph{The Canonical Parallel Form.}
 A program graph is in \cpf when three conditions hold:
 \begin{enumerate*}[label=(\roman*)]
     \item every enforced dependence is an essential RAW dependence or a WAR/WAW dependence outside the renaming rules;
-    \item every loop carries a total disposition in four explicit buckets: \emph{proven parallel or lifted} (Parallel
-          Do-All Loop, Scan, Reduce, wavefront, or entry-guarded parallel loop), \emph{refuted sequential} with a
-          conflict witness, \emph{structurally sequential} (guarded fallback, outer wavefront diagonal, pinned scope,
-          unlifted early exit, or while loop), or \emph{unknown} naming its blocking access and analysis limit; and
+    \item every loop carries a total disposition in four explicit buckets: \emph{proven parallel or lifted} (Stage~2
+          lifted library nodes such as scans and linear algebra, plus Stage~3 \texttt{doall}, reduction, wavefront, and
+          entry-guarded parallel outcomes), \emph{refuted sequential} with a conflict witness, \emph{structurally
+          sequential} (guarded fallback, outer wavefront diagonal, pinned scope, unlifted early exit, or while loop), or
+          \emph{unknown} naming its blocking access and analysis limit; and
     \item every computation lies on a dataflow path to an observable output, with no further Stage 1--3 discovery
           rewrite applicable.
 \end{enumerate*}

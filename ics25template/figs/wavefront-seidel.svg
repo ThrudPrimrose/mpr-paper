@@ -45,7 +45,7 @@
 <line x1="68.9" y1="42.6" x2="55.8" y2="55.7" stroke="#B3261E" stroke-width="1.15" marker-end="url(#arr-red)"/>
 <line x1="38.0" y1="58.5" x2="49.0" y2="58.5" stroke="#B3261E" stroke-width="1.15" marker-end="url(#arr-red)"/>
 <text x="69.2" y="52.2" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="6.5" font-weight="bold" fill="#B3261E" paint-order="stroke" stroke="#FFFFFF" stroke-width="2.6">(1,-1)</text>
-<text x="52.0" y="108.5" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="6.3" fill="#1F2328" text-anchor="middle">Deps: (0,1),(1,-1),(1,0),(1,1)</text>
+<text x="52.0" y="108.5" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="6.3" fill="#1F2328" text-anchor="middle">Deps: (0,1), (1,-1), (1,0), (1,1)</text>
 <text x="52.0" y="118.5" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="6.6" font-weight="bold" fill="#5B2C87" text-anchor="middle">All satisfy 2Δi + Δj &gt; 0</text>
 <line x1="103.5" y1="59.0" x2="124.5" y2="59.0" stroke="#1B4F8A" stroke-width="1.35" marker-end="url(#arr-blue)"/>
 <text x="114.0" y="51.0" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="6.6" font-weight="bold" fill="#1B4F8A" text-anchor="middle">skew</text>

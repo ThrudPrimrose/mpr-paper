@@ -5,34 +5,39 @@
 \centering
 \includegraphics[width=\textwidth]{figs/cpf-pipeline}
 \caption{Pipeline from imperative source to \cpf and target specialization on one time step of the running example
-(\Cref{fig:running}; \texttt{row(i)} abbreviates \texttt{[row\_ptr[i]:row\_ptr[i+1]]} and the enclosing time loop
-\texttt{t} stays sequential). Three target-neutral discovery stages separate parallelism discovery from exploitation.}
+(\Cref{fig:running}; \texttt{row(i)}, \texttt{v}, and \texttt{c} abbreviate \texttt{[row\_ptr[i]:row\_ptr[i+1]]},
+\texttt{val}, and \texttt{col}; time loop \texttt{t} stays sequential, and \texttt{y[0:K]} shows the $1 \le K \le N$
+case clamped to $\min(K, N)$ in \Cref{sfig:running-cpf}). Three target-neutral discovery stages separate parallelism
+discovery from exploitation.}
 \label{fig:pipeline}
 \Description{Diagram of the canonicalization and specialization pipeline from source to CPF and CPU/GPU code.}
 \end{figure*}
 
 Three fixed, target-neutral discovery stages establish Conditions~(i)--(iii) of \cpf before any hardware exploitation
 (\Cref{fig:pipeline}). Normalization and renaming establish Condition~(i), semantic lifting and parallelism derivation
-establish Condition~(ii), and post-stage dead-data cleanup establishes Condition~(iii) and emits entry predicates. The
-stage order is fixed because rewrites interact: distribution must separate independent statements before lifting or
-dependence proofs can clear a loop. Front ends raise unstructured control flow into loops and branches and reject
-irreducible regions.
+establish Condition~(ii), and post-stage dead-data cleanup establishes Condition~(iii) and emits entry predicates. The stage order is fixed (with two localized feedback hooks: pre-distribution find-first matching and post-split scan
+lifting) because rewrites interact: distribution must separate independent statements before lifting or dependence
+proofs can clear a loop. Front ends raise unstructured control flow into loops and branches and reject irreducible
+regions.
 
 \subsection{Normalize Statements}
 \label{ssec:normalize}
 
 High-level normalization strips away implementation-specific spellings before lifting and dependence analysis. It lowers
-front-end Parallel Do-All Loops (preserving reductions) for uniform analysis, then rerolls unrolled bodies and untiles
-tiled nests to undo baked-in vector widths or tile sizes. Until loop-invariant code motion stabilizes, it substitutes
-induction variables (keeping cross-iteration scalar reads inside the \acd), splits compound statements, expands
-loop-local scalars into arrays, and hoists invariants.
+front-end Parallel Do-All Loops (preserving reductions and retaining their Tier-(c) declared parallelism if static
+re-proof exits unknown) for uniform analysis, then rerolls unrolled bodies and untiles tiled nests to undo baked-in
+vector widths or tile sizes. Until loop-invariant code motion stabilizes, it substitutes induction variables (keeping
+cross-iteration scalar reads inside the \acd), splits compound statements, expands loop-local scalars into arrays
+(contracting unexploited temporaries back to scalars when loops stay sequential or fuse in \Cref{sec:specialization}),
+and hoists invariants.
 
 Loop distribution then partitions each nest along the strongly connected components of its statement dependence
 graph~\cite{wolfe_optimizing_1990, padua_advanced_1986} using per-container, per-axis subscript tests, placing each
 statement in the deepest perfect nest dependences permit and keeping unresolved pairs connected for soundness. A final
-permutation bubbles a unit-stride loop innermost only when verified parallel before and after the swap. On the running
-example, scalar expansion replaces \texttt{s} with \texttt{s[i]} to break WAR/WAW dependences, and distribution
-separates the sparse dot product from the guarded update.
+permutation bubbles a unit-stride loop innermost across perfectly nested loops only when pairwise dependence vectors
+remain lexicographically positive and parallel legality holds before and after the swap. On the running example, scalar
+expansion replaces \texttt{s} with \texttt{s[i]} to break WAR/WAW dependences, and distribution separates the sparse dot
+product from the guarded update.
 
 \subsection{Lift Semantics}
 \label{ssec:lift}
@@ -54,15 +59,17 @@ Four mechanisms generalize lifting beyond syntactic patterns. First, scan, rank-
 one iteration symbolically and check zero difference from the operator definition, catching algebraically reordered
 spellings such as \texttt{C[i,j] += A[j,k] * (alpha * A[i,k])}. Second, scalar recurrences lift to parallel state scans
 via associative function composition~\cite{fisher_scans_1994, mytkowicz_data-parallel_2014} whenever the solver proves a
-finite $E$-state space or affine steps over reals or $\mathrm{GF}(2)$ (decay recurrences, cyclic redundancy checks).
-Third, whole-nest control-flow rules match find-first (running before distribution so exit predicates stay with their
-bodies), stream compaction (replacing append cursors with an exclusive prefix sum), and unpivoted lower-upper factorization across differing
-elimination spellings. Fourth, scan rules re-run after index-set splitting (\Cref{ssec:derive}) to lift newly isolated
-recurrences.
+finite $E$-state space or affine steps over reals (relying on associativity and distributivity) or $\mathrm{GF}(2)$
+(decay recurrences, cyclic redundancy checks). Third, whole-nest control-flow rules match find-first (running before
+distribution so exit predicates stay with their bodies), stream compaction (replacing append cursors with an exclusive
+prefix sum), and unpivoted lower-upper factorization across differing elimination spellings. Fourth, scan rules re-run
+after index-set splitting (\Cref{ssec:derive}) to lift newly isolated recurrences. Every lifting rule verifies three
+whole-loop structural side conditions: exact domain bounds without unlifted early exits, matching accumulator or seed
+initialization, and isolated output/recurrence state with loop-invariant parameters.
 
 \begin{proposition}\label[proposition]{prop:lifting}
-When a lifting rule's side conditions hold, replacing the loop with the rule's library operator preserves observable
-outputs under the equivalence of \Cref{sec:model} (\extref{app:lifting}).
+When a lifting rule's algebraic and whole-loop structural side conditions hold, replacing the loop with the rule's
+library operator preserves observable outputs under the equivalence of \Cref{sec:model} (\extref{app:lifting}).
 \end{proposition}
 
 \subsection{Derive Parallelism}
@@ -100,19 +107,23 @@ loop parallel from its sole write \texttt{s[i]}.
 For affine nests where every loop carries a dependence, level two derives diagonal wavefronts from exact Integer Set
 Library (\isl)~\cite{verdoolaege_isl_2010} dependence relations. It checks six candidate hyperplanes~\cite{lamport_parallel_1974,
 wolf_loop_1991}, $t = a\,i + b\,j$ with $(a, b) \in \{(1, \pm 1), (2, \pm 1), (1, \pm 2)\}$, selecting the first with
-$a\,\Delta i + b\,\Delta j > 0$ on all dependences (avoiding general integer linear programming compile overhead on routine 2D stencils). In
-PolyBench~\cite{pouchet_polybench_2016} \texttt{seidel-2d}, dependences $(0,1),(1,-1),(1,0),(1,1)$ satisfy $(2,1)$;
-skewing to $w = j + i$ aligns tile diagonals $t_i + t_j = d$ with $i + w = 2i + j$, emitting the $64 \times 64$ tiled
-wavefront of \Cref{fig:wavefront} (falling back to a line wavefront when skewed dependences are negative). Time-step
-loops indexing no array stay unskewed.
+$a\,\Delta i + b\,\Delta j > 0$ on all dependences (avoiding general integer linear programming overhead on routine 2D
+stencils). That inequality guarantees a valid 1D line wavefront; emitting a $64 \times 64$ rectangular tiled wavefront
+additionally requires a unimodular skew $(i, w)$ under which all skewed dependences are component-wise nonnegative
+($\Delta i \ge 0 \land \Delta w \ge 0$), falling back to a line wavefront otherwise. In
+PolyBench~\cite{pouchet_polybench_2016} \texttt{seidel-2d}, dependences $(0,1),(1,-1),(1,0),(1,1)$ satisfy $(2,1)$ and
+skew under $w = j + i$ to nonnegative $(\Delta i, \Delta w) \in \{(0,1),(1,0),(1,1),(1,2)\}$, so $64 \times 64$ tile
+coordinates $(t_i, t_j) = (\lfloor i/64 \rfloor, \lfloor w/64 \rfloor)$ execute in parallel along tile diagonals
+$t_i + t_j = d$ (\Cref{fig:wavefront}). Time-step loops indexing no array stay unskewed.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/wavefront-seidel}
-\caption{Level two on one \texttt{seidel-2d} sweep. \textbf{Left:} original $(i, j)$ iteration space with four
-dependences and legal hyperplane $2i + j = d$. \textbf{Right:} skewing to $w = j + i$ aligns $64 \times 64$ tile
-diagonals $t_i + t_j = d$ with $2i + j$: diagonals execute sequentially (\texttt{for d}), tiles along each diagonal run
-in parallel (\texttt{doall tj}), and each tile runs in original order.}
+\caption{Level two on one \texttt{seidel-2d} sweep. \textbf{Left:} original $(i, j)$ iteration space ($i$ downward, $j$
+rightward) with four dependences and legal hyperplane $2i + j = d$. \textbf{Right:} skewing to $w = j + i$ yields
+nonnegative skewed dependences so $64 \times 64$ tiles $(t_i, t_j) = (\lfloor i/64 \rfloor, \lfloor w/64 \rfloor)$
+execute sequentially across diagonals (\texttt{for d}) and in parallel along every multi-tile diagonal $d \in \{1,2,3\}$
+(\texttt{doall tj}, highlighted on $d=2$), with each tile running in original order.}
 \label{fig:wavefront}
 \Description{Two-panel geometry diagram of seidel-2d: left shows the 2D (i,j) grid with four dependence arrows and diagonal hyperplane 2i+j; right shows the skewed (i, w=j+i) tiled grid shaded by parallel diagonal d = ti + tj.}
 \end{figure}
@@ -120,7 +131,7 @@ in parallel (\texttt{doall tj}), and each tile runs in original order.}
 \paragraph{Level three: \smt queries over \acds.}
 Level three encodes polynomial, indirect, and guarded \acd conflict queries in Z3~\cite{de_moura_z3_2008} (nonlinear
 integer arithmetic with read-only arrays and uninterpreted functions) under a deterministic 50M-unit \texttt{rlimit}.
-Polynomial guards (\texttt{i*i < N}) and symbolic-stride writes (\texttt{a[i*inc]} in Test Suite for Vectorizing
+Polynomial guards (\texttt{i*i < N}) and symbolic-stride writes (\texttt{a[i*inc]} in the Test Suite for Vectorizing
 Compilers (TSVC)~\cite{maleki_evaluation_2011} \texttt{s171}, \Cref{fig:s171}) lie outside affine analysis yet discharge
 directly under their entry or split predicates.
 
@@ -143,12 +154,15 @@ parallel version at entry and falling back sequentially otherwise.}
 \end{figure}
 
 \paragraph{Outcomes, witnesses, and supporting rewrites.}
-Every loop exits with one of six outcomes and attached evidence (\Cref{tab:outcomes}). A loop is marked \emph{proven
-sequential} only with a concrete conflict witness (from Z3 or unconditional constant-offset/scalar-carried patterns),
-while structurally ordered loops (pinned scopes, early exits, while loops, fallbacks, outer wavefronts) record their
-structural cause and \emph{unknown} loops name their blocking access and analysis limit (\extref{tab:unknown-reasons}).
-On the running example, step $t$ receives witness $(N{=}1, T{=}2, t{=}0,1)$, whereas \texttt{a[i] = a[i-k]} depends on
-free parameter $k$ and receives no unconditional witness.
+Every loop remaining after Stage~2 exits Stage~3 with one of six outcomes and attached evidence (\Cref{tab:outcomes}),
+refining \Cref{sec:model}'s four \cpf buckets. A loop is marked \emph{refuted sequential} only with a concrete conflict
+witness (from Z3 over unconditional accesses or unconditional constant-offset/scalar-carried patterns), while
+\emph{structurally sequential} loops (pinned scopes, early exits, while loops, fallbacks, outer wavefront diagonals)
+record their structural cause. A loop exits \emph{unknown} on one of three concrete triggers: (1)~bounds, guards, or
+subscripts outside the \acd, (2)~Z3 exhausting its 50M \texttt{rlimit}, or (3)~a \sat conflict query where neither an
+unconditional witness nor a valid entry guard or split succeeds. On the running example, step $t$ receives witness
+$(N{=}1, T{=}2, K{=}1, t{=}0,1)$, whereas \texttt{a[i] = a[i-k]} depends on free scalar parameter $k$ and receives no
+unconditional witness.
 
 Four supporting rewrites expand provable parallelism: (1)~guarded versioning turns entry-checkable conflict-free
 predicates (nonzero stride, positive read-ahead, injective index arrays) into guarded parallel loops (\Cref{fig:s171});
@@ -170,11 +184,12 @@ parallel & no two iterations conflict & proving level \\
 reduction & all conflicts lie on recognized accumulators & reduction operator \\
 guarded & conflict-free under an entry-checked predicate & runtime predicate \\
 wavefront & conflict-free along skewed diagonals & skew vector \\
-sequential & concrete admissible input with conflicting iterations & conflict witness and dependence kind \\
-unknown & proven neither way (\extref{tab:unknown-reasons}) & reason and blocking access \\
+sequential & conflict witness or structural order & witness + dep.\ kind, or structural cause \\
+unknown & outside \acd, Z3 budget, or unwitnessed \sat & trigger reason and blocking access \\
 \bottomrule
 \end{tabularx}
-\caption{Loop classification outcomes and recorded evidence}
+\caption{Stage~3 loop classification outcomes and recorded evidence (with Stage~2 lifted library nodes, these refine the
+four \cpf buckets of \Cref{sec:model} and project onto the three agent classes of \Cref{sec:agents}).}
 \label{tab:outcomes}
 \end{table}
 

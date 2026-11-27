@@ -13,10 +13,11 @@ specialization then coarsens excess parallelism per target, unrolls short consta
 \paragraph{One canonical form, two target lowerings.}
 Read-ahead anti-dependences (\Cref{fig:specialize-antidep}) illustrate how one discovered parallel form lowers
 differently per target. Canonicalization copies \texttt{A[K:N]} into a snapshot so all iterations run in parallel
-(\Cref{sfig:spec-snap}). GPU specialization retains the full snapshot to saturate thousands of threads. CPU
-specialization recognizes the snapshot pattern and lowers it into $T$ parallel chunks executed sequentially in place,
-saving only $K$ boundary elements per chunk into a seam buffer of size $K(T+1)$ independent of $N$
-(\Cref{sfig:spec-cpu}, \extref{app:chunks}).
+(\Cref{sfig:spec-snap}). GPU specialization retains the full snapshot to saturate thousands of threads. CPU specialization recognizes the snapshot pattern and, whenever $N - K > K(T+1)$, lowers it into $T$ parallel chunks
+of width $C = \max(K, \lceil (N - 2K)/T \rceil) \ge K$ executed sequentially in place (falling back to the full snapshot
+otherwise). A first \texttt{doall} saves $K$ boundary cells per chunk into a seam buffer ($KT$ active cells in a
+1-based $K(T+1)$ allocation, independent of $N$) followed by a barrier before the second \texttt{doall} updates
+\texttt{A} in place (\Cref{sfig:spec-cpu}, \extref{app:chunks}).
 
 \begin{figure}[t]
 \centering
@@ -66,10 +67,11 @@ On CPUs, static profitability rules map proven parallel loops onto OpenMP thread
 \texttt{SMALL}-declared parallel loops serialize to avoid fork-join overhead (distinct from unproven \emph{unknown}
 loops), while symbolic extents count as large. Outer Parallel Do-All Loops collapse into one OpenMP team until every
 core holds multiple iterations, the innermost contiguous parallel loop receives explicit OpenMP \texttt{simd} (including
-\texttt{simd} reductions, \Cref{fig:rendered}), data-dependent trip counts use \texttt{guided} scheduling, and scatters
-privatize only output rows touched per thread via an index pre-scan. Sequential loops enclosing parallel scopes
-strip-mine when cleanly tileable or share one persistent OpenMP team across trips (retaining per-loop teams around heavy
-library nodes such as scans).
+\texttt{simd} reductions, \Cref{fig:rendered}), data-dependent trip counts use \texttt{guided} scheduling, and
+associative scatter reductions (\texttt{A[idx[i], ...] op= ...}) privatize only output rows touched per thread via an
+index pre-scan before deterministic cross-thread merging. Sequential loops enclosing parallel scopes strip-mine when
+cleanly tileable or share one persistent OpenMP team across trips (retaining per-loop teams around heavy library nodes
+such as \texttt{scan\_sum} in \Cref{fig:rendered}).
 
 On GPUs, specialization fuses producer-consumer chains into registers, batches loops of small calls or copies, lowers
 Parallel Do-All Loops to device kernels, and maps nested parallel loops onto block threads with at least half a
@@ -79,6 +81,8 @@ block reductions, scans, or vendor BLAS.
 
 \paragraph{Code generation and open tuning space.}
 Static lowering expands each library node once and emits compilable C/C++ or HIP/CUDA units (caching dynamically sized
-transients on first call in standalone \emph{v1} builds, whereas \emph{v2} agent units carve transients from a
-caller-owned workspace, \Cref{sec:agents}). Runtime- and workload-dependent optimizations (such as cache and time tiling, custom GPU block shapes, cross-nest
-fusion, and irregular load balancing) remain open for coding agents starting from \cpf (\Cref{sec:agents}).
+transients on first call in standard \emph{cpf-std} builds, whereas agent-oriented \emph{cpf-agent} units carve
+transients from a caller-owned workspace, \Cref{sec:agents}). Unlike polyhedral compilers that emit deeply skewed floor/ceil loop bounds, \cpf emits flat 0-based \texttt{int64\_t}
+loops and simple kernel launches (\Cref{fig:rendered}), keeping runtime- and workload-dependent optimizations (cache and
+time tiling, custom GPU block shapes, cross-nest fusion, and irregular load balancing) directly accessible to coding
+agents (\Cref{sec:agents}).
