@@ -22,20 +22,6 @@ and updating \texttt{y[i]} introduces a true flow dependence for $i \ge K$ (\Cre
 agent must distinguish removable storage reuse, algebraically transformable recurrences, and mandatory ordering
 constraints.
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{figs/ppg-types.pdf}
-\caption{Guarded update of the running example (\Cref{sfig:running-source}, shaded line~8, shown after Stage~1 scalar
-expansion \texttt{s} $\to$ \texttt{s[i]} and loop distribution under caller premise $K \ge 1$) in five representations.
-The control-flow graph (CFG) and program dependence graph keep source order. The program graph connects logical-array
-containers (\texttt{s}, \texttt{y}) to statement operators (\texttt{=}, \texttt{+}) via accessed subsets (\texttt{[i]},
-\texttt{[i-1]}) and dashed loop-carried \texttt{RAW} edges; \cpf splits the loop at $\min(K, N)$ into a Parallel Do-All
-Loop and a Sequential Loop on $[K, N)$ (guarded by $K < N$), which \Cref{sfig:running-cpf} lifts to a scan.}
-\label{fig:ppg-types}
-\Description{Five panels in two rows showing line-numbered pseudocode, control-flow graph,
-program dependence graph with control and loop-carried RAW callouts, program graph with per-statement subsets, and
-Canonical Parallel Form splitting the loop at min(K, N) into a Parallel Do-All Loop and a Sequential Loop carrying the RAW recurrence.}
-\end{figure}
 
 Conventional parallelizers and dependence analyzers address pieces of this barrier, yet none hands an untrusted
 optimizer parallel structure that is already proven and separated from implementation decisions. Source-to-source auto-parallelizers~\cite{dave_cetus_2009, blume_polaris_1995,
@@ -49,25 +35,6 @@ canonicalization and parallelization, so they describe a proven transformation t
 
 \begin{figure}[t]
 \centering
-\begin{subfigure}{\linewidth}
-\begin{lstlisting}[style=codekernel]
-# assumes: no alias; 0 <= col[k] < N; K >= 1
-for t in [0:T]:
-    for i in [0:N]:
-        s = 0
-        for k in [row_ptr[i]:row_ptr[i+1]]:
-            s += val[k] * x[col[k]]
-        # Fig. 1: parallel i < K, RAW for i >= K
-(*\codehlline*)        y[i] = s if i < K else s + y[i-1]
-    x[:] = y
-\end{lstlisting}
-\caption{Input source: $T$ steps of a sparse matrix-vector product followed by a recurrence for $i \ge K$. Line~1 states
-the facts the parallel form relies on; the shaded line~8 is the guarded update analyzed in \Cref{fig:ppg-types}.}
-\label{sfig:running-source}
-\end{subfigure}
-
-\vspace{0.35em}
-\begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
 # sequential -- step t reads x from step t-1
 for t in [0:T]:
@@ -85,14 +52,12 @@ for t in [0:T]:
         y[K:N] = scan(+, s[K:N], seed=y[K-1])
     x[:] = y
 \end{lstlisting}
-\caption{Canonical parallel form after scalar expansion, distribution, operator lifting, and index-set splitting at $K$:
-a Parallel Do-All Loop, a copy, and a scan inside the sequential time loop.}
+\caption{Canonical parallel form of the running example (\Cref{sfig:running-source}) after scalar expansion,
+distribution, operator lifting, and index-set splitting at $K$: a Parallel Do-All Loop, a copy, and a scan inside the
+sequential time loop. Both conventional compilers and coding agents start from this form.}
 \label{sfig:running-cpf}
-\end{subfigure}
-\caption{High-level canonicalization separates parallelism discovery from implementation on the running example. Both
-conventional compilers and coding agents start from~(b).}
 \label{fig:running}
-\Description{Pseudocode of the running example before and after canonicalization.}
+\Description{Pseudocode of the running example after canonicalization.}
 \end{figure}
 
 Imperative code mixes computational semantics with implementation decisions such as storage reuse, unrolling, tiling,
