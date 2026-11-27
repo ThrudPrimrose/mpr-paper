@@ -17,7 +17,9 @@ recognizes the snapshot pattern and, whenever $N - K > K(T+1)$, lowers it into $
 $C = \max(K, \lceil (N - 2K)/T \rceil) \ge K$ run sequentially in place (falling back to the full snapshot otherwise). A
 first \texttt{doall} saves $K$ boundary cells per chunk into a seam buffer ($KT$ active cells in a 1-based $K(T+1)$
 allocation, independent of $N$); a barrier separates this copy from the second \texttt{doall}, which updates \texttt{A}
-in place (\Cref{sfig:spec-cpu}, \extref{app:chunks}).
+in place (\Cref{sfig:spec-cpu}, \extref{app:chunks}). On one MI300A at $N = 64$M and $K = 8$, each target is
+fastest with its own lowering (\Cref{sfig:spec-perf}): the CPU chunks run $5.8\times$ and the GPU snapshot $20.1\times$
+faster than sequential C, the faster of the two baselines.
 
 \begin{figure}[t]
 \centering
@@ -57,9 +59,18 @@ doall c in [0:T]:
 \caption{CPU chunked lowering using $K(T+1)$ seam cells in place.}
 \label{sfig:spec-cpu}
 \end{subfigure}
+
+\vspace{0.35em}
+\begin{subfigure}{\linewidth}
+\centering
+\includegraphics[width=\linewidth]{figs/microbench-antidep-affine-k8}
+\caption{Runtime of both lowerings on the CPU (24 cores) and the GPU of one MI300A ($N = 64$M, $K = 8$, affine
+$f$): median of 20 runs with 95\% confidence intervals; labels give the speedup over sequential C \texttt{-O3}.}
+\label{sfig:spec-perf}
+\end{subfigure}
 \caption{Target specialization of one anti-dependence ($1 \le K \le N$) for GPU~(b) vs.\ CPU~(c).}
 \label{fig:specialize-antidep}
-\Description{Pseudocode of an anti-dependence as input, as a snapshot, and as CPU chunks.}
+\Description{Pseudocode of an anti-dependence as input, as a snapshot, and as CPU chunks, and a bar chart of their runtimes on CPU and GPU against Numba and sequential C.}
 \end{figure}
 
 \paragraph{CPU and GPU specialization.}

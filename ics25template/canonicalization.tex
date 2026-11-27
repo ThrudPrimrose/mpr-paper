@@ -127,7 +127,10 @@ Remaining polynomial, indirect, and guarded \acd loops escalate to Z3~\cite{de_m
 integer arithmetic with read-only arrays and pure functions under a deterministic 50M-step solver budget
 (\texttt{rlimit}). Polynomial guards (\texttt{i*i < N}) and symbolic-stride writes (\texttt{a[i*inc]} in
 TSVC~\cite{maleki_evaluation_2011} \texttt{s171}, \Cref{fig:s171}) lie outside affine analysis yet clear directly under
-their entry or split guards.
+their entry or split guards. The guard costs one test per call: the guarded \texttt{s171} runs $5.2\times$ faster than
+sequential C on 24 cores and $54\times$ on the GPU (\Cref{fig:s171}). An early exit runs as a parallel first-match search
+over the whole range, so it pays off once the first hit lies late: with the hit at 1\% of $N$ the sequential loop is
+fastest on the CPU ($0.08\times$), while at 50\% the search is $3.5\times$ faster on the CPU and $51\times$ on the GPU.
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codekernel]
@@ -141,10 +144,13 @@ else:
     for i in [0:N]:
         a[i*inc] += b[i]
 \end{lstlisting}
+\includegraphics[width=\linewidth]{figs/microbench-guards}
 \caption{Lowering of a Conditionally Parallel Loop for TSVC \texttt{s171}: guard $\mathit{inc} \neq 0$ dispatches the
-Parallel Loop and falls back sequentially otherwise.}
+Parallel Loop and falls back sequentially otherwise. Below, runtimes on one MI300A ($N = 64$M; median of 20 runs,
+95\% confidence intervals; labels: speedup over sequential C) for \texttt{s171} and for an early-exit search whose first
+hit is planted at 1\%, 50\% or 90\% of $N$, or absent.}
 \label{fig:s171}
-\Description{Pseudocode of a conditionally parallel loop lowered to a parallel branch and a sequential fallback.}
+\Description{Pseudocode of a conditionally parallel loop lowered to a parallel branch and a sequential fallback, and bar charts of guarded-loop and early-exit runtimes on CPU and GPU.}
 \end{figure}
 
 \paragraph{Outcomes, witnesses, and supporting rewrites.}
