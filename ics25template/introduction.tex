@@ -5,9 +5,8 @@ Coding agents iteratively generate, measure, and refine code, exploring algorith
 fixed compiler transformations~\cite{ouyang_kernelbench_2025, merouani_agentic_2025}. Recent benchmarks demonstrate this
 capability mainly on operators whose parallelism is already explicit, such as PyTorch
 primitives~\cite{ouyang_kernelbench_2025, li_tritonbench_2025, lange_robustkbench_2025, wen_multikernelbench_2025}.
-Scientific applications predominantly contain imperative loops, creating an opportunity to extend agentic
-optimization to programs whose parallelism is not explicitly expressed~\cite{chen_pcebench_2025,
-davis_parevalrepo_2025}.
+Scientific applications, by contrast, are still written mainly as imperative array
+programs in which parallelism is implicit, whose parallelism must be recovered before it can be exploited~\cite{chen_pcebench_2025, davis_parevalrepo_2025}.
 
 Unlike verified compiler passes, coding agents are \emph{untrusted optimizers}: broader transformation search comes with
 unreliable legality reasoning: agents cannot reliably prove their own transformations legal, and they break semantics
@@ -19,8 +18,7 @@ reasoning across edits, targets, and runs. In our running example (\Cref{sfig:ru
 sparse matrix-vector product followed by a guarded recurrence. Reusing the scalar temporary \texttt{s} creates artificial
 storage dependences across independent rows; indirect bounds \texttt{row\_ptr[i]} lie outside affine polyhedral domains;
 and updating \texttt{y[i]} introduces a true flow dependence for $i \ge K$ (\Cref{fig:ppg-types}). Before tuning, an
-agent must distinguish removable storage reuse, algebraically transformable recurrences, and mandatory ordering
-constraints.
+agent must distinguish removable storage reuse, transformable recurrences, and mandatory ordering constraints.
 
 
 Conventional parallelizers and dependence analyzers address pieces of this barrier, yet none hands an untrusted
@@ -72,20 +70,28 @@ the guarded update, and scan lifting turns the remaining recurrence into a paral
 on the eventual hardware mapping.
 
 \textbf{Coding agents should start from code whose parallelism a compiler has already proven.} Deterministic analysis recovers parallel computational structure before committing to an implementation,
-encoding proven parallelism structurally in clean, boilerplate-free executable code while attaching executable entry
+encoding proven parallelism structurally, while attaching executable entry
 guards, conflict witnesses, and unresolved-blocker provenance for non-parallel scopes. Coding agents then explore
 architecture-specific schedules, load balancing, and memory layouts without rediscovering parallelism or refactoring
 raw sequential nests.
 
 We realize this separation in \cpf (\Cref{sec:model}), contributing:
-\begin{enumerate*}[label=(\roman*)]
-    \item an evidence-carrying logical-array boundary with three-tier assumption provenance, total loop dispositions,
-          and clean single-file agent rendering (\Cref{sec:model,sec:agents});
-    \item a three-stage target-neutral discovery pipeline (\texttt{Normalize $\to$ Lift $\to$ Derive}) with
-          profitability-only CPU/GPU specialization (\Cref{sec:canon,sec:specialization}); and
-    \item a dual-consumer evaluation (\Cref{sec:evaluation}) showing $4.95\times$ CPU and $43.7\times$ GPU speed-ups
-          over Numba (262/262 validated, matching $49.2\times$ hand-tuned Triton), $1.57\times$--$1.69\times$ tighter
-          five-compiler spelling spread across 17 families ($1.50\times$--$1.59\times$ faster), production Fortran
-          lowering, and controlled 100-kernel and 20-agent A/A ablations (\pending{TODO E3: expected speed-up, cost,
-          variance, and \emph{cpf-std} vs.\ \emph{cpf-agent} build-reliability gains}).
-\end{enumerate*}
+\begin{enumerate}[label=(\roman*)]
+    \item \pending{TODO: I hate this sentence here} an evidence-carrying logical-array boundary that makes the separation concrete:
+          three-tier assumption provenance, total loop dispositions, and executable entry
+          guards and conflict witnesses, rendered into a single agent-readable source file
+          (\Cref{sec:model,sec:agents});
+    \item a three-stage discovery pipeline (\texttt{Normalize $\to$ Lift $\to$ Derive})
+          that recovers proven parallel structure without committing to a hardware target:
+          CPU/GPU specialization is profitability-only, and spelling and schedule choices
+          stay open for downstream consumers (\Cref{sec:canon,sec:specialization}); and
+    \item an evaluation (\Cref{sec:evaluation}) of both consumption modes. Consumed by a
+          compiler pipeline, CPF yields $4.95\times$ CPU and $43.7\times$ GPU speed-ups
+          over Numba (262/262 validated, matching the $49.2\times$ hand-tuned Triton
+          reference), a $1.57\times$--$1.69\times$ tighter five-compiler spelling spread
+          across 17 families ($1.50\times$--$1.59\times$ faster), and lowering of
+          production Fortran numerical kernels to CPF-form. When coding agents consume
+          it, controlled A/A ablations (100 kernels, 20 agents) quantify agent speed-up,
+          cost, and \emph{cpf-std} vs.\ \emph{cpf-agent} build reliability
+          (\pending{TODO E3/E4: fill in once experiments land}).
+\end{enumerate}
