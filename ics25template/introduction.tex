@@ -10,10 +10,9 @@ optimization to programs whose parallelism is not explicitly expressed~\cite{che
 davis_parevalrepo_2025}.
 
 Unlike verified compiler passes, coding agents are \emph{untrusted optimizers}: broader transformation search comes with
-unreliable legality reasoning~\cite{chen_pcebench_2025}. Three recent studies show how this reasoning fails: (i) a
-verified LLM vectorizer proves only 38.2\% of its TSVC vectorizations correct~\cite{taneja_llm-vectorizer_2024},
-(ii) ambiguous compiler remarks trigger semantics-breaking agent edits~\cite{deo_remarks_2026}, and (iii) agent-based
-OpenMP parallelization becomes unstable when context retrieval misses a decisive dependence~\cite{qian_repoomp_2026}.
+unreliable legality reasoning: agents cannot reliably prove their own transformations legal, and they break semantics
+when a dependence is missing or ambiguous in their context~\cite{chen_pcebench_2025, taneja_llm-vectorizer_2024,
+deo_remarks_2026, qian_repoomp_2026}.
 On imperative code,
 an agent must simultaneously discover computational structure, establish legality, and optimize, repeating that
 reasoning across edits, targets, and runs. In our running example (\Cref{sfig:running-source}), $T$ time steps perform a
@@ -38,15 +37,15 @@ program dependence graph with control and loop-carried RAW callouts, program gra
 Canonical Parallel Form splitting the loop at min(K, N) into a Parallel Do-All Loop and a Sequential Loop carrying the RAW recurrence.}
 \end{figure}
 
-Conventional parallelizers and dependence analyzers address pieces of this barrier without giving an independent,
-untrusted optimizer what it needs. Source-to-source auto-parallelizers~\cite{dave_cetus_2009, blume_polaris_1995,
+Conventional parallelizers and dependence analyzers address pieces of this barrier, yet none hands an untrusted
+optimizer parallel structure that is already proven and separated from implementation decisions. Source-to-source auto-parallelizers~\cite{dave_cetus_2009, blume_polaris_1995,
 hall_maximizing_1996} optimize toward a fixed parallel implementation, whereas dependence and polyhedral
 frameworks~\cite{grosser_polly_2012, bondhugula_practical_2008, strout_sparse_2018, mohammadi_sparse_2019} expose
 ordering constraints while leaving the optimizer to reconstruct parallel algorithms. Compiler optimization remarks and compiler-guided agents~\cite{deo_remarks_2026, qian_repoomp_2026} attach legality
-feedback to the untransformed sequential source, where parallel and sequential dependences remain entangled. The
-untrusted agent must still perform the error-prone multi-step structural refactorings itself (scalar expansion, loop
-splitting, scan synthesis, and device-workspace management). \cpf emits per-loop remarks as well, and attaches them to
-code that it has already canonicalized and parallelized.
+feedback to the untransformed sequential source, where parallel and sequential dependences remain entangled, so the
+agent performs the error-prone structural refactorings (scalar expansion, loop splitting, scan synthesis, and
+device-workspace management) before any verified legality signal exists. \cpf emits its per-loop remarks after
+canonicalization and parallelization, so they describe a proven transformation that the agent starts from.
 
 \begin{figure}[t]
 \centering
