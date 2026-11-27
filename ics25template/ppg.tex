@@ -1,9 +1,9 @@
 \section{Program Model and Contract}
 \label{sec:model}
 
-Separating parallelism discovery from exploitation requires a logical-array representation, an equivalence contract with
-explicit assumption provenance, an order-independent conflict domain, and a total disposition for every loop. Together,
-these define \cpf.
+\cpf represents a program as a graph over logical arrays and records a verdict for every loop: parallel, parallel under
+recorded runtime assumptions, or sequential with the dependence that blocks it. The verdicts hold under an equivalence
+contract and are checked independently of execution order.
 
 \paragraph{Program graph and logical arrays.}
 Canonicalization operates on a dataflow program graph whose nodes are data references, statements, and structure nodes,

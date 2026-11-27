@@ -107,8 +107,7 @@ sparse dot product, which reduction lifting turns into a parallel reduction. Ind
 the guarded update, and scan lifting turns the remaining recurrence into a parallel scan. None of these steps depends
 on the eventual hardware mapping.
 
-\textbf{Our insight is to separate parallelism discovery from parallelism exploitation when optimizing with untrusted
-agents.} Deterministic analysis recovers parallel computational structure before committing to an implementation,
+\textbf{Coding agents should start from code whose parallelism a compiler has already proven.} Deterministic analysis recovers parallel computational structure before committing to an implementation,
 encoding proven parallelism structurally in clean, boilerplate-free executable code while attaching executable entry
 guards, conflict witnesses, and unresolved-blocker provenance for non-parallel scopes. Coding agents then explore
 architecture-specific schedules, load balancing, and memory layouts without rediscovering parallelism or refactoring
