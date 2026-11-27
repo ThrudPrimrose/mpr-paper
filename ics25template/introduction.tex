@@ -10,10 +10,9 @@ optimization to programs whose parallelism is not explicitly expressed~\cite{che
 davis_parevalrepo_2025}.
 
 Unlike verified compiler passes, coding agents are \emph{untrusted optimizers}: broader transformation search comes with
-unreliable legality reasoning~\cite{chen_pcebench_2025}. Recent studies show how this reasoning fails: (i) a
-verified LLM vectorizer proves only 38.2\% of its TSVC vectorizations correct~\cite{taneja_llm-vectorizer_2024},
-(ii) ambiguous compiler remarks trigger semantics-breaking agent edits~\cite{deo_remarks_2026}, and (iii) agent-based
-OpenMP parallelization becomes unstable when context retrieval misses a decisive dependence~\cite{qian_repoomp_2026}.
+unreliable legality reasoning: agents cannot reliably prove their own transformations legal, and they break semantics
+when a dependence is missing or ambiguous in their context~\cite{chen_pcebench_2025, taneja_llm-vectorizer_2024,
+deo_remarks_2026, qian_repoomp_2026}.
 On imperative code,
 an agent must simultaneously discover computational structure, establish legality, and optimize, repeating that
 reasoning across edits, targets, and runs. In our running example (\Cref{sfig:running-source}), $T$ time steps perform a
@@ -23,52 +22,19 @@ and updating \texttt{y[i]} introduces a true flow dependence for $i \ge K$ (\Cre
 agent must distinguish removable storage reuse, algebraically transformable recurrences, and mandatory ordering
 constraints.
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{figs/ppg-types.pdf}
-\caption{Guarded update of the running example (\Cref{sfig:running-source}, shaded line~8, shown after Stage~1 scalar
-expansion \texttt{s} $\to$ \texttt{s[i]} and loop distribution under caller premise $K \ge 1$) in five representations.
-The control-flow graph (CFG) and program dependence graph keep source order. The program graph connects logical-array
-containers (\texttt{s}, \texttt{y}) to statement operators (\texttt{=}, \texttt{+}) via accessed subsets (\texttt{[i]},
-\texttt{[i-1]}) and dashed loop-carried \texttt{RAW} edges; \cpf splits the loop at $\min(K, N)$ into a Parallel Do-All
-Loop and a Sequential Loop on $[K, N)$ (guarded by $K < N$), which \Cref{sfig:running-cpf} lifts to a scan.}
-\label{fig:ppg-types}
-\Description{Five panels in two rows showing line-numbered pseudocode, control-flow graph,
-program dependence graph with control and loop-carried RAW callouts, program graph with per-statement subsets, and
-Canonical Parallel Form splitting the loop at min(K, N) into a Parallel Do-All Loop and a Sequential Loop carrying the RAW recurrence.}
-\end{figure}
 
-Conventional parallelizers and dependence analyzers address pieces of this barrier without giving an independent,
-untrusted optimizer what it needs. Source-to-source auto-parallelizers~\cite{dave_cetus_2009, blume_polaris_1995,
+Conventional parallelizers and dependence analyzers address pieces of this barrier, yet none hands an untrusted
+optimizer parallel structure that is already proven and separated from implementation decisions. Source-to-source auto-parallelizers~\cite{dave_cetus_2009, blume_polaris_1995,
 hall_maximizing_1996} optimize toward a fixed parallel implementation, whereas dependence and polyhedral
 frameworks~\cite{grosser_polly_2012, bondhugula_practical_2008, strout_sparse_2018, mohammadi_sparse_2019} expose
 ordering constraints while leaving the optimizer to reconstruct parallel algorithms. Compiler optimization remarks and compiler-guided agents~\cite{deo_remarks_2026, qian_repoomp_2026} attach legality
-feedback to the untransformed sequential source, where parallel and sequential dependences remain entangled. The
-untrusted agent must still perform the error-prone multi-step structural refactorings itself (scalar expansion, loop
-splitting, scan synthesis, and device-workspace management). \cpf emits per-loop remarks as well, and attaches them to
-code that it has already canonicalized and parallelized.
+feedback to the untransformed sequential source, where parallel and sequential dependences remain entangled, so the
+agent performs the error-prone structural refactorings (scalar expansion, loop splitting, scan synthesis, and
+device-workspace management) before any verified legality signal exists. \cpf emits its per-loop remarks after
+canonicalization and parallelization, so they describe a proven transformation that the agent starts from.
 
 \begin{figure}[t]
 \centering
-\begin{subfigure}{\linewidth}
-\begin{lstlisting}[style=codekernel]
-# assumes: no alias; 0 <= col[k] < N; K >= 1
-for t in [0:T]:
-    for i in [0:N]:
-        s = 0
-        for k in [row_ptr[i]:row_ptr[i+1]]:
-            s += val[k] * x[col[k]]
-        # Fig. 1: parallel i < K, RAW for i >= K
-(*\codehlline*)        y[i] = s if i < K else s + y[i-1]
-    x[:] = y
-\end{lstlisting}
-\caption{Input source: $T$ steps of a sparse matrix-vector product followed by a recurrence for $i \ge K$. Line~1 states
-the facts the parallel form relies on; the shaded line~8 is the guarded update analyzed in \Cref{fig:ppg-types}.}
-\label{sfig:running-source}
-\end{subfigure}
-
-\vspace{0.35em}
-\begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
 # sequential -- step t reads x from step t-1
 for t in [0:T]:
@@ -86,14 +52,12 @@ for t in [0:T]:
         y[K:N] = scan(+, s[K:N], seed=y[K-1])
     x[:] = y
 \end{lstlisting}
-\caption{Canonical parallel form after scalar expansion, distribution, operator lifting, and index-set splitting at $K$:
-a Parallel Do-All Loop, a copy, and a scan inside the sequential time loop.}
+\caption{Canonical parallel form of the running example (\Cref{sfig:running-source}) after scalar expansion,
+distribution, operator lifting, and index-set splitting at $K$: a Parallel Do-All Loop, a copy, and a scan inside the
+sequential time loop. Both conventional compilers and coding agents start from this form.}
 \label{sfig:running-cpf}
-\end{subfigure}
-\caption{High-level canonicalization separates parallelism discovery from implementation on the running example. Both
-conventional compilers and coding agents start from~(b).}
 \label{fig:running}
-\Description{Pseudocode of the running example before and after canonicalization.}
+\Description{Pseudocode of the running example after canonicalization.}
 \end{figure}
 
 Imperative code mixes computational semantics with implementation decisions such as storage reuse, unrolling, tiling,
@@ -107,8 +71,7 @@ sparse dot product, which reduction lifting turns into a parallel reduction. Ind
 the guarded update, and scan lifting turns the remaining recurrence into a parallel scan. None of these steps depends
 on the eventual hardware mapping.
 
-\textbf{Our insight is to separate parallelism discovery from parallelism exploitation when optimizing with untrusted
-agents.} Deterministic analysis recovers parallel computational structure before committing to an implementation,
+\textbf{Coding agents should start from code whose parallelism a compiler has already proven.} Deterministic analysis recovers parallel computational structure before committing to an implementation,
 encoding proven parallelism structurally in clean, boilerplate-free executable code while attaching executable entry
 guards, conflict witnesses, and unresolved-blocker provenance for non-parallel scopes. Coding agents then explore
 architecture-specific schedules, load balancing, and memory layouts without rediscovering parallelism or refactoring
