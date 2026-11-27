@@ -177,34 +177,46 @@ parallel.
 \begin{table}[H]
 \centering
 \footnotesize
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.14\linewidth}>{\raggedright\arraybackslash}p{0.42\linewidth}>{\raggedright\arraybackslash}p{0.36\linewidth}@{}}
-\toprule
+\tablegridsetup
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.14\linewidth}|>{\raggedright\arraybackslash}p{0.42\linewidth}|>{\raggedright\arraybackslash}p{0.36\linewidth}@{}}
+\toptable
 Group & Reason & What would make it parallel \\
-\midrule
+\midtable
 (i) index & two iterations may write one element & distinct indices (a permutation) \\
+\rowsep
  & every iteration writes the same elements & a private copy or a reduction \\
+\rowsep
  & conditional write at an unfixed index & distinct indices \\
+\rowsep
  & writes may overlap across iterations & disjoint writes \\
+\rowsep
  & an index the loop assigns, not modeled & an affine index \\
-\midrule
+\midtable
 (ii) read & a read may see an earlier iteration's write & no earlier write to what it reads \\
+\rowsep
  & a guard reads data the loop writes & no earlier write to what it reads \\
+\rowsep
  & a read known only as a bounded range & an affine index \\
+\rowsep
  & the conflict needs a value computed before the loop & a fact bounding that value \\
-\midrule
+\midtable
 (iii) scalar & a scalar may hand a value to the next iteration & assign it before each read \\
+\rowsep
  & a scalar is read after the loop & keep the last value (last-private) \\
-\midrule
+\midtable
 (iv) model & bounds or step not analyzable & integer bounds fixed before the loop \\
+\rowsep
  & the body holds a block the test cannot read & rewrite it as a branch \\
+\rowsep
  & a side effect whose order counts & an effect whose order does not matter \\
+\rowsep
  & the test refused the loop, naming the array & see the named array \\
-\midrule
+\midtable
 (v) budget & the solver gave up within its budget & a simpler index or a fact \\
-\midrule
+\midtable
 small & unproven, too few iterations to share & nothing; not worth threads \\
-\bottomrule
+\bottable
 \end{tabular}
-\caption{Reasons an unknown loop names, grouped as in \Cref{ssec:derive}, with the fact or rewrite that would prove it parallel}
+\caption{Reasons an unknown loop names, grouped as in \Cref{ssec:derive}, with the fact or rewrite that would prove it parallel.}
 \label{tab:unknown-reasons}
 \end{table}

@@ -1,55 +1,39 @@
-\section{Implementation and \cpf for Coding Agents}
+\section{Lowering \cpf for Coding Agents}
 \label{sec:agents}
 
-To let untrusted coding agents exploit established parallelism directly, we implement canonicalization, specialization,
-and a standalone renderer on top of \dace~\cite{ben-nun_stateful_2020}, delivering clean C or HIP starting files with
-per-loop legality evidence (\Cref{fig:rendered}). Agents begin from a verified performance floor and focus their search
-budget on architecture- and workload-specific tuning.
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/cpf-lowering-overview}
+\caption{One \cpf Dataflow Graph feeds three outputs: specialized CPU/GPU builds (\Cref{sec:specialization}) and
+unspecialized clean C/HIP with legality comments for coding agents.}
+\label{fig:lowering-overview}
+\Description{Flow diagram from Python/NumPy, Fortran, and C input programs into a blue CPF Dataflow Graph, branching into Specialized CPU C, Specialized GPU HIP, and Unspecialized CPF C passed to a coding agent.}
+\end{figure}
 
-\paragraph{Implementation over \dace and production Fortran.}
-We realize \cpf as an analytical view, three-stage canonicalization pass, persistent evidence store, and standalone
-renderer over \dace's \sdfg~\cite{ben-nun_stateful_2020}. We reuse \dace's Python/NumPy and C front
-ends~\cite{ziogas_datacentric_python_2021, calotoiu_lifting_2022} and readable code generators while adding high-level
-normalization, symbolic lifting, \acd derivation with witnesses and guards, three-tier provenance tracking, and
-generator hardening, yielding $3.39\times$ CPU and $10.86\times$ GPU gains over stock \dace \texttt{auto\_optimize} on
-the identical backend (\Cref{tab:compilers}). To verify that our persistent IR imposes no structural limitations on
-production HPC applications, we also built a compact Fortran front end (\texttt{dace-fortran}) consuming LLVM Flang's
-HLFIR~\cite{flang_hlfir_2023, brown_flang_2024} after semantic analysis: it preserves array shapes and Fortran
-dummy-argument non-aliasing as Tier-(c) provenance, splits derived-type arrays into structure-of-arrays, and lowers
-jagged arrays to flat data plus offset arrays, admitting full production kernels unchanged (\Cref{ssec:eval-apps}).
+To let untrusted coding agents tune established parallelism directly, we implement canonicalization, specialization, and
+a standalone renderer over \dace~\cite{ben-nun_stateful_2020}, lowering one persistent \cpf Dataflow Graph to
+specialized CPU/GPU code or clean single-file C/HIP with per-loop legality comments
+(\Cref{fig:lowering-overview,fig:rendered}).
 
-\paragraph{Generating standalone, LLM-friendly code.}
-\cpf reuses \dace's readable CPU and GPU code generators (per-array index helpers, inlined tasklet array accesses,
-OpenMP pragmas, and \texttt{constexpr} literal transients) in a standalone mode with zero runtime dependencies. One
-shared rewrite table maps \dace runtime calls identically across memlet subsets and tasklet bodies (standard-library
-rename, inline expression, emit-once helper, or C type-specialized call), rejecting any unmapped call. The frame emits a plain \texttt{extern "C"} drop-in signature without \dace init/exit state and assembles system headers
-and inline helpers \emph{after} body emission so only referenced helpers appear. Each unit compiles with stock
-\texttt{g++}/\texttt{gcc} or \texttt{hipcc} with no \texttt{-I}, \texttt{libdace}, or BLAS libraries, and a table test
-keeps C and C++ semantics identical. Hardening \dace's underlying generators (per-map scalar reductions, thread/block
-scatter privatization, symbol-sized transient placement, and C/16-bit constant typing) ensures clean compilation and
-reference accuracy, and every rendered file is gated by the held-out numerical judge before any agent sees it.
+\paragraph{Standalone, agent-friendly rendering.}
+We reuse \dace's Python and NumPy or C front ends~\cite{ziogas_datacentric_python_2021, calotoiu_lifting_2022} and C/HIP
+code generators in a zero-dependency standalone mode: each unit exposes a plain \texttt{extern "C"} entry point, emits
+only referenced inline helpers, compiles with stock \texttt{g++}/\texttt{gcc} or \texttt{hipcc} without \texttt{libdace}
+or external BLAS libraries, and passes the held-out numerical judge before any agent sees it. Because syntactic clutter
+and multi-file boilerplate hurt LLM edit reliability, our agent-oriented single-file lowering (\emph{cpf-agent}) applies
+two cleanup passes over standard compiler output (\emph{cpf-std}): (i)~compact renaming shortens generated temporaries,
+symbols, and static helpers (\texttt{arr0}, \texttt{sym0}, \texttt{f0}) while preserving entry signatures and stripping
+dead helpers; and (ii)~single-file workspace lowering co-locates \texttt{\_\_global\_\_} kernels with default-stream
+launches, drops host/device state wrappers, and carves persistent temporaries from one 64-byte-aligned caller workspace
+(sized by a symbolic header expression that the judge parses and grows if an agent requests scratchpad memory).
 
-Because large language model (LLM) coding agents pay context tokens and edit reliability for syntactic clutter, \cpf
-applies two code-cleanliness passes. First, a compact-naming pass shortens generated transients (\texttt{arr0}, \dots),
-symbols and loop indices (\texttt{sym0}, \dots), static helpers (\texttt{f0}, \dots), and accumulators
-(\texttt{<c>\_acc0}) while preserving entry signatures, exported symbols, \texttt{cpf\_} helpers, and preprocessor
-identifiers (returning a reversible map back to the \sdfg) and stripping unreferenced static helpers to a fixed point.
-Second, two-file GPU host/device wrappers, stream/event contexts, state structs, and per-buffer allocators add
-boilerplate that increases agent build failures. Our agent-oriented single-file lowering (\emph{cpf-agent}) removes this
-clutter by co-locating \texttt{\_\_global\_\_} kernels with default-stream launches, dropping the state struct, and
-carving persistent transients from one 64-byte-aligned caller workspace with an entry-time size check and a symbolic
-header byte-size expression (parsed by the benchmark judge as the default workspace allocation and updated if an agent
-requests extra scratchpad memory).
-
-\paragraph{Attached legality evidence.}
-For loops already proven parallel, \cpf materializes legality structurally in the emitted OpenMP pragmas, entry guards,
-and lifted collectives. Every loop also carries a concise comment above its pragma projecting the compiler outcomes
-(\Cref{tab:outcomes}) into three actionable agent classes (\Cref{fig:rendered}): \emph{parallel} confirms safe
-scheduling and layout tuning; \emph{sequential} serves as a guardrail whose conflict witnesses deter agents from
-introducing data races on true recurrences; and \emph{unknown} names the blocking access and analysis limit
-(\Cref{ssec:derive}) so manual legality checks focus strictly on unresolved loops. Keeping only a brief per-file loop
-summary in the header (\Cref{fig:rendered}) while moving the verbose three-class legend into the skill keeps per-turn
-context lean.
+\paragraph{Per-loop legality comments.}
+Proven parallelism is encoded structurally in the emitted OpenMP pragmas, HIP kernels, entry guards, and lifted
+collectives. Above each pragma, \cpf adds one concise comment (\Cref{fig:rendered}) projecting \Cref{tab:outcomes} onto
+three agent classes: \emph{parallel} confirms safe scheduling and layout tuning; \emph{sequential} acts as a guardrail
+with a concrete conflict witness to deter data races on true recurrences; and \emph{unknown} names the blocking access
+so manual checking focuses only on unresolved loops. A brief file header summarizes loop classes while the agent skill
+provides the class legend, keeping per-turn context compact.
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codec]
@@ -91,45 +75,44 @@ for (int64_t t = 0; t < T; t += 1) {
     x[i3] = y[i3];
 }
 \end{lstlisting}
-\caption{Rendered CPU \cpf for the running example (\Cref{fig:running}; identifiers shortened and lifted scan lowered to
-\texttt{scan\_sum}). Every loop carries its class and legality evidence above its pragma, summarized in the header
-(\texttt{cpf: proven: all} indicates zero \emph{unknown} loops).}
+\caption{Rendered CPU \cpf for \Cref{fig:running} with shortened names, lowered \texttt{scan\_sum}, and per-loop
+legality comments above each pragma.}
 \label{fig:rendered}
 \Description{C source of a loop nest with a comment above each loop that states its class.}
 \end{figure}
 
-\paragraph{Agent configurations and controlled ablations.}
-\Cref{tab:ladder} defines controlled configurations isolating three factors: recovered parallel structure, explicit
-legality comments, and end-to-end agent-interface ergonomics. Baseline \emph{none} provides original source without a
-skill; the \cpf skill supplies strictly the three-class comment contract and legend (no hardware tuning recipes withheld
-from \emph{none}). Comparing standard compiler output \emph{cpf-std} (two-file GPU wrappers with state/stream
-boilerplate, static transient caches, reference-copy staging, and an unanchored prompt) against agent-oriented
-\emph{cpf-agent} (single-file boilerplate-free workspace lowering, direct editable staging, and verified starting
-speed-up in the prompt) evaluates this end-to-end agent-interface package, stratified by CPU and GPU. Both
-\emph{cpf-std} and \emph{cpf-agent} are evaluated with legality comments and without (\emph{bare} parallel OpenMP or
-HIP), alongside \emph{cpf-agent} (\emph{no skill}). We do not evaluate static remarks on raw sequential source
-(\emph{none} + remarks) because parallel and sequential dependences stay entangled in untransformed nests
-(\Cref{sfig:running-source}), where truthful remarks only report blocked loops without performing structural
-parallelization.
+\paragraph{Agent configurations and ablations.}
+\Cref{tab:ladder} isolates three factors: recovered parallel structure, agent-interface cleanliness, and legality
+comments. Baseline \emph{none} gives original source without a skill; the \cpf skill supplies only the three-class
+comment legend (no hardware tuning recipes). Pairing standard compiler output \emph{cpf-std} (two-file GPU wrappers,
+static transient caches, reference-copy staging, unanchored prompt) against \emph{cpf-agent} (single-file workspace
+lowering, direct editable staging, verified starting speed-up in prompt), both with and without comments (\emph{bare})
+plus \emph{no skill}, separates each factor stratified by CPU and GPU. We omit remarks on raw sequential source because
+entangled dependences leave truthful remarks reporting only blocked loops without structural parallelization.
 
 \begin{table}[t]
 \centering
 \normalsize
+\tablegridsetup
 \setlength{\tabcolsep}{2.2pt}
-\begin{tabularx}{\linewidth}{@{}l>{\RaggedRight\arraybackslash}X>{\RaggedRight\arraybackslash}X@{}}
-\toprule
+\begin{tabularx}{\linewidth}{@{}l|>{\RaggedRight\arraybackslash}X|>{\RaggedRight\arraybackslash}X@{}}
+\toptable
 Configuration & Starting file \& staging & Isolates \\
-\midrule
+\midtable
 \emph{none} & Original source, no skill & Baseline \\
+\rowsep
 \emph{cpf-std} & Two-file GPU/copy, comments, skill & Standard compiler output \\
+\rowsep
 \emph{cpf-std} (bare)$^{*}$ & \emph{cpf-std}, comments stripped & Comments on \emph{cpf-std} \\
+\rowsep
 \emph{cpf-agent} & Single-file, workspace, prompt, skill & Agent-oriented interface \\
+\rowsep
 \emph{cpf-agent} (bare)$^{*}$ & \emph{cpf-agent}, comments stripped & Comments on \emph{cpf-agent} \\
+\rowsep
 \emph{cpf-agent} (no skill)$^{*}$ & \emph{cpf-agent} without skill & Skill legend \\
-\bottomrule
+\bottable
 \end{tabularx}
-\caption{Agent configurations ($^{*}$ablations). Pairing \emph{cpf-std} (standard compiler output) and \emph{cpf-agent}
-(agent-oriented single-file interface) with and without comments separates recovered parallel structure, interface
-ergonomics, and legality comments.}
+\caption{Agent configurations ($^{*}$ablations) isolating recovered parallel structure, interface cleanliness, and
+legality comments.}
 \label{tab:ladder}
 \end{table}

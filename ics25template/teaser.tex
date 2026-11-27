@@ -1,7 +1,8 @@
-% Fig. 1: the running example (a) and its shaded guarded update in five representations (b).
-\newsavebox{\runsrcbox}
-\begin{lrbox}{\runsrcbox}\begin{minipage}{0.45\textwidth}
-\begin{lstlisting}[style=codekernel]
+% Fig. 1: the running example (a) stacked directly above its five representations (b).
+\begin{figure}[t]
+\centering
+\begin{subfigure}{\linewidth}
+\begin{lstlisting}[style=codekernel,basicstyle=\ttfamily\footnotesize\color{codetxt},numberstyle=\scriptsize\color{codeln},xleftmargin=1.7em]
 # assumes: no alias; 0 <= col[k] < N; K >= 1
 for t in [0:T]:
     for i in [0:N]:
@@ -9,36 +10,28 @@ for t in [0:T]:
         for k in [row_ptr[i]:row_ptr[i+1]]:
             s += val[k] * x[col[k]]
         # parallel i < K, RAW for i >= K
-(*\codehlline*)        y[i] = s if i < K else s + y[i-1](*\tikz[remember picture,baseline]\coordinate (hlsrc);*)
+(*\tikz[remember picture,baseline]\coordinate (hlsrc);\codehlline*)        y[i] = s if i < K else s + y[i-1]
     x[:] = y
 \end{lstlisting}
-\end{minipage}\end{lrbox}
-\begin{teaserfigure}
-\centering
-\begin{subfigure}[b]{0.45\textwidth}
-\usebox{\runsrcbox}
-\caption{Input source: $T$ steps of a sparse matrix-vector product followed by a recurrence for $i \ge K$. Line~1 states
-the facts the parallel form relies on.}
+\caption{Input source: $T$ sparse matrix-vector steps and a recurrence for $i \ge K$.}
 \label{sfig:running-source}
-\end{subfigure}\hfill
-\begin{subfigure}[b]{0.52\textwidth}
+\end{subfigure}
+
+\vspace{0.55em}
+\begin{subfigure}{\linewidth}
 \centering
 \tikz[remember picture,baseline]{\node[inner sep=0pt,anchor=south west] (ppgimg)
 {\includegraphics[width=\linewidth]{figs/ppg-types.pdf}};}
-\caption{Shaded line~8 after Stage~1 scalar expansion \texttt{s} $\to$ \texttt{s[i]} and loop distribution under caller
-premise $K \ge 1$, in five representations.}
+\caption{Shaded line~8 after scalar expansion (\texttt{s}$\to$\texttt{s[i]}) and loop distribution.}
 \label{fig:ppg-types}
 \end{subfigure}
 \begin{tikzpicture}[remember picture,overlay]
-\draw[->, thick, color=codeann] ([yshift=0.6ex]hlsrc) .. controls +(1.0,0) and +(-1.0,0) .. (ppgimg.west);
+\draw[-{Stealth[length=2mm]}, thick, color=codeann]
+  ([xshift=-1.25em,yshift=0.35ex]hlsrc)
+  -- ++(-0.26cm,0)
+  |- ([xshift=0.25em,yshift=-0.88cm]ppgimg.north west);
 \end{tikzpicture}
-\caption{Running example and its guarded update. The control-flow graph (CFG) and program dependence graph keep source
-order. The program graph connects logical-array containers (\texttt{s}, \texttt{y}) to statement operators (\texttt{=},
-\texttt{+}) via accessed subsets (\texttt{[i]}, \texttt{[i-1]}) and dashed loop-carried \texttt{RAW} edges; \cpf splits
-the loop at $\min(K, N)$ into a Parallel Do-All Loop and a Sequential Loop on $[K, N)$ (guarded by $K < N$), which
-\Cref{sfig:running-cpf} lifts to a scan.}
+\caption{Running example and its guarded update in five views. Unlike CFG and PDG, the program graph exposes logical-array subsets and \cpf splits line~8 at $\min(K, N)$ into a parallel loop and a sequential recurrence (lifted to a scan in \Cref{sfig:running-cpf}).}
 \label{fig:teaser}
-\Description{Five panels in two rows showing line-numbered pseudocode, control-flow graph,
-program dependence graph with control and loop-carried RAW callouts, program graph with per-statement subsets, and
-Canonical Parallel Form splitting the loop at min(K, N) into a Parallel Do-All Loop and a Sequential Loop carrying the RAW recurrence.}
-\end{teaserfigure}
+\Description{Two stacked panels: (a) input source code with shaded line 8 and a curved arrow pointing down to (b) five representations of the distributed guarded update (pseudocode, CFG, PDG, program graph, and Canonical Parallel Form).}
+\end{figure}

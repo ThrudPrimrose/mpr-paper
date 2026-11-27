@@ -1,20 +1,19 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-Separating deterministic parallelism discovery from exploitation resolves a central barrier to optimizing imperative
-scientific programs with untrusted coding agents. By normalizing spellings, lifting algebraic operators, deriving
-non-affine legality over \acds, and emitting clean single-file code with three-tier assumption provenance, \cpf sets a
-strong compiler floor ($4.95\times$ CPU, $43.7\times$ GPU on 262 MI300A cases, 262/262 validated) and collapses
-five-compiler spelling spread by $1.57\times$--$1.69\times$ ($1.50\times$--$1.59\times$ faster), with full agent,
-coverage, and scientific-corpus sweeps (\pending{TODO E1--E4, E7: expected speed-up and cost/reliability gains from
-agent-oriented \emph{cpf-agent} parallel forms}) completing the evaluation.
+Separating deterministic parallelism discovery from exploitation removes a central barrier to optimizing imperative
+scientific programs with untrusted coding agents. By keeping logical-array assumptions and per-loop parallelism state
+persistent across normalization, lifting, and \acd conflict analysis, \cpf delivers clean single-file C/HIP starting
+code for agents while reaching $4.95\times$ CPU and $43.7\times$ GPU speed-ups over Numba on 262 MI300A cases (262/262
+validated) and tightening five-compiler spelling spread by $1.57\times$--$1.69\times$ ($1.50\times$--$1.59\times$
+faster). Full agent, coverage, and scientific-corpus sweeps (\pending{TODO E1--E4, E7: expected speed-up and
+cost/reliability gains from \emph{cpf-agent}}) complete the evaluation.
 
-\paragraph{IR restrictions and threats to validity.}
-Canonicalization uses a fixed three-stage order without a formal confluence proof, checks six 2D wavefront skews
-without time tiling, and incurs Python/\texttt{SymPy} pass overhead (11--19\,s median, amortized by caching and
-reducible in C++). \acd queries omit inductive invariants and cap Z3 at a deterministic 50M \texttt{rlimit}; entry
-checks for array properties incur $O(N)$ inspector cost, while caller-declared facts (reassociation/distributivity for
-lifted operators, overflow-free indexing, non-aliasing) remain trusted premises. Methodologically (\Cref{ssec:setup}),
-we report clamped scores ($1.0$ when unsolved) alongside mutually solved speed-ups, unchanged shares, marginal uplift
-over unedited \cpf, and ablations across \emph{cpf-std}, \emph{cpf-agent}, and \emph{bare}; standard \emph{cpf-std}
-units cache transient buffers (non-reentrant), whereas \emph{cpf-agent} units use a caller-owned workspace.
+\paragraph{Limitations and threats to validity.}
+Canonicalization uses a fixed three-stage order without a confluence proof, tests six 2D wavefront skews without time
+tiling, and incurs Python/\texttt{SymPy} pass overhead (11--19\,s median, amortized by caching and reducible in C++).
+\acd queries omit inductive invariants and cap Z3 at a deterministic 50M \texttt{rlimit}; hoisted array checks incur
+$O(N)$ inspector cost, and caller-declared facts (reassociation/distributivity for lifted ops, overflow-free indexing,
+non-aliasing) remain trusted premises. Methodologically (\Cref{ssec:setup}), we pair clamped scores with mutually solved
+speed-ups, unchanged shares, post-agent uplift, and \emph{cpf-std}/\emph{cpf-agent}/\emph{bare} ablations; standard
+\emph{cpf-std} units cache transients (non-reentrant), whereas \emph{cpf-agent} uses a caller-owned workspace.

@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="242.0pt" height="128.0pt" viewBox="0 0 242.0 128.0">
+<defs><marker id="arr-b" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#1B4F8A"/></marker><marker id="arr-p" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#5B2C87"/></marker><marker id="arr-r" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#B3261E"/></marker><marker id="arr-g" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#E2725B"/></marker><marker id="arr-a" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#0550AE"/></marker></defs>
+<rect x="0" y="0" width="242.0" height="128.0" fill="#FFFFFF"/>
+<rect x="2.00" y="4.00" width="52.00" height="120.00" rx="1.2" fill="#F6F8FA" stroke="#D0D7DE" stroke-width="0.7"/>
+<rect x="2.00" y="4.00" width="52.00" height="14.50" rx="1.0" fill="#5B2C87" stroke="#5B2C87" stroke-width="0.6"/>
+<text x="28.00" y="10.40" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="5.8" fill="#FFFFFF" text-anchor="middle" font-weight="bold" xml:space="preserve">Input</text>
+<text x="28.00" y="16.20" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="5.2" fill="#EFE6FA" text-anchor="middle" xml:space="preserve">Programs</text>
+<path d="M 13.00 26.00 L 34.80 26.00 L 39.00 30.20 L 39.00 52.00 L 13.00 52.00 Z" fill="#FFFFFF" stroke="#1F2328" stroke-width="0.65" stroke-linejoin="round"/>
+<path d="M 34.80 26.00 L 34.80 30.20 L 39.00 30.20" fill="#F6F8FA" stroke="#1F2328" stroke-width="0.55" stroke-linejoin="round"/>
+<text x="25.48" y="40.56" font-family="DejaVu Sans Mono, Courier New, monospace" font-size="5.2" fill="#0550AE" text-anchor="middle" font-weight="bold" xml:space="preserve">&lt;/&gt;</text>
+<rect x="32.00" y="47.20" width="9.20" height="6.20" rx="1.0" fill="#4D77CF" stroke="#FFFFFF" stroke-width="0.45"/>
+<text x="36.60" y="51.80" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="4.1" fill="#FFFFFF" text-anchor="middle" font-weight="bold" xml:space="preserve">NP</text>
+<polygon points="18.50,44.20 21.50,45.85 18.50,47.50 15.50,45.85" fill="#4DABCF"/>
+<polygon points="15.50,45.85 18.50,47.50 18.50,50.50 15.50,48.85" fill="#4D77CF"/>
+<polygon points="21.50,45.85 18.50,47.50 18.50,50.50 21.50,48.85" fill="#4DABCF" fill-opacity="0.85"/>
+<text x="28.00" y="60.00" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="4.6" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">Python / NumPy</text>
+<path d="M 13.00 67.00 L 34.80 67.00 L 39.00 71.20 L 39.00 93.00 L 13.00 93.00 Z" fill="#FFFFFF" stroke="#1F2328" stroke-width="0.65" stroke-linejoin="round"/>
+<path d="M 34.80 67.00 L 34.80 71.20 L 39.00 71.20" fill="#F6F8FA" stroke="#1F2328" stroke-width="0.55" stroke-linejoin="round"/>
+<text x="25.48" y="81.56" font-family="DejaVu Sans Mono, Courier New, monospace" font-size="5.2" fill="#0550AE" text-anchor="middle" font-weight="bold" xml:space="preserve">&lt;/&gt;</text>
+<rect x="32.70" y="88.20" width="8.50" height="6.20" rx="1.0" fill="#734F96" stroke="#FFFFFF" stroke-width="0.45"/>
+<text x="36.95" y="92.80" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="4.1" fill="#FFFFFF" text-anchor="middle" font-weight="bold" xml:space="preserve">F</text>
+<text x="28.00" y="101.00" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="4.6" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">Fortran (HLFIR)</text>
+<rect x="9.50" y="106.50" width="37.00" height="12.00" rx="1.0" fill="#FFFFFF" stroke="#D0D7DE" stroke-width="0.55"/>
+<text x="28.00" y="114.20" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="4.5" fill="#3F3F46" text-anchor="middle" font-weight="bold" xml:space="preserve">C / C++ loops</text>
+<path d="M 54.00 64.0 L 63.2 64.0" fill="none" stroke="#5B2C87" stroke-width="1.0" marker-end="url(#arr-p)"/>
+<rect x="65.00" y="4.00" width="68.00" height="120.00" rx="1.2" fill="#EEF5FC" stroke="#1B4F8A" stroke-width="0.85"/>
+<rect x="65.00" y="4.00" width="68.00" height="14.50" rx="1.0" fill="#1B4F8A" stroke="#1B4F8A" stroke-width="0.6"/>
+<text x="99.00" y="10.40" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="5.8" fill="#FFFFFF" text-anchor="middle" font-weight="bold" xml:space="preserve">Dataflow Graph</text>
+<text x="99.00" y="16.20" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="4.4" fill="#DCEBFB" text-anchor="middle" xml:space="preserve">(Canonical Parallel Form)</text>
+<rect x="69.50" y="22.50" width="59.00" height="86.00" rx="1.0" fill="#DEECF9" stroke="#3E7CC0" stroke-width="0.65"/>
+<ellipse cx="84.00" cy="36.50" rx="8.0" ry="4.6" fill="#FFFFFF" stroke="#1B4F8A" stroke-width="0.7"/>
+<text x="84.00" y="38.20" font-family="DejaVu Sans Mono, Courier New, monospace" font-size="5.0" fill="#1B4F8A" text-anchor="middle" font-weight="bold" xml:space="preserve">A</text>
+<ellipse cx="114.00" cy="36.50" rx="8.0" ry="4.6" fill="#FFFFFF" stroke="#1B4F8A" stroke-width="0.7"/>
+<text x="114.00" y="38.20" font-family="DejaVu Sans Mono, Courier New, monospace" font-size="5.0" fill="#1B4F8A" text-anchor="middle" font-weight="bold" xml:space="preserve">B</text>
+<polygon points="78.00,55.50 83.00,49.00 115.00,49.00 120.00,55.50" fill="#FFFFFF" stroke="#1B4F8A" stroke-width="0.7"/>
+<text x="99.00" y="53.80" font-family="DejaVu Sans Mono, Courier New, monospace" font-size="4.6" fill="#1B4F8A" text-anchor="middle" font-weight="bold" xml:space="preserve">doall i</text>
+<polygon points="93.60,60.75 104.40,60.75 107.00,63.35 107.00,67.65 104.40,70.25 93.60,70.25 91.00,67.65 91.00,63.35" fill="#FFFFFF" stroke="#3E7CC0" stroke-width="0.7"/>
+<text x="99.00" y="67.10" font-family="DejaVu Sans Mono, Courier New, monospace" font-size="4.8" fill="#1F2328" text-anchor="middle" font-weight="bold" xml:space="preserve">op</text>
+<polygon points="78.00,77.50 120.00,77.50 115.00,84.00 83.00,84.00" fill="#FFFFFF" stroke="#1B4F8A" stroke-width="0.7"/>
+<text x="99.00" y="82.10" font-family="DejaVu Sans Mono, Courier New, monospace" font-size="4.3" fill="#1B4F8A" text-anchor="middle" xml:space="preserve">end</text>
+<ellipse cx="99.00" cy="94.50" rx="8.5" ry="4.6" fill="#FFFFFF" stroke="#1B4F8A" stroke-width="0.7"/>
+<text x="99.00" y="96.20" font-family="DejaVu Sans Mono, Courier New, monospace" font-size="5.0" fill="#1B4F8A" text-anchor="middle" font-weight="bold" xml:space="preserve">C</text>
+<path d="M 84.00 41.10 L 89.00 48.60" fill="none" stroke="#1B4F8A" stroke-width="0.65" marker-end="url(#arr-b)"/>
+<path d="M 114.00 41.10 L 109.00 48.60" fill="none" stroke="#1B4F8A" stroke-width="0.65" marker-end="url(#arr-b)"/>
+<path d="M 91.00 55.50 L 95.00 60.35" fill="none" stroke="#1B4F8A" stroke-width="0.65" marker-end="url(#arr-b)"/>
+<path d="M 107.00 55.50 L 103.00 60.35" fill="none" stroke="#1B4F8A" stroke-width="0.65" marker-end="url(#arr-b)"/>
+<path d="M 99.00 70.25 L 99.00 77.10" fill="none" stroke="#1B4F8A" stroke-width="0.65" marker-end="url(#arr-b)"/>
+<path d="M 99.00 84.00 L 99.00 89.50" fill="none" stroke="#1B4F8A" stroke-width="0.65" marker-end="url(#arr-b)"/>
+<text x="99.00" y="115.40" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="4.3" fill="#1B4F8A" text-anchor="middle" font-weight="bold" xml:space="preserve">Logical arrays +</text>
+<text x="99.00" y="120.80" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="4.3" fill="#1B4F8A" text-anchor="middle" font-weight="bold" xml:space="preserve">persistent loop state</text>
+<path d="M 133.00 34.0 L 140.00 34.0 L 140.00 22.0 L 146.2 22.0" fill="none" stroke="#B3261E" stroke-width="0.95" marker-end="url(#arr-r)"/>
+<path d="M 133.00 61.0 L 146.2 61.0" fill="none" stroke="#E2725B" stroke-width="0.95" marker-end="url(#arr-g)"/>
+<path d="M 133.00 92.0 L 140.00 92.0 L 140.00 103.0 L 146.2 103.0" fill="none" stroke="#0550AE" stroke-width="1.05" marker-end="url(#arr-a)"/>
+<rect x="148.00" y="4.00" width="92.00" height="35.00" rx="1.2" fill="#FFFFFF" stroke="#B3261E" stroke-width="0.75"/>
+<rect x="148.00" y="4.00" width="3.00" height="35.00" rx="0.8" fill="#B3261E" stroke="none" stroke-width="0.6"/>
+<path d="M 154.50 10.00 L 168.80 10.00 L 173.00 14.20 L 173.00 32.00 L 154.50 32.00 Z" fill="#FFFFFF" stroke="#1F2328" stroke-width="0.65" stroke-linejoin="round"/>
+<path d="M 168.80 10.00 L 168.80 14.20 L 173.00 14.20" fill="#F6F8FA" stroke="#1F2328" stroke-width="0.55" stroke-linejoin="round"/>
+<text x="163.38" y="22.32" font-family="DejaVu Sans Mono, Courier New, monospace" font-size="5.2" fill="#0550AE" text-anchor="middle" font-weight="bold" xml:space="preserve">&lt;/&gt;</text>
+<rect x="166.70" y="27.20" width="8.50" height="6.20" rx="1.0" fill="#B3261E" stroke="#FFFFFF" stroke-width="0.45"/>
+<text x="170.95" y="31.80" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="4.1" fill="#FFFFFF" text-anchor="middle" font-weight="bold" xml:space="preserve">C</text>
+<text x="179.00" y="15.50" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="5.5" fill="#B3261E" text-anchor="start" font-weight="bold" xml:space="preserve">Specialized CPU</text>
+<text x="179.00" y="23.50" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="4.6" fill="#1F2328" text-anchor="start" xml:space="preserve">OpenMP + SIMD</text>
+<text x="179.00" y="30.80" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="4.4" fill="#3F3F46" text-anchor="start" xml:space="preserve">O(KT) seam chunks</text>
+<rect x="148.00" y="43.50" width="92.00" height="35.00" rx="1.2" fill="#FFFFFF" stroke="#E2725B" stroke-width="0.75"/>
+<rect x="148.00" y="43.50" width="3.00" height="35.00" rx="0.8" fill="#E2725B" stroke="none" stroke-width="0.6"/>
+<path d="M 154.50 49.50 L 168.80 49.50 L 173.00 53.70 L 173.00 71.50 L 154.50 71.50 Z" fill="#FFFFFF" stroke="#1F2328" stroke-width="0.65" stroke-linejoin="round"/>
+<path d="M 168.80 49.50 L 168.80 53.70 L 173.00 53.70" fill="#F6F8FA" stroke="#1F2328" stroke-width="0.55" stroke-linejoin="round"/>
+<text x="163.38" y="61.82" font-family="DejaVu Sans Mono, Courier New, monospace" font-size="5.2" fill="#0550AE" text-anchor="middle" font-weight="bold" xml:space="preserve">&lt;/&gt;</text>
+<rect x="163.00" y="66.70" width="12.20" height="6.20" rx="1.0" fill="#E2725B" stroke="#FFFFFF" stroke-width="0.45"/>
+<text x="169.10" y="71.30" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="4.1" fill="#FFFFFF" text-anchor="middle" font-weight="bold" xml:space="preserve">HIP</text>
+<text x="179.00" y="55.00" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="5.5" fill="#E2725B" text-anchor="start" font-weight="bold" xml:space="preserve">Specialized GPU</text>
+<text x="179.00" y="63.00" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="4.6" fill="#1F2328" text-anchor="start" xml:space="preserve">HIP / CUDA kernels</text>
+<text x="179.00" y="70.30" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="4.4" fill="#3F3F46" text-anchor="start" xml:space="preserve">Fusion + snapshots</text>
+<rect x="148.00" y="83.00" width="92.00" height="41.00" rx="1.2" fill="#EEF5FC" stroke="#0550AE" stroke-width="0.9"/>
+<rect x="148.00" y="83.00" width="3.00" height="41.00" rx="0.8" fill="#0550AE" stroke="none" stroke-width="0.6"/>
+<text x="155.00" y="92.00" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="5.3" fill="#0550AE" text-anchor="start" font-weight="bold" xml:space="preserve">Unspecialized CPF (Agent)</text>
+<path d="M 155.50 96.00 L 169.80 96.00 L 174.00 100.20 L 174.00 118.00 L 155.50 118.00 Z" fill="#FFFFFF" stroke="#1F2328" stroke-width="0.65" stroke-linejoin="round"/>
+<path d="M 169.80 96.00 L 169.80 100.20 L 174.00 100.20" fill="#F6F8FA" stroke="#1F2328" stroke-width="0.55" stroke-linejoin="round"/>
+<text x="164.38" y="108.32" font-family="DejaVu Sans Mono, Courier New, monospace" font-size="5.2" fill="#0550AE" text-anchor="middle" font-weight="bold" xml:space="preserve">&lt;/&gt;</text>
+<rect x="167.70" y="113.20" width="8.50" height="6.20" rx="1.0" fill="#0550AE" stroke="#FFFFFF" stroke-width="0.45"/>
+<text x="171.95" y="117.80" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="4.1" fill="#FFFFFF" text-anchor="middle" font-weight="bold" xml:space="preserve">C</text>
+<path d="M 176.50 107.00 L 183.80 107.00" fill="none" stroke="#0550AE" stroke-width="0.8" marker-end="url(#arr-a)"/>
+<g transform="translate(185.50,96.00) scale(0.17188)">
+<path fill="#c62828" d="M12.53 53.05a8.3 8.3 0 0 0-8.28 8.29v38.38a8.3 8.3 0 0 0 8.28 8.28h5.55V53Z"/>
+<path fill="#c62828" d="M115.72 53.05a8.3 8.3 0 0 1 8.28 8.29v38.38a8.3 8.3 0 0 1-8.28 8.29h-5.55v-55z"/>
+<path fill="#90a4ae" d="m113.17 54.41-.12-10a7.8 7.8 0 0 0-7.83-7.75H67.05V23.25a9.75 9.75 0 1 0-6.11 0v13.46H22.78A7.8 7.8 0 0 0 15 44.46v71.78a7.8 7.8 0 0 0 7.78 7.76h82.44c4.3.01 7.8-3.46 7.83-7.76v-7.37h.12z"/>
+<path fill="#c62828" d="M64 18a4 4 0 1 1 0-8 4 4 0 0 1 0 8"/>
+<path fill="#f5f5f5" stroke="#444" stroke-width="1.5" d="M44.15 94.45h39.71a6.27 6.27 0 0 1 6.27 6.27v.57a6.27 6.27 0 0 1-6.27 6.27H44.15a6.27 6.27 0 0 1-6.27-6.27v-.57a6.27 6.27 0 0 1 6.27-6.27Z"/>
+<rect x="44.1" y="94.5" width="2.2" height="13.0" fill="#444"/>
+<rect x="53.7" y="94.5" width="2.2" height="13.0" fill="#444"/>
+<rect x="62.9" y="94.5" width="2.2" height="13.0" fill="#444"/>
+<rect x="72.0" y="94.5" width="2.2" height="13.0" fill="#444"/>
+<rect x="81.7" y="94.5" width="2.2" height="13.0" fill="#444"/>
+<path fill="#c62828" d="M64 85.33h-5.33a1 1 0 0 1-.89-1.45l2.74-5.41 2.59-4.78a1 1 0 0 1 1.76 0l2.61 5 2.71 5.19a1 1 0 0 1-.88 1.46z"/>
+<circle cx="42.6" cy="66.8" r="11.5" fill="#FFFFFF" stroke="#444" stroke-width="2.5"/>
+<circle cx="85.0" cy="66.8" r="11.5" fill="#FFFFFF" stroke="#444" stroke-width="2.5"/>
+<circle cx="42.6" cy="66.8" r="4.0" fill="#263238"/>
+<circle cx="85.0" cy="66.8" r="4.0" fill="#263238"/>
+</g>
+<text x="210.50" y="103.00" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="4.6" fill="#1F2328" text-anchor="start" font-weight="bold" xml:space="preserve">Clean C/HIP</text>
+<text x="210.50" y="109.80" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="4.4" fill="#3F3F46" text-anchor="start" xml:space="preserve">+ comments</text>
+<text x="210.50" y="116.40" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="4.4" fill="#3F3F46" text-anchor="start" xml:space="preserve">+ witnesses</text>
+<g transform="translate(121,64) rotate(-18)"><rect x="-80" y="-13" width="160" height="26" rx="2" fill="#FFFFFF" fill-opacity="0.85" stroke="#D90429" stroke-width="1.6"/><text x="0" y="6.0" font-family="Helvetica, Nimbus Sans, TeX Gyre Heros, Arial, sans-serif" font-size="16.0" font-weight="bold" fill="#D90429" text-anchor="middle" letter-spacing="1.0">PLACEHOLDER</text></g>
+</svg>

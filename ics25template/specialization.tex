@@ -1,23 +1,25 @@
 \section{Specialization and Code Generation}
 \label{sec:specialization}
 
-With parallelism discovery settled in target-neutral \cpf (\Cref{sec:model,sec:canon}), specialization performs
-deterministic parallelism exploitation purely by profitability, setting a strong compiler performance floor.
-First, recomposition restores coarse granularity by fusing adjacent compatible Parallel Do-All Loops, collapsing nested
-parallel scopes, merging independent states, and re-running lifting (capped at three outer and four inner rounds for
-termination). Second, specialization resolves five target-guided choices without altering loop legality: loop
-interchange around a carried loop, find-first chunk size, scan layout, intra-tile wavefront order, and GPU library
-versus CPU loop dense factorizations. Where multiple valid parallel forms exist, \cpf retains the lowest-depth form;
-specialization then coarsens excess parallelism per target, unrolls short constant loops, and emits CPU or GPU code.
+With parallelism discovery settled in target-neutral \cpf (\Cref{sec:model,sec:canon}), specialization maps proven
+parallelism to a target purely by profitability. First, recomposition restores coarse granularity by fusing adjacent
+compatible Parallel Loops, collapsing nested parallel scopes, merging independent states, and re-running lifting (capped
+at three outer and four inner rounds). Second, specialization resolves five target-guided choices without altering loop
+legality: loop interchange around a carried loop, find-first chunk size, scan layout, intra-tile wavefront order, and
+GPU library versus CPU loop dense factorizations. Where multiple valid parallel forms exist, \cpf retains the
+lowest-depth form; specialization then coarsens excess parallelism per target, unrolls short constant loops, reduces
+each Conditionally Parallel Loop to \texttt{if ($P$) parallel else sequential} (or a single loop if $P$ resolves
+statically), and emits CPU or GPU code.
 
 \paragraph{One canonical form, two target lowerings.}
 Read-ahead anti-dependences (\Cref{fig:specialize-antidep}) illustrate how one discovered parallel form lowers
 differently per target. Canonicalization copies \texttt{A[K:N]} into a snapshot so all iterations run in parallel
-(\Cref{sfig:spec-snap}). GPU specialization retains the full snapshot to saturate thousands of threads. CPU specialization recognizes the snapshot pattern and, whenever $N - K > K(T+1)$, lowers it into $T$ parallel chunks
-of width $C = \max(K, \lceil (N - 2K)/T \rceil) \ge K$ executed sequentially in place (falling back to the full snapshot
-otherwise). A first \texttt{doall} saves $K$ boundary cells per chunk into a seam buffer ($KT$ active cells in a
-1-based $K(T+1)$ allocation, independent of $N$); a barrier then separates this copy from the second \texttt{doall},
-which updates \texttt{A} in place (\Cref{sfig:spec-cpu}, \extref{app:chunks}).
+(\Cref{sfig:spec-snap}). GPU specialization keeps the full snapshot to saturate thousands of threads. CPU specialization
+recognizes the snapshot pattern and, whenever $N - K > K(T+1)$, lowers it into $T$ parallel chunks of width
+$C = \max(K, \lceil (N - 2K)/T \rceil) \ge K$ run sequentially in place (falling back to the full snapshot otherwise). A
+first \texttt{doall} saves $K$ boundary cells per chunk into a seam buffer ($KT$ active cells in a 1-based $K(T+1)$
+allocation, independent of $N$); a barrier separates this copy from the second \texttt{doall}, which updates \texttt{A}
+in place (\Cref{sfig:spec-cpu}, \extref{app:chunks}).
 
 \begin{figure}[t]
 \centering
@@ -26,7 +28,7 @@ which updates \texttt{A} in place (\Cref{sfig:spec-cpu}, \extref{app:chunks}).
 for i in [0:N-K]:
     A[i] = f(A[i], A[i+K])
 \end{lstlisting}
-\caption{Input loop reading \texttt{A[i+K]} before iteration $i+K$ overwrites it.}
+\caption{Input reading \texttt{A[i+K]} before iteration $i+K$ overwrites it.}
 \label{sfig:spec-input}
 \end{subfigure}
 
@@ -57,32 +59,29 @@ doall c in [0:T]:
 \caption{CPU chunked lowering using $K(T+1)$ seam cells in place.}
 \label{sfig:spec-cpu}
 \end{subfigure}
-\caption{Specializing one canonical anti-dependence ($1 \le K \le N$) for GPU~(b) versus CPU~(c).}
+\caption{Target specialization of one anti-dependence ($1 \le K \le N$) for GPU~(b) vs.\ CPU~(c).}
 \label{fig:specialize-antidep}
 \Description{Pseudocode of an anti-dependence as input, as a snapshot, and as CPU chunks.}
 \end{figure}
 
 \paragraph{CPU and GPU specialization.}
-On CPUs, static profitability rules map proven parallel loops onto OpenMP threads and vector lanes. Small constant or
-\texttt{SMALL}-declared parallel loops serialize to avoid fork-join overhead (distinct from unproven \emph{unknown}
-loops), while symbolic extents count as large. Outer Parallel Do-All Loops collapse into one OpenMP team until every core holds multiple iterations, and the innermost
-contiguous parallel loop receives explicit OpenMP \texttt{simd} (including \texttt{simd} reductions,
-\Cref{fig:rendered}). Data-dependent trip counts use \texttt{guided} scheduling, while associative scatter reductions
-(\texttt{A[idx[i], ...] op= ...}) privatize only output rows touched per thread via an index pre-scan before
-deterministic cross-thread merging. Sequential loops enclosing parallel scopes strip-mine when
-cleanly tileable or share one persistent OpenMP team across trips (retaining per-loop teams around heavy library nodes
-such as \texttt{scan\_sum} in \Cref{fig:rendered}).
+On CPUs, profitability rules map Parallel Loops onto OpenMP threads and vector lanes. Small constant or
+\texttt{SMALL}-declared parallel loops serialize to avoid fork-join overhead (distinct from \emph{unknown} loops), while
+symbolic extents count as large. Outer Parallel Loops collapse into one OpenMP team until every core holds multiple
+iterations, and the innermost contiguous parallel loop receives OpenMP \texttt{simd} (\Cref{fig:rendered}).
+Data-dependent trip counts use \texttt{guided} scheduling, while associative scatter reductions
+(\texttt{A[idx[i], ...] op= ...}) privatize touched output rows per thread via an index pre-scan before deterministic
+merging. Sequential loops enclosing parallel scopes strip-mine when tileable or share one persistent OpenMP team across
+trips (keeping per-loop teams around library nodes such as \texttt{scan\_sum} in \Cref{fig:rendered}).
 
 On GPUs, specialization fuses producer-consumer chains into registers, batches loops of small calls or copies, lowers
-Parallel Do-All Loops to device kernels, and maps nested parallel loops onto block threads with at least half a
-wavefront ($\ge 32$ lanes on 64-wide AMD wavefronts) along the contiguous axis (assigning one block per outer iteration
-for kernels with inner reductions). Data-placement analysis keeps arrays device-resident, and lifted operators bind to
-block reductions, scans, or vendor BLAS.
+Parallel Loops to device kernels, and maps nested parallel loops onto block threads with at least half a wavefront
+($\ge 32$ lanes on 64-wide AMD wavefronts) along the contiguous axis (one block per outer iteration for inner
+reductions). Data-placement analysis keeps arrays device-resident, and lifted operators bind to block reductions, scans,
+or vendor BLAS.
 
 \paragraph{Code generation and open tuning space.}
-Static lowering expands each library node once and emits compilable C/C++ or HIP/CUDA units (caching dynamically sized
-transients on first call in standard \emph{cpf-std} builds, whereas agent-oriented \emph{cpf-agent} units carve
-transients from a caller-owned workspace, \Cref{sec:agents}). Unlike polyhedral compilers that emit deeply skewed floor/ceil loop bounds, \cpf emits flat 0-based \texttt{int64\_t}
-loops and simple kernel launches (\Cref{fig:rendered}), keeping runtime- and workload-dependent optimizations (cache and
-time tiling, custom GPU block shapes, cross-nest fusion, and irregular load balancing) directly accessible to coding
-agents (\Cref{sec:agents}).
+Static lowering expands each library node once and emits compilable C/C++ or HIP/CUDA units. Unlike polyhedral compilers
+that emit deeply skewed floor/ceil bounds, \cpf emits flat 0-based \texttt{int64\_t} loops and simple kernel launches
+(\Cref{fig:rendered}), leaving runtime-dependent tuning (cache/time tiling, custom block shapes, cross-nest fusion, and
+irregular load balancing) accessible to coding agents (\Cref{sec:agents}).

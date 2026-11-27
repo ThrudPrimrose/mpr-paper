@@ -102,6 +102,7 @@
 \input{palette}
 \input{lststyle}
 \usepackage{booktabs}
+\usepackage{colortbl}
 \usepackage{ragged2e}
 \usepackage{textcomp}
 \usepackage{tabularx}
@@ -245,6 +246,13 @@
 
 \newcommand{\strikeblock}[1]{\par\sout{\parbox{\linewidth}{#1}}\par}
 \newenvironment{draftfade}{\par\color{gray!50}}{\par}
+
+% Table grid helpers: dark outer/header rules, lighter internal row and column rules, no outer side borders.
+\newcommand{\toptable}{\arrayrulecolor{black}\toprule\arrayrulecolor{cpfrule}}
+\newcommand{\midtable}{\arrayrulecolor{black}\midrule\arrayrulecolor{cpfrule}}
+\newcommand{\bottable}{\arrayrulecolor{black}\bottomrule\arrayrulecolor{black}}
+\newcommand{\rowsep}{\arrayrulecolor{cpfrule}\hline}
+\newcommand{\tablegridsetup}{\setlength{\aboverulesep}{0pt}\setlength{\belowrulesep}{0pt}\renewcommand{\arraystretch}{1.18}\arrayrulecolor{cpfrule}}
 %%
 %% end of the preamble, start of the body of the document source.
 \begin{document}
@@ -294,22 +302,21 @@
 \renewcommand{\shortauthors}{Y. K. Budanaz, P. Mazumder, A. Calotoiu, T. Hoefler}
 
 \begin{abstract}
-Coding agents optimize kernels beyond fixed compiler passes, yet existing gains center on explicitly parallel operators
-such as PyTorch primitives. Imperative scientific array programs intertwine computational semantics with implementation
-choices, forcing untrusted optimizers to discover parallel structure, establish legality, and tune simultaneously. We
-separate parallelism discovery from parallelism exploitation via the Canonical Parallel Form (\cpf), a persistent,
-evidence-carrying parallel representation over logical arrays. Three deterministic stages normalize source spellings,
-lift algebraic operators, and derive affine and non-affine parallelism via subscript tests, wavefronts, and
-Satisfiability Modulo Theories queries with runtime guards, recording a total disposition and explicit assumption
-provenance on every loop. Compilers specialize this persistent parallel state by profitability alone, while coding agents exploit it from clean,
-single-file drop-in C or HIP code that encodes proven parallelism structurally alongside executable entry guards,
-conflict witnesses, and unresolved-blocker provenance. On 262 MI300A loop-level cases, specialized \cpf validates every
-case, reaching $4.95\times$ on CPU and $43.7\times$ on GPU over Numba and matching hand-tuned Triton reference
-solutions ($49.2\times$, 261/262); controlled ablations across 100 kernels and a 20-agent variability study
-(\pending{TODO E3: expected higher solved rates and speed-ups at lower billed cost and tighter variance, with structural
-parallelization and agent-oriented single-file lowering (\emph{cpf-agent}) accounting for the primary agent gains while
-comments guard non-parallel loops}) separate recovered parallel structure, agent-interface cleanliness, and legality
-comments.
+Coding agents optimize kernels beyond fixed compiler passes, yet recent gains center on explicitly parallel operators
+such as PyTorch primitives. Imperative scientific array programs tangle computational semantics with implementation
+choices, forcing untrusted agents to discover parallel structure, prove legality, and tune simultaneously. We separate
+parallelism discovery from exploitation via the Canonical Parallel Form (\cpf), a parallel-first intermediate
+representation in which logical arrays retain their data-descriptor assumptions throughout compilation and every loop persistently
+records its parallelism state (parallel, conditionally parallel, sequential, or unknown). Three target-neutral stages
+normalize spellings, lift algebraic operators, and derive affine and non-affine parallelism over the Analyzable Control
+Domain using subscript tests, wavefronts, and Satisfiability Modulo Theories queries. Coding agents then start from
+clean, single-file C or HIP code encoding proven parallelism structurally alongside runtime guards, conflict witnesses,
+and named blockers, while compilers specialize the same representation by profitability alone. On 262 MI300A loop-level
+cases, specialized \cpf validates every case, reaching $4.95\times$ CPU and $43.7\times$ GPU speed-ups over Numba and
+matching hand-tuned Triton ($49.2\times$, 261/262); controlled ablations across 100 kernels and a 20-agent variability
+study (\pending{TODO E3: expected higher solved rates and speed-ups at lower billed cost and tighter variance, with
+structural parallelization and agent-oriented single-file lowering (\emph{cpf-agent}) driving primary agent gains while
+comments guard non-parallel loops}) isolate parallel structure, interface cleanliness, and legality comments.
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}
@@ -317,7 +324,6 @@ comments.
 \ccsdesc[100]{Theory of computation~Automated reasoning}
 \keywords{Coding agents, dependence analysis, intermediate representations, large language models, loop parallelization, parallelizing compilers, satisfiability modulo theories}
 
-\input{teaser}
 \maketitle
 
 \input{introduction}
