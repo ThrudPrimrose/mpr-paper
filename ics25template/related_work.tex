@@ -45,6 +45,7 @@ variance~\cite{rabanser_reliability_2026} and spend millions of tokens even with
 caching~\cite{bai_tokens_2026, dai_cudaagent_2026, erol_costofpass_2026, lumer_cache_2026}. Prior compiler-guided agents supply graph predictions~\cite{mahmud_autoparllm_2025}, hotspot
 dependences~\cite{qian_repoomp_2026}, LLVM facts~\cite{qin_tritonpilot_2026}, remarks or static
 anchoring~\cite{deo_remarks_2026, ma_deterministic_2026}, domain interfaces~\cite{wei_asi_2025, hari_ucutlass_2026}, or
-iterative verification~\cite{taneja_llm-vectorizer_2024, merouani_agentic_2025}. Supplying remarks on raw sequential
-source still leaves multi-step structural refactoring and device boilerplate to the untrusted agent; \cpf materializes proven parallelism structurally into clean, single-file code and isolates parallel structure,
-agent-interface ergonomics (\emph{cpf-std} vs.\ \emph{cpf-agent}), and legality comments (\emph{bare}).
+iterative verification~\cite{taneja_llm-vectorizer_2024, merouani_agentic_2025}. Attaching remarks solely to untransformed sequential source leaves multi-step structural refactoring and device
+boilerplate to the untrusted agent; \cpf canonicalizes and parallelizes the structure first, then emits clean
+single-file code with concise per-loop evidence, isolating parallel structure, agent-interface ergonomics
+(\emph{cpf-std} vs.\ \emph{cpf-agent}), and legality comments (\emph{bare}).

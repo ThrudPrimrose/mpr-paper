@@ -6,11 +6,11 @@ fixed compiler transformations~\cite{ouyang_kernelbench_2025, merouani_agentic_2
 capability mainly on operators whose parallelism is already explicit, such as PyTorch
 primitives~\cite{ouyang_kernelbench_2025, li_tritonbench_2025, lange_robustkbench_2025, wen_multikernelbench_2025}.
 Scientific applications predominantly contain imperative array loops, creating an opportunity to extend agentic
-optimization to programs whose parallelism is not explicitly expressed~\cite{nichols_can_2024, chen_pcebench_2025,
+optimization to programs whose parallelism is not explicitly expressed~\cite{chen_pcebench_2025,
 davis_parevalrepo_2025}.
 
 Unlike verified compiler passes, coding agents are \emph{untrusted optimizers}: broader transformation search comes with
-unreliable legality reasoning~\cite{nichols_can_2024, chen_pcebench_2025, ouyang_kernelbench_2025}. On imperative code,
+unreliable legality reasoning~\cite{chen_pcebench_2025, taneja_llm-vectorizer_2024, deo_remarks_2026, qian_repoomp_2026}. On imperative code,
 an agent must simultaneously discover computational structure, establish legality, and optimize, repeating that
 reasoning across edits, targets, and runs. In our running example (\Cref{sfig:running-source}), $T$ time steps perform a
 sparse matrix-vector product followed by a guarded recurrence. Reusing the scalar temporary \texttt{s} creates artificial
@@ -38,10 +38,10 @@ Conventional parallelizers and dependence analyzers address pieces of this barri
 untrusted optimizer what it needs. Source-to-source auto-parallelizers~\cite{dave_cetus_2009, blume_polaris_1995,
 hall_maximizing_1996} optimize toward a fixed parallel implementation, whereas dependence and polyhedral
 frameworks~\cite{grosser_polly_2012, bondhugula_practical_2008, strout_sparse_2018, mohammadi_sparse_2019} expose
-ordering constraints while leaving the optimizer to reconstruct parallel algorithms. Compiler optimization remarks and
-compiler-guided agents~\cite{deo_remarks_2026, qian_repoomp_2026} annotate raw sequential source where parallel and
-sequential dependences remain entangled, still forcing the untrusted agent to execute error-prone multi-step structural
-refactorings (scalar expansion, loop splitting, scan synthesis, and device-workspace management).
+ordering constraints while leaving the optimizer to reconstruct parallel algorithms. Compiler optimization remarks and compiler-guided agents~\cite{deo_remarks_2026, qian_repoomp_2026} attach legality
+feedback only to untransformed sequential source where parallel and sequential dependences remain entangled, still
+forcing the untrusted agent to execute error-prone multi-step structural refactorings (scalar expansion, loop splitting,
+scan synthesis, and device-workspace management) instead of starting from already-canonicalized parallel code.
 
 \begin{figure}[t]
 \centering
