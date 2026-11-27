@@ -11,8 +11,7 @@ and whose edges carry accessed subsets (\Cref{fig:ppg-types}). A \emph{statement
 its iteration space and accessed subsets, $A_0[\phi_0] \leftarrow f(A_1[\phi_1], \dots)$. Each access function $\phi_k$
 is an integer term over symbolic parameters and enclosing iterators built from constants, $+$, $-$, $\times$, powers,
 $\min$, $\max$, constant-divisor division and modulo, array reads, and pure integer functions, capturing affine
-(\texttt{A[2*i+1]}), polynomial (\texttt{A[i*i]}), and indirect (\texttt{A[idx[i]]}) subscripts uniformly. A structure
-node holds a nested graph and is one of six parallel or control constructs:
+(\texttt{A[2*i+1]}), polynomial (\texttt{A[i*i]}), and indirect (\texttt{A[idx[i]]}) subscripts uniformly. A structure node holds a nested graph and is one of five parallel or control constructs:
 \begin{enumerate*}[label=(\roman*)]
     \item Sequential Loop,
     \item Branch,
@@ -41,7 +40,7 @@ HLFIR~\cite{flang_hlfir_2023} & yes & yes & yes & Ftn & no & none \\
 \label{tab:ir-compare}
 \end{table}
 
-\Cref{tab:ir-compare} shows why \cpf operates on logical arrays. Flattening multidimensional arrays to byte pointers in
+Operating on logical arrays avoids pointer-recovery overhead while enabling clean source rendering (\Cref{tab:ir-compare}). Flattening multidimensional arrays to byte pointers in
 LLVM IR forces delinearization~\cite{maslov_delinearization_1992, grosser_delinearization_2015} and pointer-provenance
 recovery~\cite{lee_reconciling_2018, weber_relaxing_2025}, and hinders clean source rendering for agents. Multi-level
 IRs preserve higher-level structure, yet none persists a total per-loop disposition and assumption record across indirect
@@ -85,14 +84,15 @@ integer arithmetic, read-only arrays, and uninterpreted functions), whose truth 
 execution order (\extref{lem:acd}).
 \end{lemma}
 
-Conjoining premises $\Pi$ (including declared index-array bounds and quantifier-free pairwise instantiations of
-relational array properties over $(i, i')$, such as $i < i' \implies \texttt{row\_ptr}[i+1] \le \texttt{row\_ptr}[i']$
-or $i \neq i' \implies \texttt{idx}[i] \neq \texttt{idx}[i']$) into $\Pi \land (i \neq i') \land C(i, i')$ means an
-\unsat answer from Z3 rules out conflicts under every schedule. To keep counterexample witnesses unconditionally sound
-and executable, witness extraction restricts to unconditional accesses whose subscripts and bounds depend only on
-iterators and container sizes; guarded accesses and free scalar parameters first attempt guarded versioning or
-index-set splitting (\Cref{ssec:derive}) and otherwise exit as \emph{unknown} alongside queries that exhaust Z3's budget
-or lie outside the \acd.
+To discharge conflicts across all schedules, Z3 checks $\Pi \land (i \neq i') \land C(i, i')$ and proves the loop
+parallel whenever the query is \unsat. The premise conjunction $\Pi$ carries declared index-array bounds and
+quantifier-free pairwise instantiations of relational array properties over $(i, i')$ (such as
+$i < i' \implies \texttt{row\_ptr}[i+1] \le \texttt{row\_ptr}[i']$ or
+$i \neq i' \implies \texttt{idx}[i] \neq \texttt{idx}[i']$). To keep counterexample witnesses unconditionally sound and
+executable, witness extraction restricts to unconditional accesses whose subscripts and bounds depend only on iterators
+and container sizes; guarded accesses and free scalar parameters first attempt guarded versioning or index-set
+splitting (\Cref{ssec:derive}) and otherwise exit as \emph{unknown} alongside queries that exhaust Z3's budget or lie
+outside the \acd.
 
 \paragraph{The Canonical Parallel Form.}
 A program graph is in \cpf when three conditions hold:

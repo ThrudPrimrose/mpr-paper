@@ -2,9 +2,9 @@
 \label{sec:agents}
 
 To let untrusted coding agents exploit established parallelism directly, we implement canonicalization, specialization,
-and an evidence-annotated renderer on top of \dace~\cite{ben-nun_stateful_2020}, delivering one self-contained C or HIP
-starting file carrying every loop's legality evidence (\Cref{fig:rendered}). Agents begin from a verified performance
-floor and focus their search budget on architecture- and workload-specific tuning.
+and a standalone renderer on top of \dace~\cite{ben-nun_stateful_2020}, delivering clean C or HIP starting files with
+per-loop legality evidence (\Cref{fig:rendered}). Agents begin from a verified performance floor and focus their search
+budget on architecture- and workload-specific tuning.
 
 \paragraph{Implementation over \dace and production Fortran.}
 We realize \cpf as an analytical view, three-stage canonicalization pass, persistent evidence store, and standalone
@@ -22,25 +22,24 @@ jagged arrays to flat data plus offset arrays, admitting full production kernels
 \cpf reuses \dace's readable CPU and GPU code generators (per-array index helpers, inlined tasklet array accesses,
 OpenMP pragmas, and \texttt{constexpr} literal transients) in a standalone mode with zero runtime dependencies. One
 shared rewrite table maps \dace runtime calls identically across memlet subsets and tasklet bodies (standard-library
-rename, inline expression, emit-once helper, or C type-specialized call), rejecting any unmapped call. The frame emits a
-plain \texttt{extern "C"} drop-in signature without \dace init/exit state, and assembles system headers and inline
-helpers \emph{after} body emission so only actually referenced helpers appear; the result compiles with stock
-\texttt{g++}/\texttt{gcc} or \texttt{hipcc} with no \texttt{-I}, \texttt{libdace}, or BLAS libraries (C and C++
-semantics are kept equivalent by a table test). Hardening \dace's underlying generators (per-map scalar reductions, thread/block scatter privatization, symbol-sized
-transient placement, and C/16-bit constant typing) ensures clean compilation and reference accuracy, and every rendered
-file is gated by the held-out numerical judge before any agent sees it.
+rename, inline expression, emit-once helper, or C type-specialized call), rejecting any unmapped call. The frame emits a plain \texttt{extern "C"} drop-in signature without \dace init/exit state and assembles system headers
+and inline helpers \emph{after} body emission so only referenced helpers appear. Each unit compiles with stock
+\texttt{g++}/\texttt{gcc} or \texttt{hipcc} with no \texttt{-I}, \texttt{libdace}, or BLAS libraries, and a table test
+keeps C and C++ semantics identical. Hardening \dace's underlying generators (per-map scalar reductions, thread/block
+scatter privatization, symbol-sized transient placement, and C/16-bit constant typing) ensures clean compilation and
+reference accuracy, and every rendered file is gated by the held-out numerical judge before any agent sees it.
 
 Because large language model (LLM) coding agents pay context tokens and edit reliability for syntactic clutter, \cpf
 applies two code-cleanliness passes. First, a compact-naming pass shortens generated transients (\texttt{arr0}, \dots),
 symbols and loop indices (\texttt{sym0}, \dots), static helpers (\texttt{f0}, \dots), and accumulators
 (\texttt{<c>\_acc0}) while preserving entry signatures, exported symbols, \texttt{cpf\_} helpers, and preprocessor
-identifiers (returning a reversible map back to the \sdfg), and strips unreferenced static helpers to a fixed point.
-Second, on GPU, where two-file host/device wrappers, stream/event contexts, state structs, and per-buffer allocators add
-agent-facing boilerplate that increases build failures, our agent-oriented single-file lowering (\emph{cpf-agent})
-co-locates \texttt{\_\_global\_\_} kernels with default-stream launches, drops the state struct, and carves persistent
-transients from one 64-byte-aligned caller workspace with an entry-time size check and a symbolic header byte-size
-expression (parsed by the benchmark judge as the default workspace allocation and updated if an agent requests extra
-scratchpad memory).
+identifiers (returning a reversible map back to the \sdfg) and stripping unreferenced static helpers to a fixed point.
+Second, two-file GPU host/device wrappers, stream/event contexts, state structs, and per-buffer allocators add
+boilerplate that increases agent build failures. Our agent-oriented single-file lowering (\emph{cpf-agent}) removes this
+clutter by co-locating \texttt{\_\_global\_\_} kernels with default-stream launches, dropping the state struct, and
+carving persistent transients from one 64-byte-aligned caller workspace with an entry-time size check and a symbolic
+header byte-size expression (parsed by the benchmark judge as the default workspace allocation and updated if an agent
+requests extra scratchpad memory).
 
 \paragraph{Attached legality evidence.}
 For loops already proven parallel, \cpf materializes legality structurally in the emitted OpenMP pragmas, entry guards,

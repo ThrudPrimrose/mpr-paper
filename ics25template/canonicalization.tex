@@ -13,12 +13,13 @@ discovery from exploitation.}
 \Description{Diagram of the canonicalization and specialization pipeline from source to CPF and CPU/GPU code.}
 \end{figure*}
 
-Three fixed, target-neutral discovery stages establish Conditions~(i)--(iii) of \cpf before any hardware exploitation
+Three target-neutral discovery stages establish Conditions~(i)--(iii) of \cpf before any hardware exploitation
 (\Cref{fig:pipeline}). Normalization and renaming establish Condition~(i), semantic lifting and parallelism derivation
-establish Condition~(ii), and post-stage dead-data cleanup establishes Condition~(iii) and emits entry predicates. The stage order is fixed (with two localized feedback hooks: pre-distribution find-first matching and post-split scan
-lifting) because rewrites interact: distribution must separate independent statements before lifting or dependence
-proofs can clear a loop. Front ends raise unstructured control flow into loops and branches and reject irreducible
-regions.
+establish Condition~(ii), and post-stage dead-data cleanup establishes Condition~(iii) and emits entry predicates.
+Because rewrites interact, these stages run in fixed order with two localized feedback hooks (pre-distribution
+find-first matching and post-split scan lifting): distribution must separate independent statements before lifting or
+dependence proofs can clear a loop. Front ends raise unstructured control flow into loops and branches and reject
+irreducible regions.
 
 \subsection{Normalize Statements}
 \label{ssec:normalize}
@@ -99,9 +100,9 @@ Level & Target loops & Analysis & Outcomes \\
 \end{table}
 
 \paragraph{Level one: subscript tests.}
-Syntactic and greatest-common-divisor checks discharge affine pairs directly (e.g., identical indices or disjoint
-even/odd indices $2i$ vs.\ $2i'+1$~\cite{banerjee_dependence_1988}). On the running example, level one proves the row
-loop parallel from its sole write \texttt{s[i]}.
+Cheap syntactic and greatest-common-divisor checks discharge routine affine pairs without invoking a solver (e.g.,
+identical indices or disjoint even/odd indices $2i$ vs.\ $2i'+1$~\cite{banerjee_dependence_1988}). On the running
+example, level one proves the row loop parallel from its sole write \texttt{s[i]}.
 
 \paragraph{Level two: exact affine wavefronts.}
 For affine nests where every loop carries a dependence, level two derives diagonal wavefronts from exact Integer Set
@@ -129,8 +130,8 @@ execute sequentially across diagonals (\texttt{for d}) and in parallel along eve
 \end{figure}
 
 \paragraph{Level three: \smt queries over \acds.}
-Level three encodes polynomial, indirect, and guarded \acd conflict queries in Z3~\cite{de_moura_z3_2008} (nonlinear
-integer arithmetic with read-only arrays and uninterpreted functions) under a deterministic 50M-unit \texttt{rlimit}.
+Remaining polynomial, indirect, and guarded \acd loops escalate to Z3~\cite{de_moura_z3_2008}, which checks nonlinear
+integer arithmetic with read-only arrays and uninterpreted functions under a deterministic 50M-unit \texttt{rlimit}.
 Polynomial guards (\texttt{i*i < N}) and symbolic-stride writes (\texttt{a[i*inc]} in the Test Suite for Vectorizing
 Compilers (TSVC)~\cite{maleki_evaluation_2011} \texttt{s171}, \Cref{fig:s171}) lie outside affine analysis yet discharge
 directly under their entry or split predicates.
@@ -164,13 +165,13 @@ unconditional witness nor a valid entry guard or split succeeds. On the running 
 $(N{=}1, T{=}2, K{=}1, t{=}0,1)$, whereas \texttt{a[i] = a[i-k]} depends on free scalar parameter $k$ and receives no
 unconditional witness.
 
-Four supporting rewrites expand provable parallelism: (1)~guarded versioning turns entry-checkable conflict-free
-predicates (nonzero stride, positive read-ahead, injective index arrays) into guarded parallel loops (\Cref{fig:s171});
-(2)~proven~\cite{bhosale_automatic_2021} or caller-declared index facts (e.g., monotone \texttt{row\_ptr}) enter Z3 as
-premises; (3)~renaming copies read-ahead slices~\cite{schaad_inductive_2026} before the levels to break WAR/WAW reuse;
-and (4)~index-set splitting~\cite{griebl_splitting_2000} cuts unresolved loops at guard bounds (\texttt{i < K},
-\Cref{fig:ppg-types}) or monotone crossings (\texttt{i*i < N} at $\lfloor\sqrt{N}\rfloor$), keeping splits that prove
-parallel or lift to a scan (\Cref{sfig:running-cpf}).
+Four supporting rewrites further expand provable parallelism around the three levels. Guarded versioning turns
+entry-checkable conflict-free predicates (nonzero stride, positive read-ahead, injective index arrays) into guarded
+parallel loops (\Cref{fig:s171}), while proven~\cite{bhosale_automatic_2021} or caller-declared index facts (e.g.,
+monotone \texttt{row\_ptr}) enter Z3 as premises. Before the levels run, renaming copies read-ahead
+slices~\cite{schaad_inductive_2026} to break WAR/WAW reuse; afterward, index-set splitting~\cite{griebl_splitting_2000}
+cuts unresolved loops at guard bounds (\texttt{i < K}, \Cref{fig:ppg-types}) or monotone crossings (\texttt{i*i < N} at
+$\lfloor\sqrt{N}\rfloor$), keeping splits that prove parallel or lift to a scan (\Cref{sfig:running-cpf}).
 
 \begin{table}[t]
 \centering

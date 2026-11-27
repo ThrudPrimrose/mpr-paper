@@ -16,8 +16,8 @@ differently per target. Canonicalization copies \texttt{A[K:N]} into a snapshot 
 (\Cref{sfig:spec-snap}). GPU specialization retains the full snapshot to saturate thousands of threads. CPU specialization recognizes the snapshot pattern and, whenever $N - K > K(T+1)$, lowers it into $T$ parallel chunks
 of width $C = \max(K, \lceil (N - 2K)/T \rceil) \ge K$ executed sequentially in place (falling back to the full snapshot
 otherwise). A first \texttt{doall} saves $K$ boundary cells per chunk into a seam buffer ($KT$ active cells in a
-1-based $K(T+1)$ allocation, independent of $N$) followed by a barrier before the second \texttt{doall} updates
-\texttt{A} in place (\Cref{sfig:spec-cpu}, \extref{app:chunks}).
+1-based $K(T+1)$ allocation, independent of $N$); a barrier then separates this copy from the second \texttt{doall},
+which updates \texttt{A} in place (\Cref{sfig:spec-cpu}, \extref{app:chunks}).
 
 \begin{figure}[t]
 \centering
@@ -65,11 +65,11 @@ doall c in [0:T]:
 \paragraph{CPU and GPU specialization.}
 On CPUs, static profitability rules map proven parallel loops onto OpenMP threads and vector lanes. Small constant or
 \texttt{SMALL}-declared parallel loops serialize to avoid fork-join overhead (distinct from unproven \emph{unknown}
-loops), while symbolic extents count as large. Outer Parallel Do-All Loops collapse into one OpenMP team until every
-core holds multiple iterations, the innermost contiguous parallel loop receives explicit OpenMP \texttt{simd} (including
-\texttt{simd} reductions, \Cref{fig:rendered}), data-dependent trip counts use \texttt{guided} scheduling, and
-associative scatter reductions (\texttt{A[idx[i], ...] op= ...}) privatize only output rows touched per thread via an
-index pre-scan before deterministic cross-thread merging. Sequential loops enclosing parallel scopes strip-mine when
+loops), while symbolic extents count as large. Outer Parallel Do-All Loops collapse into one OpenMP team until every core holds multiple iterations, and the innermost
+contiguous parallel loop receives explicit OpenMP \texttt{simd} (including \texttt{simd} reductions,
+\Cref{fig:rendered}). Data-dependent trip counts use \texttt{guided} scheduling, while associative scatter reductions
+(\texttt{A[idx[i], ...] op= ...}) privatize only output rows touched per thread via an index pre-scan before
+deterministic cross-thread merging. Sequential loops enclosing parallel scopes strip-mine when
 cleanly tileable or share one persistent OpenMP team across trips (retaining per-loop teams around heavy library nodes
 such as \texttt{scan\_sum} in \Cref{fig:rendered}).
 
