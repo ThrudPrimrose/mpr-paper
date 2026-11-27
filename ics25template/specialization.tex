@@ -44,11 +44,11 @@ doall i in [0:N-K]:
 \vspace{0.35em}
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
-# s(c): start of chunk c, s(0) = 0, s(T) = N-K
-# save K boundary cells at each chunk start
+(*\codedesc{\# s(c): start of chunk c, s(0) = 0, s(T) = N-K}*)
+(*\codedesc{\# save K boundary cells at each chunk start}*)
 doall c in [1:T+1]:
     seam[c] = A[s(c) : s(c)+K]
-# execute sequentially inside each chunk
+(*\codedesc{\# execute sequentially inside each chunk}*)
 doall c in [0:T]:
     for i in [s(c):s(c+1)]:
         A[i] = f(A[i], A[i+K] if i+K < s(c+1)
