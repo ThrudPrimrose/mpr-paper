@@ -10,7 +10,11 @@ optimization to programs whose parallelism is not explicitly expressed~\cite{che
 davis_parevalrepo_2025}.
 
 Unlike verified compiler passes, coding agents are \emph{untrusted optimizers}: broader transformation search comes with
-unreliable legality reasoning~\cite{chen_pcebench_2025, taneja_llm-vectorizer_2024, deo_remarks_2026, qian_repoomp_2026}. On imperative code,
+unreliable legality reasoning~\cite{chen_pcebench_2025}. Three recent studies show how this reasoning fails: (i) a
+verified LLM vectorizer proves only 38.2\% of its TSVC vectorizations correct~\cite{taneja_llm-vectorizer_2024},
+(ii) ambiguous compiler remarks trigger semantics-breaking agent edits~\cite{deo_remarks_2026}, and (iii) agent-based
+OpenMP parallelization becomes unstable when context retrieval misses a decisive dependence~\cite{qian_repoomp_2026}.
+On imperative code,
 an agent must simultaneously discover computational structure, establish legality, and optimize, repeating that
 reasoning across edits, targets, and runs. In our running example (\Cref{sfig:running-source}), $T$ time steps perform a
 sparse matrix-vector product followed by a guarded recurrence. Reusing the scalar temporary \texttt{s} creates artificial
@@ -39,9 +43,10 @@ untrusted optimizer what it needs. Source-to-source auto-parallelizers~\cite{dav
 hall_maximizing_1996} optimize toward a fixed parallel implementation, whereas dependence and polyhedral
 frameworks~\cite{grosser_polly_2012, bondhugula_practical_2008, strout_sparse_2018, mohammadi_sparse_2019} expose
 ordering constraints while leaving the optimizer to reconstruct parallel algorithms. Compiler optimization remarks and compiler-guided agents~\cite{deo_remarks_2026, qian_repoomp_2026} attach legality
-feedback only to untransformed sequential source where parallel and sequential dependences remain entangled, still
-forcing the untrusted agent to execute error-prone multi-step structural refactorings (scalar expansion, loop splitting,
-scan synthesis, and device-workspace management) instead of starting from already-canonicalized parallel code.
+feedback to the untransformed sequential source, where parallel and sequential dependences remain entangled. The
+untrusted agent must still perform the error-prone multi-step structural refactorings itself (scalar expansion, loop
+splitting, scan synthesis, and device-workspace management). \cpf emits per-loop remarks as well, and attaches them to
+code that it has already canonicalized and parallelized.
 
 \begin{figure}[t]
 \centering
@@ -91,15 +96,16 @@ conventional compilers and coding agents start from~(b).}
 \Description{Pseudocode of the running example before and after canonicalization.}
 \end{figure}
 
-Imperative code intertwines computational semantics with implementation decisions (storage reuse, unrolling, tiling, and
-loop order), yet structured scientific array programs provide three exploitable properties. First, logical array
-identities separate value flow from storage reuse. Second, loop bounds, predicates, and indices frequently depend only
-on values invariant under the loop's execution order, enabling order-independent conflict analysis across nonlinear and
-indirect accesses. Third, recognizable algebraic structure allows sequential recurrences to lift into equivalent
-parallel algorithms. On our running example, these stages interact tightly: scalar expansion breaks \texttt{s}'s reuse so loop distribution
-can isolate the sparse dot product for reduction lifting, after which index-set splitting at $K$ separates the guarded
-update and re-triggers parallel scan lifting (\Cref{sfig:running-cpf}). None of these discoveries depends on the
-eventual hardware mapping.
+Imperative code mixes computational semantics with implementation decisions such as storage reuse, unrolling, tiling,
+and loop order. Structured scientific array programs still have three properties that a compiler can use: (i) logical
+array identities separate value flow from storage reuse, (ii) loop bounds, predicates, and indices frequently depend
+only on values that the loop's execution order leaves unchanged, so conflicts can be checked independently of that
+order even for nonlinear and indirect accesses, and (iii) recognizable algebraic structure lets a sequential recurrence
+be replaced by an equivalent parallel algorithm. In the running example (\Cref{sfig:running-cpf}), the stages build on
+one another. Scalar expansion gives every iteration its own copy of \texttt{s}, so loop distribution can isolate the
+sparse dot product, which reduction lifting turns into a parallel reduction. Index-set splitting at $K$ then separates
+the guarded update, and scan lifting turns the remaining recurrence into a parallel scan. None of these steps depends
+on the eventual hardware mapping.
 
 \textbf{Our insight is to separate parallelism discovery from parallelism exploitation when optimizing with untrusted
 agents.} Deterministic analysis recovers parallel computational structure before committing to an implementation,

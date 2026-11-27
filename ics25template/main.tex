@@ -121,6 +121,11 @@
 \usepackage{glossaries-extra}
 \usepackage{makecell}
 \usepackage{multirow}
+% Inline code 8% below the text size: \normalsize looked large, \footnotesize too small.
+\makeatletter
+\NewCommandCopy{\cpforigtexttt}{\texttt}
+\DeclareRobustCommand{\texttt}[1]{{\fontsize{\dimexpr\f@size pt*92/100\relax}{\f@baselineskip}\selectfont\cpforigtexttt{#1}}}
+\makeatother
 
 \newsavebox{\mybox}
 
