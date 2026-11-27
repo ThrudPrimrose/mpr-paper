@@ -126,13 +126,12 @@ directly under their entry or split predicates.
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codekernel]
-# parallel -- guarded by if (inc != 0), one test per call:
-#   then no iteration writes an element another reads
+# parallel -- guard inc != 0, one test per call:
+#   no iteration writes what another reads
 if inc != 0:
     doall i in [0:N]:
         a[i*inc] += b[i]
-# sequential -- the else branch, taken when inc == 0: the loop
-#   sums into a[0], kept in order for its rounding
+# sequential -- inc == 0: sums into a[0] in order
 else:
     for i in [0:N]:
         a[i*inc] += b[i]
