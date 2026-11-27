@@ -81,7 +81,7 @@ Each assumption stored in a data descriptor or loop guard belongs to one of thre
 (b)~\emph{guarded at entry} via $O(1)$ scalar checks (e.g., $\mathit{inc}\neq 0$, \Cref{fig:s171}) or $O(N)$ hoisted
 array checks (e.g., nondecreasing \texttt{row\_ptr}~\cite{saltz_runtime_1991}); or
 (c)~\emph{declared} by the caller or language contract (C \texttt{restrict}, Fortran non-aliasing, overflow-free
-indexing, lifted reassociation, and caller facts as on line~1 of \Cref{sfig:running-source}).
+indexing, lifted reassociation, and caller facts as on line~2 of \Cref{sfig:running-source}).
 
 \paragraph{The Analyzable Control Domain.}
 A loop $L$ lies in the Analyzable Control Domain (\acd) when its bounds, branch guards, and array subscripts read only

@@ -3,13 +3,13 @@
 \centering
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel,basicstyle=\ttfamily\footnotesize\color{codetxt},numberstyle=\scriptsize\color{codeln},xleftmargin=1.7em]
+# T steps: sparse mat-vec (CSR) + recurrence for i >= K
 # assumes: no alias; 0 <= col[k] < N; K >= 1
 for t in [0:T]:
     for i in [0:N]:
         s = 0
         for k in [row_ptr[i]:row_ptr[i+1]]:
             s += val[k] * x[col[k]]
-        # parallel i < K, RAW for i >= K
 (*\tikz[remember picture,baseline]\coordinate (hlsrc);\codehlline*)        y[i] = s if i < K else s + y[i-1]
     x[:] = y
 \end{lstlisting}
