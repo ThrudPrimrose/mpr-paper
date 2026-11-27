@@ -4,7 +4,7 @@
 We evaluate whether separating deterministic parallelism discovery from exploitation improves coding-agent and compiler
 optimization across five dimensions: coding-agent speed-up, cost, variability, and ablations (\Cref{ssec:eval-agents});
 deterministic CPU/GPU compiler performance across 441 kernels (\Cref{ssec:eval-compilers}); discovery cost and proof
-coverage (\Cref{ssec:eval-cost}); production Fortran applicability (\Cref{ssec:eval-apps}); and five-compiler spelling
+coverage (\Cref{ssec:eval-cost}); production Fortran applicability (\Cref{ssec:eval-apps}); and five-compiler source-variant
 convergence (\Cref{ssec:eval-spellings}).
 
 \subsection{Experimental Setup}
@@ -24,15 +24,15 @@ models: solved counts, score ratios (with static \cpf floor and post-agent uplif
 Agent, compiler, and coverage runs execute on AMD MI300A nodes (24 Zen~4 cores; device-resident GPU kernels) and MI250X
 GPUs inside pinned containers (GCC~16.2.0, Clang~22.1.8/Polly, ROCm~7.2.0, Python~3.12.3, Numba~0.68.0, Triton~3.6.0,
 Z3~5.1.0, islpy~2026.2.2, \dace-extended~1.0.3 for recorded baselines; \pending{1.0.5 commit, Pluto, PPCG, Claude Code,
-vLLM, model checkpoints}). Spelling convergence runs on dual-socket AMD Epyc~7742 (AVX2) with GCC~16.2.0, Clang~22.1.8,
+vLLM, model checkpoints}). Source-variant convergence runs on dual-socket AMD Epyc~7742 (AVX2) with GCC~16.2.0, Clang~22.1.8,
 Intel ICX~2026.1.1, NVIDIA NVC~26.9, and AMD AOCC~6.0. Compiler evaluation spans 441 HPCAgent-Bench~\pending{cite:
 HPCAgent-Bench} kernels: the 262-case (131-kernel $\times$ 2 datatypes) loop-level reasoning (LLR) corpus (249
 single-nest, combining adapted TSVC~\cite{maleki_evaluation_2011} with fusion, wavefront, scan, argmax, anti-dependence,
 and scatter) and the 179-kernel scientific corpus. Agent runs cover \texttt{llr40}, \texttt{scicomp40} (C), and
 \texttt{ml40} (HIP; 20 distributed kernels reported separately, leaving 100 single-node kernels). Variability mirrors
 HPCAgent-Bench's 20-agent A/A study on three scientific CPU kernels (\texttt{scan\_affine\_decay}, \texttt{kmp},
-\texttt{qe\_addusxx\_g}) and one GPU ML kernel (\texttt{gelu}); spelling convergence covers all 17 verified equivalence
-families (45 spellings) from the LLR corpus.
+\texttt{qe\_addusxx\_g}) and one GPU ML kernel (\texttt{gelu}); source-variant convergence (equivalent ways of writing one computation) covers all 17 verified equivalence
+families (45 source variants) from the LLR corpus.
 
 \paragraph{Baselines and validation.}
 Specialized \cpf is compared against \dace \texttt{auto\_optimize} on the identical backend plus six external baselines:
@@ -230,7 +230,7 @@ shapes, derived-type structure-of-arrays layouts, and per-loop legality verdicts
 \texttt{results/e7/}): proven/witness/unknown loop counts and CPU/GPU speed-ups over gfortran \texttt{-O3 -fopenmp} and
 vendor GPU builds}).
 
-\subsection{Spelling Convergence}
+\subsection{Source-Variant Convergence}
 \label{ssec:eval-spellings}
 
 \begin{table}[!t]
@@ -252,10 +252,10 @@ NVC 26.9 & $1.78\times$ & $1.05\times$ & $1.69\times$ & $1.52\times$ \\
 \rowsep
 AOCC 6.0 & $1.79\times$ & $1.13\times$ & $1.57\times$ & $1.59\times$ \\
 \midtable
-\multicolumn{5}{@{}l@{}}{\small Topology: 16/17 families (41/45 spellings); 23/45 identical digest} \\
+\multicolumn{5}{@{}l@{}}{\small Topology: 16/17 families (41/45 source variants); 23/45 identical digest} \\
 \bottable
 \end{tabularx}
-\caption{Spelling convergence across 17 equivalence families (45 spellings, 1 thread, strict \texttt{-O3}, Epyc~7742):
+\caption{Source-variant convergence across 17 equivalence families (45 source variants, 1 thread, strict \texttt{-O3}, Epyc~7742):
 intra-family slowest/fastest spread (\emph{Src.}, \cpf), spread ratio (\emph{Tighter}), and Src./\cpf speed-up.}
 \label{tab:spellings}
 \end{table}
@@ -263,26 +263,26 @@ intra-family slowest/fastest spread (\emph{Src.}, \cpf), spread ratio (\emph{Tig
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\linewidth]{figs/e5-spellings}
-\caption{Per-kernel spelling spread (5-compiler geometric mean, 1 thread, strict \texttt{-O3}) for all six kernels with
+\caption{Per-kernel source-variant spread (5-compiler geometric mean, 1 thread, strict \texttt{-O3}) for all six kernels with
 source spread $>1.2\times$ plus the 17-kernel mean (J2D~1-step, Sweep, and 2-step are three distinct Jacobi-2D kernels).
-Bar height shows slowest/fastest spelling ratio (lower is tighter); blue labels show geometric-mean \cpf speed-up over
+Bar height shows slowest/fastest source-variant ratio (lower is tighter); blue labels show geometric-mean \cpf speed-up over
 raw source.}
 \label{fig:e5-spellings}
-\Description{Single compact log-scale bar chart comparing Source -O3 versus CPF -O3 slowest-to-fastest spelling spread across six high-spread kernel families plus the 17-family geometric mean, with blue speed-up labels above each family and a callout explaining Stride-2 Rec.}
+\Description{Single compact log-scale bar chart comparing Source -O3 versus CPF -O3 slowest-to-fastest source-variant spread across six high-spread kernel families plus the 17-family geometric mean, with blue speed-up labels above each family and a callout explaining Stride-2 Rec.}
 \end{figure}
 
-Normalization and lifting collapse equivalent spellings into uniform parallel topologies and remove compiler performance
-spread (\Cref{tab:spellings,fig:e5-spellings}). Across all 17 verified families (45 spellings) from the LLR corpus, 16
-families (41 spellings) converge to one canonical topology and 23/45 emit identical digests (\texttt{shift\_add} is the
+Normalization and lifting collapse equivalent source variants into uniform parallel topologies and remove compiler performance
+spread (\Cref{tab:spellings,fig:e5-spellings}). Across all 17 verified families (45 source variants) from the LLR corpus, 16
+families (41 source variants) converge to one canonical topology and 23/45 emit identical digests (\texttt{shift\_add} is the
 sole topological exception; \pending{TODO (E5 refresh): re-run on 1.0.5 to confirm 17/17 after the affine-scan fix}).
-Across five x86 compilers (1 thread, strict \texttt{-O3}), \cpf tightens spelling spread by $1.57\times$--$1.69\times$
+Across five x86 compilers (1 thread, strict \texttt{-O3}), \cpf tightens source-variant spread by $1.57\times$--$1.69\times$
 (from $1.73\times$--$1.81\times$ to $1.05\times$--$1.13\times$) while speeding up execution by
 $1.50\times$--$1.59\times$ ($1.00\times$--$1.01\times$ median), showing upward convergence to vectorized code.
 
 Convergence persists under \texttt{-ffast-math} ($1.56\times$--$1.66\times$ tighter, $1.44\times$--$1.53\times$ faster)
 and at 64 threads strict ($1.56\times$--$1.84\times$ tighter, $1.94\times$--$3.23\times$ faster). Assembly counts
 (\texttt{objdump} AVX2) explain both effects: in Jacobi-2D Copy (\texttt{jacobi2d\_sweep\_copy}), swapped loops suppress
-AVX2 on all five compilers ($24.1\times$--$50.8\times$ spread) until \cpf unifies both spellings
+AVX2 on all five compilers ($24.1\times$--$50.8\times$ spread) until \cpf unifies both source variants
 ($1.01\times$--$1.06\times$ spread, $40.5\times$--$49.9\times$ faster); in \texttt{sum} (11-way unrolled) and
 \texttt{add\_one} (prime-17 unrolled), rerolling and \texttt{Reduce} lifting unify vector counts
 ($1.00\times$--$1.08\times$ spread) and enable 64-thread scaling ($4.02\times$ GCC, $3.09\times$ NVC).
