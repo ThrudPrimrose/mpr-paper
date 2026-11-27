@@ -44,9 +44,11 @@ doall i in [0:N-K]:
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
 # s(c): start of chunk c, s(0) = 0, s(T) = N-K
-doall c in [1:T+1]:        # save K cells at each start
+# save K boundary cells at each chunk start
+doall c in [1:T+1]:
     seam[c] = A[s(c) : s(c)+K]
-doall c in [0:T]:          # in order inside a chunk
+# execute sequentially inside each chunk
+doall c in [0:T]:
     for i in [s(c):s(c+1)]:
         A[i] = f(A[i], A[i+K] if i+K < s(c+1)
                        else seam[c+1][i+K-s(c+1)])
@@ -77,5 +79,6 @@ block reductions, scans, or vendor BLAS.
 
 \paragraph{Code generation and open tuning space.}
 Static lowering expands each library node once and emits compilable C/C++ or HIP/CUDA units (caching dynamically sized
-transients on first call, making units non-reentrant). Runtime- and workload-dependent optimizations (such as cache and time tiling, custom GPU block shapes, cross-nest
+transients on first call in standalone \emph{v1} builds, whereas \emph{v2} agent units carve transients from a
+caller-owned workspace, \Cref{sec:agents}). Runtime- and workload-dependent optimizations (such as cache and time tiling, custom GPU block shapes, cross-nest
 fusion, and irregular load balancing) remain open for coding agents starting from \cpf (\Cref{sec:agents}).

@@ -300,8 +300,9 @@ provenance on every loop. Compilers specialize this persistent parallel state by
 agents exploit it from drop-in C or HIP code annotated with per-loop legality evidence. On 262 MI300A loop-level cases,
 specialized \cpf validates every case, reaching $4.95\times$ on CPU and $43.7\times$ on GPU over Numba and matching
 hand-tuned Triton reference solutions ($49.2\times$, 261/262); controlled ablations across 100 kernels and a 20-agent
-variability study (\pending{E3: correctness, speed-up, cost, variance}) isolate recovered parallel structure from
-legality evidence.
+variability study (\pending{E3: expected higher solved rates and speed-ups at lower billed cost, tighter run-to-run
+dispersion, and fewer GPU build failures under boilerplate-free single-file v2 rendering}) isolate recovered parallel
+structure, code-generation cleanliness, and legality comments.
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}

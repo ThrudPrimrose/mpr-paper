@@ -51,7 +51,7 @@ for t in [0:T]:
         s = 0
         for k in [row_ptr[i]:row_ptr[i+1]]:
             s += val[k] * x[col[k]]
-        # Fig. 1: parallel i < K, carried RAW i >= K
+        # Fig. 1: parallel i < K, RAW for i >= K
 (*\codehlline*)        y[i] = s if i < K else s + y[i-1]
     x[:] = y
 \end{lstlisting}
@@ -63,18 +63,18 @@ the facts the parallel form relies on; the shaded line~8 is the guarded update a
 \vspace{0.35em}
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
-# sequential -- step t reads the x that step t-1 wrote
+# sequential -- step t reads x from step t-1
 for t in [0:T]:
-    # parallel -- iteration i writes only its own s[i]
+    # parallel -- each i writes only its own s[i]
     doall i in [0:N]:
         s[i] = 0
         # parallel -- reduction: + into s[i]
         @reduce(+, s[i])
         doall k in [row_ptr[i]:row_ptr[i+1]]:
             s[i] += val[k] * x[col[k]]
-    # parallel -- copy: rows below K read no earlier y
+    # parallel -- copy: i < K reads no earlier y
     y[0:min(K,N)] = s[0:min(K,N)]
-    # parallel -- scan: y[i] = y[i-1] + s[i] for i >= K
+    # parallel -- scan: y[i]=y[i-1]+s[i], i >= K
     if K < N:
         y[K:N] = scan(+, s[K:N], seed=y[K-1])
     x[:] = y
@@ -116,7 +116,8 @@ $43.7\times$ GPU speed-up over Numba and closely matching hand-tuned Triton refe
 261/262; \Cref{sec:evaluation}). Across 17 spelling families on five x86 compilers, \cpf recovers matching parallel
 topologies for 16 families and tightens single-thread margin by $1.57\times$--$1.69\times$ ($1.50\times$--$1.59\times$
 speed-up), with controlled agent ablations across 100 kernels and a 20-agent A/A variability study in progress
-(\pending{E3: agent evaluation}).
+(\pending{E3: expected higher solved rates and speed-ups at lower token cost, tighter run-to-run variance, and fewer GPU
+build errors from clean single-file v2 lowering over boilerplate-bearing v1}).
 
 We contribute:
 \begin{enumerate*}[label=(\roman*)]
@@ -125,5 +126,5 @@ We contribute:
     \item a three-stage target-neutral discovery pipeline with profitability-only CPU/GPU specialization
           (\Cref{sec:canon,sec:specialization}); and
     \item a dual-consumer evaluation across 441 kernels, production Fortran codes, five-compiler spelling convergence,
-          and agent ablations isolating structure from legality evidence (\Cref{sec:evaluation}).
+          and agent ablations isolating parallel structure, code cleanliness, and legality comments (\Cref{sec:evaluation}).
 \end{enumerate*}

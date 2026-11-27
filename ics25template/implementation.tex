@@ -45,7 +45,8 @@ three actionable agent classes (\Cref{fig:rendered}): \emph{parallel} (proven \t
 predicate, or wavefront skew) directs agents straight to scheduling and layout tuning; \emph{sequential} distinguishes
 conflict-witnessed illegal parallelization from loops serialized structurally or for locality; and \emph{unknown} names
 the blocking access and analysis limit (\extref{tab:unknown-reasons}) so manual legality checks focus strictly on
-unresolved loops. Moving the class legend out of the file header into the skill keeps per-turn context lean.
+unresolved loops. Keeping only a brief per-file loop summary in the header (\Cref{fig:rendered}) while moving the verbose three-class
+legend into the skill keeps per-turn context lean.
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codec]

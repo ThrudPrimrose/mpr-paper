@@ -9,7 +9,8 @@ evidence-annotated parallel starting code. On 262 MI300A loop-level cases, speci
 reaches $4.95\times$ on CPU and $43.7\times$ on GPU over Numba, matching hand-tuned Triton reference solutions
 ($49.2\times$, 261/262). Across 17 spelling families on five x86 compilers, \cpf recovers matching parallel topologies
 for 16 families and tightens single-thread spread by $1.57\times$--$1.69\times$ ($1.50\times$--$1.59\times$ speed-up),
-with full coding-agent, coverage, and scientific-corpus sweeps (\pending{E1--E4, E7 summary}) completing the evaluation.
+with full coding-agent, coverage, and scientific-corpus sweeps (\pending{E1--E4, E7: expected consistent speed-up and
+cost/reliability gains from clean v2 parallel forms}) completing the evaluation.
 
 \paragraph{IR restrictions and threats to validity.}
 Canonicalization uses a fixed three-stage order without a formal confluence proof, checks six 2D wavefront skews
@@ -17,5 +18,6 @@ without time tiling, and incurs Python/\texttt{SymPy} pass overhead (11--19\,s m
 and reducible via C++ pass implementation). \acd queries omit inductive invariants and cap Z3 at a deterministic 50M \texttt{rlimit}; entry
 checks for logical-array properties incur $O(N)$ inspector cost, while caller-declared facts (reassociation for lifted
 operators, overflow-free indexing, non-aliasing) remain trusted premises. Methodologically, we report score clamping
-($1.0$ when unsolved) alongside mutually solved speed-ups, solved rates, unchanged shares, and ablations against
-\emph{no comments} and unedited \emph{cpf-src}; emitted C/HIP units are non-reentrant due to cached transient buffers.
+($1.0$ when unsolved) alongside mutually solved speed-ups, solved rates, unchanged shares, and ablations across
+\emph{v1}/\emph{v2}, \emph{no comments}, and unedited \emph{cpf-src}; standalone \emph{v1} units cache transient buffers
+(non-reentrant), whereas \emph{v2} agent units use a caller-owned workspace.

@@ -38,7 +38,7 @@ HLFIR~\cite{flang_hlfir_2023} & yes & yes & yes & Ftn & no & none \\
 \cpf (\dace) & yes & yes & yes & yes & C/HIP & pers. \\
 \bottomrule
 \end{tabularx}
-\caption{Scoped IR comparison for canonical parallelization and agent rendering (\texttt{affine} and \texttt{scf}+\texttt{memref}+\texttt{linalg} are MLIR dialects; HLFIR is Flang's High-Level Fortran IR; \emph{Evid.}: optimization remarks, pass-local, or persistent per-loop evidence). $^{*}$LLVM recovers loops via \texttt{LoopInfo}. $^{\dagger}$MLIR \texttt{linalg} requires structured maps and \texttt{sparse\_tensor}~\cite{bik_sparse_2022} targets declared sparse formats; \texttt{memref} aliases unless annotated, whereas \cpf relies on a caller/language non-aliasing contract.}
+\caption{Scoped IR comparison for canonical parallelization and agent rendering (\texttt{affine} and \texttt{scf}+\texttt{memref}+\texttt{linalg} are MLIR dialects; HLFIR is Flang's High-Level Fortran IR; \emph{Lib.\ ops}: intrinsics (\emph{intr.}) or Fortran (\emph{Ftn}); \emph{Evid.}: optimization remarks (\emph{rem.}), pass-local, or persistent per-loop evidence (\emph{pers.})). $^{*}$LLVM recovers loops via \texttt{LoopInfo}. $^{\dagger}$MLIR \texttt{linalg} requires structured maps and \texttt{sparse\_tensor}~\cite{bik_sparse_2022} targets declared sparse formats; \texttt{memref} aliases unless annotated, whereas \cpf relies on a caller/language non-aliasing contract.}
 \label{tab:ir-compare}
 \end{table}
 
