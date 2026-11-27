@@ -71,8 +71,8 @@ the guarded update, and scan lifting turns the remaining recurrence into a paral
 persistent parallel state to clean, single-file C or HIP \emph{after} canonicalization, agents start from proven
 parallel loops alongside runtime guards, concrete conflict examples (witnesses) on sequential loops, and named blockers
 on unresolved loops. Agents focus their search budget on schedules, load balancing, and memory layouts without
-rediscovering parallelism or refactoring sequential nests, while compilers can specialize the same IR by profitability
-alone.
+rediscovering parallelism or refactoring sequential nests, while compilers specialize the same IR using target cost
+heuristics.
 
 We realize this separation in \cpf and make three contributions:
 \begin{enumerate}[label=(\roman*)]
@@ -82,7 +82,7 @@ We realize this separation in \cpf and make three contributions:
           witnesses;
     \item \textbf{A target-neutral discovery pipeline} (\Cref{sec:canon,sec:specialization}): three deterministic stages
           (\texttt{Normalize $\to$ Lift $\to$ Derive}) over \acds that prove affine and non-affine parallelism without
-          committing to a hardware target, paired with profitability-only CPU/GPU specialization; and
+          committing to a hardware target, paired with cost-guided CPU/GPU specialization; and
     \item \textbf{Agent and compiler evaluation} (\Cref{sec:evaluation}): controlled 100-kernel and 20-agent A/A
           ablations separating recovered parallel structure, agent-interface cleanliness (\emph{cpf-std} vs.\
           \emph{cpf-agent}), and per-loop comments (\pending{TODO E3/E4: fill in once experiments land}), alongside a

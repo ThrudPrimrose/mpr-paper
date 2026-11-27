@@ -311,7 +311,7 @@ records its parallelism state (parallel, conditionally parallel, sequential, or 
 normalize spellings, lift algebraic operators, and derive affine and non-affine parallelism over the Analyzable Control
 Domain using subscript tests, wavefronts, and Satisfiability Modulo Theories queries. Coding agents then start from
 clean, single-file C or HIP code encoding proven parallelism structurally alongside runtime guards, conflict witnesses,
-and named blockers, while compilers specialize the same representation by profitability alone. On 262 MI300A loop-level
+and named blockers, while compilers specialize the same representation using target cost heuristics. On 262 MI300A loop-level
 cases, specialized \cpf validates every case, reaching $4.95\times$ CPU and $43.7\times$ GPU speed-ups over Numba and
 matching hand-tuned Triton ($49.2\times$, 261/262); controlled ablations across 100 kernels and a 20-agent variability
 study (\pending{TODO E3: expected higher solved rates and speed-ups at lower billed cost and tighter variance, with

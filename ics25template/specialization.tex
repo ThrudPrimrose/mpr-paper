@@ -1,15 +1,13 @@
 \section{Specialization and Code Generation}
 \label{sec:specialization}
 
-With parallelism discovery settled in target-neutral \cpf (\Cref{sec:model,sec:canon}), specialization maps proven
-parallelism to a target purely by profitability. First, recomposition restores coarse granularity by fusing adjacent
-compatible Parallel Loops, collapsing nested parallel scopes, merging independent states, and re-running lifting (capped
-at three outer and four inner rounds). Second, specialization resolves five target-guided choices without altering loop
-legality: loop interchange around a carried loop, find-first chunk size, scan layout, intra-tile wavefront order, and
-GPU library versus CPU loop dense factorizations. Where multiple valid parallel forms exist, \cpf retains the
-lowest-depth form; specialization then coarsens excess parallelism per target, unrolls short constant loops, reduces
-each Conditionally Parallel Loop to \texttt{if ($P$) parallel else sequential} (or a single loop if $P$ resolves
-statically), and emits CPU or GPU code.
+With parallel legality settled in target-neutral \cpf (\Cref{sec:model,sec:canon}), specialization selects
+hardware-specific schedules (fusing adjacent Parallel Loops, coarsening excess parallelism, selecting collective
+implementations, and mapping work onto CPU threads/SIMD or GPU blocks) using target cost heuristics without re-running
+dependence analysis. Because \cpf retains the lowest-depth parallel form whenever multiple valid forms exist,
+specialization starts from maximum available parallelism and coarsens downward to fit the target hardware. Immediately
+before code generation, each Conditionally Parallel Loop lowers to \texttt{if ($P$) parallel else sequential} (or a
+single loop if $P$ resolves statically).
 
 \paragraph{One canonical form, two target lowerings.}
 Read-ahead anti-dependences (\Cref{fig:specialize-antidep}) illustrate how one discovered parallel form lowers
@@ -65,7 +63,7 @@ doall c in [0:T]:
 \end{figure}
 
 \paragraph{CPU and GPU specialization.}
-On CPUs, profitability rules map Parallel Loops onto OpenMP threads and vector lanes. Small constant or
+On CPUs, target cost heuristics map Parallel Loops onto OpenMP threads and vector lanes. Small constant or
 \texttt{SMALL}-declared parallel loops serialize to avoid fork-join overhead (distinct from \emph{unknown} loops), while
 symbolic extents count as large. Outer Parallel Loops collapse into one OpenMP team until every core holds multiple
 iterations, and the innermost contiguous parallel loop receives OpenMP \texttt{simd} (\Cref{fig:rendered}).
