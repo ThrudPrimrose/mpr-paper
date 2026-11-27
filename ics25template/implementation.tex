@@ -17,16 +17,35 @@ semantic analysis: it preserves array shapes and Fortran dummy-argument non-alia
 structure-of-arrays, and lowers jagged arrays to flat data plus offset arrays, admitting full production kernels
 unchanged (\Cref{ssec:eval-apps}).
 
-\paragraph{Self-contained rendering and attached evidence.}
-The rendered starting file compiles with a stock toolchain with zero \dace runtime headers or libraries: one C23/C++20
-OpenMP unit for CPU or paired host/device HIP/CUDA units for GPU, preserving the exact original call signature as a
-drop-in replacement. Cleanup passes shorten transient names and strip boilerplate to keep agent context compact. Every
-loop carries a structured comment above its pragmas projecting the six compiler outcomes (\Cref{tab:outcomes}) into
-three actionable agent classes, summarized in a unit header (\Cref{fig:rendered}): \emph{parallel} (proven
-\texttt{doall}, reduction operator, entry predicate, or wavefront skew) directs agents straight to scheduling and layout
-tuning; \emph{sequential} distinguishes conflict-witnessed illegal parallelization from loops serialized structurally or
-for locality; and \emph{unknown} names the blocking access and analysis limit (\extref{tab:unknown-reasons}) so manual
-legality checks focus strictly on unresolved loops.
+\paragraph{Generating standalone, LLM-friendly code.}
+\cpf reuses \dace's readable CPU and GPU code generators (per-array index helpers, inlined tasklet array accesses,
+OpenMP pragmas, and \texttt{constexpr} literal transients) in a standalone mode with zero runtime dependencies. One
+shared rewrite table maps \dace runtime calls identically across memlet subsets and tasklet bodies (standard-library
+rename, inline expression, emit-once helper, or C type-specialized call), rejecting any unmapped call. The frame emits a
+plain \texttt{extern "C"} drop-in signature without \dace init/exit state, and assembles system headers and inline
+helpers \emph{after} body emission so only actually referenced helpers appear; the result compiles with stock
+\texttt{g++}/\texttt{gcc} or \texttt{hipcc} with no \texttt{-I}, \texttt{libdace}, or BLAS libraries (C and C++
+semantics are kept equivalent by a table test). Hardening \dace's underlying generators (per-map scalar reductions, thread/block scatter privatization, symbol-sized
+transient placement, and C/16-bit constant typing) ensures clean compilation and reference accuracy, and every rendered
+file is gated by the held-out numerical judge before any agent sees it.
+
+Because large language model (LLM) coding agents pay context tokens and edit reliability for syntactic clutter, \cpf
+applies two code-cleanliness passes. First, a compact-naming pass shortens generated transients (\texttt{arr0}, \dots),
+symbols and loop indices (\texttt{sym0}, \dots), static helpers (\texttt{f0}, \dots), and accumulators
+(\texttt{<c>\_acc0}) while preserving entry signatures, exported symbols, \texttt{cpf\_} helpers, and preprocessor
+identifiers (returning a reversible map back to the \sdfg), and strips unreferenced static helpers to a fixed point.
+Second, on GPU, where two-file host/device wrappers, stream/event contexts, state structs, and per-buffer allocators add
+agent-facing boilerplate that increases build failures, a single-file boilerplate-free lowering (\emph{v2}) co-locates
+\texttt{\_\_global\_\_} kernels with default-stream launches, drops the state struct, and carves persistent transients
+from one 64-byte-aligned caller workspace with an entry-time size check and header byte-size annotation.
+
+\paragraph{Attached legality evidence.}
+Every loop carries a concise comment above its pragma projecting the six compiler outcomes (\Cref{tab:outcomes}) into
+three actionable agent classes (\Cref{fig:rendered}): \emph{parallel} (proven \texttt{doall}, reduction operator, entry
+predicate, or wavefront skew) directs agents straight to scheduling and layout tuning; \emph{sequential} distinguishes
+conflict-witnessed illegal parallelization from loops serialized structurally or for locality; and \emph{unknown} names
+the blocking access and analysis limit (\extref{tab:unknown-reasons}) so manual legality checks focus strictly on
+unresolved loops. Moving the class legend out of the file header into the skill keeps per-turn context lean.
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codec]
@@ -75,28 +94,32 @@ name). Every loop carries its class and legality evidence above its pragma, summ
 \end{figure}
 
 \paragraph{Agent configurations and controlled ablations.}
-\Cref{tab:ladder} defines four configurations isolating recovered parallel structure from explicit legality evidence and
-prompting. Baseline \emph{none} provides original source; \emph{cpf-src} supplies specialized \cpf with per-loop
-evidence comments, header, and a concise skill describing the three-class contract. Ablation \emph{no skill} removes the
-skill while keeping \emph{cpf-src}, whereas \emph{no comments} strips all evidence comments and the header, providing
-equivalent parallel OpenMP/HIP starting code with silent sequential loops. Comparing \emph{cpf-src} against \emph{no
-comments} isolates whether explicit legality evidence improves agent optimization beyond recovered parallel directives
-alone.
+\Cref{tab:ladder} defines controlled configurations isolating three factors: recovered parallel structure, explicit
+legality comments, and LLM-friendly code cleanliness. Baseline \emph{none} provides original source. Both \emph{v1}
+(two-file GPU wrappers with state/stream boilerplate and a reference-copy step) and \emph{v2} (single-file
+boilerplate-free lowering staged directly as the editable file with verified baseline speed-up in the prompt) are
+evaluated with legality comments (\emph{cpf-src}) and without (\emph{no comments} / bare parallel OpenMP or HIP),
+alongside \emph{no skill}. Comparing \emph{cpf-src} against \emph{no comments} isolates legality comments beyond
+recovered parallel structure, while comparing \emph{v1} against \emph{v2} isolates how code-generation cleanliness
+affects agent build failures, turn counts, and final speed-up.
 
 \begin{table}[t]
 \centering
 \normalsize
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabularx}{\linewidth}{@{}l>{\RaggedRight\arraybackslash}X>{\RaggedRight\arraybackslash}X>{\RaggedRight\arraybackslash}X@{}}
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabularx}{\linewidth}{@{}l>{\RaggedRight\arraybackslash}X>{\RaggedRight\arraybackslash}X@{}}
 \toprule
-Configuration & Starting file & Skill & Isolates \\
+Configuration & Starting file \& staging & Isolates \\
 \midrule
-\emph{none} & Original source & None & Baseline \\
-\emph{cpf-src} & Specialized \cpf, comments, header & Full & \cpf as delivered \\
-no skill$^{*}$ & As \emph{cpf-src} & None & The skill \\
-no comments$^{*}$ & Specialized \cpf, comments stripped & Bare & Legality evidence (vs.\ bare OpenMP/HIP) \\
+\emph{none} & Original source, no skill & Baseline \\
+\emph{cpf-src v1} & Two-file GPU/copy, comments, skill & Boilerplate-bearing \cpf \\
+\emph{v1 no comments}$^{*}$ & \emph{v1}, comments stripped & Comments on \emph{v1} \\
+\emph{cpf-src v2} & Single-file, comments, skill & Clean LLM-friendly \cpf \\
+\emph{v2 no comments}$^{*}$ & \emph{v2}, comments stripped & Comments on \emph{v2} \\
+\emph{no skill}$^{*}$ & \emph{cpf-src} without skill & Skill guidance \\
 \bottomrule
 \end{tabularx}
-\caption{Agent configurations; $^{*}$ ablations of \emph{cpf-src} (\emph{no comments} supplies equivalent parallel OpenMP/HIP starting code without legality comments)}
+\caption{Agent configurations ($^{*}$ablations). Pairing \emph{v1} and \emph{v2} with and without comments separates
+recovered parallel structure, code-generation cleanliness, and legality comments.}
 \label{tab:ladder}
 \end{table}

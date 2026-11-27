@@ -78,21 +78,25 @@ starting files render and verify cleanly. \pending{E3 (\texttt{results/e3/}): fi
 ratios with 95\% confidence intervals, score, mutually solved speed-up, McNemar verdicts, 20-kernel distributed \texttt{ml40}, and
 small-model catch-up.}
 
-\paragraph{Ablations: recovered structure versus legality evidence.}
-Removing the skill or evidence comments from \emph{cpf-src} (\Cref{fig:ladder-eval}) isolates what recovered parallel
-structure (\emph{no comments}: bare OpenMP/HIP) and explicit legality comments (\emph{cpf-src}) each contribute over
-unedited \emph{cpf-src} and \emph{none}. \pending{E3 ablation (\texttt{results/e3/}): fill \Cref{fig:ladder-eval} on
-100 single-node kernels for \texttt{gpt-oss-120b} and \texttt{Qwen3.8-27B}, splitting edited from unchanged submissions
-and stratifying C-to-C versus C-to-HIP.}
+\paragraph{Ablations: recovered structure, code cleanliness, and legality comments.}
+Varying both rendering cleanliness (\emph{v1} boilerplate-bearing two-file GPU/reference-copy form versus \emph{v2}
+single-file boilerplate-free editable form) and legality annotations (\emph{cpf-src}, \emph{no comments} bare parallel
+code, and \emph{no skill}) in \Cref{fig:ladder-eval} isolates how much recovered parallel structure, LLM-friendly code
+generation, and per-loop comments each contribute to agent build reliability, token cost, and final speed-up.
+\pending{E3 ablation (\texttt{results/e3/}): fill \Cref{fig:ladder-eval} on 100 single-node kernels for
+\texttt{gpt-oss-120b} and \texttt{Qwen3.8-27B} across \emph{v1}, \emph{v1 bare}, \emph{v2}, \emph{v2 bare}, and
+\emph{no skill} (HB~1.0.4 + \dace-extended~1.0.5), reporting build-failure rates, turn counts, edited vs.\ unchanged
+splits, and C vs.\ HIP stratification.}
 
 \begin{figure}[t]
 \centering
 \figslot{figs/e3-ladder}{\linewidth}{3.2cm}
-\caption{Controlled ablation on 100 single-node kernels (\texttt{gpt-oss-120b}): unedited \emph{cpf-src}, \emph{no
-comments}, \emph{no skill}, and full \emph{cpf-src} versus \emph{none}, reporting solved count, score, \texttt{1/0.1/5}
-cost, and unchanged share. \pending{E3: drawn from 1.0.4 run records}}
+\caption{Controlled ablation on 100 single-node kernels (\texttt{gpt-oss-120b}, \texttt{Qwen3.8-27B}): comparing
+boilerplate-bearing \emph{v1} against clean single-file \emph{v2} (each with and without legality comments) plus
+\emph{no skill} and unedited \cpf versus \emph{none}, reporting solved count, build-failure rate, score,
+\texttt{1/0.1/5} cost, and unchanged share. \pending{E3: drawn from 1.0.5 run records}}
 \label{fig:ladder-eval}
-\Description{Small multiples of solved count, score, cost and unchanged share across the agent configurations.}
+\Description{Small multiples of solved count, build-failure rate, score, cost, and unchanged share across v1 and v2 CPF agent configurations.}
 \end{figure}
 
 \paragraph{A/A run-to-run variability.}
