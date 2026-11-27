@@ -11,12 +11,12 @@
      version="1.1">
   <defs>
     <style type="text/css"><![CDATA[
-      .hdr  { font-family: 'Helvetica', 'Nimbus Sans', 'TeX Gyre Heros', Arial, sans-serif; font-size: 9.2px; font-weight: 700; fill: #FFFFFF; }
-      .subh { font-family: 'Helvetica', 'Nimbus Sans', 'TeX Gyre Heros', Arial, sans-serif; font-size: 7.6px; font-weight: 700; fill: #1B4F8A; }
-      .lbl  { font-family: 'Helvetica', 'Nimbus Sans', 'TeX Gyre Heros', Arial, sans-serif; font-size: 7.2px; font-weight: 700; fill: #1F2328; }
-      .body { font-family: 'Helvetica', 'Nimbus Sans', 'TeX Gyre Heros', Arial, sans-serif; font-size: 6.9px; font-weight: 400; fill: #3F3F46; }
-      .pill { font-family: 'Helvetica', 'Nimbus Sans', 'TeX Gyre Heros', Arial, sans-serif; font-size: 6.8px; font-weight: 700; }
-      .tag  { font-family: 'Helvetica', 'Nimbus Sans', 'TeX Gyre Heros', Arial, sans-serif; font-size: 6.1px; font-weight: 700; fill: #8250DF; }
+      .hdr  { font-family: 'Inter', sans-serif; font-size: 9.2px; font-weight: 700; fill: #FFFFFF; }
+      .subh { font-family: 'Inter', sans-serif; font-size: 7.6px; font-weight: 700; fill: #1B4F8A; }
+      .lbl  { font-family: 'Inter', sans-serif; font-size: 7.2px; font-weight: 700; fill: #1F2328; }
+      .body { font-family: 'Inter', sans-serif; font-size: 6.9px; font-weight: 400; fill: #3F3F46; }
+      .pill { font-family: 'Inter', sans-serif; font-size: 6.8px; font-weight: 700; }
+      .tag  { font-family: 'Inter', sans-serif; font-size: 6.1px; font-weight: 700; fill: #8250DF; }
       .code { font-family: 'Inconsolatazi4', 'DejaVu Sans Mono', monospace; font-size: 6.4px; fill: #1F2328; }
       .com  { font-family: 'Inconsolatazi4', 'DejaVu Sans Mono', monospace; font-size: 6.2px; font-style: italic; fill: #8250DF; }
       .ln   { font-family: 'Inconsolatazi4', 'DejaVu Sans Mono', monospace; font-size: 5.8px; fill: #8C959F; }

@@ -82,7 +82,7 @@ Level & Target loops & Analysis & Outcomes \\
 \midtable
 1. Subscript & Affine and identical indices & Syntactic, GCD, linear checks & parallel \\
 \rowsep
-2. Affine & Sequential affine nests & Exact \isl dependence relation, 6 skews & wavefront (line or $64 \times 64$ tiles) \\
+2. Affine & Sequential affine nests \& diagonal recurrences & Exact \isl dependence relation (6 skews) \& uniform diagonal skew & wavefront (line, $64 \times 64$ tiles, or single diagonal map) \\
 \rowsep
 3. \smt & Polynomial, indirect, guarded in \acd & Z3 nonlinear ints + arrays (50M \texttt{rlimit}) & parallel, cond.\ par., sequential, unknown \\
 \bottable
@@ -107,7 +107,11 @@ falling back to a line wavefront otherwise. In PolyBench~\cite{pouchet_polybench
 $(0,1),(1,-1),(1,0),(1,1)$ satisfy $(2,1)$ and skew under $w = j + i$ to nonnegative
 $(\Delta i, \Delta w) \in \{(0,1),(1,0),(1,1),(1,2)\}$, so $64 \times 64$ tiles
 $(t_i, t_j) = (\lfloor i/64 \rfloor, \lfloor w/64 \rfloor)$ run in parallel along diagonals $t_i + t_j = d$
-(\Cref{fig:wavefront}). Time-step loops indexing no array stay unskewed.
+(\Cref{fig:wavefront}). A second affine case handles an outer sequential loop $i$ around a 1D parallel loop $j$ whose
+dependences all share one uniform diagonal slope $(d, c\,d)$ with $c \neq 0$ (e.g., TSVC \texttt{s119},
+\texttt{a[i,j] = a[i-1,j-1] + b[i,j]}): skewing $j = w + c\,i$ makes diagonals $w$ independent and interchanges $i$
+inside a single parallel diagonal map, avoiding one kernel launch per outer step on GPU. Time-step loops indexing no
+array stay unskewed.
 
 \begin{figure}[t]
 \centering

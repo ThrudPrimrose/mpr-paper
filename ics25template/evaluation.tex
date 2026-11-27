@@ -263,8 +263,10 @@ intra-family slowest/fastest spread (\emph{Src.}, \cpf), spread ratio (\emph{Tig
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\linewidth]{figs/e5-spellings}
-\caption{Per-family spelling spread (5-compiler geometric mean, 1 thread, strict \texttt{-O3}) for all six families with
-source spread $>1.2\times$ plus the 17-family mean; blue labels show per-family \cpf speed-up over raw source.}
+\caption{Per-kernel spelling spread (5-compiler geometric mean, 1 thread, strict \texttt{-O3}) for all six kernels with
+source spread $>1.2\times$ plus the 17-kernel mean (spelling count in parentheses; J2D~1-step, Sweep, and 2-step are
+three distinct Jacobi-2D kernels). Bar height shows slowest/fastest spelling ratio (lower is tighter); bold blue numbers
+above each pair report geometric-mean \cpf speed-up over raw source.}
 \label{fig:e5-spellings}
 \Description{Single compact log-scale bar chart comparing Source -O3 versus CPF -O3 slowest-to-fastest spelling spread across six high-spread kernel families plus the 17-family geometric mean, with blue speed-up labels above each family and a callout explaining Stride-2 Rec.}
 \end{figure}
