@@ -14,8 +14,8 @@ agent lowering (\texttt{row(i)}, \texttt{v}, \texttt{c} abbreviate \texttt{[row\
 Three target-neutral discovery stages establish Conditions~(i)--(iii) of \cpf before any hardware mapping
 (\Cref{fig:pipeline}): normalization removes false (storage) dependences, semantic lifting replaces algebraic
 recurrences with library operators, and parallelism derivation classifies remaining loops. The stages run in fixed order
-with two targeted passes (pre-distribution find-first matching and post-split scan lifting), followed by dead-code
-elimination. Front ends raise unstructured control flow into loops and branches and reject irreducible regions.
+with two targeted passes (find-first before loop distribution, scan lifting after index-set splitting), followed by
+dead-code elimination. Front ends raise unstructured control flow into loops and branches and reject irreducible regions.
 
 \subsection{Normalize Statements}
 \label{ssec:normalize}
@@ -27,9 +27,9 @@ tile shapes. Induction-variable substitution, statement splitting, loop-local sc
 scalars in \Cref{sec:specialization}), and loop-invariant code motion (LICM) iterate to a fixpoint so cross-iteration
 scalar reads stay inside the \acd. Loop distribution (fission) uses strongly connected components of the statement
 dependence graph~\cite{wolfe_optimizing_1990, padua_advanced_1986} and per-array, per-axis subscript tests, keeping
-unresolved pairs connected for soundness. A final interchange brings a unit-stride loop innermost across perfectly
+unresolved pairs connected for soundness. A final loop interchange brings a unit-stride loop innermost across perfectly
 nested loops when dependence vectors stay lexicographically positive and parallelism is preserved. On
-\Cref{sfig:running-source}, scalar expansion replaces \texttt{s} with \texttt{s[i]} to break \war/\waw reuse, and
+\Cref{sfig:running-source}, scalar expansion replaces \texttt{s} with \texttt{s[i]} to break \war/\waw reuse, and loop
 distribution isolates the sparse dot product from the guarded update.
 
 \subsection{Lift Semantics}
@@ -51,7 +51,7 @@ iteration symbolically and check zero difference from the operator definition, c
 spellings such as \texttt{C[i,j] += A[j,k] * (alpha * A[i,k])}. Second, scalar recurrences lift to parallel state scans
 via associative function composition~\cite{fisher_scans_1994, mytkowicz_data-parallel_2014} when the solver proves a
 finite state space or affine steps over reals (using associativity and distributivity) or $\mathrm{GF}(2)$ (decay
-recurrences, cyclic redundancy checks). Third, whole-nest control-flow rules match find-first (before distribution so
+recurrences, cyclic redundancy checks). Third, whole-nest control-flow rules match find-first (before loop distribution so
 exit guards stay attached), stream compaction, and unpivoted LU across elimination spellings. Fourth, scan rules re-run
 after index-set splitting (\Cref{ssec:derive}) to lift newly isolated recurrences. Every rule checks three whole-loop
 side conditions: exact bounds without unlifted early exits, matching accumulator or seed initialization, and isolated
@@ -126,7 +126,7 @@ Remaining polynomial, indirect, and guarded \acd loops escalate to Z3~\cite{de_m
 integer arithmetic with read-only arrays and pure functions under a deterministic 50M-unit internal resource limit
 (\texttt{rlimit}). Polynomial guards (\texttt{i*i < N}) and symbolic-stride writes (\texttt{a[i*inc]} in
 TSVC~\cite{maleki_evaluation_2011} \texttt{s171}, \Cref{fig:s171}) lie outside affine analysis yet clear directly under
-their entry or split guards. The guard costs one test per call: the guarded \texttt{s171} runs $5.2\times$ faster than
+entry guards or index-set splitting. The guard costs one test per call: the guarded \texttt{s171} runs $5.2\times$ faster than
 sequential C on 24 cores and $54\times$ on the GPU (\Cref{fig:s171}). An early exit runs as a parallel first-match search
 over the whole range, so it pays off once the first hit lies late. With the hit at 1\% of $N$, the sequential loop is
 fastest on the CPU ($0.08\times$). At 50\%, the search is $3.5\times$ faster on the CPU and $51\times$ on the GPU.
@@ -159,7 +159,7 @@ Every loop remaining after Stage~2 exits Stage~3 with one of the four proof outc
 \emph{structurally sequential} loops (explicitly ordered scopes, early exits, \texttt{while} loops, guard fallbacks, outer wavefront
 diagonals) record their structural cause. Refuting do-all legality does not rule out another parallel algorithm. A loop
 exits \emph{Unknown} on one of three triggers: (1)~outside the \acd, (2)~Z3 exhausting its 50M \texttt{rlimit}, or (3)~a
-\sat conflict query where neither an unconditional witness nor a valid guard or split succeeds. On the running example,
+\sat conflict query where no unconditional witness, entry guard, or index-set splitting succeeds. On the running example,
 step $t$ receives witness $(N{=}1, T{=}2, K{=}1, t{=}0,1)$, whereas \texttt{a[i] = a[i-k]} depends on free parameter $k$
 and gets no unconditional witness.
 
@@ -167,10 +167,10 @@ Four supporting rewrites expand provable parallelism around these levels. Guarde
 optimistic parallelization without rollback) forms Conditionally Parallel Loops from entry-checkable conflict-free
 predicates (nonzero stride, positive read-ahead, injective index arrays, \Cref{fig:s171}), while
 proven~\cite{bhosale_automatic_2021} or caller-declared index facts (e.g., nondecreasing \texttt{row\_ptr}) enter Z3 as
-premises. Before the levels run, renaming copies read-ahead slices~\cite{schaad_inductive_2026} to break \war/\waw
+premises. Before the levels run, array renaming copies read-ahead slices~\cite{schaad_inductive_2026} to break \war/\waw
 reuse. Afterward, index-set splitting~\cite{griebl_splitting_2000} cuts unresolved loops at guard bounds
-(\texttt{i < K}, \Cref{fig:ppg-types}) or monotone crossings (\texttt{i*i < N} at $K = \lceil\sqrt{N}\rceil$, yielding
-$i < K$ true and $i \ge K$ false), keeping splits that prove parallel or lift to a scan (\Cref{sfig:running-cpf}).
+(\texttt{i < K}, \Cref{fig:ppg-types}) or monotone crossings (\texttt{i*i < N} at $K = \lceil\sqrt{N}\rceil$, giving
+$i < K$ true and $i \ge K$ false), keeping sub-loops that prove parallel or lift to a scan (\Cref{sfig:running-cpf}).
 
 \begin{table}[t]
 \centering

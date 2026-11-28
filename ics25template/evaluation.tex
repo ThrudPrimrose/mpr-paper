@@ -1,3 +1,4 @@
+% Copyright 2026 ETH Zurich and the CPF authors.
 \section{Evaluation}
 \label{sec:evaluation}
 
@@ -39,10 +40,13 @@ Specialized \cpf is compared against \dace \texttt{auto\_optimize} on the identi
 Numba~\cite{lam_numba_2015} (\texttt{parallel=True} strict and \texttt{fastmath}), GCC~\texttt{-O3} (1-thread and
 24-core auto-parallel), Clang Polly~\cite{grosser_polly_2012} (\texttt{-polly-\allowbreak parallel}),
 Pluto~\cite{bondhugula_practical_2008}, PPCG~\cite{Verdoolaege2013PPCG} (HIP), and hand-tuned Triton reference
-solutions~\cite{tillet_triton_2019}. Parallel CPU baselines use 24 MI300A cores. External C/polyhedral baselines run
-under no-fast-math \texttt{-O3} (\texttt{-ffast-math} is tested in \Cref{ssec:eval-spellings}). Runtimes are medians of
-10 timed runs after warm-up. Outputs must match references within $(10^{-9}\text{ rel}, 10^{-11}\text{ abs})$ in
-\texttt{fp64} and $(10^{-3}\text{ rel}, 10^{-5}\text{ abs})$ in \texttt{fp32}. Compiler tables report validated counts,
+solutions~\cite{tillet_triton_2019}. Parallel CPU baselines use 24 MI300A cores. Reported external C/polyhedral
+measurements use no-fast-math \texttt{-O3}, with unrestricted \texttt{-ffast-math} confined to the separate E5
+configuration (\Cref{ssec:eval-spellings}). The matched-semantics re-sweep gives each compiler the closest supported
+subset of \Cref{sec:model}'s assumptions, retaining infinities and recording per-compiler exceptions
+(\pending{TODO E1/E2 matched-FP: rerun every compiler comparison with the scoped flags and keep its rows separate from
+all previously recorded configurations}). Runtimes are medians of 10 timed runs after warm-up. Outputs must match
+references within $(10^{-9}\text{ rel}, 10^{-11}\text{ abs})$ in \texttt{fp64} and $(10^{-3}\text{ rel}, 10^{-5}\text{ abs})$ in \texttt{fp32}. Compiler tables report validated counts,
 geometric-mean speed-ups over Numba (95\% log-space confidence intervals, CIs~\cite{hoefler_scientific_2015}), and
 \emph{Sys./\cpf ($n$)}: the paired ratio of baseline runtime to \cpf runtime on the $n$ mutually validated cases ($>1$
 means \cpf is faster).
@@ -70,19 +74,13 @@ launch signatures.
 \paragraph{Correctness, quality, cost, and small-model catch-up.}
 Evaluating four open-weight models (\texttt{gpt-oss-120b}, \texttt{Qwen3.8-27B}, \texttt{Kimi-K2.7}, \texttt{GLM-5.3})
 on 100 single-node kernels tests whether proven parallelism raises verified speed-up, cuts token cost, and narrows the
-small-model gap (\Cref{fig:agents}). All 160 \texttt{llr40} C/HIP \cpf starts emit and verify cleanly. \pending{TODO (E3
-primary, \texttt{results/e3/}, HB~1.0.4 + \dace-extended~1.0.5): run \texttt{llr40} (C/HIP), \texttt{scicomp40} (C), and
-\texttt{ml40} (HIP, with 20 single-node and 20 distributed kernels), filling \Cref{fig:agents} with \texttt{(1,0.1,1)}/\texttt{(1,0.1,5)}
-cost ratios (95\% CIs), task score, mutually solved speed-up, and McNemar verdicts.}
+small-model gap (\Cref{fig:agents}). All 160 \texttt{llr40} C/HIP \cpf starts emit and verify cleanly.
+\pending{E3: agent speed-up, solved rates, weighted-token costs, and statistical verdicts.}
 
 \paragraph{Ablations: structure, lowering, specialization, and comments.}
 Varying agent lowering (\emph{cpf-std}, \emph{cpf-agent}, \emph{nospec}) and comments (commented, \emph{bare}, \emph{no
-skill}) in \Cref{fig:ladder-eval} evaluates each factor and bundle. \pending{TODO (E3 phased 1.0.5/1.0.6 ablation,
-\texttt{results/e3/}): after the 1.0.5 GPU pilot (\emph{none}, \emph{cpf-agent}, \emph{bare}), run the unified 1.0.6 GPU
-\texttt{llr40} set (\emph{none}, \emph{cpf-std}, \emph{cpf-agent}, \emph{cpf-agent (nospec)} with matched prompt/setup
-for \texttt{gpt-oss-120b} and \texttt{Qwen3.8-27B}) to isolate lowering and specialization (six-way outcomes,
-final/start ratios, regression rate), gate CPU \emph{cpf-agent}/\emph{nospec} on GPU effect, expand to
-\texttt{scicomp40} on 1.0.6, and scale to \texttt{GLM-5.3} then \texttt{Kimi-K2.7}.}
+skill}) in \Cref{fig:ladder-eval} evaluates each factor and bundle.
+\pending{E3: measured lowering, specialization, comment, and skill effects.}
 
 \begin{figure}[t]
 \centering
@@ -131,9 +129,8 @@ $8.29\times$, and Clang Polly ($0.64\times$, slowed by SCoP rejections and un-co
 $7.69\times$. CPU-only source parallelizers (e.g., Cetus) omit GPU lowering and library-operator lifting and are
 excluded.
 Among external baselines, \texttt{s353\_2d\_\allowbreak row\_\allowbreak unroll\_K} hits a runtime error in GCC,
-auto-parallel GCC, and Polly, while Numba \texttt{fastmath} crashes on two cases. \pending{TODO (E1/E2 SciComp + 1.0.3
-build-cost refresh): collect 179-kernel scientific baselines, re-sweep native/Pluto/PPCG build times, and confirm the
-Triton \texttt{tsvc\_2\_s317} fix.}
+auto-parallel GCC, and Polly, while Numba \texttt{fastmath} crashes on two cases.
+\pending{E1/E2: scientific-corpus results, build-cost refresh, and the Triton \texttt{tsvc\_2\_s317} re-sweep.}
 
 \subsection{Discovery Cost and Proof Coverage}
 \label{ssec:eval-cost}
@@ -174,9 +171,8 @@ Parallel via declared fact / entry check (\%) & \pending{E4} & \pending{E4} \\
 
 Discovery is a one-time, per-kernel cost: a median of 11.1\,s (CPU) and 18.9\,s (GPU) per LLR case, cached across
 targets and agent episodes (\Cref{tab:cost-coverage}). The table separates Z3 and \isl solver time from the pure-Python
-\dace/\texttt{SymPy} pass infrastructure (reducible in a compiled C++ implementation). \pending{TODO (E4,
-\texttt{results/e4/}): Z3/\isl solver seconds, Python overhead share, and per-outcome loop shares from
-\texttt{canon\_stats.py}.}
+\dace/\texttt{SymPy} pass infrastructure (reducible in a compiled C++ implementation).
+\pending{E4: solver timing, pass overhead, and per-outcome loop coverage.}
 
 \subsection{Production Fortran Applicability}
 \label{ssec:eval-apps}
@@ -185,9 +181,8 @@ To test \cpf on real production HPC codes, we lower three unmodified Fortran ker
 (\Cref{sec:model}): ICON velocity advection~\cite{icon1}, CloudSC~\cite{muller_escape_2019,
 noauthor_ecmwf-ifsdwarf-p-cloudsc_2025}, and the Quantum ESPRESSO exchange operator
 (\texttt{vexx})~\cite{giannozzi_qe_2017}. All three lower cleanly into \cpf without source edits, preserving array
-shapes, derived-type structure-of-arrays layouts, and per-loop legality verdicts (\pending{TODO (E7,
-\texttt{results/e7/}): proven/witness/unknown loop counts and CPU/GPU speed-ups over gfortran \texttt{-O3 -fopenmp} and
-vendor GPU builds}).
+shapes, derived-type structure-of-arrays layouts, and per-loop legality verdicts
+(\pending{E7: loop dispositions and CPU/GPU speed-ups over production compiler builds}).
 
 \subsection{Spelling Invariance}
 \label{ssec:eval-spellings}
@@ -235,8 +230,7 @@ Normalization and lifting reduce structural and runtime spread across equivalent
 excluding \texttt{shift\_add}) match on coarse IR shape (\texttt{MapEntry}/\allowbreak\texttt{LoopRegion} counts and
 library-node class set). On pre-specialization name-normalized \sdfg signatures, 23/45 variants match their family's
 first sorted representative (including representatives), and 4/17 families share one signature across all members
-(\pending{TODO (E5 refresh): re-run on 1.0.5/1.0.6 to confirm 17/17 after the affine-scan fix and re-measure 64-thread
-runs with warm-up}). At 1 thread with no-fast-math \texttt{-O3} downstream flags (under \cpf's lifting reassociation
+(\pending{E5: refreshed IR coverage and warmed 64-thread timings}). At 1 thread with no-fast-math \texttt{-O3} downstream flags (under \cpf's lifting reassociation
 rules), \cpf tightens geometric-mean source-variant spread by $1.57\times$--$1.69\times$ (from $1.73\times$--$1.81\times$
 to $1.05\times$--$1.13\times$) with $1.50\times$--$1.59\times$ aggregate geometric-mean speed-up. Median speed-ups range
 from $1.00\times$ to $1.01\times$. Excluding \texttt{jacobi2d\_\allowbreak sweep\_\allowbreak copy}, aggregate

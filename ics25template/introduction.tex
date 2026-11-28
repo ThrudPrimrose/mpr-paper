@@ -1,3 +1,4 @@
+% Copyright 2026 ETH Zurich and the CPF authors.
 \section{Introduction}
 \label{sec:intro}
 
@@ -23,7 +24,7 @@ Auto-parallelizers and remark-guided agent pipelines address parts of this workf
 frameworks~\cite{grosser_polly_2012, bondhugula_practical_2008, strout_sparse_2018, mohammadi_sparse_2019} expose
 ordering constraints without reconstructing parallel algorithms. Remark-guided agent pipelines~\cite{deo_remarks_2026,
 qian_repoomp_2026} feed compiler missed optimization remarks on sequential source back to an agent. The agent must still
-perform scalar expansion, loop splitting, and scan synthesis.
+perform scalar expansion, index-set splitting, and scan synthesis.
 
 \begin{figure}[t]
 \centering
@@ -44,9 +45,9 @@ for t in [0:T]:
         y[K:N] = scan(+, s[K:N], seed=y[K-1])
     x[:] = y
 \end{lstlisting}
-\caption{Canonical Parallel Form of \Cref{sfig:running-source} after scalar expansion, distribution, lifting
-(\texttt{@reduce}: associative reduction), and splitting at $K$. Both coding agents and compilers start from this
-representation.}
+\caption{Canonical Parallel Form of \Cref{sfig:running-source} after scalar expansion, loop distribution, operator
+lifting (\texttt{@reduce}: associative reduction), and index-set splitting at $K$. Both coding agents and compilers
+start from this representation.}
 \label{sfig:running-cpf}
 \label{fig:running}
 \Description{Pseudocode of the running example after canonicalization.}
@@ -62,29 +63,29 @@ polynomial, and indirect loops to admit order-independent first-order conflict q
 speculative rollback. Missing array facts become hoisted $O(N)$ entry guards. Over \acds, one \smt analysis retains
 \emph{dual-sided evidence}: \unsat results establish loop and lifted-operator legality under recorded premises, while
 \sat models of unconditional conflicts yield concrete access witnesses that refute unrestricted do-all execution. In
-\Cref{sfig:running-cpf}, scalar expansion removes false dependences on \texttt{s}, distribution isolates the reduction,
-splitting at $K$ separates the guarded update, and scan lifting replaces the recurrence with a parallel scan
-(\Cref{sfig:running-runtimes}).
+\Cref{sfig:running-cpf}, scalar expansion removes false dependences on \texttt{s}, loop distribution isolates the
+reduction, index-set splitting at $K$ separates the guarded update, and scan lifting replaces the recurrence with a
+parallel scan (\Cref{sfig:running-runtimes}).
 
-\textbf{Coding agents should start from code whose parallelism a compiler has already proven.} Prior remark-guided
-pipelines leave sequential loops intact, forcing agents into fragile multi-step refactorings. Because \cpf emits proven
-parallel loops, guards, conflict witnesses, and named blockers as single-file C, CUDA, or HIP \emph{after}
-canonicalization, agents focus their budget on schedules and layouts while compilers specialize the same IR per target.
+\textbf{Coding agents should start from code whose parallelism a compiler has already proven.} The \acd and its
+persistent state make this starting point possible for non-affine loops. Target specializers consume discovered loops
+and lifted operators without repeating discovery; agents receive the same outcomes as single-file C, CUDA, or HIP with
+guards, conflict witnesses, and named blockers. Both consumers therefore optimize the exposed parallel structure, with
+agents focusing their budgets on the schedules and layouts that remain after canonicalization.
 
-We realize this separation in \cpf and make three contributions:
+We make three contributions:
 \begin{enumerate}[label=(\roman*)]
-    \item \textbf{A two-consumer, evidence-carrying parallel IR and agent contract} (\Cref{sec:model,sec:agents}):
-          persistent abstract-array facts, four per-loop analysis outcomes, and single-file C/CUDA/HIP emission carrying
-          dual-sided \smt evidence, entry guards, and named blockers.
-    \item \textbf{Order-independent non-affine discovery over \acds} (\Cref{sec:canon,sec:specialization}): a
-          target-neutral \texttt{Normalize $\to$ Lift $\to$ Derive} pipeline combining algebraic tests, wavefront skews,
-          hoisted entry guards, and dual-sided \unsat/\sat evidence without inductive invariants, paired with cost-guided
-          CPU/GPU specialization.
-    \item \textbf{Agent and compiler evaluation} (\Cref{sec:evaluation}): controlled 100-kernel and 20-episode
-          variability studies ablating structure, lowering (\emph{cpf-std} vs.\ \emph{cpf-agent}), specialization
-          (\emph{nospec}), and comments (\pending{TODO E3/E4: fill in once experiments land}), plus a 262/262 validated
-          MI300A baseline ($4.95\times$ CPU and $43.7\times$ GPU over Numba references, $3.03\times$--$7.69\times$ over
-          CPU auto-parallelizers, $1.53\times$ over PPCG with $2.08\times$ validated coverage, a $0.89\times$ paired
-          geometric-mean \cpf-over-Triton speed-up ($0.97\times$ median), $1.57\times$--$1.69\times$ tighter
-          five-compiler spread, and three unmodified Fortran kernels).
+    \item \textbf{Order-independent non-affine discovery} (\Cref{sec:model,sec:canon}): the \acd identifies affine,
+          polynomial, and indirect loops whose conflict queries are independent of iteration order. Within this domain,
+          \unsat establishes legality, \sat supplies concrete conflict witnesses, and entry guards retain conditional
+          parallelism.
+    \item \textbf{One persistent state for compiler and agent optimization} (\Cref{sec:model,sec:specialization,sec:agents}):
+          \cpf attaches array facts and four loop outcomes across passes and consumers. Cost-guided CPU/GPU specializers
+          consume the discovered structure directly; agent lowering exposes the same evidence in single-file C/CUDA/HIP,
+          where tuning begins with explicit parallel loops and named blockers.
+    \item \textbf{End-to-end evaluation} (\Cref{sec:evaluation}): specialized \cpf validates all 262/262 MI300A cases
+          and reaches $4.95\times$ CPU and $43.7\times$ GPU over Numba, including $10.86\times$ GPU over \dace
+          \texttt{auto\_optimize} on the identical backend. Normalization tightens source-variant spread by
+          $1.57\times$--$1.69\times$ across five compilers; controlled agent studies measure uplift, cost, variability,
+          and ablation effects (\pending{E3/E4: agent and coverage results}).
 \end{enumerate}

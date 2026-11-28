@@ -1,3 +1,4 @@
+% Copyright 2026 ETH Zurich and the CPF authors.
 \section{Program Model and Invariants}
 \label{sec:model}
 
@@ -81,8 +82,14 @@ Analyses assume four preconditions:
 \end{enumerate*}
 Rewrites preserve live-out arrays on all \emph{admissible} inputs (error-free inputs satisfying these preconditions,
 nonnegative bounds, and any active guards): unlifted operations match bit-for-bit, while lifted algebraic operators
-admit real-number reassociation (plus distributivity for affine scans) and library rounding (\Cref{ssec:lift}). To test
-lowering of production Fortran constructs, our \texttt{dace-fortran} front end on LLVM Flang's High-Level Fortran IR
+admit real-number reassociation (plus distributivity for affine scans) and library rounding (\Cref{ssec:lift}). On
+well-formed programs satisfying these preconditions, floating-point rewrites assume IEEE~754 arithmetic that admits
+infinities but excludes NaNs and signed-zero distinctions (\texttt{nnan} and \texttt{nsz}, without \texttt{ninf}); they permit reassociation and
+multiply-add contraction (\texttt{reassoc} and \texttt{contract}), no-math-\texttt{errno}, and no-trapping-math. The
+\texttt{nnan} premise covers lifting $\min$, $\max$, argmin, and argmax into reductions. Unrestricted
+\texttt{-ffast-math}, \texttt{-ffinite-math-only}, reciprocal approximation, and approximate math functions lie
+outside this model. To test lowering of production Fortran constructs, our \texttt{dace-fortran} front end on LLVM
+Flang's High-Level Fortran IR
 (HLFIR)~\cite{flang_hlfir_2023, brown_flang_2024} splits derived-type arrays into structure-of-arrays, flattens jagged
 arrays into data plus offsets, and preserves Fortran dummy-argument non-aliasing on three evaluated production kernels
 (\Cref{ssec:eval-apps}).
@@ -132,7 +139,7 @@ non-\acd loops as Sequential Loops marked \emph{Unknown} with their blocking acc
 \paragraph{The Canonical Parallel Form and evidence preservation.}
 After Stage 1--3 completion and dead-code elimination, a program graph is in \cpf when:
 \begin{enumerate*}[label=(\roman*)]
-    \item every residual ordering constraint is tagged as a data dependence (\raw, or \war/\waw outside renaming), a
+    \item every residual ordering constraint is tagged as a data dependence (\raw, or \war/\waw outside array renaming), a
           structural/control requirement (\texttt{while}, early exit, outer wavefront), or an unresolved constraint run
           sequentially;
     \item every loop carries one of four proof outcomes (\emph{Parallel} with level/reduction/skew evidence,
@@ -141,5 +148,5 @@ After Stage 1--3 completion and dead-code elimination, a program graph is in \cp
     \item lifted operators satisfy their side conditions.
 \end{enumerate*}
 \cpf fixes this target-neutral state without claiming confluence. Thread/block mapping and legal coarsening preserve
-outcomes. Fusion, layout changes, or index edits require rechecking. Agent source edits treat comments as starting-file
+outcomes. Loop fusion, layout changes, or index edits require rechecking. Agent source edits treat comments as starting-file
 provenance validated by the numerical judge (\Cref{sec:agents}).

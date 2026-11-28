@@ -1,21 +1,18 @@
+% Copyright 2026 ETH Zurich and the CPF authors.
 \section{Conclusion}
 \label{sec:conclusion}
 
-Separating parallelism discovery from exploitation serves both target specializers and coding agents from one canonical
-IR. Combining persistent array facts, order-independent \acd queries, and dual-sided \smt evidence, \cpf emits
-single-file C/CUDA/HIP while validating 262/262 MI300A cases at $4.95\times$ CPU and $43.7\times$ GPU over Numba
-references, $3.03\times$--$7.69\times$ over CPU auto-parallelizers, and $1.53\times$ over PPCG ($2.08\times$ validated
-coverage). The paired geometric-mean speed-up of \cpf over Triton is $0.89\times$ (median $0.97\times$, $\ge 0.9\times$
-on 67\% of cases), and five-compiler source-variant spread tightens by $1.57\times$--$1.69\times$. Full agent, coverage,
-and scientific sweeps (\pending{TODO E1--E4, E7: expected speed-up and cost/reliability gains from \emph{cpf-agent}})
-complete the evaluation.
+\cpf turns \acd queries into persistent optimization state for target specializers and coding agents. Order-independent
+analysis of affine, polynomial, and indirect loops produces persistent array facts and dual-sided \smt evidence,
+exposing one discovered structure to both consumers. On 262 MI300A cases, specialized \cpf validates 262/262 and
+reaches $4.95\times$ CPU and $43.7\times$ GPU over Numba, $10.86\times$ GPU over \dace \texttt{auto\_optimize} on the
+identical backend, $3.03\times$--$7.69\times$ over CPU auto-parallelizers, and $1.53\times$ over PPCG. Its paired
+geometric-mean speed-up over Triton is $0.89\times$ (median $0.97\times$, $\ge 0.9\times$ on 67\% of cases), and
+five-compiler source-variant spread tightens by $1.57\times$--$1.69\times$. Pending sweeps measure agent optimization
+and variability, proof coverage, scientific and production kernels, and matched-FP comparisons
+(\pending{E1--E4, E7, matched-FP: measured outcomes}).
 
-\paragraph{Limitations and threats to validity.}
-Canonicalization uses a fixed stage order without a confluence proof, tests six ordered 2D skews without time tiling,
-and incurs Python/\texttt{SymPy} overhead (11--19\,s median, amortized by caching and reducible in C++). \acd queries
-omit inductive invariants and cap Z3 at 50M \texttt{rlimit}. Hoisted checks incur $O(N)$ cost, and declared facts
-(reassociation/distributivity, overflow-free indexing, non-aliasing) remain trusted premises. Methodologically
-(\Cref{ssec:setup}), variability covers four kernels, E5's 16/17 count reflects coarse IR shape, and \emph{none} vs.\
-\emph{cpf-std} compares a configuration bundle. We report task scores, mutually solved speed-ups, six-way outcomes,
-final/start ratios, and within-emitter \emph{nospec}/\emph{bare} controls (\emph{cpf-std} caches temporaries, whereas
-\emph{cpf-agent} uses a caller-owned workspace).
+\paragraph{Limitations and threats to validity.} Canonicalization uses a fixed, non-confluent pipeline with six
+ordered 2D skews, no time tiling, and a 50M-unit Z3 resource cap. Reassociation/distributivity, overflow-free indexing,
+and non-aliasing remain trusted premises; Python/\texttt{SymPy} discovery costs 11--19\,s median. The variability
+protocol covers four kernels, and E5's structural matching uses coarse IR shapes.

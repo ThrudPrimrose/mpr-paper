@@ -88,9 +88,9 @@ points within each line in parallel respects all dependences.
 \subsection{Rewrites Around the Levels}
 \label{app:rewrites}
 
-\Cref{lem:renaming} restates privatization and renaming~\cite{tu_automatic_1994} for reads that look ahead.
+\Cref{lem:renaming} restates privatization and array renaming~\cite{tu_automatic_1994} for reads that look ahead.
 
-\begin{lemma}[Renaming]\label[lemma]{lem:renaming}
+\begin{lemma}[Array renaming]\label[lemma]{lem:renaming}
 If no iteration before $i$ writes the element $X[\psi(i)]$ that iteration $i$ reads, reading it from a copy of $X$
 taken before $L$ preserves the outputs.
 \end{lemma}
@@ -121,7 +121,7 @@ On every admissible input, canonicalization preserves the observable outputs und
 \begin{proof}
 Every rewrite preserves the outputs. Normalization replaces terms by equal terms or enumerates the same iterations in
 the same order. Loop interchange moves a unit-stride loop innermost only after verifying parallel legality
-before and after the interchange. Renaming and index-set splitting preserve outputs by \Cref{lem:renaming,lem:split}. Loop distribution
+before and after the interchange. Array renaming and index-set splitting preserve outputs by \Cref{lem:renaming,lem:split}. Loop distribution
 preserves outputs because its statement graph keeps every pair its tests cannot separate~\cite{wolfe_optimizing_1990}.
 Lifting preserves outputs by \Cref{prop:lifting}. The outcomes and loop fusion preserve outputs by \Cref{prop:outcome}, since
 loop fusion applies only when the fused loop's conflict query is \unsat.
