@@ -1,3 +1,4 @@
+% Copyright 2026 ETH Zurich and the CPF authors.
 \section{Specialization and Code Generation}
 \label{sec:specialization}
 
@@ -8,6 +9,14 @@ using target cost heuristics. Specialization reuses carried \cpf loop outcomes a
 hardware. Any rewrite creating a new composite scope (such as loop fusion) verifies legality for that new scope. Code
 generation emits the guard of every Conditionally Parallel Loop via loop versioning,
 \texttt{if ($P$) parallel else sequential} (collapsing to one loop when $P$ resolves statically).
+
+\paragraph{Wavefront tiling.}
+Stage~4 tiles a wavefront only from a recorded unimodular skew whose dependences are nonnegative in $(i, w)$. For any
+positive integer extents $B_i, B_w \ge 1$, it forms rectangular tiles
+$(t_i, t_w) = (\lfloor i/B_i \rfloor, \lfloor w/B_w \rfloor)$ and executes ordered tile diagonals $d = t_i + t_w$.
+Tiles on one diagonal are independent, and lexicographic $(i, w)$ order inside each tile preserves internal dependences.
+For \texttt{seidel-2d}, $B_i = B_w = 1$ recovers the element-level wavefront, while $B_i = B_w = 64$ coarsens both
+skewed axes to the $64 \times 64$ tiles in \Cref{fig:wavefront}.
 
 \paragraph{One canonical form, two target lowerings.}
 A read-ahead anti-dependence (\Cref{sfig:spec-input}) illustrates how one discovered parallel form lowers differently

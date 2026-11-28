@@ -1,11 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="242.0pt" height="121.0pt" viewBox="0 0 242.0 121.0">
+<!-- Copyright 2026 ETH Zurich and the CPF authors. -->
 <defs>
 <marker id="arr-red" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="4.4" markerHeight="4.4" orient="auto"><path d="M 0 1 L 7.5 4 L 0 7 Z" fill="#B3261E"/></marker>
 <marker id="arr-blue" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="4.8" markerHeight="4.8" orient="auto"><path d="M 0 1 L 7.5 4 L 0 7 Z" fill="#1B4F8A"/></marker>
 <marker id="arr-muted" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M 0 1 L 7.5 4 L 0 7 Z" fill="#4B5563"/></marker>
 </defs>
 <rect x="0" y="0" width="242.0" height="121.0" fill="#FFFFFF"/>
-<text x="52.0" y="8.5" font-family="Inter, sans-serif" font-size="7.6" font-weight="bold" fill="#1F2328" text-anchor="middle">Original (i, j) Space</text>
+<text x="52.0" y="8.5" font-family="Inter, sans-serif" font-size="7.6" font-weight="bold" fill="#1F2328" text-anchor="middle">Stage 3: Line Wavefront</text>
 <line x1="11.0" y1="15.5" x2="96.0" y2="15.5" stroke="#4B5563" stroke-width="0.65" marker-end="url(#arr-muted)"/>
 <line x1="11.0" y1="15.5" x2="11.0" y2="100.5" stroke="#4B5563" stroke-width="0.65" marker-end="url(#arr-muted)"/>
 <text x="98.5" y="17.7" font-family="Inter, sans-serif" font-size="7.0" font-style="italic" font-weight="bold" fill="#4B5563">j</text>
@@ -50,10 +51,10 @@
 <line x1="103.5" y1="59.0" x2="124.5" y2="59.0" stroke="#1B4F8A" stroke-width="1.35" marker-end="url(#arr-blue)"/>
 <text x="114.0" y="51.0" font-family="Inter, sans-serif" font-size="6.6" font-weight="bold" fill="#1B4F8A" text-anchor="middle">skew</text>
 <text x="114.0" y="69.5" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, monospace" font-size="6.4" font-weight="bold" fill="#1B4F8A" text-anchor="middle">w=j+i</text>
-<text x="187.0" y="8.5" font-family="Inter, sans-serif" font-size="7.6" font-weight="bold" fill="#1F2328" text-anchor="middle">Skewed (i, w) 64×64 Tiles</text>
+<text x="187.0" y="8.5" font-family="Inter, sans-serif" font-size="7.6" font-weight="bold" fill="#1F2328" text-anchor="middle">Stage 4: 64×64 Tiles</text>
 <line x1="139.0" y1="19.0" x2="236.5" y2="19.0" stroke="#4B5563" stroke-width="0.65" marker-end="url(#arr-muted)"/>
 <line x1="139.0" y1="19.0" x2="139.0" y2="103.0" stroke="#4B5563" stroke-width="0.65" marker-end="url(#arr-muted)"/>
-<text x="188.2" y="16.2" font-family="Inter, sans-serif" font-size="6.5" font-style="italic" font-weight="bold" fill="#4B5563" text-anchor="middle">tj (w = j+i)</text>
+<text x="188.2" y="16.2" font-family="Inter, sans-serif" font-size="6.5" font-style="italic" font-weight="bold" fill="#4B5563" text-anchor="middle">tw (w = j+i)</text>
 <text x="133.0" y="63.5" font-family="Inter, sans-serif" font-size="6.8" font-style="italic" font-weight="bold" fill="#4B5563" text-anchor="middle">ti</text>
 <rect x="143.0" y="23.0" width="26.5" height="22.0" rx="0.8" fill="#E2E8F0" stroke="#64748B" stroke-width="0.75"/>
 <text x="156.2" y="32.8" font-family="Inter, sans-serif" font-size="7.1" font-weight="bold" fill="#1F2328" text-anchor="middle">d=0</text>
@@ -94,6 +95,6 @@
 <rect x="207.0" y="78.0" width="26.5" height="22.0" rx="0.8" fill="#F1F5F9" stroke="#94A3B8" stroke-width="0.75"/>
 <text x="220.2" y="87.8" font-family="Inter, sans-serif" font-size="7.1" font-weight="bold" fill="#4B5563" text-anchor="middle">d=4</text>
 <text x="220.2" y="96.4" font-family="Inter, sans-serif" font-size="6.2" fill="#4B5563" text-anchor="middle">(2,2)</text>
-<text x="187.0" y="108.5" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, monospace" font-size="6.2" font-weight="bold" fill="#1B4F8A" text-anchor="middle">for d: doall tj in diag(d)</text>
+<text x="187.0" y="108.5" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, monospace" font-size="6.2" font-weight="bold" fill="#1B4F8A" text-anchor="middle">for d: doall tw in diag(d)</text>
 <text x="187.0" y="118.5" font-family="Inter, sans-serif" font-size="6.4" fill="#4B5563" text-anchor="middle">sequential inside each tile</text>
 </svg>

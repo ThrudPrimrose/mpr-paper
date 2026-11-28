@@ -157,12 +157,13 @@
 \newcommand{\ssa}{\textsc{SSA}\xspace}
 
 % \ifsubmission follows \icssubmission: the ICS PDF drops the appendices (the call allows
-% none) and every reference into them reads "the extended version". The arXiv build keeps
-% them. \draftnotes governs the \todo and \warn markers and is off in both; `make draft' sets it. Nothing is deleted.
+% none) and every reference into them reads "the appendix" without a cross-reference link. The arXiv build keeps
+% them with live references. \draftnotes governs the \todo and \warn markers and is off in both; `make draft' sets it.
+% Nothing is deleted.
 \newif\ifsubmission\ifdefined\icssubmission\submissiontrue\else\submissionfalse\fi
 \newif\ifdraftnotes\ifdefined\draftbuild\draftnotestrue\else\draftnotesfalse\fi
-\newcommand{\extref}[1]{\ifsubmission the extended version\else\Cref{#1}\fi}
-\newcommand{\Extref}[1]{\ifsubmission The extended version\else\Cref{#1}\fi}
+\newcommand{\extref}[1]{\ifsubmission the appendix\else\Cref{#1}\fi}
+\newcommand{\Extref}[1]{\ifsubmission The appendix\else\Cref{#1}\fi}
 \newcommand{\todo}[1]{\ifdraftnotes\textcolor{red}{\textbf{TODO:} #1}\fi}
 % A measured value to be refreshed from reruns: red in the draft, plain in the submission.
 \newcommand{\rerun}[1]{\ifdraftnotes\textcolor{red}{#1}\else #1\fi}
