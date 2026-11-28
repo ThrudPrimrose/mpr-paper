@@ -62,7 +62,7 @@ the loop's start and step proves the two subscripts disjoint~\cite{banerjee_depe
 certificate (a linear constraint on $i-i'$ that, combined with subscript equality, forces $i=i'$) shows equality holds
 only for equal iterations. Each makes the pair's disjunct of $C_L$ false for $i \ne i'$. Level three passes the
 remaining pairs to the solver and marks the loop parallel only when every pair is \unsat. Level two derives a wavefront
-rather than an independent \texttt{doall}; the wavefront case of \Cref{prop:outcome}'s proof establishes the Parallel
+instead of an independent \texttt{doall}; the wavefront case of \Cref{prop:outcome}'s proof establishes the Parallel
 outcome for points on each diagonal.
 \end{proof}
 
@@ -135,7 +135,7 @@ On every admissible input, canonicalization preserves the observable outputs und
 \end{theorem}
 
 \begin{proof}
-Every rewrite preserves the outputs. Normalization replaces terms by equal terms, rerolls or tiles loops while keeping
+Every rewrite preserves the outputs. Normalization replaces terms by equal terms, rerolls or untiles loops while keeping
 the same ordered iteration sequence, and rewrites negative-stride headers as positive-stride headers over that sequence.
 Loop interchange requires dependence vectors to stay lexicographically positive and parallelism to be preserved. Array
 renaming and index-set splitting preserve outputs by \Cref{lem:renaming,lem:split}. Loop distribution preserves outputs
@@ -203,7 +203,7 @@ saved value from before the loop.
 \label{app:limits}
 
 These proofs establish output preservation and soundness of every recorded loop outcome for our fixed rewrite pipeline.
-They cover each completed run of the pipeline and assume, rather than establish, termination of the simplification
+They cover each completed run of the pipeline and assume, without establishing, termination of the simplification
 fixpoints in \Cref{sec:canon}. Lifted $\min$, $\max$, argmin, and argmax assume NaN-free inputs. Lifting an affine
 recurrence composes steps as $(\alpha_2\alpha_1,\,\alpha_2\beta_1+\beta_2)$, which in floating point distributes a
 product over a sum and may introduce rounding differences beyond reassociation.

@@ -290,7 +290,7 @@ stages normalize source variants, lift algebraic loops into library operators, a
 descriptors and loop metadata store the satisfiability modulo theories outcomes: \unsat results establish legality under
 recorded premises, and \sat results witness unconditional do-all conflicts. Missing facts become
 hoisted entry guards. Compilers specialize the same IR per target, while agents start from single-file C, CUDA, or HIP
-with proven parallelism. On 262 MI300A loop-level cases, specialized \cpf validates 262/262 cases, reaching
+with proven parallelism. On 262 MI300A loop-level cases, specialized \cpf validates all 262, reaching
 $4.95\times$ CPU and $43.7\times$ GPU over 24-core Numba, $3.03\times$--$7.69\times$ over CPU
 auto-parallelizers, and $1.53\times$ over Polyhedral Parallel Code Generation on GPU ($2.08\times$ validated
 coverage). The paired geometric-mean speed-up of \cpf over hand-tuned Triton is $0.89\times$ (95\% confidence interval

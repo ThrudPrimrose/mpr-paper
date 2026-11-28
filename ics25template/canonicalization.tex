@@ -83,7 +83,7 @@ sparse dot product so each resulting nest can be lifted and proven independently
 
 Semantic lifting recognizes loops implementing high-level operators and replaces them with library nodes from the three
 core families of \Cref{sec:model} (\emph{Reductions}, \emph{Scans}, and \emph{Bulk and library array operators}, here
-covering \texttt{einsum}, \texttt{symm}, \texttt{syrk}/\texttt{syr2k}, rank-$k$, inverse, unpivoted LU, copy, fill, and
+covering \texttt{einsum}, \texttt{symm}, rank-$k$ updates \texttt{syrk}/\texttt{syr2k}, inverse, unpivoted LU, copy, fill, and
 transpose). Two composite control-flow rewrites lower sequential control flow directly into those primitives:
 \emph{find-first} lifts a \texttt{break} loop whose exit predicate reads no loop-written state into a min-index reduction
 plus a bounded loop over the prefix before the hit. A conflict-free prefix becomes a Parallel Loop (specialized with
@@ -197,7 +197,7 @@ else:
 \end{lstlisting}
 \includegraphics[width=\linewidth]{figs/microbench-guards}
 \caption{Loop versioning of a Conditionally Parallel Loop for TSVC \texttt{s171}: guard $\mathit{inc} \neq 0$ dispatches
-the Parallel Loop and a $+$ reduction into \texttt{a[0]} otherwise. The lower panel reports runtimes on one MI300A for
+the Parallel Loop, and the \texttt{else} branch runs a $+$ reduction into \texttt{a[0]}. The lower panel reports runtimes on one MI300A for
 both branches of \texttt{s171} and an early-exit search whose first hit is planted at 1\%, 50\%, or 90\% of $N$, or
 absent. Measurements use $N = 64$M, medians of 20 runs, and 95\% confidence intervals. Labels give speed-up over
 sequential C; dashed lines mark its median.}

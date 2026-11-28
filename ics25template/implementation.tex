@@ -27,8 +27,8 @@ out-of-bounds writes in either form.
 
 \paragraph{Per-loop legality comments.}
 Proven parallelism is encoded structurally in the emitted OpenMP pragmas, CUDA/HIP kernels, entry guards, and lifted library
-operators. Above each pragma, \cpf adds one concise comment (\Cref{fig:rendered}) projecting the four outcomes of
-\Cref{tab:outcomes} onto three comment tags once Conditionally Parallel Loops lower via loop versioning: \emph{parallel}
+operators. Above each pragma, \cpf adds one concise comment (\Cref{fig:rendered}). Once Conditionally Parallel Loops
+lower via loop versioning, the four outcomes of \Cref{tab:outcomes} map onto three comment tags: \emph{parallel}
 (qualified with its operator or schedule), \emph{sequential} (with a conflict witness or structural cause to deter data
 races on ordered loops), and \emph{unknown} (naming the blocking access with a conservative sequential fallback). A
 brief file header summarizes loop tags while the agent skill (an in-context instruction document supplying only the
@@ -84,10 +84,10 @@ comments above each pragma.}
 
 \paragraph{Agent configurations and ablations.}
 \Cref{tab:ladder} lists the configurations. Baseline \emph{none} starts from the original source and loads no \cpf
-skill. Every \cpf configuration starts from a verified \cpf form and loads a skill page that explains it, in one of two
-forms: \emph{cpf-std}, the standard compiler output (host and device units over the \dace runtime, state wrappers,
-reference-copy setup), and \emph{cpf-lean}, the single-file lowering above (one file, no boilerplate, state, or accessor
-helpers). Two ablations each change one factor of their parent. \emph{Bare} removes the legality comments
+skill. Every \cpf configuration starts from a verified starting file and loads a skill document explaining it, in one of
+two formats: \emph{cpf-std}, the standard compiler output (host and device units over the \dace runtime with state
+wrappers and boilerplate), and \emph{cpf-lean}, the single-file lowering above (one file, no boilerplate, state, or
+accessor helpers). Two ablations each vary one factor from their parent. \emph{Bare} removes the legality comments
 and, with them, the skill's legend of proofs and witnesses; the skill keeps its account of the form. \emph{Nospec}
 emits \emph{cpf-lean} without target specialization, so the agent starts from the parallel form before the general
 target heuristics of \Cref{sec:specialization} apply. We attach no remarks to raw sequential source: with dependences

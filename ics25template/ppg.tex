@@ -132,13 +132,14 @@ bounds and pairwise array facts: e.g., nondecreasing \texttt{row\_ptr} yields di
 \emph{injective} \texttt{idx} maps distinct iterations to distinct entries
 ($i \neq i' \implies \texttt{idx}[i] \neq \texttt{idx}[i']$). On \sat, \cpf extracts a concrete \emph{conflict witness}
 (refuting unrestricted do-all legality) when conflicting accesses are unconditional over loop indices and sizes.
-Otherwise, it tries guarded versioning or index-set splitting (\Cref{ssec:derive}), leaving unresolved, budget-capped, or
+Otherwise, it tries loop versioning or index-set splitting (\Cref{ssec:derive}), leaving unresolved, budget-capped, or
 non-\acd loops as Sequential Loops marked \emph{Unknown} with their blocking access.
 
 \paragraph{The Canonical Parallel Form and evidence preservation.}
 After Stage 1--3 completion and dead-code elimination, a program graph is in \cpf when:
 \begin{enumerate*}[label=(\roman*)]
-    \item every residual ordering constraint is tagged as a data dependence (\raw, or \war/\waw outside array renaming), a
+    \item every residual ordering constraint is tagged as a data dependence (read-after-write \raw, or write-after-read/write
+          \war/\waw outside array renaming), a
           structural/control requirement (\texttt{while}, early exit, outer wavefront), or an unresolved constraint run
           sequentially;
     \item every loop carries one of four proof outcomes (\emph{Parallel} with level/reduction/skew evidence,

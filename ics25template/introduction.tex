@@ -22,7 +22,7 @@ an order.
 
 \begin{figure}[htbp]
 \centering
-\begin{lstlisting}[style=codekernel]
+\begin{lstlisting}[style=codekernel,mathescape=false]
 # QE: !$omp do over the blocks of G vectors
 for iblock in [0:numblock]:
     for na in [0:nat]:
@@ -46,12 +46,12 @@ this loop without atomics or a reduction although no stated fact made it legal; 
 Auto-parallelizers and remark-guided agent pipelines address parts of this workflow. Auto-parallelizers~\cite{dave_cetus_2009, blume_polaris_1995, hall_maximizing_1996} emit one fixed target build. Dependence and polyhedral
 frameworks~\cite{grosser_polly_2012, bondhugula_practical_2008, strout_sparse_2018, mohammadi_sparse_2019} expose
 ordering constraints without reconstructing parallel algorithms. Remark-guided agent pipelines~\cite{deo_remarks_2026,
-qian_repoomp_2026} feed compiler missed optimization remarks on sequential source back to an agent. The agent must still
+qian_repoomp_2026} feed compiler missed-optimization remarks on sequential source back to an agent. The agent must still
 perform scalar expansion, index-set splitting, and scan synthesis.
 
 \begin{figure}[t]
 \centering
-\begin{lstlisting}[style=codekernel]
+\begin{lstlisting}[style=codekernel,mathescape=false]
 # sequential -- step t reads x from step t-1
 for t in [0:T]:
     # parallel -- each i writes only its own s[i]
@@ -92,8 +92,8 @@ unrestricted do-all execution. In \Cref{sfig:running-cpf}, scalar expansion remo
 loop distribution isolates the reduction, index-set splitting at $K$ separates the guarded update, and scan lifting
 replaces the recurrence with a parallel scan (\Cref{sfig:running-runtimes}).
 
-\textbf{Coding agents should start from code whose parallelism a compiler has already proven.} The \acd and these
-retained results make this starting point possible for non-affine loops. Target specializers consume discovered loops
+\textbf{Coding agents should start from code whose parallelism a compiler has already proven.} The \acd and \cpf's
+retained analysis results make this starting point possible for non-affine loops. Target specializers consume discovered loops
 and lifted operators without repeating discovery; agents receive the same outcomes as single-file C, CUDA, or HIP with
 guards, conflict witnesses, and reasons for sequential execution. Both consumers therefore optimize the exposed parallel
 structure, with agents focusing their budgets on the schedules and layouts that remain after canonicalization.
@@ -102,14 +102,13 @@ We make three contributions:
 \begin{enumerate}[label=(\roman*)]
     \item \textbf{The \cpf IR and agent interface} (\Cref{sec:model,sec:agents}): a graph IR over non-aliasing abstract
           arrays and explicit loop types, with analysis results retained across passes, enabling one proven parallel form
-          to drive both target-specific compilers and coding agents via single-file C/CUDA/HIP carrying guards, conflict
+          to serve both target-specific compilers and coding agents via single-file C/CUDA/HIP carrying guards, conflict
           witnesses, and reasons for sequential execution.
     \item \textbf{The \acd and target-neutral canonicalization pipeline} (\Cref{sec:canon,sec:specialization}): an
           order-independent non-affine loop domain paired with a fixed-order \texttt{Normalize $\to$ Lift $\to$ Derive}
           pipeline, enabling sound \unsat legality proofs, lifted operators (reductions, scans, linear algebra, and fast
-          Fourier transforms),
-          hoisted entry guards, and \sat conflict witnesses without inductive invariants, followed by cost-guided
-          CPU/GPU specialization.
+          Fourier transforms), hoisted entry guards, and \sat conflict witnesses without inductive invariants, followed
+          by cost-guided CPU/GPU specialization.
     \item \textbf{Compiler, agent, and production-code evaluation} (\Cref{sec:evaluation}): 262/262 validated MI300A
           cases ($4.95\times$ CPU and $43.7\times$ GPU over Numba references, $1.53\times$--$7.69\times$ over
           auto-parallelizers, $0.89\times$ paired vs.\ hand-tuned Triton at $0.97\times$ median),
