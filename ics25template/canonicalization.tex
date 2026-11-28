@@ -24,8 +24,7 @@ dead-code elimination. Front ends raise unstructured control flow into loops and
 Normalization removes implementation-specific source variants before lifting and dependence analysis. It lowers
 front-end Parallel Loops for uniform analysis, preserving reductions and retaining declared parallelism if re-analysis
 exits \emph{Unknown}. It undoes explicit unrolling (loop rerolling) and tiling to remove hard-coded vector widths and
-tile shapes. Induction-variable substitution, statement splitting, loop-local scalar expansion (contracted back to
-scalars in \Cref{sec:specialization}), and loop-invariant code motion (LICM) iterate to a fixpoint so cross-iteration
+tile shapes. Induction-variable substitution, statement splitting, and loop-invariant code motion (LICM) iterate to a fixpoint so cross-iteration
 scalar reads stay inside the \acd. Loop distribution (fission) uses strongly connected components of the statement
 dependence graph~\cite{wolfe_optimizing_1990, padua_advanced_1986} and per-array, per-axis subscript tests, keeping
 unresolved pairs connected for soundness. A final loop interchange brings a unit-stride loop innermost across perfectly
