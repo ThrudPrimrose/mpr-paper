@@ -14,12 +14,12 @@ invariance (\Cref{ssec:eval-spellings}).
 \begin{figure*}[t]
 \centering
 \figslot{figs/e3-agents}{\linewidth}{4.0cm}
-\caption{Agent performance and weighted-token cost (\emph{cpf-agent} vs.\ \emph{none}) on 100 single-node kernels
-across four models: solved counts, task-score ratios (with unedited \cpf starting score and final/start ratio),
-mutually solved speed-up, and \texttt{(1,0.1,1)} vs.\ \texttt{(1,0.1,5)} cost (95\% CIs). \pending{TODO E3: drawn from
+\caption{Efficacy of a \cpf start (\emph{cpf-std} and \emph{cpf-lean} vs.\ \emph{none}) on \texttt{llr40} across four
+models: solved counts, task-score ratios (with unedited \cpf starting score and final/start ratio), mutually solved
+speed-up, and weighted-token cost at \texttt{(1,0.1,5)} and \texttt{(1,0.2,3)} (95\% CIs). \pending{TODO E3: drawn from
 1.0.5 run records}}
 \label{fig:agents}
-\Description{Forest plot of cpf-agent over none ratios per model, for solved counts, score, speed-up and two cost models.}
+\Description{Forest plot of cpf-std and cpf-lean over none ratios per model, for solved counts, score, speed-up and two cost models.}
 \end{figure*}
 
 \paragraph{Platforms and kernels.}
@@ -55,8 +55,40 @@ means \cpf is faster).
 Experimental units are \emph{kernel} (one program), \emph{case} (kernel $\times$ datatype; $131\times 2 = 262$ LLR
 cases), \emph{configuration} (\Cref{tab:ladder}), \emph{episode} (one run), and E5 \emph{variant}/\emph{family}. Agents
 run in Claude Code under equal 16-hour per-suite wall-clock limits (upfront \cpf discovery takes $<0.2\%$ of wall-clock
-budget) and 50M-token limits under weighted-token cost $C^w = w_f T_f + w_c T_c + w_o T_o$ with
-$(w_f,w_c,w_o) \in \{(1,0.1,1),(1,0.1,5)\}$ (fresh input, perfect-prefix cached input, and output including reasoning).
+budget) and 50M-token limits under weighted-token cost $C^w = w_f T_f + w_c T_c + w_o T_o$ over fresh input $T_f$,
+cached input $T_c$, and output $T_o$ (reasoning included). We assume an ideal prompt cache: every prompt token that the
+previous request of the same session already sent is a cache hit, and only the tokens appended since (the last reply,
+tool results, new instructions) are fresh. A context compaction or a new session starts with a full miss. The counts
+come from the transcript, never from the serving engine's reported hits, so they do not depend on its cache size or
+eviction. The weights normalize list prices to fresh input (\Cref{tab:token-prices}): cached input costs
+$0.10\times$--$0.20\times$ and output $3.1\times$--$8.0\times$ fresh input, with medians $0.10\times$ and $5.0\times$. We
+report $(w_f,w_c,w_o) = (1,0.1,5)$ and, for the open-weight providers' end of the range, $(1,0.2,3)$.
+
+\begin{table}[t]
+\centering
+\normalsize
+\tablegridsetup
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}l|r|r|r|r|r@{}}
+\toptable
+Model & Fresh & Cached & Output & $w_c$ & $w_o$ \\
+\midtable
+GLM-5.3 & 1.40 & 0.26 & 4.40 & 0.19 & 3.1 \\
+Kimi K2.7 & 0.95 & 0.19 & 4.00 & 0.20 & 4.2 \\
+Kimi K3 & 3.00 & 0.30 & 15.00 & 0.10 & 5.0 \\
+Qwen3-Max & 1.20 & 0.12 & 6.00 & 0.10 & 5.0 \\
+GPT-5 & 1.25 & 0.125 & 10.00 & 0.10 & 8.0 \\
+GPT-5.5 & 5.00 & 0.50 & 30.00 & 0.10 & 6.0 \\
+Claude Sonnet 4.6 & 3.00 & 0.30 & 15.00 & 0.10 & 5.0 \\
+Claude Opus 4.6 & 5.00 & 0.50 & 25.00 & 0.10 & 5.0 \\
+\midtable
+Median & & & & 0.10 & 5.0 \\
+\bottable
+\end{tabular}
+\caption{API list prices (USD per million tokens) and the weights they imply relative to fresh input ($w_f = 1$).
+\pending{cite: provider price pages, retrieved 2026-11-28; verify each row on the provider's own page}}
+\label{tab:token-prices}
+\end{table}
 The judge grades final submissions without rollback: solved tasks score $S_k = \mathrm{GM}_j(r_j)$ across credited
 inputs ($r_j$: baseline/submission median ratio, or $1$ if uncredited) and unsolved tasks score $1$. There is no lower
 clamp, so correct slowdowns can score $<1$. Byte-identical verified starts count as solved. We report six-way outcome
@@ -71,25 +103,51 @@ launch signatures.
 \subsection{Coding Agents}
 \label{ssec:eval-agents}
 
-\paragraph{Correctness, quality, cost, and small-model catch-up.}
-Evaluating four open-weight models (\texttt{gpt-oss-120b}, \texttt{Qwen3.8-27B}, \texttt{Kimi-K2.7}, \texttt{GLM-5.3})
-on 100 single-node kernels tests whether proven parallelism raises verified speed-up, cuts token cost, and narrows the
-small-model gap (\Cref{fig:agents}). All 160 \texttt{llr40} C/HIP \cpf starts emit and verify cleanly.
+We follow an intervention-efficacy design: each configuration of \Cref{tab:ladder} changes only the agent's starting
+point, while the model, kernel, prompt, judge, and budget stay fixed. Every comparison is paired over kernels against
+the configuration it modifies, and reports the effect with its 95\% CI. The loop-level corpus (\texttt{llr40}) runs
+first; the scientific corpus (\texttt{scicomp40}) repeats the same comparisons.
+
+\paragraph{A \cpf start against the original source.}
+Four open-weight models (\texttt{gpt-oss-120b}, \texttt{Qwen3.8-27B}, \texttt{Kimi-K2.7}, \texttt{GLM-5.3}) start from
+\emph{none}, \emph{cpf-std}, or \emph{cpf-lean} on \texttt{llr40}. The comparison measures whether proven parallelism
+raises the verified speed-up an agent reaches and lowers the weighted tokens it spends (\Cref{fig:agents}). All 160
+\texttt{llr40} C/HIP \cpf starts emit and verify cleanly.
 \pending{E3: agent speed-up, solved rates, weighted-token costs, and statistical verdicts.}
 
-\paragraph{Ablations: structure, lowering, specialization, and comments.}
-Varying agent lowering (\emph{cpf-std}, \emph{cpf-agent}, \emph{nospec}) and comments (commented, \emph{bare}) in
-\Cref{fig:ladder-eval} evaluates each factor and bundle.
-\pending{E3: measured lowering, specialization, and comment effects.}
+\paragraph{Ablation 1: legality comments.}
+Each form runs with and without its comments (\emph{bare}), which removes the per-loop proofs and witnesses together
+with the skill's legend for them (\Cref{fig:ladder-eval}). The paired difference measures what the stated proofs add
+beyond the parallel code itself.
+\pending{E3: comment effect for cpf-std and cpf-lean.}
+
+\paragraph{Ablation 2: target specialization.}
+\emph{cpf-lean} runs with and without target specialization (\emph{nospec}). Specialization applies only general
+heuristics (\Cref{sec:specialization}) that an agent would otherwise apply first, so the comparison measures whether
+starting past them saves the agent work or narrows its later search.
+\pending{E3: specialization effect.}
+
+\paragraph{Scientific kernels.}
+On \texttt{scicomp40}, general heuristics leave more performance unrealized than on loop-level kernels: the compiler
+speed-ups of \Cref{ssec:eval-compilers} are lower on the scientific corpus \pending{E1/E2 SciComp}. The same comparisons
+measure how the effect of a \cpf start changes when more of the remaining work is the agent's.
+\pending{E3: scicomp40 comparisons.}
+
+\paragraph{Model scale.}
+Larger models parallelize more loops unaided, so a \cpf start can mostly save them reasoning tokens and edit-compile
+cycles, while smaller models may gain verified speed-up. Reporting every comparison per model, with output tokens and
+judge submissions per episode, separates the two effects.
+\pending{E3: per-model effects, output tokens, and submissions per episode.}
 
 \begin{figure}[t]
 \centering
 \figslot{figs/e3-ladder}{\linewidth}{3.2cm}
-\caption{Ablation on 100 single-node kernels (\texttt{gpt-oss-120b}, \texttt{Qwen3.8-27B}) comparing \emph{cpf-std} and
-\emph{cpf-agent} with and without comments, plus \emph{nospec}, unedited \cpf, and \emph{none}.
+\caption{Ablations on \texttt{llr40} (\texttt{gpt-oss-120b}, \texttt{Qwen3.8-27B}): legality comments (\emph{cpf-std}
+and \emph{cpf-lean}, each with and without comments) and target specialization (\emph{cpf-lean} vs.\ \emph{nospec}),
+with unedited \cpf and \emph{none} for reference.
 \pending{TODO E3: drawn from 1.0.5 run records}}
 \label{fig:ladder-eval}
-\Description{Small multiples of solved count, build-failure rate, score, cost, and unchanged share across cpf-std and cpf-agent configurations.}
+\Description{Small multiples of solved count, build-failure rate, score, cost, and unchanged share across cpf-std and cpf-lean configurations.}
 \end{figure}
 
 \paragraph{Repeated-episode variability.}

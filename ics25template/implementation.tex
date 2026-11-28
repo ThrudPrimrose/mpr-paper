@@ -20,7 +20,7 @@ code generators in a standalone mode: each unit exposes a plain \texttt{extern "
 inline helpers, compiles with stock \texttt{g++}/\texttt{gcc}, \texttt{nvcc}, or \texttt{hipcc} without \texttt{libdace} or external
 BLAS libraries, and passes the held-out numerical judge (an automated compile-and-check verifier, not a large language
 model, LLM) before any agent sees it. Because syntactic clutter and multi-file boilerplate hurt LLM edit reliability,
-our agent-oriented single-file lowering (\emph{cpf-agent}) applies two cleanup passes over standard compiler output
+our agent-oriented single-file lowering (\emph{cpf-lean}) applies two cleanup passes over standard compiler output
 (\emph{cpf-std}). First, compact renaming shortens generated temporaries, symbols, and static helpers (\texttt{arr0},
 \texttt{sym0}, \texttt{f0}) and removes unused helper functions while preserving entry signatures. Second, single-file
 workspace lowering co-locates \texttt{\_\_global\_\_} kernels with default-stream launches, drops host/device state
@@ -85,13 +85,15 @@ comments above each pragma.}
 \end{figure}
 
 \paragraph{Agent configurations and ablations.}
-\Cref{tab:ladder} lists the configurations. Each within-emitter ablation varies one factor of its parent. Baseline
-\emph{none} provides original source without a skill. Comparing \emph{none} vs.\ \emph{cpf-std} (two-file GPU wrappers,
-static temporary caches, reference-copy setup, comments, skill) evaluates the full \cpf bundle. Comparing \emph{cpf-std}
-vs.\ \emph{cpf-agent} (single-file workspace lowering, in-place editable file, matched prompt on 1.0.6) isolates
-single-file workspace lowering, while \emph{nospec} and \emph{bare} isolate target specialization and comments. We
-attach no remarks to raw sequential source: with dependences still entangled, truthful remarks could only report blocked
-loops.
+\Cref{tab:ladder} lists the configurations. Baseline \emph{none} starts from the original source and loads no \cpf
+skill. Every \cpf configuration starts from a verified \cpf form and loads a skill page that explains it, in one of two
+forms: \emph{cpf-std}, the standard compiler output (host and device units over the \dace runtime, state wrappers,
+reference-copy setup), and \emph{cpf-lean}, the single-file workspace lowering above (one file, no boilerplate, state,
+or accessor helpers). Two ablations each change one factor of their parent. \emph{Bare} removes the legality comments
+and, with them, the skill's legend of proofs and witnesses; the skill keeps its account of the form. \emph{Nospec}
+emits \emph{cpf-lean} without target specialization, so the agent starts from the parallel form before the general
+target heuristics of \Cref{sec:specialization} apply. We attach no remarks to raw sequential source: with dependences
+still entangled, truthful remarks could only report blocked loops.
 
 \begin{table}[t]
 \centering
@@ -104,14 +106,15 @@ Configuration & Starting code & Comments & Skill \\
 \midtable
 \emph{none} & original source & -- & -- \\
 \rowsep
-\emph{cpf-std} & standard \cpf output & \checkmark & \checkmark \\
-\emph{cpf-std} (bare)$^{*}$ & standard \cpf output & -- & \checkmark \\
+\emph{cpf-std} & standard \cpf output & \checkmark & full \\
+\emph{cpf-std} (bare)$^{*}$ & standard \cpf output & -- & form only \\
 \rowsep
-\emph{cpf-agent} & single-file \cpf & \checkmark & \checkmark \\
-\emph{cpf-agent} (nospec)$^{*}$ & single-file \cpf (no spec.) & \checkmark & \checkmark \\
-\emph{cpf-agent} (bare)$^{*}$ & single-file \cpf & -- & \checkmark \\
+\emph{cpf-lean} & single-file \cpf & \checkmark & full \\
+\emph{cpf-lean} (bare)$^{*}$ & single-file \cpf & -- & form only \\
+\emph{cpf-lean} (nospec)$^{*}$ & single-file \cpf (no spec.) & \checkmark & full \\
 \bottable
 \end{tabular}
-\caption{Agent configurations ($^{*}$ablations). Each ablation differs from its parent in one factor.}
+\caption{Agent configurations ($^{*}$ablations). Each ablation differs from its parent in one factor. A \emph{full} skill
+explains the form and the proofs and witnesses its comments carry; \emph{form only} drops that legend.}
 \label{tab:ladder}
 \end{table}
