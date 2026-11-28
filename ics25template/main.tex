@@ -277,21 +277,20 @@
 
 \begin{abstract}
 Coding agents optimize kernels beyond fixed compiler passes, yet recent gains center on explicitly parallel operators
-such as PyTorch primitives. In imperative loops over arrays, written loop order mixes computational semantics with
-storage and recurrence choices, forcing untrusted agents to discover parallelism, verify legality, and tune
-simultaneously. We separate fixed-order parallelism discovery from exploitation via the Canonical Parallel Form (\cpf),
-an evidence-carrying intermediate representation in which abstract arrays retain array facts and every loop carries one
-of four proof outcomes (parallel, conditionally parallel, sequential, or unknown). Three target-neutral stages normalize
-source variants, lift algebraic loops into library operators, and classify remaining loops over the Analyzable Control
-Domain via subscript tests, wavefronts, and Satisfiability Modulo Theories queries. Compilers specialize this form
-using target cost heuristics; coding agents start from single-file C or HIP carrying proven parallel structure alongside
-runtime guards, conflict witnesses, and named blockers. On 262 MI300A loop-level cases, specialized \cpf validates every
-case, reaching $4.95\times$ CPU and $43.7\times$ GPU speed-ups over Numba ($0.76\times$ paired geometric mean of
-hand-tuned Triton, 95\% CI $[0.66, 0.89]$, median $0.98\times$, faster on 116/261 shared cases); controlled 100-kernel
-and 20-episode variability studies (\pending{TODO E3: expected higher solved rates and speed-ups at lower weighted-token
-cost and tighter dispersion, with structural parallelization and agent-oriented single-file lowering (\emph{cpf-agent})
-driving primary agent gains while comments guard non-parallel loops}) evaluate parallel structure, lowering,
-specialization, and legality comments.
+such as PyTorch primitives. In imperative array loops, source order entangles computation with storage and recurrence
+choices, forcing agents to recover parallelism and preserve correctness while tuning. We separate parallelism discovery
+from exploitation with the Canonical Parallel Form (\cpf), an evidence-carrying intermediate representation whose array
+descriptors retain array facts and whose loops record one of four proof outcomes (parallel, conditionally parallel,
+sequential, or unknown). Three target-neutral stages normalize source variants, lift algebraic loops into library
+operators, and classify remaining loops over the Analyzable Control Domain via subscript tests, affine wavefronts, and
+\smt queries. Compilers specialize \cpf with target cost heuristics. Coding agents start from single-file C, CUDA, or
+HIP carrying proven parallel structure, runtime guards, conflict witnesses, and named blockers. Specialized \cpf passed
+validation on all 262 MI300A loop-level cases and achieved $4.95\times$ CPU and $43.7\times$ GPU geometric-mean speed-ups
+over Numba. Against hand-tuned Triton, the paired geometric-mean speed-up of \cpf was $0.76\times$ (95\% CI
+$[0.66, 0.89]$), with a $0.98\times$ median and \cpf faster on 116/261 shared cases. Controlled 100-kernel and
+20-episode variability studies ablate parallel structure, single-file lowering, specialization, and legality comments
+(\pending{TODO E3: insert measured solved rates, speed-ups, weighted-token costs, dispersion, and the effects of
+\emph{cpf-agent} and comments}).
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}

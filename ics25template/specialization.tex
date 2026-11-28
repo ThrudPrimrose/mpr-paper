@@ -5,7 +5,7 @@ Specialization selects hardware-specific schedules (not partial evaluation to fi
 (\Cref{sec:model,sec:canon}): fusing adjacent Parallel Loops, coarsening excess parallelism, selecting library-operator
 implementations, and mapping work onto CPU threads and Single Instruction, Multiple Data (SIMD) lanes or GPU blocks
 using target cost heuristics. Specialization reuses carried \cpf loop outcomes and coarsens downward to fit the
-hardware; any rewrite creating a new composite scope (such as loop fusion) verifies legality for that new scope. Code
+hardware. Any rewrite creating a new composite scope (such as loop fusion) verifies legality for that new scope. Code
 generation emits the guard of every Conditionally Parallel Loop via loop versioning,
 \texttt{if ($P$) parallel else sequential} (collapsing to one loop when $P$ resolves statically).
 
@@ -16,7 +16,7 @@ differently per target. Canonicalization copies \texttt{A[K:N]} into a snapshot 
 recognizes the snapshot pattern and, whenever $N - K > K(T+1)$, lowers it into a parallel prologue $[0, K)$ plus $T$
 parallel outer chunks $[s_c, s_{c+1})$ of width $C = \max(K, \lceil (N - 2K)/T \rceil) \ge K$ with
 $s_c = \min(K + c\,C,\, N - K)$ for $c \in [0, T]$ (falling back to the full snapshot otherwise). A first \texttt{doall}
-saves $K$ boundary cells at every $s_c$ into a seam buffer of $K(T+1)$ cells (independent of $N$); after a barrier, the
+saves $K$ boundary cells at every $s_c$ into a seam buffer of $K(T+1)$ cells (independent of $N$). After a barrier, the
 prologue $[0, K)$ updates in parallel from \texttt{seam[0]} while outer chunks run in parallel with iterations
 \emph{within} each chunk executing sequentially in place, reading cross-boundary values from \texttt{seam[c+1]}
 (\Cref{sfig:spec-cpu}, \extref{app:chunks}). On one MI300A at $N = 64$M and $K = 8$, each target is fastest with its own
@@ -68,7 +68,7 @@ doall c in [0:T]:
 \centering
 \includegraphics[width=\linewidth]{figs/microbench-antidep-affine-k8}
 \caption{Runtime of both lowerings on CPU (24 cores) and GPU of one MI300A ($N = 64$M, $K = 8$, affine $f$): median of
-20 runs with 95\% CIs; labels show speed-up over sequential C \texttt{-O3}.}
+20 runs with 95\% CIs. Labels show speed-up over sequential C \texttt{-O3}.}
 \label{sfig:spec-perf}
 \end{subfigure}
 \caption{Target specialization of one anti-dependence ($1 \le K \le N$) for GPU~(b) vs.\ CPU~(c) and measured runtimes
@@ -80,7 +80,7 @@ doall c in [0:T]:
 \paragraph{CPU and GPU specialization.}
 On CPUs, target cost heuristics map Parallel Loops onto OpenMP threads and SIMD lanes. Loops whose trip count falls
 below a target-specific overhead threshold (short constant bounds or caller-hinted small extents) serialize while
-keeping parallelism proven (distinct from \emph{Unknown}); symbolic extents count as large. Outer Parallel Loops
+keeping parallelism proven (distinct from \emph{Unknown}). Symbolic extents count as large. Outer Parallel Loops
 collapse into one OpenMP team until every core holds multiple iterations, and the innermost contiguous parallel loop
 receives OpenMP \texttt{simd} (\Cref{fig:rendered}). Data-dependent trip counts use \texttt{guided} scheduling, while
 associative scatter reductions (\texttt{A[idx[i], ...] op= ...}) privatize touched rows per thread via an index
@@ -95,7 +95,7 @@ iteration for inner reductions). Data-placement analysis keeps arrays device-res
 block reductions, scans, or vendor BLAS.
 
 \paragraph{Code generation and open tuning space.}
-Static lowering expands each library-node instance into target code once and emits compilable C/C++ or HIP/CUDA units. Unlike polyhedral compilers
+Static lowering expands each library-node instance into target code once and emits compilable C/C++ or CUDA/HIP units. Unlike polyhedral compilers
 that emit deeply skewed floor/ceil bounds, \cpf emits flat 0-based \texttt{int64\_t} loops and simple kernel launches
 (\Cref{fig:rendered}), leaving runtime-dependent tuning (cache/time tiling, custom block shapes, cross-nest fusion, and
 irregular load balancing) accessible to coding agents (\Cref{sec:agents}).

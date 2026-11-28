@@ -11,14 +11,17 @@ analysis outcomes stay attached across passes and lowering. Every loop carries o
     \item \textbf{Abstract arrays with attached facts.} Arrays retain multidimensional symbolic shapes, and distinct
           abstract arrays do not overlap (admitted under the source's non-aliasing premise, C \texttt{restrict} or
           Fortran argument rules). Each descriptor carries known scalar or array facts (bounds \texttt{0 <= col[k] < N},
-          nondecreasing \texttt{row\_ptr}, injective index maps), avoiding LLVM-style
-          delinearization~\cite{maslov_delinearization_1992,
+          nondecreasing \texttt{row\_ptr}, injective index maps), avoiding array delinearization (recovering
+          multidimensional indices from linearized array accesses)~\cite{maslov_delinearization_1992,
           grosser_delinearization_2015} and pointer-provenance recovery~\cite{lee_reconciling_2018,
-          weber_relaxing_2025} for clean C/HIP emission (\Cref{tab:ir-compare}).
-    \item \textbf{Statements and subset edges.} A \emph{statement} pairs a side-effect-free computation with accessed
-          subsets, $A_0[\Phi_0] \leftarrow f(A_1[\Phi_1], \dots)$, where each index vector $\Phi_k$ covers affine
+          weber_relaxing_2025} for clean C/CUDA/HIP emission (\Cref{tab:ir-compare}).
+    \item \textbf{Statements and subset edges.} A \emph{statement} pairs a computation with its accessed subsets,
+          $A_0[\Phi_0] \leftarrow f(A_1[\Phi_1], \dots)$, where each index vector $\Phi_k$ covers affine
           (\texttt{A[2*i+1]}), polynomial (\texttt{A[i*i]}), and indirect (\texttt{A[idx[i]]}) subscripts uniformly.
-          Edges carry subsets; nodes with no graph path and no external shared state may run in any order.
+          Edges carry accessed subsets (data dependences) or explicit ordering constraints for operations with side
+          effects (I/O, ordered external calls, and distributed communication). Side-effect-free nodes with no graph
+          path between them may run in any order; side-effecting operations preserve their ordering and keep any
+          directly enclosing loop Sequential.
     \item \textbf{Control-flow scopes and three IR loop types.} Each scope holds a nested dataflow graph and is a
           \emph{Branch} or one of three loop types:
           (a)~\emph{Sequential Loop} (counted loops and uncounted \texttt{while}/early-exit loops outside the \acd);
@@ -30,24 +33,26 @@ analysis outcomes stay attached across passes and lowering. Every loop carries o
     \item \textbf{Library operators (three core families).} First-class nodes represent:
           (1)~\emph{Reductions} (\texttt{Reduce}: $+$, $\times$, $\min$, $\max$, bitwise/logical, conditional
           accumulations, \texttt{argmin}/\texttt{argmax});
-          (2)~\emph{Scans} (\texttt{Scan}: prefix scans and finite-state or affine state scans over $\mathbb{R}$ or
-          $\mathrm{GF}(2)$); and
+          (2)~\emph{Scans} (\texttt{Scan}: prefix scans~\cite{blelloch_scans_1989} and finite-state or affine state
+          scans over $\mathbb{R}$ or $\mathrm{GF}(2)$~\cite{kogge_parallel_1973, ladner_parallel_1980,
+          fisher_scans_1994, mytkowicz_data-parallel_2014}); and
           (3)~\emph{Bulk and library array operators} (dense linear algebra such as \texttt{einsum}, \texttt{symm},
           \texttt{syrk}/\texttt{syr2k}, inverse, unpivoted lower-upper (LU) factorization; bulk copy, fill, transpose;
-          and library-backed operators such as FFTs).
+          and library-backed operators such as FFTs). Distributed communication collectives (e.g., \texttt{Allreduce})
+          are modeled as side-effecting library nodes carrying both data subsets and ordering edges.
 \end{enumerate}
-The \cpf invariants are IR-independent; our implementation realizes them over \dace's Stateful Dataflow multiGraph
+The \cpf invariants are IR-independent. Our implementation realizes them over \dace's Stateful Dataflow multiGraph
 (\sdfg)~\cite{ben-nun_stateful_2020}, which supplies structured control-flow scopes, dataflow states, symbolic subsets,
 and library nodes.
 
 \begin{table}[t]
 \centering
-\normalsize
+\small
 \tablegridsetup
-\setlength{\tabcolsep}{2.0pt}
+\setlength{\tabcolsep}{1.8pt}
 \begin{tabularx}{\linewidth}{@{}>{\RaggedRight\arraybackslash}X|c|c|c|c|c|c@{}}
 \toptable
-IR & \shortstack{Array\\shapes} & \shortstack{Indir.\\idx.} & Loops & \shortstack{Lib.\\ops} & \shortstack{Par.\\C/HIP} & \shortstack{Proof\\state} \\
+IR & \shortstack{Array\\shapes} & \shortstack{Indir.\\idx.} & Loops & \shortstack{Lib.\\ops} & \shortstack{Par.\ C/\\CUDA/HIP} & \shortstack{Proof\\state} \\
 \midtable
 LLVM~\cite{lattner_llvm_2004} & erased & ptr & CFG$^{*}$ & intr. & hard & remarks \\
 \rowsep
@@ -57,10 +62,10 @@ LLVM~\cite{lattner_llvm_2004} & erased & ptr & CFG$^{*}$ & intr. & hard & remark
 \rowsep
 HLFIR~\cite{flang_hlfir_2023} & yes & yes & yes & Ftn & no & none \\
 \rowsep
-\cpf & yes & yes & yes & yes & C/HIP & carried \\
+\cpf & yes & yes & yes & yes & C/CUDA/HIP & carried \\
 \bottable
 \end{tabularx}
-\caption{IR support for parallel canonicalization and C/HIP emission ($^{*}$via \texttt{LoopInfo}; $^{\dagger}$inside
+\caption{IR support for parallel canonicalization and C/CUDA/HIP emission ($^{*}$via \texttt{LoopInfo}; $^{\dagger}$inside
 \texttt{linalg.generic}; \emph{Proof state}: pass remarks, pass-local, MLIR \texttt{linalg} iterator types, or full
 carried outcomes, guards, witnesses, and blockers).}
 \label{tab:ir-compare}
@@ -120,12 +125,12 @@ bounds and pairwise array facts: e.g., nondecreasing \texttt{row\_ptr} yields di
 ($i < i' \implies \texttt{row\_ptr}[i+1] \le \texttt{row\_ptr}[i']$, e.g., for CSR slice writes), and an
 \emph{injective} \texttt{idx} maps distinct iterations to distinct entries
 ($i \neq i' \implies \texttt{idx}[i] \neq \texttt{idx}[i']$). On \sat, \cpf extracts a concrete \emph{conflict witness}
-(refuting unrestricted do-all legality) when conflicting accesses are unconditional over loop indices and sizes;
-otherwise it tries guarded versioning or index-set splitting (\Cref{ssec:derive}), leaving unresolved, budget-capped, or
+(refuting unrestricted do-all legality) when conflicting accesses are unconditional over loop indices and sizes.
+Otherwise, it tries guarded versioning or index-set splitting (\Cref{ssec:derive}), leaving unresolved, budget-capped, or
 non-\acd loops as Sequential Loops marked \emph{Unknown} with their blocking access.
 
 \paragraph{The Canonical Parallel Form and evidence preservation.}
-After Stage 1--3 completion and dead-code removal, a program graph is in \cpf when:
+After Stage 1--3 completion and dead-code elimination, a program graph is in \cpf when:
 \begin{enumerate*}[label=(\roman*)]
     \item every residual ordering constraint is tagged as a data dependence (\raw, or \war/\waw outside renaming), a
           structural/control requirement (\texttt{while}, early exit, outer wavefront), or an unresolved constraint run
@@ -136,5 +141,5 @@ After Stage 1--3 completion and dead-code removal, a program graph is in \cpf wh
     \item lifted operators satisfy their side conditions.
 \end{enumerate*}
 \cpf fixes this target-neutral state without claiming confluence. Thread/block mapping and legal coarsening preserve
-outcomes; fusion, layout changes, or index edits require rechecking; and agent source edits treat comments as
-starting-file provenance validated by the numerical judge (\Cref{sec:agents}).
+outcomes. Fusion, layout changes, or index edits require rechecking. Agent source edits treat comments as starting-file
+provenance validated by the numerical judge (\Cref{sec:agents}).

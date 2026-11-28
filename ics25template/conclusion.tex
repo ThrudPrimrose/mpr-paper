@@ -3,19 +3,20 @@
 
 Separating fixed-order parallelism discovery from exploitation removes a central barrier to optimizing imperative loops
 over arrays with untrusted coding agents. Carrying abstract-array facts and per-loop proof outcomes across
-normalization, lifting, and \acd analysis, \cpf delivers single-file C/HIP for agents while reaching $4.95\times$ CPU
-and $43.7\times$ GPU over Numba on 262 MI300A cases (262/262 validated; $0.76\times$ paired geometric mean of hand-tuned
-Triton, median $0.98\times$) and tightening five-compiler source-variant spread by $1.57\times$--$1.69\times$
-($1.50\times$--$1.59\times$ geomean, $1.00\times$--$1.01\times$ median). Full agent, coverage, and scientific-corpus
+normalization, lifting, and \acd analysis, \cpf delivers single-file C/CUDA/HIP for agents while reaching $4.95\times$ CPU
+and $43.7\times$ GPU geometric-mean speed-ups over Numba on 262/262 validated MI300A cases. Against hand-tuned Triton,
+the paired geometric-mean speed-up of \cpf was $0.76\times$ (median $0.98\times$). \cpf also tightens five-compiler
+source-variant spread by $1.57\times$--$1.69\times$ ($1.50\times$--$1.59\times$ geomean, $1.00\times$--$1.01\times$
+median). Full agent, coverage, and scientific-corpus
 sweeps (\pending{TODO E1--E4, E7: expected speed-up and cost/reliability gains from \emph{cpf-agent}}) complete the
 evaluation.
 
 \paragraph{Limitations and threats to validity.}
 Canonicalization uses a fixed stage order without a confluence proof, tests six ordered 2D skews without time tiling,
 and incurs Python/\texttt{SymPy} overhead (11--19\,s median, amortized by caching and reducible in C++). \acd queries
-omit inductive invariants and cap Z3 at 50M \texttt{rlimit}; hoisted checks incur $O(N)$ cost, and declared facts
+omit inductive invariants and cap Z3 at 50M \texttt{rlimit}. Hoisted checks incur $O(N)$ cost, and declared facts
 (reassociation/distributivity, overflow-free indexing, non-aliasing) remain trusted premises. Methodologically
 (\Cref{ssec:setup}), variability covers four kernels, E5's 16/17 count reflects coarse IR shape, and \emph{none} vs.\
-\emph{cpf-std} compares a configuration bundle; we report task scores, mutually solved speed-ups, six-way outcomes,
+\emph{cpf-std} compares a configuration bundle. We report task scores, mutually solved speed-ups, six-way outcomes,
 final/start ratios, and within-emitter \emph{nospec}/\emph{bare} controls (\emph{cpf-std} caches temporaries, whereas
 \emph{cpf-agent} uses a caller-owned workspace).

@@ -3,7 +3,7 @@
 
 \paragraph{Auto-parallelizers, canonicalization, and parallel IRs.}
 Production compilers canonicalize headers~\cite{lattner_llvm_2004} and reroll loops~\cite{rocha_loop_2022}, yet
-auto-vectorization stays brittle to source variants, delinearization, and aliasing~\cite{maslov_delinearization_1992,
+auto-vectorization stays brittle to source variants, array delinearization, and aliasing~\cite{maslov_delinearization_1992,
 grosser_delinearization_2015, gong_stability_2018, lee_reconciling_2018, theodoridis_refined_2024, weber_relaxing_2025}.
 Source-to-source auto-parallelizers~\cite{blume_polaris_1995, hall_maximizing_1996, dave_cetus_2009} and interactive
 tools~\cite{kennedy_parascope_1991} emit fixed OpenMP code or surface blockers on raw loops, building on classical
@@ -17,12 +17,13 @@ languages~\cite{ragan-kelley_halide_2013, kjolstad_taco_2017, ikarashi_exo_2022}
 passes normalize affine strides~\cite{trumper_normalization_2025} or rename read-ahead
 slices~\cite{schaad_inductive_2026}. Inspired by proof-carrying code~\cite{necula_proof-carrying_1997}, \cpf extends
 these foundations with an order-independent non-affine conflict domain and carried loop outcomes, guards, and witnesses
-across target lowering and standalone C/HIP emission.
+across target lowering and standalone C/CUDA/HIP emission.
 
 \paragraph{Operator lifting and non-affine dependence analysis.}
 Privatization~\cite{tu_automatic_1994}, array Static Single Assignment (SSA)~\cite{knobe_array_1998}, constraint
-lifters~\cite{ginsbach_reductions_2017, ginsbach_idl_2018, carvalho_kernelfarer_2021}, associative
-scans~\cite{fisher_scans_1994, mytkowicz_data-parallel_2014}, equality saturation~\cite{laird_speq_2024,
+lifters~\cite{ginsbach_reductions_2017, ginsbach_idl_2018, carvalho_kernelfarer_2021}, associative and state
+scans~\cite{kogge_parallel_1973, ladner_parallel_1980, blelloch_scans_1989, fisher_scans_1994,
+mytkowicz_data-parallel_2014, raychev_parallelizing_2015, farzan_synthesis_2017}, equality saturation~\cite{laird_speq_2024,
 zayed_dialegg_2025}, and synthesis~\cite{qiu_tenspiler_2024, li_guided_2025} recover high-level operators. Polyhedral
 analyzers~\cite{banerjee_dependence_1988, goff_practical_1991, maydan_efficient_1991, pugh_omega_1991,
 bondhugula_practical_2008, grosser_polly_2012, Verdoolaege2013PPCG, doerfert_optimistic_2017, clement_endtoend_2022}
@@ -44,6 +45,6 @@ erol_costofpass_2026, lumer_cache_2026}. Prior compiler-guided agents supply gra
 predictions~\cite{mahmud_autoparllm_2025}, hotspot dependences~\cite{qian_repoomp_2026}, LLVM
 facts~\cite{qin_tritonpilot_2026}, remarks or static anchoring~\cite{deo_remarks_2026, ma_deterministic_2026}, domain
 interfaces~\cite{wei_asi_2025, hari_ucutlass_2026}, or iterative verification~\cite{taneja_llm-vectorizer_2024,
-merouani_agentic_2025}. Because prior remark pipelines annotate sequential source, the agent still performs multi-step
-refactoring; \cpf transforms and normalizes the loop structure first, then hands the agent single-file C/HIP with
-concise per-loop outcomes.
+merouani_agentic_2025}. Because prior remark-guided agent pipelines annotate sequential source, the agent still performs
+multi-step refactoring. \cpf transforms and normalizes the loop structure first, then hands the agent single-file C/CUDA/HIP
+with concise per-loop outcomes.

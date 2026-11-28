@@ -22,26 +22,26 @@ mutually solved speed-up, and \texttt{(1,0.1,1)} vs.\ \texttt{(1,0.1,5)} cost (9
 \end{figure*}
 
 \paragraph{Platforms and kernels.}
-CPU and APU runs execute on AMD MI300A nodes (24 Zen~4 cores; device-resident GPU kernels), while discrete-GPU agent
-and 1.0.5+ sweeps run on AMD MI250X GPUs in pinned containers (GCC~16.2.0, Clang~22.1.8/Polly, ROCm~7.2.0,
-Python~3.12.3, Numba~0.68.0, Triton~3.6.0, Z3~5.1.0, islpy~2026.2.2, \dace-extended~1.0.3 for recorded baselines;
-\pending{1.0.5 commit, Pluto, PPCG, Claude Code, vLLM, model checkpoints}). Spelling invariance runs on dual-socket AMD
+CPU and APU runs execute on AMD MI300A nodes with 24 Zen~4 cores and device-resident GPU kernels, while discrete-GPU
+agent and 1.0.5+ sweeps run on AMD MI250X GPUs in pinned containers (GCC~16.2.0, Clang~22.1.8/Polly, ROCm~7.2.0,
+Python~3.12.3, Numba~0.68.0, Triton~3.6.0, Z3~5.1.0, islpy~2026.2.2, and \dace-extended~1.0.3 for recorded baselines).
+\pending{1.0.5 commit, Pluto, PPCG, Claude Code, vLLM, model checkpoints}. Spelling invariance runs on dual-socket AMD
 Epyc~7742 (AVX2) with GCC~16.2.0, Clang~22.1.8, Intel ICX~2026.1.1, NVIDIA NVC~26.9, and AMD AOCC~6.0. Compiler runs
 span 441 HPCAgent-Bench~\pending{cite: HPCAgent-Bench} kernels: the 262-case (131-kernel $\times$ 2 datatypes)
 loop-level reasoning (LLR) corpus (249 single-nest, combining adapted TSVC~\cite{maleki_evaluation_2011} with fusion,
 wavefront, scan, argmax, anti-dependence, and scatter) and 179 scientific kernels. Agent runs cover \texttt{llr40},
-\texttt{scicomp40} (C), and \texttt{ml40} (HIP; 20 distributed kernels separate, leaving 100 single-node kernels).
-Variability runs 20 repeated episodes per kernel and configuration on four kernels; spelling invariance covers all 17
-verified LLR equivalence families (45 source variants).
+\texttt{scicomp40} (C), and \texttt{ml40} (HIP). The 20 distributed kernels are reported separately, leaving 100
+single-node kernels. Variability runs 20 repeated episodes per kernel and configuration on four kernels. Spelling
+invariance covers all 17 verified LLR equivalence families (45 source variants).
 
 \paragraph{Baselines and validation.}
 Specialized \cpf is compared against \dace \texttt{auto\_optimize} on the identical backend plus six external baselines:
 Numba~\cite{lam_numba_2015} (\texttt{parallel=True} strict and \texttt{fastmath}), GCC~\texttt{-O3} (1-thread and
 24-core auto-parallel), Clang Polly~\cite{grosser_polly_2012} (\texttt{-polly-\allowbreak parallel}),
 Pluto~\cite{bondhugula_practical_2008}, PPCG~\cite{Verdoolaege2013PPCG} (HIP), and hand-tuned Triton reference
-solutions~\cite{tillet_triton_2019}. Parallel CPU baselines use 24 MI300A cores; external C/polyhedral baselines run
+solutions~\cite{tillet_triton_2019}. Parallel CPU baselines use 24 MI300A cores. External C/polyhedral baselines run
 under no-fast-math \texttt{-O3} (\texttt{-ffast-math} is tested in \Cref{ssec:eval-spellings}). Runtimes are medians of
-10 timed runs after warm-up; outputs must match references within $(10^{-9}\text{ rel}, 10^{-11}\text{ abs})$ in
+10 timed runs after warm-up. Outputs must match references within $(10^{-9}\text{ rel}, 10^{-11}\text{ abs})$ in
 \texttt{fp64} and $(10^{-3}\text{ rel}, 10^{-5}\text{ abs})$ in \texttt{fp32}. Compiler tables report validated counts,
 geometric-mean speed-ups over Numba (95\% log-space confidence intervals, CIs~\cite{hoefler_scientific_2015}), and
 \emph{Sys./\cpf ($n$)}: the paired ratio of baseline runtime to \cpf runtime on the $n$ mutually validated cases ($>1$
@@ -54,10 +54,10 @@ run in Claude Code under equal 16-hour per-suite wall-clock limits (upfront \cpf
 budget) and 50M-token limits under weighted-token cost $C^w = w_f T_f + w_c T_c + w_o T_o$ with
 $(w_f,w_c,w_o) \in \{(1,0.1,1),(1,0.1,5)\}$ (fresh input, perfect-prefix cached input, and output including reasoning).
 The judge grades final submissions without rollback: solved tasks score $S_k = \mathrm{GM}_j(r_j)$ across credited
-inputs ($r_j$: baseline/submission median ratio, or $1$ if uncredited) and unsolved tasks score $1$ (no lower clamp;
-correct slowdowns can score $<1$), while byte-identical verified starts count as solved. We report six-way outcome
-counts over host and device files (verified start, valid final, unchanged, edited-valid, edited-improved $>5\%$,
-edited-degraded $>5\%$; exact McNemar), unedited starting score $F_k$, final/start ratio $\mathrm{GM}(A_k/F_k)$
+inputs ($r_j$: baseline/submission median ratio, or $1$ if uncredited) and unsolved tasks score $1$. There is no lower
+clamp, so correct slowdowns can score $<1$. Byte-identical verified starts count as solved. We report six-way outcome
+counts over host and device files (verified start, valid final, unchanged, edited-valid, edited-improved $>5\%$, and
+edited-degraded $>5\%$) and use exact McNemar tests. Additional metrics are unedited starting score $F_k$, final/start ratio $\mathrm{GM}(A_k/F_k)$
 (all-served and both-valid), mutually solved speed-up $\mathrm{GM}_{k\in K_{AB}}(S_{Ak}/S_{Bk})$ with $n_{AB}$
 (sign-flip permutation + Benjamini--Hochberg~\cite{benjamini_controlling_1995} / two one-sided tests,
 TOST~\cite{schuirmann_comparison_1987}, at $[1/1.2, 1.2]$ and $\pm 10$~pp), all-episode and solved-episode
@@ -70,9 +70,9 @@ launch signatures.
 \paragraph{Correctness, quality, cost, and small-model catch-up.}
 Evaluating four open-weight models (\texttt{gpt-oss-120b}, \texttt{Qwen3.8-27B}, \texttt{Kimi-K2.7}, \texttt{GLM-5.3})
 on 100 single-node kernels tests whether proven parallelism raises verified speed-up, cuts token cost, and narrows the
-small-model gap (\Cref{fig:agents}); all 160 \texttt{llr40} C/HIP \cpf starts emit and verify cleanly. \pending{TODO (E3
+small-model gap (\Cref{fig:agents}). All 160 \texttt{llr40} C/HIP \cpf starts emit and verify cleanly. \pending{TODO (E3
 primary, \texttt{results/e3/}, HB~1.0.4 + \dace-extended~1.0.5): run \texttt{llr40} (C/HIP), \texttt{scicomp40} (C), and
-\texttt{ml40} (HIP; 20 single-node + 20 distributed), filling \Cref{fig:agents} with \texttt{(1,0.1,1)}/\texttt{(1,0.1,5)}
+\texttt{ml40} (HIP, with 20 single-node and 20 distributed kernels), filling \Cref{fig:agents} with \texttt{(1,0.1,1)}/\texttt{(1,0.1,5)}
 cost ratios (95\% CIs), task score, mutually solved speed-up, and McNemar verdicts.}
 
 \paragraph{Ablations: structure, lowering, specialization, and comments.}
@@ -104,7 +104,7 @@ byte-identical shares.}
 \centering
 \includegraphics[width=\linewidth]{figs/compilers}
 \caption{Compiler baselines on MI300A: speed-up of every validated case over 24-core Numba (dots), geometric mean
-(diamond, bold label) with its 95\% log-space CI; validated cases in parentheses. The scientific corpus is pending
+(diamond, bold label) with its 95\% log-space CI. Validated cases appear in parentheses. The scientific corpus is pending
 (\pending{TODO E1/E2 SciComp}). Triton fails \texttt{tsvc\_2\_s317} pending a fused multiply-add (FMA) re-sweep.}
 \label{fig:compilers}
 \Description{Two side-by-side horizontal dot plots on a shared log speed-up axis, separated by a dashed line: per-case speed-ups and geometric means of CPF and eleven baselines on CPU and GPU for the loop-level corpus, and an empty panel for the pending scientific corpus.}
@@ -119,9 +119,9 @@ geometric-mean GPU speed-up over Numba (\Cref{fig:compilers}), beating Numba on 
 \texttt{auto\_optimize} ($4.03\times$) by $10.86\times$ on the identical backend, and PPCG ($18.0\times$, 126/262
 validated) by $1.53\times$ on PPCG's 126 affine cases (the unpaired ratio $2.43\times$ reflects PPCG skipping non-affine
 kernels). On the 261 GPU cases validated by both systems, hand-tuned Triton reference solutions ($49.2\times$ over Numba)
-outperform \cpf ($37.5\times$ on those 261 cases) with a paired geometric-mean ratio of $0.76\times$ (95\% CI
-$[0.66, 0.89]$, Wilcoxon $p=0.0005$; $\pm 1.2\times$ equivalence rejected), while \cpf beats Triton on 116/261 cases
-(median $0.98\times$) and validates all 262/262 cases.
+outperform \cpf ($37.5\times$ on those 261 cases). The paired geometric-mean speed-up of \cpf over Triton was $0.76\times$
+(95\% CI $[0.66, 0.89]$, Wilcoxon $p=0.0005$, and $\pm 1.2\times$ equivalence rejected). \cpf beats Triton on 116/261
+cases (median $0.98\times$) and validates all 262/262 cases.
 
 On CPU, specialized \cpf reaches $4.95\times$ over 24-core Numba (faster on 214/262 cases), outperforming \dace
 \texttt{auto\_optimize} ($1.46\times$) by $3.39\times$, Pluto ($1.27\times$, 191/262) by $3.03\times$ on Pluto's 191

@@ -5,30 +5,30 @@
 \centering
 \includegraphics[width=\linewidth]{figs/cpf-lowering-overview}
 \caption{One \cpf graph feeds target-specialized CPU/GPU builds (\Cref{sec:specialization}) and standalone single-file
-C/HIP with legality comments for coding agents (plus a \emph{nospec} ablation without target specialization).}
+C/CUDA/HIP with legality comments for coding agents (plus a \emph{nospec} ablation without target specialization).}
 \label{fig:lowering-overview}
-\Description{Flow diagram from Python/NumPy, Fortran, and C input programs into a blue CPF Dataflow Graph, branching into Specialized CPU C, Specialized GPU HIP, and standalone agent C/HIP.}
+\Description{Flow diagram from Python/NumPy, Fortran, and C input programs into a blue CPF Dataflow Graph, branching into Specialized CPU C, Specialized GPU CUDA/HIP, and standalone agent C/CUDA/HIP.}
 \end{figure}
 
 To let untrusted coding agents tune established parallelism directly, we implement canonicalization, specialization, and
 a standalone code emitter over \dace~\cite{ben-nun_stateful_2020}, lowering one \cpf graph to specialized CPU/GPU builds
-or standalone single-file C/HIP with per-loop legality comments (\Cref{fig:lowering-overview,fig:rendered}).
+or standalone single-file C/CUDA/HIP with per-loop legality comments (\Cref{fig:lowering-overview,fig:rendered}).
 
 \paragraph{Standalone code emission for agents.}
-We reuse \dace's Python and NumPy or C front ends~\cite{ziogas_datacentric_python_2021, calotoiu_lifting_2022} and C/HIP
+We reuse \dace's Python and NumPy or C front ends~\cite{ziogas_datacentric_python_2021, calotoiu_lifting_2022} and C/CUDA/HIP
 code generators in a standalone mode: each unit exposes a plain \texttt{extern "C"} entry point, emits only referenced
-inline helpers, compiles with stock \texttt{g++}/\texttt{gcc} or \texttt{hipcc} without \texttt{libdace} or external
+inline helpers, compiles with stock \texttt{g++}/\texttt{gcc}, \texttt{nvcc}, or \texttt{hipcc} without \texttt{libdace} or external
 BLAS libraries, and passes the held-out numerical judge (an automated compile-and-check verifier, not a large language
 model, LLM) before any agent sees it. Because syntactic clutter and multi-file boilerplate hurt LLM edit reliability,
 our agent-oriented single-file lowering (\emph{cpf-agent}) applies two cleanup passes over standard compiler output
-(\emph{cpf-std}): (i)~compact renaming shortens generated temporaries, symbols, and static helpers (\texttt{arr0},
-\texttt{sym0}, \texttt{f0}) while preserving entry signatures and removing unused helper functions; and (ii)~single-file workspace
-lowering co-locates \texttt{\_\_global\_\_} kernels with default-stream launches, drops host/device state wrappers, and
-allocates workspace temporaries from one 64-byte-aligned caller workspace; a symbolic header expression computes the
-workspace size for each problem size, and the judge rejects out-of-bounds writes.
+(\emph{cpf-std}). First, compact renaming shortens generated temporaries, symbols, and static helpers (\texttt{arr0},
+\texttt{sym0}, \texttt{f0}) and removes unused helper functions while preserving entry signatures. Second, single-file
+workspace lowering co-locates \texttt{\_\_global\_\_} kernels with default-stream launches, drops host/device state
+wrappers, and allocates workspace temporaries from one 64-byte-aligned caller workspace. A symbolic header expression
+computes the workspace size for each problem size, and the judge rejects out-of-bounds writes.
 
 \paragraph{Per-loop legality comments.}
-Proven parallelism is encoded structurally in the emitted OpenMP pragmas, HIP kernels, entry guards, and lifted library
+Proven parallelism is encoded structurally in the emitted OpenMP pragmas, CUDA/HIP kernels, entry guards, and lifted library
 operators. Above each pragma, \cpf adds one concise comment (\Cref{fig:rendered}) projecting the four outcomes of
 \Cref{tab:outcomes} onto three comment tags once Conditionally Parallel Loops lower via loop versioning: \emph{parallel}
 (qualified with its operator or schedule), \emph{sequential} (with a conflict witness or structural cause to deter data
@@ -85,7 +85,7 @@ comments above each pragma.}
 \end{figure}
 
 \paragraph{Agent configurations and ablations.}
-\Cref{tab:ladder} lists the configurations; each within-emitter ablation varies one factor of its parent. Baseline
+\Cref{tab:ladder} lists the configurations. Each within-emitter ablation varies one factor of its parent. Baseline
 \emph{none} provides original source without a skill; comparing \emph{none} vs.\ \emph{cpf-std} (two-file GPU wrappers,
 static temporary caches, reference-copy setup, comments, skill) evaluates the full \cpf bundle. Comparing \emph{cpf-std}
 vs.\ \emph{cpf-agent} (single-file workspace lowering, in-place editable file, matched prompt on 1.0.6) isolates

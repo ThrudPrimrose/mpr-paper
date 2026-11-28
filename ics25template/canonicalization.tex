@@ -20,19 +20,17 @@ elimination. Front ends raise unstructured control flow into loops and branches 
 \subsection{Normalize Statements}
 \label{ssec:normalize}
 
-Normalization removes implementation-specific source variants before lifting and dependence analysis via four steps:
-(i)~lowering front-end Parallel Loops for uniform analysis (preserving reductions and retaining declared parallelism if
-re-analysis exits \emph{Unknown});
-(ii)~undoing explicit unrolling (loop rerolling) and tiling to remove hard-coded vector widths and tile shapes;
-(iii)~iterating induction-variable substitution, statement splitting, loop-local scalar expansion (contracted back to
-scalars in \Cref{sec:specialization}), and loop-invariant code motion (LICM) to a fixpoint so cross-iteration scalar
-reads stay inside the \acd; and
-(iv)~loop distribution (fission) by strongly connected components of the statement dependence
-graph~\cite{wolfe_optimizing_1990, padua_advanced_1986} using per-array, per-axis subscript tests (keeping unresolved
-pairs connected for soundness). A final interchange brings a unit-stride loop innermost across perfectly nested loops
-when dependence vectors stay lexicographically positive and parallelism is preserved. On \Cref{sfig:running-source},
-scalar expansion replaces \texttt{s} with \texttt{s[i]} to break \war/\waw reuse, and distribution isolates the sparse
-dot product from the guarded update.
+Normalization removes implementation-specific source variants before lifting and dependence analysis. It lowers
+front-end Parallel Loops for uniform analysis, preserving reductions and retaining declared parallelism if re-analysis
+exits \emph{Unknown}. It undoes explicit unrolling (loop rerolling) and tiling to remove hard-coded vector widths and
+tile shapes. Induction-variable substitution, statement splitting, loop-local scalar expansion (contracted back to
+scalars in \Cref{sec:specialization}), and loop-invariant code motion (LICM) iterate to a fixpoint so cross-iteration
+scalar reads stay inside the \acd. Loop distribution (fission) uses strongly connected components of the statement
+dependence graph~\cite{wolfe_optimizing_1990, padua_advanced_1986} and per-array, per-axis subscript tests, keeping
+unresolved pairs connected for soundness. A final interchange brings a unit-stride loop innermost across perfectly
+nested loops when dependence vectors stay lexicographically positive and parallelism is preserved. On
+\Cref{sfig:running-source}, scalar expansion replaces \texttt{s} with \texttt{s[i]} to break \war/\waw reuse, and
+distribution isolates the sparse dot product from the guarded update.
 
 \subsection{Lift Semantics}
 \label{ssec:lift}
@@ -44,7 +42,7 @@ transpose). Two composite control-flow rewrites lower sequential control flow di
 \emph{find-first} lifts a read-only \texttt{break} loop into a min-index reduction plus a bounded Parallel Loop before
 the hit (specialized with short-circuiting chunked cancellation), and \emph{stream compaction} lifts a monotonic-cursor
 conditional append into a parallel predicate mask, an exclusive prefix \texttt{Scan}, and a parallel scatter. Algebraic
-reassociation exposes parallelism in reductions and scans whose raw loops carry \raw dependences; each rule verifies
+reassociation exposes parallelism in reductions and scans whose raw loops carry \raw dependences. Each rule verifies
 accumulator isolation, non-aliasing outputs, and operator equivalence (preserving \texttt{argmin}/\texttt{argmax}
 tie-breaking).
 
@@ -102,7 +100,7 @@ Integer Set Library (\isl)~\cite{verdoolaege_isl_2010} dependence relations. It 
 hyperplanes~\cite{lamport_parallel_1974, wolf_loop_1991}, $t = a\,i + b\,j$ with
 $(a, b)$ taken in order from $((1, 1), (1, -1), (2, 1), (2, -1), (1, 2), (1, -2))$, selecting the first with
 $a\,\Delta i + b\,\Delta j > 0$ on all dependences. That inequality guarantees a valid 1D line wavefront (ordered outer
-diagonals, parallel inner points); emitting $64 \times 64$ rectangular tiles further requires a unimodular skew $(i, w)$
+diagonals, parallel inner points). Emitting $64 \times 64$ rectangular tiles further requires a unimodular skew $(i, w)$
 with nonnegative skewed dependences ($\Delta i \ge 0 \land \Delta w \ge 0$), falling back to a line wavefront otherwise.
 In PolyBench~\cite{pouchet_polybench_2016} \texttt{seidel-2d}, dependences $(0,1),(1,-1),(1,0),(1,1)$ satisfy $(2,1)$
 and skew under $w = j + i$ to nonnegative $(\Delta i, \Delta w) \in \{(0,1),(1,0),(1,1),(1,2)\}$, so $64 \times 64$
@@ -130,8 +128,8 @@ integer arithmetic with read-only arrays and pure functions under a deterministi
 TSVC~\cite{maleki_evaluation_2011} \texttt{s171}, \Cref{fig:s171}) lie outside affine analysis yet clear directly under
 their entry or split guards. The guard costs one test per call: the guarded \texttt{s171} runs $5.2\times$ faster than
 sequential C on 24 cores and $54\times$ on the GPU (\Cref{fig:s171}). An early exit runs as a parallel first-match search
-over the whole range, so it pays off once the first hit lies late: with the hit at 1\% of $N$ the sequential loop is
-fastest on the CPU ($0.08\times$), while at 50\% the search is $3.5\times$ faster on the CPU and $51\times$ on the GPU.
+over the whole range, so it pays off once the first hit lies late. With the hit at 1\% of $N$, the sequential loop is
+fastest on the CPU ($0.08\times$). At 50\%, the search is $3.5\times$ faster on the CPU and $51\times$ on the GPU.
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codekernel]
@@ -147,9 +145,9 @@ else:
 \end{lstlisting}
 \includegraphics[width=\linewidth]{figs/microbench-guards}
 \caption{Loop versioning of a Conditionally Parallel Loop for TSVC \texttt{s171}: guard $\mathit{inc} \neq 0$ dispatches
-the Parallel Loop and falls back sequentially otherwise. Below, runtimes on one MI300A ($N = 64$M; median of 20 runs,
-95\% confidence intervals; labels: speed-up over sequential C) for \texttt{s171} and an early-exit search whose first
-hit is planted at 1\%, 50\%, or 90\% of $N$, or absent.}
+the Parallel Loop and falls back sequentially otherwise. The lower panel reports runtimes on one MI300A for
+\texttt{s171} and an early-exit search whose first hit is planted at 1\%, 50\%, or 90\% of $N$, or absent. Measurements
+use $N = 64$M, medians of 20 runs, and 95\% confidence intervals. Labels give speed-up over sequential C.}
 \label{fig:s171}
 \Description{Pseudocode of a conditionally parallel loop lowered to a parallel branch and a sequential fallback, and bar charts of guarded-loop and early-exit runtimes on CPU and GPU.}
 \end{figure}
@@ -159,7 +157,7 @@ Every loop remaining after Stage~2 exits Stage~3 with one of the four proof outc
 (\Cref{tab:outcomes}). A Sequential Loop has its do-all legality \emph{refuted} only with a concrete conflict witness
 (from Z3 over unconditional accesses or unconditional constant-offset/scalar-carried patterns), while
 \emph{structurally sequential} loops (explicitly ordered scopes, early exits, \texttt{while} loops, guard fallbacks, outer wavefront
-diagonals) record their structural cause; refuting do-all legality does not rule out another parallel algorithm. A loop
+diagonals) record their structural cause. Refuting do-all legality does not rule out another parallel algorithm. A loop
 exits \emph{Unknown} on one of three triggers: (1)~outside the \acd, (2)~Z3 exhausting its 50M \texttt{rlimit}, or (3)~a
 \sat conflict query where neither an unconditional witness nor a valid guard or split succeeds. On the running example,
 step $t$ receives witness $(N{=}1, T{=}2, K{=}1, t{=}0,1)$, whereas \texttt{a[i] = a[i-k]} depends on free parameter $k$
@@ -170,7 +168,7 @@ optimistic parallelization without rollback) forms Conditionally Parallel Loops 
 predicates (nonzero stride, positive read-ahead, injective index arrays, \Cref{fig:s171}), while
 proven~\cite{bhosale_automatic_2021} or caller-declared index facts (e.g., nondecreasing \texttt{row\_ptr}) enter Z3 as
 premises. Before the levels run, renaming copies read-ahead slices~\cite{schaad_inductive_2026} to break \war/\waw
-reuse; afterward, index-set splitting~\cite{griebl_splitting_2000} cuts unresolved loops at guard bounds
+reuse. Afterward, index-set splitting~\cite{griebl_splitting_2000} cuts unresolved loops at guard bounds
 (\texttt{i < K}, \Cref{fig:ppg-types}) or monotone crossings (\texttt{i*i < N} at $K = \lceil\sqrt{N}\rceil$, yielding
 $i < K$ true and $i \ge K$ false), keeping splits that prove parallel or lift to a scan (\Cref{sfig:running-cpf}).
 
