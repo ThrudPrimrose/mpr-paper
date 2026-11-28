@@ -54,16 +54,21 @@ means \cpf is faster).
 \paragraph{Units, agent protocol, and metrics.}
 Experimental units are \emph{kernel} (one program), \emph{case} (kernel $\times$ datatype; $131\times 2 = 262$ LLR
 cases), \emph{configuration} (\Cref{tab:ladder}), \emph{episode} (one run), and E5 \emph{variant}/\emph{family}. Agents
-run in Claude Code under equal 16-hour per-suite wall-clock limits (upfront \cpf discovery takes $<0.2\%$ of wall-clock
-budget) and 50M-token limits under weighted-token cost $C^w = w_f T_f + w_c T_c + w_o T_o$ over fresh input $T_f$,
-cached input $T_c$, and output $T_o$ (reasoning included). We assume an ideal prompt cache: every prompt token that the
-previous request of the same session already sent is a cache hit, and only the tokens appended since (the last reply,
-tool results, new instructions) are fresh. A context compaction or a new session starts with a full miss. The counts
-come from the transcript, never from the serving engine's reported hits, so they do not depend on its cache size or
-eviction. The weights normalize list prices to fresh input (\Cref{tab:token-prices}): cached input costs
-$0.10\times$--$0.20\times$ and output $3.1\times$--$8.0\times$ fresh input, with medians $0.10\times$ and $5.0\times$, also the
-most common rates. We report $(w_f,w_c,w_o) = (1,0.1,5)$ and publish the three counts per episode, so any other
-weighting follows exactly.
+run in Claude Code under equal 16-hour per-suite wall-clock limits and 50M-token limits. \cpf discovery runs ahead of
+time, once per kernel, and its forms are cached for every episode (\Cref{ssec:eval-cost}).
+
+We price tokens as normalized, API-equivalent cost, not as a bill:
+\[
+C^w = T_f + 0.1\,T_c + 5\,T_o ,
+\]
+where $T_f$ counts fresh input, $T_c$ cached input, and $T_o$ output tokens, reasoning included. We assume an ideal
+prompt cache: every prompt token that the previous request of the same session already sent is a hit, and only the
+tokens appended since (the last reply, tool results, new instructions) are fresh. A context compaction or a new session
+starts with a full miss. The counts come from the transcript, not from the serving engine's reported hits, so they do
+not depend on its cache size or eviction. The weights are the median list prices across eight current APIs, which are
+also the most common ones (\Cref{tab:token-prices}); providers range from $0.10\times$ to $0.20\times$ for cached input
+and from $3.1\times$ to $8.0\times$ for output, so the weights serve as a rough common scale. We report the three raw
+counts beside $C^w$, so any other price model follows exactly, and keep node-hours separate.
 
 \begin{table}[t]
 \centering
@@ -86,7 +91,7 @@ Claude Opus 4.6 & 5.00 & 0.50 & 25.00 & 0.10 & 5.0 \\
 Median & & & & 0.10 & 5.0 \\
 \bottable
 \end{tabular}
-\caption{API list prices (USD per million tokens) and the weights they imply relative to fresh input ($w_f = 1$).
+\caption{API list prices (USD per million tokens) and the weights they imply relative to fresh input.
 \pending{cite: provider price pages, retrieved 2026-11-28; verify each row on the provider's own page}}
 \label{tab:token-prices}
 \end{table}
@@ -104,48 +109,51 @@ launch signatures.
 \subsection{Coding Agents}
 \label{ssec:eval-agents}
 
-We follow an intervention-efficacy design: each configuration of \Cref{tab:ladder} changes only the agent's starting
-point, while the model, kernel, prompt, judge, and budget stay fixed. Every comparison is paired over kernels against
-the configuration it modifies, and reports the effect with its 95\% CI. The loop-level corpus (\texttt{llr40}) runs
-first; the scientific corpus (\texttt{scicomp40}) repeats the same comparisons.
+Each agent experiment asks whether one change to the agent's starting point helps. Everything else stays fixed: the
+model, the kernel, the task prompt, the judge, and the budget. Each comparison pairs kernels against the configuration
+it modifies and reports the starting score, the final score, the solve rate, and the weighted-token cost, each with a
+95\% CI. The loop-level corpus (\texttt{llr40}) runs first, and the scientific corpus (\texttt{scicomp40}) then repeats
+the same protocol, whatever the loop-level outcome.
 
-\paragraph{A \cpf start against the original source.}
-Four open-weight models (\texttt{gpt-oss-120b}, \texttt{Qwen3.8-27B}, \texttt{Kimi-K2.7}, \texttt{GLM-5.3}) start from
-\emph{none}, \emph{cpf-std}, or \emph{cpf-lean} on \texttt{llr40}. The comparison measures whether proven parallelism
-raises the verified speed-up an agent reaches and lowers the weighted tokens it spends (\Cref{fig:agents}). All 160
-\texttt{llr40} C/HIP \cpf starts emit and verify cleanly.
+\paragraph{Does a \cpf start help?}
+Four open-weight models (\texttt{gpt-oss-120b}, \texttt{Qwen3.8-27B}, \texttt{Kimi-K2.7}, \texttt{GLM-5.3}) start
+either from the original source (\emph{none}) or from a verified \cpf form with its skill. This comparison tests the
+whole intervention: proven parallelism, the comments that state it, and the skill that explains them
+(\Cref{fig:agents}). All 160 \texttt{llr40} C/HIP \cpf starts emit and verify cleanly.
 \pending{E3: agent speed-up, solved rates, weighted-token costs, and statistical verdicts.}
 
-\paragraph{Ablation 1: legality comments.}
-Each form runs with and without its comments (\emph{bare}), which removes the per-loop proofs and witnesses together
-with the skill's legend for them (\Cref{fig:ladder-eval}). The paired difference measures what the stated proofs add
-beyond the parallel code itself.
-\pending{E3: comment effect for cpf-std and cpf-lean.}
+\paragraph{Does lean delivery help?}
+\emph{cpf-std} and \emph{cpf-lean} carry the same parallel program, comments, and skill, and differ in how the code
+is delivered: two units over the \dace runtime, or one file without boilerplate, state, or accessor helpers. Their task
+notes match except where the form differs, so the comparison isolates delivery.
+\pending{E3: delivery effect.}
 
-\paragraph{Ablation 2: target specialization.}
-\emph{cpf-lean} runs with and without target specialization (\emph{nospec}). Specialization applies only general
-heuristics (\Cref{sec:specialization}) that an agent would otherwise apply first, so the comparison measures whether
-starting past them saves the agent work or narrows its later search.
-\pending{E3: specialization effect.}
+\paragraph{Do the stated proofs help?}
+Each form also runs \emph{bare}: the same code without its legality comments and without the part of the skill that
+explains them. The comparison therefore tests the commented evidence interface as a whole, not comment text alone.
+\pending{E3: effect of comments for cpf-std and cpf-lean.}
 
-\paragraph{Scientific kernels.}
-On \texttt{scicomp40}, general heuristics leave more performance unrealized than on loop-level kernels: the compiler
-speed-ups of \Cref{ssec:eval-compilers} are lower on the scientific corpus \pending{E1/E2 SciComp}. The same comparisons
-measure how the effect of a \cpf start changes when more of the remaining work is the agent's.
-\pending{E3: scicomp40 comparisons.}
+\paragraph{Does target specialization help?}
+\emph{cpf-lean} runs with and without target specialization (\emph{nospec}). Specialization applies general heuristics
+(\Cref{sec:specialization}) that an agent would otherwise apply itself. A better starting score alone would not show
+that it helps the agent, because agents starting from \emph{nospec} may catch up. We therefore report the unedited
+starting score and the final-over-start ratio separately.
+\pending{E3: specialization effect on starting and final scores.}
 
-\paragraph{Model scale.}
-Larger models parallelize more loops unaided, so a \cpf start can mostly save them reasoning tokens and edit-compile
-cycles, while smaller models may gain verified speed-up. Reporting every comparison per model, with output tokens and
-judge submissions per episode, separates the two effects.
-\pending{E3: per-model effects, output tokens, and submissions per episode.}
+\paragraph{Scientific kernels and models.}
+On \texttt{scicomp40}, general heuristics reach lower speed-ups than on loop-level kernels (\Cref{ssec:eval-compilers}),
+so more of the remaining work falls to the agent. The four models differ in family as well as size, so per-model
+results are model-specific evidence and do not isolate an effect of scale. Larger models may already parallelize the
+source unaided, so we also report output tokens and judge submissions per episode, which show whether a \cpf start
+mainly saves reasoning and edit-compile cycles.
+\pending{E3: scicomp40 comparisons, per-model effects, output tokens, and submissions per episode.}
 
 \begin{figure}[t]
 \centering
 \figslot{figs/e3-ladder}{\linewidth}{3.2cm}
-\caption{Ablations on \texttt{llr40} (\texttt{gpt-oss-120b}, \texttt{Qwen3.8-27B}): legality comments (\emph{cpf-std}
-and \emph{cpf-lean}, each with and without comments) and target specialization (\emph{cpf-lean} vs.\ \emph{nospec}),
-with unedited \cpf and \emph{none} for reference.
+\caption{Ablations on \texttt{llr40} (\texttt{gpt-oss-120b}, \texttt{Qwen3.8-27B}): delivery (\emph{cpf-std} vs.\
+\emph{cpf-lean}), the commented evidence interface (each form with and without comments), and target specialization
+(\emph{cpf-lean} vs.\ \emph{nospec}), with unedited \cpf and \emph{none} for reference.
 \pending{TODO E3: drawn from 1.0.5 run records}}
 \label{fig:ladder-eval}
 \Description{Small multiples of solved count, build-failure rate, score, cost, and unchanged share across cpf-std and cpf-lean configurations.}
@@ -194,6 +202,17 @@ auto-parallel GCC, and Polly, while Numba \texttt{fastmath} crashes on two cases
 \subsection{Discovery Cost and Proof Coverage}
 \label{ssec:eval-cost}
 
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/e4-cost}
+\caption{Canonicalization time per kernel (CPU target, one kernel per four cores of an MI300A node). (a) Distribution
+per corpus, median labeled; Z3 and \isl take 2.8\% of the LLR total and 0.9\% of the scientific total. (b) Time
+against the loop regions the pipeline settles, including those normalization creates from maps; the three slowest
+scientific kernels are named.}
+\label{fig:cost}
+\Description{Left, box plots with every kernel as a dot of canonicalization seconds on a log axis for LLR and SciComp. Right, a log-log scatter of canonicalization seconds against settled loop regions, rising with region count, with WarpX gather, LULESH and CloudSC at the top right.}
+\end{figure}
+
 \begin{table}[!t]
 \centering
 \normalsize
@@ -203,19 +222,11 @@ auto-parallel GCC, and Polly, while Numba \texttt{fastmath} crashes on two cases
 \toptable
 Metric & LLR (262) & Sci. (179) \\
 \midtable
-Total build (1.0.3): CPU / GPU med.\ (s) & 11.1 / 18.9 & \pending{E1/E2} \\
+End-to-end build, CPU / GPU med.\ (s) & 11.1 / 18.9 & \pending{E1/E2} \\
 \rowsep
-Discover+spec.\ / codegen / compile CPU (s) & 2514 / 169 / 552 & \pending{E1/E2} \\
+Optimize / codegen / compile, CPU total (s) & 2514 / 169 / 552 & \pending{E1/E2} \\
 \rowsep
-Discover+spec.\ / codegen / compile GPU (s) & 3182 / 183 / 2210 & \pending{E1/E2} \\
-\rowsep
-Canon.\ CPU/GPU med.\ (s) & 0.21 / 0.21 & 1.21 / 1.34 \\
-\rowsep
-Solver Z3 / \isl, CPU (s) & 2.6 / 0.1 & 19.6 / 0.5 \\
-\rowsep
-Solver Z3 / \isl, GPU (s) & 2.5 / 2.0 & 19.3 / 8.0 \\
-\rowsep
-Python/\texttt{SymPy} CPU/GPU (\%) & 97.2 / 95.2 & 99.1 / 98.9 \\
+Optimize / codegen / compile, GPU total (s) & 3182 / 183 / 2210 & \pending{E1/E2} \\
 \midtable
 Lifted library operators (\%) & \pending{E4} & \pending{E4} \\
 \rowsep
@@ -228,22 +239,32 @@ Unknown (outside \acd / Z3 budget / other) (\%) & \pending{E4} & \pending{E4} \\
 Parallel via declared fact / entry check (\%) & \pending{E4} & \pending{E4} \\
 \bottable
 \end{tabularx}
-\caption{Build cost (LLR 1.0.3 on MI300A), isolated canonicalization timing split (E4), and per-level loop coverage
-(\pending{TODO E4}).}
+\caption{Build cost from the benchmark's build-phase timers (LLR, 1.0.3, MI300A) and per-level loop coverage
+(\pending{TODO E4}). \emph{Optimize} is every step before code generation; it is a different timer from the
+isolated canonicalization of \Cref{fig:cost} and is not comparable with it.}
 \label{tab:cost-coverage}
 \end{table}
 
-Discovery is a one-time, per-kernel cost cached across targets and agent episodes (\Cref{tab:cost-coverage}). On the
-262 LLR cases, full end-to-end builds take a median of 11.1\,s (CPU) and 18.9\,s (GPU), adding only 3.4\,s (+16\%
-total) on CPU and 1.5\,s (+4.3\% total) on GPU over plain \dace \texttt{auto\_optimize} (7.7\,s / 17.4\,s median) on
-the same Python stack. Isolating the discovery pipeline shows that native solver time (Z3 + \isl) forms a minor
-irreducible floor: 2.8\,s total on LLR CPU (4.5\,s GPU) and 20.1\,s on SciComp CPU (27.3\,s GPU), with sub-millisecond
-medians across all four suites. The remaining 95.2\%--99.1\% of discovery time is pure-Python \dace graph traversal and
-\texttt{SymPy} algebra (reaching 364--487\,s on large scientific kernels such as \texttt{cloudsc} and
-\texttt{warpx\_field\_gather}, where solvers take $<0.3$\,s). While this prototype overhead is negligible for cached
-ahead-of-time builds and coding agents ($<0.2\%$ of the agent wall-clock budget), moving the deterministic passes into
-compiled C++ or Rust with a native symbolic engine (e.g., \texttt{SymEngine}) would target the 95\%--99\% interpreter
-share while leaving the native solver and backend-compiler floor unchanged.
+Discovery is a one-time cost per kernel, paid ahead of time and cached across targets and agent episodes. On the
+loop-level corpus, full end-to-end builds take a median of 11.1\,s on the CPU and 18.9\,s on the GPU
+(\Cref{tab:cost-coverage}), 3.4\,s and 1.5\,s more than plain \dace \texttt{auto\_optimize} (7.7\,s and 17.4\,s) on
+the same Python stack. Canonicalization alone takes a median of 0.21\,s per loop-level kernel and 1.21\,s per
+scientific kernel (\Cref{fig:cost}a). Our implementation is in Python, and that dominates its time: Z3 and \isl take
+only 0.9\%--4.8\% of each corpus total, and the remaining 95.2\%--99.1\% is spent in the Python implementation,
+predominantly \dace graph work and \texttt{SymPy} operations.
+
+\paragraph{The scientific tail.}
+A few scientific kernels take minutes, and their time tracks the number of loop regions the pipeline processes
+(\Cref{fig:cost}b). Normalization deliberately lowers array-syntax maps into loop regions so that every loop is
+re-analyzed uniformly. The five slowest kernels then settle 947--3{,}514 loop regions and take 137--487\,s, through
+repeated \dace graph traversals and \texttt{SymPy} simplifications over the expanded representation. Native solving
+stays small even here: the largest Z3 time among the five is 5.29\,s, on LULESH, and \texttt{warpx\_field\_gather},
+which starts with no imperative loop, settles 3{,}514 loop regions in 486.7\,s without calling Z3 or \isl. We therefore
+attribute the tail to graph and symbolic work over the lowered representation, not to solver difficulty. Shortening
+it requires a faster implementation of the same pipeline: fewer repeated traversals, memoized simplification, a native
+symbolic engine such as \texttt{SymEngine}, and compiled graph passes. We have not measured how much each would save.
+These measurements characterize one-time discovery; they do not evaluate interactive or just-in-time compilation, and
+the tail remains a limitation of the current prototype.
 \pending{E4: per-outcome loop coverage and 1.0.5 timing refresh.}
 
 \subsection{Production Fortran Applicability}
