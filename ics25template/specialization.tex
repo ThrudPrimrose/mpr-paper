@@ -10,8 +10,8 @@ generation emits the guard of every Conditionally Parallel Loop via loop version
 \texttt{if ($P$) parallel else sequential} (collapsing to one loop when $P$ resolves statically).
 
 \paragraph{One canonical form, two target lowerings.}
-Read-ahead anti-dependences (\Cref{fig:specialize-antidep}) illustrate how one discovered parallel form lowers
-differently per target. Canonicalization copies \texttt{A[K:N]} into a snapshot so all iterations run in parallel
+A read-ahead anti-dependence (\Cref{sfig:spec-input}) illustrates how one discovered parallel form lowers differently
+per target (\Cref{fig:specialize-antidep}). Canonicalization copies \texttt{A[K:N]} into a snapshot so all iterations run in parallel
 (\Cref{sfig:spec-snap}). GPU specialization keeps the full snapshot to saturate thousands of threads. CPU specialization
 recognizes the snapshot pattern and, whenever $N - K > K(T+1)$, lowers it into a parallel prologue $[0, K)$ plus $T$
 parallel outer chunks $[s_c, s_{c+1})$ of width $C = \max(K, \lceil (N - 2K)/T \rceil) \ge K$ with
@@ -68,7 +68,7 @@ doall c in [0:T]:
 \centering
 \includegraphics[width=\linewidth]{figs/microbench-antidep-affine-k8}
 \caption{Runtime of both lowerings on CPU (24 cores) and GPU of one MI300A ($N = 64$M, $K = 8$, affine $f$): median of
-20 runs with 95\% CIs. Labels show speed-up over sequential C \texttt{-O3}.}
+20 runs with 95\% confidence intervals (CIs). Labels show speed-up over sequential C \texttt{-O3}.}
 \label{sfig:spec-perf}
 \end{subfigure}
 \caption{Target specialization of one anti-dependence ($1 \le K \le N$) for GPU~(b) vs.\ CPU~(c) and measured runtimes

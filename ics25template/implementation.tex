@@ -86,7 +86,7 @@ comments above each pragma.}
 
 \paragraph{Agent configurations and ablations.}
 \Cref{tab:ladder} lists the configurations. Each within-emitter ablation varies one factor of its parent. Baseline
-\emph{none} provides original source without a skill; comparing \emph{none} vs.\ \emph{cpf-std} (two-file GPU wrappers,
+\emph{none} provides original source without a skill. Comparing \emph{none} vs.\ \emph{cpf-std} (two-file GPU wrappers,
 static temporary caches, reference-copy setup, comments, skill) evaluates the full \cpf bundle. Comparing \emph{cpf-std}
 vs.\ \emph{cpf-agent} (single-file workspace lowering, in-place editable file, matched prompt on 1.0.6) isolates
 single-file workspace lowering, while \emph{nospec}, \emph{bare}, and \emph{no skill} isolate target specialization,

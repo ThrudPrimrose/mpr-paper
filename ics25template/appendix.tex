@@ -3,9 +3,9 @@
 
 The propositions of \Cref{sec:canon} rest on a central property of the \acd: every loop query reduces to a first-order
 formula whose truth on any fixed admissible input is independent of execution order. The proofs assume the model of
-\Cref{sec:model} (non-aliasing containers, static loop and branch structure, explicit control flow, overflow-free index
+\Cref{sec:model} (non-aliasing abstract arrays, structured loops and branches, overflow-free index
 arithmetic, admissible inputs) and sound \unsat answers and models from Z3. \Cref{lem:levels,lem:renaming,lem:split} and
-\Cref{prop:outcome} restate classical results for this model; \Cref{lem:acd,lem:chunks} are specific to \cpf.
+\Cref{prop:outcome} restate classical results for this model. \Cref{lem:acd,lem:chunks} are specific to \cpf.
 
 \subsection{The Analyzable Control Domain and Its Queries}
 \label{app:queries}
@@ -13,10 +13,10 @@ arithmetic, admissible inputs) and sound \unsat answers and models from Z3. \Cre
 Let $\mathcal{A}$ denote the theory of nonlinear integer arithmetic with read-only arrays and uninterpreted pure
 functions, and let $L$ iterate $i$ over $D_L(\sigma) = \{ i : \mathit{lo}(\sigma) \le i < \mathit{hi}(\sigma) \}$. Here
 $\sigma$ collects parameters, enclosing iteration variables, and the contents of arrays unmodified by $L$. Each access
-$a$ in the body has a kind (read or write), a container $X_a$, an inner-iterator domain $D_a(i, \sigma)$, a
+$a$ in the body has a kind (read or write), an abstract array $X_a$, an inner-iterator domain $D_a(i, \sigma)$, a
 multidimensional index vector $\Phi_a(i, \mathbf{j}, \sigma)$, and a path predicate $g_a(i, \mathbf{j}, \sigma)$, the
 conjunction of branch conditions around $a$. $L$ lies in the \acd when $\mathit{lo}$, $\mathit{hi}$, and every
-$D_a$, $\Phi_a$, and $g_a$ are terms of $\mathcal{A}$ reading no container or scalar written by $L$.
+$D_a$, $\Phi_a$, and $g_a$ are terms of $\mathcal{A}$ reading no array or scalar written by $L$.
 
 \begin{lemma}\label[lemma]{lem:acd}
 For $L$ in the \acd, ``two distinct iterations $i \neq i'$ conflict'' is a first-order formula of $\mathcal{A}$
@@ -25,22 +25,22 @@ order in which the iterations run.
 \end{lemma}
 
 \begin{proof}
-Iterations $i \neq i'$ conflict when two dynamic accesses to one container, at least one of them a write, reach the same
+Iterations $i \neq i'$ conflict when two dynamic accesses to one array, at least one of them a write, reach the same
 index vector:
 $C_L(\sigma) = \bigvee_{(a, b)} \exists i \neq i' \in D_L(\sigma),\, \mathbf{j} \in D_a(i,\sigma),\,
 \mathbf{j}' \in D_b(i',\sigma).\; g_a(i,\mathbf{j},\sigma) \land g_b(i',\mathbf{j}',\sigma) \land
 \Phi_a(i,\mathbf{j},\sigma) = \Phi_b(i',\mathbf{j}',\sigma)$,
 over pairs $(a, b)$ with $X_a = X_b$ and a write among them. Each term is in $\mathcal{A}$ and reads only values that no
 iteration of $L$ changes, so on a fixed admissible input its value is identical in every order. A guard or subscript
-that reads a container $L$ writes denotes a value of earlier iterations, which no order-independent formula over
-$\sigma$ states; such a loop lies outside the \acd and stays \emph{Unknown}.
+that reads an array $L$ writes denotes a value of earlier iterations, which no order-independent formula over
+$\sigma$ states. Such a loop lies outside the \acd and stays \emph{Unknown}.
 \end{proof}
 
 With premises $\Pi$ (the predicates checked at entry, declared preconditions, facts proven on the producing code,
-and the predicate of a guarded version), the stage asks three queries. The \emph{conflict query}
+and the predicate of a Conditionally Parallel version), the stage asks three queries. The \emph{conflict query}
 $\exists \sigma.\; \Pi(\sigma) \land C_L(\sigma)$ makes $L$ parallel when \unsat. The \emph{reduction query} is the
 conflict query without the accesses to recognized accumulators. The \emph{witness query} keeps only the accesses that
-run on every iteration and whose subscripts and bounds name iteration variables and sizes; a model gives sizes and two
+run on every iteration and whose subscripts and bounds name iteration variables and sizes. A model gives sizes and two
 conflicting iterations refuting unrestricted do-all legality.
 
 \subsection{The Levels Decide the Conflict Query}
@@ -53,8 +53,8 @@ Levels one and three mark a loop parallel only if the conflict query is \unsat.
 \begin{proof}
 With negative strides already normalized to positive steps, level one decides a pair of accesses without the solver when one dimension carries the same index $a\,i + b$ with
 $a \ne 0$ on both sides, when a greatest-common-divisor test over the loop's start and step proves the two subscripts
-disjoint~\cite{banerjee_dependence_1988}, or when a linear certificate shows equality holds only for equal iterations. Each makes the pair's disjunct of $C$ false for $i \ne i'$. Level three passes the remaining pairs to the
-solver and marks the loop parallel only when every pair is \unsat. Level two marks no loop parallel; it only keeps a
+disjoint~\cite{banerjee_dependence_1988}, or when a linear certificate shows equality holds only for equal iterations. Each makes the pair's disjunct of $C_L$ false for $i \ne i'$. Level three passes the remaining pairs to the
+solver and marks the loop parallel only when every pair is \unsat. Level two marks no loop parallel. It only keeps a
 skew, as the wavefront paragraph below proves.
 \end{proof}
 
@@ -62,21 +62,23 @@ skew, as the wavefront paragraph below proves.
 \label{app:outcome}
 
 \begin{proof}
-By \Cref{lem:acd}, $C$ states the accesses of every iteration exactly, independent of the order.
+By \Cref{lem:acd}, $C_L$ states the accesses of every iteration exactly, independent of the order.
 \emph{Parallel.} The conflict query is \unsat (\Cref{lem:levels}), so no admissible input admits two conflicting
 iterations, and any two iterations meet Bernstein's conditions~\cite{bernstein_analysis_1966}. Every order is a
 product of swaps of adjacent, commuting iterations, so every order yields the final state of the sequential order.
 \emph{Reduction.} Every conflict lies on an accumulator that is read nowhere else, so only its final value is
-observed. That value folds the iterations' contributions with an operator of the table, which is treated as
-associative and commutative, so every order and association yields it up to reassociation.
-\emph{Guarded.} The entry check evaluates the predicate on the input; if it holds, the conflict query with the
-predicate as a premise is \unsat and the parallel case applies, and otherwise the original loop runs.
+observed. That value folds the iterations' contributions with a recognized associative and commutative operator, so
+every order and association yields it up to reassociation.
+\emph{Conditionally Parallel.} The entry check evaluates the predicate on the input. If it holds, the conflict query with the
+predicate as a premise is \unsat and the parallel case applies. Otherwise, the original loop runs.
 \emph{Sequential.} A model of the witness query gives sizes and iterations $i \ne i'$ whose accesses reach one
 element, one of them a write. Those accesses run on every iteration and their subscripts depend only on iteration
-variables and sizes, so whenever both iterations run, both accesses reach that element. The two patterns admit only
-accesses and assignments outside every branch: a write and a read whose subscripts differ by a constant in $i$
-reach one element in iterations separated by that constant, and a symbol assigned on every iteration is read by the
-next one.
+variables and sizes, so whenever both iterations run, both accesses reach that element, refuting unrestricted do-all
+legality. The two patterns admit only accesses and assignments outside every branch: a write and a read whose
+subscripts differ by a constant in $i$ reach one element in iterations separated by that constant, and a symbol
+assigned on every iteration is read by the next one.
+\emph{Unknown.} When a loop lies outside the \acd or no outcome is decided within budget, it remains a Sequential Loop,
+which trivially preserves outputs.
 \end{proof}
 
 A wavefront applies the parallel case to the points along each skew line. Level two keeps a skew only when no two
@@ -95,7 +97,7 @@ taken before $L$ preserves the outputs.
 
 \begin{proof}
 The sequential read of iteration $i$ sees the value held before $L$, which the copy holds. For a read-ahead
-$\psi(i) = i + K$ against the writes $X[i']$, the hypothesis holds when $K \ge 0$; a symbolic $K$ is guarded by
+$\psi(i) = i + K$ against the writes $X[i']$, the hypothesis holds when $K \ge 0$. A symbolic $K$ is guarded by
 $K \ge 1$, and the original loop runs otherwise. Scalar expansion is the case of a scalar written before it is read in every iteration.
 \end{proof}
 
@@ -117,11 +119,12 @@ On every admissible input, canonicalization preserves the observable outputs und
 \end{theorem}
 
 \begin{proof}
-Every rewrite preserves the outputs: normalization replaces terms by equal terms or enumerates the same iterations in
-the same order (and stride-1 permutation interchanges a unit-stride loop innermost only after verifying parallel legality both before and
-after the swap); renaming and splitting by \Cref{lem:renaming,lem:split}; distribution because its statement graph
-keeps every pair its tests cannot separate~\cite{wolfe_optimizing_1990}; lifting by \Cref{prop:lifting}; the
-outcomes and fusion by \Cref{prop:outcome}, since fusion applies only when the fused loop's conflict query is \unsat.
+Every rewrite preserves the outputs. Normalization replaces terms by equal terms or enumerates the same iterations in
+the same order. Loop interchange moves a unit-stride loop innermost only after verifying parallel legality
+before and after the interchange. Renaming and index-set splitting preserve outputs by \Cref{lem:renaming,lem:split}. Loop distribution
+preserves outputs because its statement graph keeps every pair its tests cannot separate~\cite{wolfe_optimizing_1990}.
+Lifting preserves outputs by \Cref{prop:lifting}. The outcomes and loop fusion preserve outputs by \Cref{prop:outcome}, since
+loop fusion applies only when the fused loop's conflict query is \unsat.
 \end{proof}
 
 \subsection{Proof of \Cref{prop:lifting}}
@@ -135,10 +138,10 @@ $x_s \oplus a_1 \oplus \dots \oplus a_n$ in some bracketing, equal to every othe
 identity where its test fails, which the rule makes safe by requiring a total, trap-free contribution. Argmin and
 argmax reduce (value, index) pairs under the order that keeps the loop's tie rule.
 \emph{Scan.} When the output array $y$ does not alias the recurrence input $\delta$ and each stored element satisfies
-$y_m = y_{m-1} \oplus \delta_m$ symbolically, the loop computes the prefix fold realized by a parallel
-scan~\cite{blelloch_scans_1989}. A carry distance $d$ splits the indices into $d$ residue classes, each such a
+$y_m = y_{m-1} \oplus \delta_m$ symbolically, the loop computes the prefix fold realized by a parallel prefix
+scan~\cite{ladner_parallel_1980, blelloch_scans_1989}. A carry distance $d$ splits the indices into $d$ residue classes, each such a
 recurrence. For a \emph{state scan}, $s_n = (f_{d_{n-1}} \circ \dots \circ f_{d_0})(s_0)$ and composition is
-associative~\cite{fisher_scans_1994}; the solver proves that compositions stay within a table of $E$ end states or an
+associative~\cite{kogge_parallel_1973, fisher_scans_1994, mytkowicz_data-parallel_2014}. The solver proves that compositions stay within a table of $E$ end states or an
 affine map over $\mathbb{R}$ or $\mathrm{GF}(2)$, so block summaries compose in order.
 \emph{Bulk and library array operators.} The symbolic check proves that every stored element equals the operator's
 definition over values no iteration changes, so loop and operator compute the same function.
@@ -165,7 +168,7 @@ outer chunks run in parallel), the outputs equal those of \Cref{sfig:spec-input}
 In the sequential loop, iteration $i$ reads $A[i + K]$ before iteration $i + K \ge i$ writes it, so it sees the value
 held before the loop. In the prologue $[0, K)$, $i + K \in [K, 2K) = [s_0, s_0 + K)$, so every read comes from
 $\texttt{seam}[0]$ and prologue iterations run in parallel. Inside chunk $c$, if $i + K < s_{c+1}$, iteration $i + K$
-lies later in the same chunk and has not run; otherwise $s_{c+1} \le i + K < s_{c+1} + K$, which was saved in
+lies later in the same chunk and has not run. Otherwise, $s_{c+1} \le i + K < s_{c+1} + K$, which was saved in
 $\texttt{seam}[c+1]$ before any write. Distinct iterations across the prologue and all chunks write distinct elements.
 \end{proof}
 
@@ -173,59 +176,6 @@ $\texttt{seam}[c+1]$ before any write. Distinct iterations across the prologue a
 \label{app:limits}
 
 These proofs establish output preservation and soundness of every recorded loop outcome for our fixed rewrite pipeline.
-Termination assumes simplification terminates (\Cref{sec:specialization}), and lifted $\min$, $\max$, argmin, and argmax
+Termination assumes simplification terminates (\Cref{sec:canon,sec:specialization}), and lifted $\min$, $\max$, argmin, and argmax
 assume NaN-free inputs. Lifting an affine recurrence composes steps as $(c_2 c_1,\, c_2 d_1 + d_2)$, which in floating
 point distributes a product over a sum and may introduce rounding differences beyond reassociation.
-
-\section{Reasons of Unknown Loops}
-\label{app:unknown-reasons}
-Every \emph{Unknown} loop names a specific blocking reason in its emitted comment, refining the three \emph{Unknown}
-triggers of \Cref{ssec:derive} into five diagnostic groups (\Cref{tab:unknown-reasons}). The last column states the fact
-or rewrite that would enable a parallel proof. (Small-trip-count serialization is a specialization cost decision on
-already-proven loops, not an \emph{Unknown} outcome.)
-
-\begin{table}[t]
-\centering
-\footnotesize
-\tablegridsetup
-\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.13\linewidth}|>{\raggedright\arraybackslash}p{0.42\linewidth}|>{\raggedright\arraybackslash}p{0.36\linewidth}@{}}
-\toptable
-Group & Reason & What would make it parallel \\
-\midtable
-(i) index & two iterations may write one element & distinct indices (an injective map) \\
-\rowsep
- & every iteration writes the same elements & a private copy or a reduction \\
-\rowsep
- & conditional write at an unfixed index & distinct indices \\
-\rowsep
- & writes may overlap across iterations & disjoint writes \\
-\rowsep
- & an index the loop assigns, not modeled & an affine index \\
-\midtable
-(ii) read & a read may see an earlier iteration's write & no earlier write to what it reads \\
-\rowsep
- & a guard reads data the loop writes & no earlier write to what it reads \\
-\rowsep
- & a read known only as a bounded range & an affine index \\
-\rowsep
- & the conflict needs a value computed before the loop & a fact bounding that value \\
-\midtable
-(iii) scalar & a scalar may hand a value to the next iteration & assign it before each read \\
-\rowsep
- & a scalar is read after the loop & keep the last value (last-private) \\
-\midtable
-(iv) model & bounds or step not analyzable & integer bounds fixed before the loop \\
-\rowsep
- & the body holds a block the analyzer cannot read & rewrite it as a branch \\
-\rowsep
- & a side effect whose order counts & an effect whose order does not matter \\
-\rowsep
- & the analyzer refused the loop, citing the array & inspect the named array \\
-\midtable
-(v) budget & the solver hit its \texttt{rlimit} budget & a simpler index or a fact \\
-\bottable
-\end{tabular}
-\caption{Diagnostic reasons named on \emph{Unknown} loops, refining the three triggers of \Cref{ssec:derive}, with the
-fact or rewrite that would enable a parallel proof.}
-\label{tab:unknown-reasons}
-\end{table}

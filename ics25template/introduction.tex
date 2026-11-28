@@ -62,9 +62,9 @@ Second, \cpf introduces the \emph{Analyzable Control Domain (\acd)} for counted 
 subscripts depend only on unmodified values, allowing conflict checks independent of execution order even on polynomial
 and indirect accesses. Three target-neutral stages normalize equivalent source variants, lift algebraic loops
 (reductions, scans, dense algebra) into library operators, and derive parallelism before lowering. In
-\Cref{sfig:running-cpf}, scalar expansion removes false dependences on \texttt{s}, loop distribution isolates the sparse dot
-product for reduction lifting, index-set splitting at $K$ separates the guarded update, and scan lifting turns the
-remaining recurrence into a parallel scan.
+\Cref{sfig:running-cpf}, scalar expansion removes false dependences on \texttt{s}, distribution isolates the dot
+product for reduction lifting, splitting at $K$ separates the guarded update, and scan lifting turns the remaining
+recurrence into a parallel scan (\Cref{sfig:running-runtimes}).
 
 \textbf{Coding agents should start from code whose parallelism a compiler has already proven.} Because \cpf emits its
 carried proof outcomes as clean, single-file C, CUDA, or HIP \emph{after} canonicalization, agents start from proven
@@ -86,7 +86,8 @@ We realize this separation in \cpf and make three contributions:
           variability studies evaluating recovered parallel structure, agent-oriented lowering (\emph{cpf-std} vs.\
           \emph{cpf-agent}), target specialization (\emph{nospec}), and per-loop comments (\pending{TODO E3/E4: fill in
           once experiments land}), alongside a validated compiler-only baseline of $4.95\times$ CPU and $43.7\times$ GPU
-          over Numba on 262 MI300A cases ($0.76\times$ paired geometric mean of hand-tuned Triton, median $0.98\times$),
+          over Numba on 262 MI300A cases ($0.76\times$ paired geometric-mean speed-up of \cpf over hand-tuned Triton, median
+           $0.98\times$),
           $1.57\times$--$1.69\times$ tighter five-compiler source-variant spread across 17 families
           ($1.50\times$--$1.59\times$ geomean, $1.00\times$--$1.01\times$ median), and lowering of three unmodified
           production Fortran kernels.

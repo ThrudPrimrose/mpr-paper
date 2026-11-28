@@ -20,8 +20,8 @@ analysis outcomes stay attached across passes and lowering. Every loop carries o
           (\texttt{A[2*i+1]}), polynomial (\texttt{A[i*i]}), and indirect (\texttt{A[idx[i]]}) subscripts uniformly.
           Edges carry accessed subsets (data dependences) or explicit ordering constraints for operations with side
           effects (I/O, ordered external calls, and distributed communication). Side-effect-free nodes with no graph
-          path between them may run in any order; side-effecting operations preserve their ordering and keep any
-          directly enclosing loop Sequential.
+          path between them may run in any order. Side-effecting operations preserve their ordering and keep any directly
+          enclosing loop Sequential.
     \item \textbf{Control-flow scopes and three IR loop types.} Each scope holds a nested dataflow graph and is a
           \emph{Branch} or one of three loop types:
           (a)~\emph{Sequential Loop} (counted loops and uncounted \texttt{while}/early-exit loops outside the \acd);
@@ -99,9 +99,9 @@ A loop $L$ lies in the \acd when: (1)~$L$ is a counted loop with symbolic bounds
 $[\mathit{lo}, \mathit{hi})$ and step (uncounted \texttt{while} and unlifted early-exit loops stay Sequential Loops
 outside the \acd); (2)~its bounds, enclosed branch guards, and array subscripts are terms over unmodified values
 (parameters, enclosing iterators, read-only arrays, and \emph{pure functions}, i.e., side-effect-free functions
-depending only on their arguments); and (3)~no container or scalar written by $L$ is read by any bound, guard, or subscript of
+depending only on their arguments); and (3)~no array or scalar written by $L$ is read by any bound, guard, or subscript of
 $L$. Unlike a polyhedral Static Control Part (SCoP), which restricts bounds, guards, and subscripts to affine functions,
-the \acd admits polynomial and indirect subscripts; in \Cref{sfig:running-source}, loop \texttt{i} lies in the \acd
+the \acd admits polynomial and indirect subscripts. In \Cref{sfig:running-source}, loop \texttt{i} lies in the \acd
 despite indirect bounds \texttt{row\_ptr[i]} because \texttt{row\_ptr} is read-only.
 
 \begin{lemma}[Order-independent conflict query]\label[lemma]{lem:acd-body}

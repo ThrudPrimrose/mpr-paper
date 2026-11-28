@@ -67,13 +67,13 @@
 <path d="M 168.80 49.50 L 168.80 53.70 L 173.00 53.70" fill="#F6F8FA" stroke="#1F2328" stroke-width="0.55" stroke-linejoin="round"/>
 <text x="163.38" y="61.82" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, monospace" font-size="5.2" fill="#0550AE" text-anchor="middle" font-weight="bold" xml:space="preserve">&lt;/&gt;</text>
 <rect x="163.00" y="66.70" width="12.20" height="6.20" rx="1.0" fill="#E2725B" stroke="#FFFFFF" stroke-width="0.45"/>
-<text x="169.10" y="71.30" font-family="Inter, sans-serif" font-size="4.1" fill="#FFFFFF" text-anchor="middle" font-weight="bold" xml:space="preserve">HIP</text>
+<text x="169.10" y="71.30" font-family="Inter, sans-serif" font-size="4.1" fill="#FFFFFF" text-anchor="middle" font-weight="bold" xml:space="preserve">GPU</text>
 <text x="179.00" y="55.00" font-family="Inter, sans-serif" font-size="5.5" fill="#E2725B" text-anchor="start" font-weight="bold" xml:space="preserve">Specialized GPU</text>
-<text x="179.00" y="63.00" font-family="Inter, sans-serif" font-size="4.6" fill="#1F2328" text-anchor="start" xml:space="preserve">HIP / CUDA kernels</text>
+<text x="179.00" y="63.00" font-family="Inter, sans-serif" font-size="4.6" fill="#1F2328" text-anchor="start" xml:space="preserve">CUDA / HIP kernels</text>
 <text x="179.00" y="70.30" font-family="Inter, sans-serif" font-size="4.4" fill="#3F3F46" text-anchor="start" xml:space="preserve">Fusion + snapshots</text>
 <rect x="148.00" y="83.00" width="92.00" height="41.00" rx="1.2" fill="#EEF5FC" stroke="#0550AE" stroke-width="0.9"/>
 <rect x="148.00" y="83.00" width="3.00" height="41.00" rx="0.8" fill="#0550AE" stroke="none" stroke-width="0.6"/>
-<text x="155.00" y="92.00" font-family="Inter, sans-serif" font-size="5.2" fill="#0550AE" text-anchor="start" font-weight="bold" xml:space="preserve">Agent C/HIP (spec. / nospec)</text>
+<text x="155.00" y="92.00" font-family="Inter, sans-serif" font-size="5.2" fill="#0550AE" text-anchor="start" font-weight="bold" xml:space="preserve">Agent C/CUDA/HIP</text>
 <path d="M 155.50 96.00 L 169.80 96.00 L 174.00 100.20 L 174.00 118.00 L 155.50 118.00 Z" fill="#FFFFFF" stroke="#1F2328" stroke-width="0.65" stroke-linejoin="round"/>
 <path d="M 169.80 96.00 L 169.80 100.20 L 174.00 100.20" fill="#F6F8FA" stroke="#1F2328" stroke-width="0.55" stroke-linejoin="round"/>
 <text x="164.38" y="108.32" font-family="Inconsolatazi4, Inconsolata, DejaVu Sans Mono, monospace" font-size="5.2" fill="#0550AE" text-anchor="middle" font-weight="bold" xml:space="preserve">&lt;/&gt;</text>

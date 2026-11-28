@@ -230,20 +230,21 @@ Bars show five-compiler geometric mean, markers each compiler, and labels \cpf s
 \end{figure}
 
 Normalization and lifting reduce structural and runtime spread across equivalent source variants
-(\Cref{tab:spellings,fig:e5-spellings}). Across 17 verified LLR families (45 variants), 16/17 families (41/45 variants;
-\texttt{shift\_add} excluded) match on coarse IR shape (\texttt{MapEntry}/\allowbreak\texttt{LoopRegion} counts and
-library-node class set); on pre-specialization name-normalized \sdfg signatures, 23/45 match their family's first sorted
-representative (including representatives) and 4/17 share one signature across all members (\pending{TODO (E5 refresh):
-re-run on 1.0.5/1.0.6 to confirm 17/17 after the affine-scan fix and re-measure 64-thread runs with warm-up}). At 1
-thread with no-fast-math \texttt{-O3} downstream flags (under \cpf's lifting reassociation rules), \cpf tightens
-geometric-mean source-variant spread by $1.57\times$--$1.69\times$ (from $1.73\times$--$1.81\times$ to
-$1.05\times$--$1.13\times$) with $1.50\times$--$1.59\times$ aggregate geometric-mean speed-up ($1.00\times$--$1.01\times$
-median; $1.22\times$--$1.29\times$ without \texttt{jacobi2d\_\allowbreak sweep\_\allowbreak copy}).
+(\Cref{tab:spellings,fig:e5-spellings}). Across 17 verified LLR families (45 variants), 16/17 families (41/45 variants,
+excluding \texttt{shift\_add}) match on coarse IR shape (\texttt{MapEntry}/\allowbreak\texttt{LoopRegion} counts and
+library-node class set). On pre-specialization name-normalized \sdfg signatures, 23/45 variants match their family's
+first sorted representative (including representatives), and 4/17 families share one signature across all members
+(\pending{TODO (E5 refresh): re-run on 1.0.5/1.0.6 to confirm 17/17 after the affine-scan fix and re-measure 64-thread
+runs with warm-up}). At 1 thread with no-fast-math \texttt{-O3} downstream flags (under \cpf's lifting reassociation
+rules), \cpf tightens geometric-mean source-variant spread by $1.57\times$--$1.69\times$ (from $1.73\times$--$1.81\times$
+to $1.05\times$--$1.13\times$) with $1.50\times$--$1.59\times$ aggregate geometric-mean speed-up. Median speed-ups range
+from $1.00\times$ to $1.01\times$. Excluding \texttt{jacobi2d\_\allowbreak sweep\_\allowbreak copy}, aggregate
+geometric-mean speed-ups range from $1.22\times$ to $1.29\times$.
 
 Spread reduction holds at 1 thread under \texttt{-ffast-math} ($1.56\times$--$1.66\times$ tighter,
-$1.44\times$--$1.53\times$ faster); archived 64-thread runs hit OpenMP cold-start outliers (NVC
+$1.44\times$--$1.53\times$ faster). Archived 64-thread runs hit OpenMP cold-start outliers (NVC
 \texttt{tsvc\_2\_s000}: 21\,ms vs.\ 0.82\,ms) and LLVM OpenMP slowdowns and are deferred to the warmed-up refresh.
-\texttt{objdump} AVX2 counts explain the main gains: in \texttt{jacobi2d\_\allowbreak sweep\_\allowbreak copy}, swapped
+\texttt{objdump} AVX2 counts explain the main gains. In \texttt{jacobi2d\_\allowbreak sweep\_\allowbreak copy}, swapped
 loops suppress AVX2 ($24.1\times$--$50.8\times$ spread) until \cpf unifies both variants ($1.01\times$--$1.06\times$
-spread, $40.5\times$--$49.9\times$ faster); in unrolled \texttt{sum} (11-way) and \texttt{add\_one} (prime-17),
-rerolling and \texttt{Reduce} lifting unify vector counts ($1.00\times$--$1.08\times$ spread).
+spread, $40.5\times$--$49.9\times$ faster). In unrolled \texttt{sum} (11-way) and \texttt{add\_one} (prime-17), rerolling
+and \texttt{Reduce} lifting unify vector counts ($1.00\times$--$1.08\times$ spread).

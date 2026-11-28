@@ -286,8 +286,8 @@ operators, and classify remaining loops over the Analyzable Control Domain via s
 \smt queries. Compilers specialize \cpf with target cost heuristics. Coding agents start from single-file C, CUDA, or
 HIP carrying proven parallel structure, runtime guards, conflict witnesses, and named blockers. Specialized \cpf passed
 validation on all 262 MI300A loop-level cases and achieved $4.95\times$ CPU and $43.7\times$ GPU geometric-mean speed-ups
-over Numba. Against hand-tuned Triton, the paired geometric-mean speed-up of \cpf was $0.76\times$ (95\% CI
-$[0.66, 0.89]$), with a $0.98\times$ median and \cpf faster on 116/261 shared cases. Controlled 100-kernel and
+over Numba. Against hand-tuned Triton, the paired geometric-mean speed-up of \cpf was $0.76\times$ (95\% confidence
+interval $[0.66, 0.89]$), with a $0.98\times$ median and \cpf faster on 116/261 shared cases. Controlled 100-kernel and
 20-episode variability studies ablate parallel structure, single-file lowering, specialization, and legality comments
 (\pending{TODO E3: insert measured solved rates, speed-ups, weighted-token costs, dispersion, and the effects of
 \emph{cpf-agent} and comments}).
