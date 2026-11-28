@@ -28,7 +28,7 @@ agent and 1.0.5+ sweeps run on AMD MI250X GPUs in pinned containers (GCC~16.2.0,
 Python~3.12.3, Numba~0.68.0, Triton~3.6.0, Z3~5.1.0, islpy~2026.2.2, and \dace-extended~1.0.3 for recorded baselines).
 \pending{1.0.5 commit, Pluto, PPCG, Claude Code, vLLM, model checkpoints}. Spelling invariance runs on dual-socket AMD
 Epyc~7742 (AVX2) with GCC~16.2.0, Clang~22.1.8, Intel ICX~2026.1.1, NVIDIA NVC~26.9, and AMD AOCC~6.0. Compiler runs
-span 441 HPCAgent-Bench~\pending{cite: HPCAgent-Bench} kernels: the 262-case (131-kernel $\times$ 2 datatypes)
+span 441 HPCAgent-Bench~\pending{cite: HPCAgent-Bench} kernels: the 262-kernel
 loop-level reasoning (LLR) corpus (249 single-nest, combining adapted TSVC~\cite{maleki_evaluation_2011} with fusion,
 wavefront, scan, argmax, anti-dependence, and scatter) and 179 scientific kernels. Agent runs cover \texttt{llr40},
 \texttt{scicomp40} (C), and \texttt{ml40} (HIP). The 20 distributed kernels are reported separately, leaving 100
@@ -52,23 +52,14 @@ geometric-mean speed-ups over Numba (95\% log-space confidence intervals, CIs~\c
 means \cpf is faster).
 
 \paragraph{Units, agent protocol, and metrics.}
-Experimental units are \emph{kernel} (one program), \emph{case} (kernel $\times$ datatype; $131\times 2 = 262$ LLR
-cases), \emph{configuration} (\Cref{tab:ladder}), \emph{episode} (one run), and E5 \emph{variant}/\emph{family}. Agents
+Experimental units are \emph{kernel} (one program), \emph{case} (kernel $\times$ datatype; the 262 LLR kernels run in
+\texttt{float64}, one case each), \emph{configuration} (\Cref{tab:ladder}), \emph{episode} (one run), and E5 \emph{variant}/\emph{family}. Agents
 run in Claude Code under equal 16-hour per-suite wall-clock limits and 50M-token limits. \cpf discovery runs ahead of
 time, once per kernel, and its forms are cached for every episode (\Cref{ssec:eval-cost}).
 
-We price tokens as normalized, API-equivalent cost, not as a bill:
-\[
-C^w = T_f + 0.1\,T_c + 5\,T_o ,
-\]
-where $T_f$ counts fresh input, $T_c$ cached input, and $T_o$ output tokens, reasoning included. We assume an ideal
-prompt cache: every prompt token that the previous request of the same session already sent is a hit, and only the
-tokens appended since (the last reply, tool results, new instructions) are fresh. A context compaction or a new session
-starts with a full miss. The counts come from the transcript, not from the serving engine's reported hits, so they do
-not depend on its cache size or eviction. The weights are the median list prices across eight current APIs, which are
-also the most common ones (\Cref{tab:token-prices}); providers range from $0.10\times$ to $0.20\times$ for cached input
-and from $3.1\times$ to $8.0\times$ for output, so the weights serve as a rough common scale. We report the three raw
-counts beside $C^w$, so any other price model follows exactly, and keep node-hours separate.
+Token cost is a normalized, API-equivalent cost, $C^w = T_f + 0.1\,T_c + 5\,T_o$ over fresh input, cached input, and
+output tokens (reasoning included), with the median list-price weights of \Cref{tab:token-prices}. We assume an ideal
+prompt cache: input a session already sent is a hit in its next request. The raw counts are reported beside $C^w$.
 
 \begin{table}[t]
 \centering
@@ -202,16 +193,17 @@ auto-parallel GCC, and Polly, while Numba \texttt{fastmath} crashes on two cases
 \subsection{Discovery Cost and Proof Coverage}
 \label{ssec:eval-cost}
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/e4-cost}
-\caption{Canonicalization time per kernel (CPU target, one kernel per four cores of an MI300A node). (a) Distribution
-per corpus, median labeled; Z3 and \isl take 2.8\% of the LLR total and 0.9\% of the scientific total. (b) Time
-against the loop regions the pipeline settles, including those normalization creates from maps; the three slowest
-scientific kernels are named.}
+\caption{Build and discovery cost on MI300A; boxes show quartiles, dots every kernel, labels the median in seconds.
+(a) End-to-end build per LLR kernel of every system (the compiler runs of \Cref{fig:compilers}). (b) Canonicalization
+alone per kernel (CPU target, one kernel per four cores); Z3 and \isl take 2.8\% of the LLR total and 0.9\% of the
+scientific total. (c) Canonicalization time against the loop regions the pipeline settles, including those
+normalization creates from maps; the three slowest scientific kernels are named.}
 \label{fig:cost}
-\Description{Left, box plots with every kernel as a dot of canonicalization seconds on a log axis for LLR and SciComp. Right, a log-log scatter of canonicalization seconds against settled loop regions, rising with region count, with WarpX gather, LULESH and CloudSC at the top right.}
-\end{figure}
+\Description{Left, box plots of build seconds per LLR kernel for GCC, GCC auto-parallel, Polly, Pluto, Numba, DaCe auto-optimize and CPF on the CPU and PPCG, Triton, DaCe auto-optimize and CPF on the GPU. Middle, box plots of canonicalization seconds for LLR and SciComp. Right, a log-log scatter of canonicalization seconds against settled loop regions, rising with region count, with WarpX gather, LULESH and CloudSC at the top right.}
+\end{figure*}
 
 \begin{table}[!t]
 \centering
@@ -222,8 +214,6 @@ scientific kernels are named.}
 \toptable
 Metric & LLR (262) & Sci. (179) \\
 \midtable
-End-to-end build, CPU / GPU med.\ (s) & 11.1 / 18.9 & \pending{E1/E2} \\
-\rowsep
 Optimize / codegen / compile, CPU total (s) & 2514 / 169 / 552 & \pending{E1/E2} \\
 \rowsep
 Optimize / codegen / compile, GPU total (s) & 3182 / 183 / 2210 & \pending{E1/E2} \\
@@ -247,15 +237,16 @@ isolated canonicalization of \Cref{fig:cost} and is not comparable with it.}
 
 Discovery is a one-time cost per kernel, paid ahead of time and cached across targets and agent episodes. On the
 loop-level corpus, full end-to-end builds take a median of 11.1\,s on the CPU and 18.9\,s on the GPU
-(\Cref{tab:cost-coverage}), 3.4\,s and 1.5\,s more than plain \dace \texttt{auto\_optimize} (7.7\,s and 17.4\,s) on
-the same Python stack. Canonicalization alone takes a median of 0.21\,s per loop-level kernel and 1.21\,s per
-scientific kernel (\Cref{fig:cost}a). Our implementation is in Python, and that dominates its time: Z3 and \isl take
+(\Cref{fig:cost}a), 3.4\,s and 1.5\,s more than plain \dace \texttt{auto\_optimize} (7.7\,s and 17.4\,s) on the same
+Python stack. The C baselines build in about 0.2\,s, Numba in 1.7\,s, PPCG in 1.9\,s, and Triton in 1.4\,s, so \cpf
+pays about 11\,s (CPU) to 17\,s (GPU) more per kernel than these compilers, once. Canonicalization alone takes a median of 0.21\,s
+per loop-level kernel and 1.21\,s per scientific kernel (\Cref{fig:cost}b). Our implementation is in Python, and that dominates its time: Z3 and \isl take
 only 0.9\%--4.8\% of each corpus total, and the remaining 95.2\%--99.1\% is spent in the Python implementation,
 predominantly \dace graph work and \texttt{SymPy} operations.
 
 \paragraph{The scientific tail.}
 A few scientific kernels take minutes, and their time tracks the number of loop regions the pipeline processes
-(\Cref{fig:cost}b). Normalization deliberately lowers array-syntax maps into loop regions so that every loop is
+(\Cref{fig:cost}c). Normalization deliberately lowers array-syntax maps into loop regions so that every loop is
 re-analyzed uniformly. The five slowest kernels then settle 947--3{,}514 loop regions and take 137--487\,s, through
 repeated \dace graph traversals and \texttt{SymPy} simplifications over the expanded representation. Native solving
 stays small even here: the largest Z3 time among the five is 5.29\,s, on LULESH, and \texttt{warpx\_field\_gather},
