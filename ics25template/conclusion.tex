@@ -2,9 +2,9 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-\cpf turns \acd queries into persistent optimization state for target specializers and coding agents. Order-independent
-analysis of affine, polynomial, and indirect loops produces persistent array facts and dual-sided \smt evidence,
-exposing one discovered structure to both consumers. On 262 MI300A cases, specialized \cpf validates 262/262 and
+\cpf records \acd analysis results for target specializers and coding agents. Order-independent analysis of affine,
+polynomial, and indirect loops retains array facts, \unsat legality results, and \sat conflict witnesses so both
+consumers optimize the same parallel structure. On 262 MI300A cases, specialized \cpf validates 262/262 and
 reaches $4.95\times$ CPU and $43.7\times$ GPU over Numba, $10.86\times$ GPU over \dace \texttt{auto\_optimize} on the
 identical backend, $3.03\times$--$7.69\times$ over CPU auto-parallelizers, and $1.53\times$ over PPCG. Its paired
 geometric-mean speed-up over Triton is $0.89\times$ (median $0.97\times$, $\ge 0.9\times$ on 67\% of cases), and
@@ -14,6 +14,7 @@ and variability, proof coverage, scientific and production kernels, and matched-
 
 \paragraph{Limitations and threats to validity.} Canonicalization uses a fixed, non-confluent pipeline with six
 ordered 2D skews, no time tiling, and a 50M-unit Z3 resource cap. Reassociation/distributivity, overflow-free indexing,
-and non-aliasing remain trusted premises. Full builds take 11--19\,s median, with 95\%--99\% of discovery time in
-pure-Python/\texttt{SymPy} passes and $<1$\,ms median in native Z3/\isl. The variability protocol covers four kernels,
-and E5's structural matching uses coarse IR shapes.
+and non-aliasing remain trusted premises. Full builds take 11--19\,s median. Canonicalization spends 95\%--99\% of its
+time outside native Z3/\isl, which have a combined median below 1\,ms. The variability protocol covers four kernels,
+and E5's structural matching uses coarse IR shapes. The agent ablations vary \cpf delivery and annotations; starting
+from third-party auto-parallelizer output remains untested.

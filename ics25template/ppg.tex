@@ -15,7 +15,7 @@ analysis outcomes stay attached across passes and lowering. Every loop carries o
           nondecreasing \texttt{row\_ptr}, injective index maps), avoiding array delinearization (recovering
           multidimensional indices from linearized array accesses)~\cite{maslov_delinearization_1992,
           grosser_delinearization_2015} and pointer-provenance recovery~\cite{lee_reconciling_2018,
-          weber_relaxing_2025} for clean C/CUDA/HIP emission (\Cref{tab:ir-compare}).
+          weber_relaxing_2025} for standalone C/CUDA/HIP emission (\Cref{tab:ir-compare}).
     \item \textbf{Statements and subset edges.} A \emph{statement} pairs a computation with its accessed subsets,
           $A_0[\Phi_0] \leftarrow f(A_1[\Phi_1], \dots)$, where each index vector $\Phi_k$ covers affine
           (\texttt{A[2*i+1]}), polynomial (\texttt{A[i*i]}), and indirect (\texttt{A[idx[i]]}) subscripts uniformly.
@@ -42,7 +42,7 @@ analysis outcomes stay attached across passes and lowering. Every loop carries o
           and library-backed operators such as fast Fourier transforms). Distributed communication collectives (e.g., \texttt{Allreduce})
           are modeled as side-effecting library nodes carrying both data subsets and ordering edges.
 \end{enumerate}
-The \cpf invariants are IR-independent. Our implementation realizes them over \dace's Stateful Dataflow multiGraph
+The \cpf invariants do not depend on the backing IR. Our implementation realizes them over \dace's Stateful Dataflow multiGraph
 (\sdfg)~\cite{ben-nun_stateful_2020}, which supplies structured control-flow scopes, dataflow states, symbolic subsets,
 and library nodes.
 
@@ -59,9 +59,9 @@ LLVM~\cite{lattner_llvm_2004} & erased & raw ptr & implicit$^{*}$ & intrinsics &
 \rowsep
 \texttt{affine}~\cite{lattner_mlir_2021} & yes & no & yes & no & \texttt{emitc} & pass-local \\
 \rowsep
-\texttt{scf+linalg} & yes & yes$^{\dagger}$ & yes & \texttt{linalg} & \texttt{emitc} & par./red.$^{\dagger}$ \\
+\shortstack[l]{\texttt{scf+linalg}\\\cite{lattner_mlir_2021}} & yes & yes$^{\dagger}$ & yes & \texttt{linalg} & \texttt{emitc} & par./red.$^{\dagger}$ \\
 \rowsep
-HLFIR~\cite{flang_hlfir_2023} & yes & yes & yes & Fortran & no & none \\
+High-Level Fortran IR (HLFIR)~\cite{flang_hlfir_2023} & yes & yes & yes & Fortran & no & none \\
 \rowsep
 \cpf & yes & yes & yes & yes & yes & carried \\
 \bottable
@@ -89,8 +89,7 @@ multiply-add contraction (\texttt{reassoc} and \texttt{contract}), no-math-\text
 \texttt{nnan} premise covers lifting $\min$, $\max$, argmin, and argmax into reductions. Unrestricted
 \texttt{-ffast-math}, \texttt{-ffinite-math-only}, reciprocal approximation, and approximate math functions lie
 outside this model. To test lowering of production Fortran constructs, our \texttt{dace-fortran} front end on LLVM
-Flang's High-Level Fortran IR
-(HLFIR)~\cite{flang_hlfir_2023, brown_flang_2024} splits derived-type arrays into structure-of-arrays, flattens jagged
+Flang's HLFIR~\cite{flang_hlfir_2023, brown_flang_2024} splits derived-type arrays into structure-of-arrays, flattens jagged
 arrays into data plus offsets, and preserves Fortran dummy-argument non-aliasing on three evaluated production kernels
 (\Cref{ssec:eval-apps}).
 
@@ -117,9 +116,9 @@ $i \neq i'$ conflict'' reduces to
 $C_L(\sigma) = \bigvee_{(a,b)} \exists i \neq i' \in D_L(\sigma),\, \mathbf{j} \in D_a(i,\sigma),\,
 \mathbf{j}' \in D_b(i',\sigma).\; g_a(i,\mathbf{j},\sigma) \land g_b(i',\mathbf{j}',\sigma) \land
 \Phi_a(i,\mathbf{j},\sigma) = \Phi_b(i',\mathbf{j}',\sigma)$
-over same-array access pairs $(a, b)$ with a write ($\mathbf{j},\mathbf{j}'$ inner iterators, $g_a$ path guards,
-$\Phi_a = \Phi_b$ component-wise index-vector equality; quantifier-free per fixed dynamic access instance). On any fixed
-admissible input, its truth is independent of $L$'s iteration order.
+over same-array access pairs $(a, b)$ with a write ($\mathbf{j},\mathbf{j}'$ inner iterators, $g_a$ path guards, and
+$\Phi_a = \Phi_b$ component-wise index-vector equality). On any fixed admissible input, its truth is independent of
+$L$'s iteration order.
 \end{lemma}
 \begin{proof}
 Iterations $i \neq i'$ conflict iff two same-array dynamic accesses (with a write) reach the same index vector. By the
