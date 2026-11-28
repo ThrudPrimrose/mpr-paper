@@ -3,7 +3,7 @@
 \begin{figure}[t]
 \centering
 \begin{subfigure}{\linewidth}
-\begin{lstlisting}[style=codekernel,basicstyle=\ttfamily\footnotesize\color{codetxt},numberstyle=\scriptsize\color{codeln},xleftmargin=1.7em]
+\begin{lstlisting}[style=codekernel,xleftmargin=1.7em]
 (*\codedesc{\# T steps: sparse mat-vec (CSR) + recurrence for i >= K}*)
 # assumes: no alias; 0 <= col[k] < N; K >= 1
 for t in [0:T]:
@@ -42,8 +42,9 @@ for t in [0:T]:
 \end{subfigure}
 \caption{Running example, its guarded update in five views, and its runtime. Unlike Control-Flow Graphs (CFGs) and
 Program Dependence Graphs (PDGs), the program graph exposes abstract-array subsets and \cpf splits line~8 at
-$\min(K, N)$ via index-set splitting into a \texttt{doall} loop and a sequential recurrence (lifted to a scan in
-\Cref{sfig:running-cpf}). \texttt{[a:b]} denotes a half-open range.}
+$\min(K, N)$ via index-set splitting into a \emph{Parallel Do-All Loop} (\texttt{doall}) and a sequential recurrence
+(lifted to a scan in \Cref{sfig:running-cpf}). Green comments describe code; purple comments state legality facts or assumptions;
+\texttt{[a:b]} denotes a half-open range.}
 \label{fig:teaser}
 \Description{Three stacked panels: (a) input source code with shaded line 8 and a curved arrow pointing down to (b) five representations of the distributed guarded update (pseudocode, CFG, PDG, program graph, and Canonical Parallel Form), and (c) a bar chart of the example's runtime without CPF (Numba, GCC) and as CPF on the CPU and GPU.}
 \end{figure}

@@ -22,22 +22,24 @@ an order.
 
 \begin{figure}[htbp]
 \centering
-\begin{lstlisting}[style=codekernel,mathescape=false]
-# QE: !$omp do over the blocks of G vectors
+\begin{lstlisting}[style=codekernel,xleftmargin=1.7em,mathescape=false]
+(*\codedesc{\# QE: !\$omp do over the blocks of G vectors}*)
 for iblock in [0:numblock]:
-    for na in [0:nat]:
-        for ig in [iblock*bs : min(ngms, (iblock+1)*bs)]:
-            rhoc[nl[ig]] += aux[na, ig] * eigts1[na, mill[ig, 0] + nr1]
+  for na in [0:nat]:
+    for ig in [iblock*bs : min(ngms, (iblock+1)*bs)]:
+      # unstated: nl injective (needed for race-free iblock)
+(*\codehlline*)      rhoc[nl[ig]] += aux[na,ig] * eigts1[na, mill[ig,0]+nr1]
 \end{lstlisting}
-\caption{The augmentation-charge scatter of \texttt{addusxx\_g} in Quantum ESPRESSO \pending{cite: QE,
-PW/src/us\_exx.f90}, in C order with QE's loops and strides. The parallel loop over blocks of G vectors is free of races
-only because the FFT index map \texttt{nl} holds no grid point twice; the code neither states nor checks this property.}
+\caption{Augmentation-charge scatter of \texttt{addusxx\_g} in Quantum {ESPRESSO} (QE)~\cite{giannozzi_qe_2017},
+\texttt{PW/src/us\_exx.f90}, in C order with QE's loops and strides. The parallel loop over blocks of G vectors is free of races
+only because the fast Fourier transform index map \texttt{nl} holds no grid point twice (highlighted line~6); the code neither states nor
+checks this property. \pending{QE version or commit for the reproduced source}.}
 \label{fig:qe-addus}
 \Description{Python-like loop nest: blocks of G vectors (parallel in QE), atoms, and the G vectors of a block, adding
-each atom's charge to the FFT grid through the index map nl.}
+each atom's charge to the fast Fourier transform grid through the index map nl, with the scatter line highlighted.}
 \end{figure}
 
-Some of these orders depend on the input data. Quantum ESPRESSO runs the scatter of \Cref{fig:qe-addus} in parallel
+Some of these orders depend on the input data. Quantum {ESPRESSO} runs the scatter of \Cref{fig:qe-addus} in parallel
 because its index map \texttt{nl} is injective, a fact the code neither states nor checks. An agent that recognizes
 the scatter but not its premise writes the same parallel loop for any index map, and a repeated index then loses
 updates. \pending{E8 blind data-facts study, experiments/E8-blind-facts: X\% of N answers from Y models parallelized
@@ -77,7 +79,7 @@ start from this representation.}
 \Description{Pseudocode of the running example after canonicalization.}
 \end{figure}
 
-We address this gap by analyzing parallelism once and sharing the result between target specializers and untrusted
+We address this gap by analyzing parallelism once and sharing the result between CPU/GPU code generation and untrusted
 coding agents. The Canonical Parallel Form (\cpf) stores this result in an intermediate representation (IR), separating
 static parallelism analysis from target-specific optimization and agent tuning (\Cref{sec:model}). Under explicit
 invalidation rules, distinct abstract arrays do not overlap, descriptors retain array facts, and every loop records its
@@ -92,11 +94,11 @@ unrestricted do-all execution. In \Cref{sfig:running-cpf}, scalar expansion remo
 loop distribution isolates the reduction, index-set splitting at $K$ separates the guarded update, and scan lifting
 replaces the recurrence with a parallel scan (\Cref{sfig:running-runtimes}).
 
-\textbf{Coding agents should start from code whose parallelism a compiler has already proven.} The \acd and \cpf's
-retained analysis results make this starting point possible for non-affine loops. Target specializers consume discovered loops
-and lifted operators without repeating discovery; agents receive the same outcomes as single-file C, CUDA, or HIP with
-guards, conflict witnesses, and reasons for sequential execution. Both consumers therefore optimize the exposed parallel
-structure, with agents focusing their budgets on the schedules and layouts that remain after canonicalization.
+\cpf gives coding agents a starting file whose parallelism a compiler has already analyzed, including non-affine loops
+in the \acd. CPU/GPU code generation reuses the recorded loop outcomes and lifted operators without repeating the
+analysis. Agents receive the same outcomes as single-file C, CUDA, or HIP with guards, conflict witnesses, and reasons
+for sequential execution. Both can therefore optimize the exposed parallel structure, with agents focusing their budgets
+on the schedules and layouts that remain after canonicalization.
 
 We make three contributions:
 \begin{enumerate}[label=(\roman*)]

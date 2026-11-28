@@ -12,7 +12,7 @@ agent lowering (\texttt{row(i)}, \texttt{v}, \texttt{c} abbreviate \texttt{[row\
 \Description{Diagram of the canonicalization and specialization pipeline from source to CPF and CPU/GPU code.}
 \end{figure*}
 
-Three target-neutral discovery stages establish Conditions~(i)--(iii) of \cpf before any hardware mapping
+Three target-neutral canonicalization stages establish Conditions~(i)--(iii) of \cpf before any hardware mapping
 (\Cref{fig:pipeline}): normalization removes false (storage) dependences, semantic lifting replaces algebraic
 recurrences with library operators, and parallelism derivation classifies remaining loops and selectively fuses legal
 scopes. Every rewrite in the three stages preserves observable outputs (\extref{thm:canon}). The stages run in fixed
@@ -25,26 +25,30 @@ by dead-code elimination. Front ends raise unstructured control flow into loops 
 \begin{figure}[t]
 \centering
 \begin{subfigure}[t]{0.48\linewidth}
-\begin{lstlisting}[style=codekernel,basicstyle=\ttfamily\scriptsize\color{codetxt},numbers=none,xleftmargin=0.2em]
-# over-fused, imperfect
+\begin{minipage}[t][6.8\baselineskip][t]{\linewidth}
+\begin{lstlisting}[style=codekernel,numbers=none,xleftmargin=0.2em]
+(*\codedesc{\# over-fused, imperfect}*)
 for i in [1:N]:
   for j in [0:M]:
     A[j,i] = B[j,i] + 1
   y[i] = y[i-1] + A[0,i]
 \end{lstlisting}
+\end{minipage}
 \caption{Over-fused input: the recurrence serializes \texttt{i}, and the imperfect nest prevents interchange.}
 \label{sfig:norm-before}
 \end{subfigure}\hfill
 \begin{subfigure}[t]{0.49\linewidth}
-\begin{lstlisting}[style=codekernel,basicstyle=\ttfamily\scriptsize\color{codetxt},numbers=none,xleftmargin=0.2em]
-# perfect, unit-stride i
+\begin{minipage}[t][6.8\baselineskip][t]{\linewidth}
+\begin{lstlisting}[style=codekernel,numbers=none,xleftmargin=0.2em]
+(*\codedesc{\# perfect, unit-stride i}*)
 for j in [0:M]:
   for i in [1:N]:
     A[j,i] = B[j,i] + 1
-# isolated (lifts to scan)
+# parallel -- lifts to scan
 for i in [1:N]:
   y[i] = y[i-1] + A[0,i]
 \end{lstlisting}
+\end{minipage}
 \caption{After loop distribution and loop interchange.}
 \label{sfig:norm-after}
 \end{subfigure}
@@ -81,15 +85,16 @@ sparse dot product so each resulting nest can be lifted and proven independently
 \subsection{Lift Semantics}
 \label{ssec:lift}
 
-Semantic lifting recognizes loops implementing high-level operators and replaces them with library nodes from the three
-core families of \Cref{sec:model} (\emph{Reductions}, \emph{Scans}, and \emph{Bulk and library array operators}, here
-covering \texttt{einsum}, \texttt{symm}, rank-$k$ updates \texttt{syrk}/\texttt{syr2k}, inverse, unpivoted LU, copy, fill, and
-transpose). Two composite control-flow rewrites lower sequential control flow directly into those primitives:
-\emph{find-first} lifts a \texttt{break} loop whose exit predicate reads no loop-written state into a min-index reduction
-plus a bounded loop over the prefix before the hit. A conflict-free prefix becomes a Parallel Loop (specialized with
-short-circuiting chunked cancellation); otherwise, the bounded loop stays sequential. \emph{Stream compaction} lifts a
-monotonic-cursor conditional append into a parallel predicate mask, an exclusive prefix \texttt{Scan}, and a parallel
-scatter. Algebraic
+Semantic lifting replaces loops implementing high-level operators with library nodes from the three core families of
+\Cref{sec:model}: \emph{Reductions}, \emph{Scans}, and \emph{Bulk and library array operators}. The bulk operators
+covered here are \texttt{einsum}, \texttt{symm}, rank-$k$ updates \texttt{syrk}/\texttt{syr2k}, inverse, unpivoted LU,
+copy, fill, and transpose. Two composite control-flow rewrites lower sequential control flow directly into these
+primitives. \emph{Find-first} locates the first iteration satisfying an exit condition. It lifts a \texttt{break} loop whose exit
+predicate reads no loop-written state into a min-index reduction plus a bounded loop over the prefix before the hit. A
+conflict-free prefix becomes a Parallel Loop (specialized with short-circuiting chunked cancellation); otherwise, the
+bounded loop stays sequential. \emph{Stream compaction} selects elements satisfying a condition while preserving their
+order. It replaces a loop that appends these elements through a monotonically increasing write cursor with a parallel
+predicate mask, an exclusive prefix \texttt{Scan}, and a parallel scatter. Algebraic
 reassociation exposes parallelism in reductions and scans whose raw loops carry \raw dependences. Each rule verifies
 accumulator isolation, non-aliasing outputs, and operator equivalence (preserving \texttt{argmin}/\texttt{argmax}
 tie-breaking).
@@ -114,8 +119,8 @@ preserves observable outputs under the equivalence of \Cref{sec:model} (\extref{
 \label{ssec:derive}
 
 Parallelism derivation classifies every remaining loop via a cost-ordered three-level pipeline over \acds combining
-subscript tests, affine wavefronts, and \smt queries (\Cref{tab:levels}). Routine loops
-settle cheaply at early levels so exact solvers run only on unresolved pairs or sequential affine nests.
+subscript tests, affine wavefronts, and \smt queries (\Cref{tab:levels}). The first two levels handle common affine
+cases. Z3 examines only access pairs or sequential affine nests that remain unresolved.
 
 \begin{table}[t]
 \centering
@@ -179,7 +184,7 @@ integer arithmetic with read-only arrays and pure functions under a deterministi
 (\texttt{rlimit}). Polynomial guards (\texttt{i*i < N}) and symbolic-stride writes (\texttt{a[i*inc]} in
 TSVC~\cite{maleki_evaluation_2011} \texttt{s171}, \Cref{fig:s171}) lie outside affine analysis yet clear directly under
 entry guards or index-set splitting. The guard costs one test per call: the guarded \texttt{s171} runs $5.2\times$ faster than
-sequential C on 24 cores and $54\times$ on the GPU (\Cref{fig:s171}). An early exit runs as a parallel first-match search
+sequential C on 24 cores and $54\times$ on the GPU (\Cref{fig:s171}). An early exit runs as a parallel find-first search
 over the whole range, so it pays off once the first hit lies late. With the hit at 1\% of $N$, the sequential loop is
 fastest on the CPU ($0.08\times$). At 50\%, the search is $3.5\times$ faster on the CPU and $51\times$ on the GPU.
 
@@ -206,13 +211,13 @@ sequential C; dashed lines mark its median.}
 \end{figure}
 
 \paragraph{Outcomes, witnesses, and supporting rewrites.}
-Every loop remaining after Stage~2 exits Stage~3 with one of the four proof outcomes of \Cref{sec:model}
+Every loop remaining after Stage~2 exits Stage~3 with one of the four analysis outcomes of \Cref{sec:model}
 (\Cref{tab:outcomes}). A Sequential Loop has its do-all legality \emph{refuted} only with a concrete conflict witness
 (from Z3 over unconditional accesses or unconditional constant-offset/scalar-carried patterns), while
 \emph{structurally sequential} loops (explicitly ordered scopes, early exits, \texttt{while} loops, guard fallbacks, outer wavefront
 diagonals) record their structural cause. Refuting do-all legality does not rule out another parallel algorithm. A loop
-exits \emph{Unknown} on one of three triggers: (1)~outside the \acd, (2)~Z3 exhausting its 50M \texttt{rlimit}, or (3)~a
-\sat conflict query where no unconditional witness, entry guard, or index-set splitting succeeds. On the running example,
+exits \emph{Unknown} on one of three triggers: (i)~outside the \acd, (ii)~Z3 exhausting its 50M \texttt{rlimit}, or
+(iii)~a \sat conflict query where no unconditional witness, entry guard, or index-set splitting succeeds. On the running example,
 step $t$ receives witness $(N{=}1, T{=}2, K{=}1, t{=}0,1)$, whereas \texttt{a[i] = a[i-k]} depends on free parameter $k$
 and gets no unconditional witness.
 
@@ -243,7 +248,7 @@ Sequential & Do-all legality refuted or structural order & Witness + dep.\ kind,
 Unknown & Outside \acd, Z3 \texttt{rlimit}, or unwitnessed \sat & Trigger and blocking access (sequential fallback) \\
 \bottable
 \end{tabularx}
-\caption{Stage~3 proof outcomes and attached evidence matching the four \cpf outcomes of \Cref{sec:model}.}
+\caption{Stage~3 analysis outcomes and attached evidence matching the four \cpf outcomes of \Cref{sec:model}.}
 \label{tab:outcomes}
 \end{table}
 

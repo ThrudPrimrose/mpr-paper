@@ -11,18 +11,19 @@ C/CUDA/HIP with legality comments for coding agents (plus a \emph{nospec} ablati
 \Description{Flow diagram from Python/NumPy, Fortran, and C input programs into a blue CPF Dataflow Graph, branching into Specialized CPU C, Specialized GPU CUDA/HIP, and standalone agent C/CUDA/HIP.}
 \end{figure}
 
-To let untrusted coding agents tune established parallelism directly, we implement canonicalization, specialization, and
-a standalone code emitter over \dace~\cite{ben-nun_stateful_2020}, lowering one \cpf graph to specialized CPU/GPU builds
-or standalone single-file C/CUDA/HIP with per-loop legality comments (\Cref{fig:lowering-overview,fig:rendered}).
+We implement canonicalization, specialization, and a standalone code emitter over
+\dace~\cite{ben-nun_stateful_2020}. One \cpf graph lowers to specialized CPU/GPU builds or standalone single-file
+C/CUDA/HIP with per-loop legality comments, letting untrusted coding agents tune established parallelism directly
+(\Cref{fig:lowering-overview,fig:rendered}).
 
 \paragraph{Standalone code emission for agents.}
 We reuse \dace's Python, NumPy, and C front ends~\cite{ziogas_datacentric_python_2021, calotoiu_lifting_2022} and
 C/CUDA/HIP code generators in a standalone mode. Each generated unit exposes a stable C entry point, compiles with stock
 C/CUDA/HIP toolchains without \texttt{libdace} or external BLAS libraries, and passes a held-out numerical judge before
 agent use. This automated compile-and-check verifier uses no large language model (LLM). To reduce syntactic clutter and
-multi-file boilerplate, our agent-oriented single-file lowering (\emph{cpf-lean}) compacts generated names, removes
-unused helpers, and emits kernels, launches, and workspace management in one self-contained file while preserving entry
-signatures. Standard compiler output (\emph{cpf-std}) retains separate host and device units. The judge rejects
+multi-file boilerplate, our single-file output (\emph{cpf-lean}) compacts generated names, removes unused helpers, and
+emits kernels, launches, and workspace management in one self-contained file while preserving entry signatures. The
+standard output (\emph{cpf-std}) retains separate host and device units. The judge rejects
 out-of-bounds writes in either form.
 
 \paragraph{Per-loop legality comments.}
@@ -31,10 +32,10 @@ operators. Above each pragma, \cpf adds one concise comment (\Cref{fig:rendered}
 lower via loop versioning, the four outcomes of \Cref{tab:outcomes} map onto three comment tags: \emph{parallel}
 (qualified with its operator or schedule), \emph{sequential} (with a conflict witness or structural cause to deter data
 races on ordered loops), and \emph{unknown} (naming the blocking access with a conservative sequential fallback). A
-brief file header summarizes loop tags while the agent skill (an in-context instruction document supplying only the
-three-tag comment legend, with no hardware tuning recipes) keeps per-turn context compact. Emitted comments describe the
-verified starting file: scheduling edits that preserve iteration spaces and accesses retain those outcomes, whereas
-fusion, layout, or index edits require rechecking and final submissions are validated numerically as-is.
+brief file header summarizes these tags. The agent skill is an in-context instruction document that supplies the
+three-tag comment legend without hardware tuning recipes, keeping per-turn context compact. Emitted comments describe
+the verified starting file: scheduling edits that preserve iteration spaces and accesses retain those outcomes, whereas
+fusion, layout, or index edits require rechecking. Final submissions are validated numerically as-is.
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codec]
