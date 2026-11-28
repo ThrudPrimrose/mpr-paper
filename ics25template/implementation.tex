@@ -22,7 +22,7 @@ BLAS libraries, and passes the held-out numerical judge (an automated compile-an
 model, LLM) before any agent sees it. Because syntactic clutter and multi-file boilerplate hurt LLM edit reliability,
 our agent-oriented single-file lowering (\emph{cpf-agent}) applies two cleanup passes over standard compiler output
 (\emph{cpf-std}): (i)~compact renaming shortens generated temporaries, symbols, and static helpers (\texttt{arr0},
-\texttt{sym0}, \texttt{f0}) while preserving entry signatures and stripping dead helpers; and (ii)~single-file workspace
+\texttt{sym0}, \texttt{f0}) while preserving entry signatures and removing unused helper functions; and (ii)~single-file workspace
 lowering co-locates \texttt{\_\_global\_\_} kernels with default-stream launches, drops host/device state wrappers, and
 allocates workspace temporaries from one 64-byte-aligned caller workspace; a symbolic header expression computes the
 workspace size for each problem size, and the judge rejects out-of-bounds writes.
@@ -87,7 +87,7 @@ comments above each pragma.}
 \paragraph{Agent configurations and ablations.}
 \Cref{tab:ladder} lists the configurations; each within-emitter ablation varies one factor of its parent. Baseline
 \emph{none} provides original source without a skill; comparing \emph{none} vs.\ \emph{cpf-std} (two-file GPU wrappers,
-static transient caches, reference-copy setup, comments, skill) evaluates the full \cpf bundle. Comparing \emph{cpf-std}
+static temporary caches, reference-copy setup, comments, skill) evaluates the full \cpf bundle. Comparing \emph{cpf-std}
 vs.\ \emph{cpf-agent} (single-file workspace lowering, in-place editable file, matched prompt on 1.0.6) isolates
 single-file workspace lowering, while \emph{nospec}, \emph{bare}, and \emph{no skill} isolate target specialization,
 comments, and the skill legend. We attach no remarks to raw sequential source: with dependences still entangled,

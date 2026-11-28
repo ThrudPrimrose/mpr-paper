@@ -14,9 +14,9 @@ Unlike verified compiler passes, coding agents are treated as \emph{untrusted op
 checks or numerical validation, and missing or ambiguous dependences can break semantics~\cite{chen_pcebench_2025,
 taneja_llm-vectorizer_2024, deo_remarks_2026, qian_repoomp_2026}. On imperative code, an agent must discover parallel
 structure, preserve legality, and tune across targets at once. \Cref{sfig:running-source} shows all three barriers in
-six lines: scalar \texttt{s} adds removable storage reuse across independent rows; indirect bounds \texttt{row\_ptr[i]}
-lie outside affine domains; and \texttt{y[i] = s + y[i-1]} for $i \ge K$ is a true flow recurrence
-(\Cref{fig:ppg-types}). Before tuning, an agent must separate removable bookkeeping, liftable recurrences, and mandatory
+six lines: scalar \texttt{s} creates false (anti- and output) dependences across independent rows; indirect bounds
+\texttt{row\_ptr[i]} lie outside affine domains; and \texttt{y[i] = s + y[i-1]} for $i \ge K$ is a true flow recurrence
+(\Cref{fig:ppg-types}). Before tuning, an agent must separate false dependences, liftable recurrences, and mandatory
 ordering.
 
 Prior parallelizers and remark-guided pipelines address parts of this workflow, yet prior agent pipelines attach remarks
@@ -55,7 +55,7 @@ representation.}
 
 We address this gap with the Canonical Parallel Form (\cpf), an evidence-carrying intermediate representation (IR) that
 separates fixed-order parallelism discovery from exploitation (\Cref{sec:model}). Two design choices distinguish \cpf
-from prior IRs and compiler-remark pipelines (which attach missed-optimization remarks to source). First, \cpf makes
+from prior IRs and remark-guided agent pipelines (which feed compiler missed-optimization remarks back to an agent). First, \cpf makes
 both array facts and loop proof outcomes \emph{persistent} (carried across passes, targets, and consumers under explicit
 invalidation rules): distinct abstract arrays do not overlap, every abstract array retains its facts (such as index
 bounds or nondecreasing index arrays) on its descriptor, and every loop carries its proof outcome.
@@ -63,7 +63,7 @@ Second, \cpf introduces the \emph{Analyzable Control Domain (\acd)} for counted 
 subscripts depend only on unmodified values, allowing conflict checks independent of execution order even on polynomial
 and indirect accesses. Three target-neutral stages normalize equivalent source variants, lift algebraic loops
 (reductions, scans, dense algebra) into library operators, and derive parallelism before lowering. In
-\Cref{sfig:running-cpf}, scalar expansion removes storage reuse on \texttt{s}, loop distribution isolates the sparse dot
+\Cref{sfig:running-cpf}, scalar expansion removes false dependences on \texttt{s}, loop distribution isolates the sparse dot
 product for reduction lifting, index-set splitting at $K$ separates the guarded update, and scan lifting turns the
 remaining recurrence into a parallel scan.
 

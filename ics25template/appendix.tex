@@ -118,7 +118,7 @@ On every admissible input, canonicalization preserves the observable outputs und
 
 \begin{proof}
 Every rewrite preserves the outputs: normalization replaces terms by equal terms or enumerates the same iterations in
-the same order (and stride-1 permutation bubbles a loop innermost only after verifying parallel legality both before and
+the same order (and stride-1 permutation interchanges a unit-stride loop innermost only after verifying parallel legality both before and
 after the swap); renaming and splitting by \Cref{lem:renaming,lem:split}; distribution because its statement graph
 keeps every pair its tests cannot separate~\cite{wolfe_optimizing_1990}; lifting by \Cref{prop:lifting}; the
 outcomes and fusion by \Cref{prop:outcome}, since fusion applies only when the fused loop's conflict query is \unsat.

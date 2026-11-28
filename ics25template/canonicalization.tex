@@ -12,21 +12,21 @@ agent lowering (\texttt{row(i)}, \texttt{v}, \texttt{c} abbreviate \texttt{[row\
 \end{figure*}
 
 Three target-neutral discovery stages establish Conditions~(i)--(iii) of \cpf before any hardware mapping
-(\Cref{fig:pipeline}): normalization removes artificial storage dependences, semantic lifting replaces algebraic
-recurrences with library operators, and parallelism derivation classifies remaining loops. The stages run in fixed order with
-two feedback hooks (pre-distribution find-first matching and post-split scan lifting), followed by dead-data cleanup.
-Front ends raise unstructured control flow into loops and branches and reject irreducible regions.
+(\Cref{fig:pipeline}): normalization removes false (storage) dependences, semantic lifting replaces algebraic
+recurrences with library operators, and parallelism derivation classifies remaining loops. The stages run in fixed order
+with two targeted passes (pre-distribution find-first matching and post-split scan lifting), followed by dead-code
+elimination. Front ends raise unstructured control flow into loops and branches and reject irreducible regions.
 
 \subsection{Normalize Statements}
 \label{ssec:normalize}
 
 Normalization removes implementation-specific source variants before lifting and dependence analysis via four steps:
 (i)~lowering front-end Parallel Loops for uniform analysis (preserving reductions and retaining declared parallelism if
-re-proof exits \emph{Unknown});
-(ii)~undoing explicit unrolling (rerolling) and tiling to remove baked-in vector widths and tile shapes;
+re-analysis exits \emph{Unknown});
+(ii)~undoing explicit unrolling (loop rerolling) and tiling to remove hard-coded vector widths and tile shapes;
 (iii)~iterating induction-variable substitution, statement splitting, loop-local scalar expansion (contracted back to
-scalars in \Cref{sec:specialization}), and invariant hoisting to a fixpoint so cross-iteration scalar reads stay inside
-the \acd; and
+scalars in \Cref{sec:specialization}), and loop-invariant code motion (LICM) to a fixpoint so cross-iteration scalar
+reads stay inside the \acd; and
 (iv)~loop distribution (fission) by strongly connected components of the statement dependence
 graph~\cite{wolfe_optimizing_1990, padua_advanced_1986} using per-array, per-axis subscript tests (keeping unresolved
 pairs connected for soundness). A final interchange brings a unit-stride loop innermost across perfectly nested loops
@@ -158,7 +158,7 @@ hit is planted at 1\%, 50\%, or 90\% of $N$, or absent.}
 Every loop remaining after Stage~2 exits Stage~3 with one of the four proof outcomes of \Cref{sec:model}
 (\Cref{tab:outcomes}). A Sequential Loop has its do-all legality \emph{refuted} only with a concrete conflict witness
 (from Z3 over unconditional accesses or unconditional constant-offset/scalar-carried patterns), while
-\emph{structurally sequential} loops (pinned scopes, early exits, \texttt{while} loops, guard fallbacks, outer wavefront
+\emph{structurally sequential} loops (explicitly ordered scopes, early exits, \texttt{while} loops, guard fallbacks, outer wavefront
 diagonals) record their structural cause; refuting do-all legality does not rule out another parallel algorithm. A loop
 exits \emph{Unknown} on one of three triggers: (1)~outside the \acd, (2)~Z3 exhausting its 50M \texttt{rlimit}, or (3)~a
 \sat conflict query where neither an unconditional witness nor a valid guard or split succeeds. On the running example,
