@@ -16,7 +16,7 @@ invariance (\Cref{ssec:eval-spellings}).
 \figslot{figs/e3-agents}{\linewidth}{4.0cm}
 \caption{Efficacy of a \cpf start (\emph{cpf-std} and \emph{cpf-lean} vs.\ \emph{none}) on \texttt{llr40} across four
 models: solved counts, task-score ratios (with unedited \cpf starting score and final/start ratio), mutually solved
-speed-up, and weighted-token cost at \texttt{(1,0.1,5)} and \texttt{(1,0.2,3)} (95\% CIs). \pending{TODO E3: drawn from
+speed-up, and weighted-token cost at \texttt{(1,0.1,5)} (95\% CIs). \pending{TODO E3: drawn from
 1.0.5 run records}}
 \label{fig:agents}
 \Description{Forest plot of cpf-std and cpf-lean over none ratios per model, for solved counts, score, speed-up and two cost models.}
@@ -61,8 +61,9 @@ previous request of the same session already sent is a cache hit, and only the t
 tool results, new instructions) are fresh. A context compaction or a new session starts with a full miss. The counts
 come from the transcript, never from the serving engine's reported hits, so they do not depend on its cache size or
 eviction. The weights normalize list prices to fresh input (\Cref{tab:token-prices}): cached input costs
-$0.10\times$--$0.20\times$ and output $3.1\times$--$8.0\times$ fresh input, with medians $0.10\times$ and $5.0\times$. We
-report $(w_f,w_c,w_o) = (1,0.1,5)$ and, for the open-weight providers' end of the range, $(1,0.2,3)$.
+$0.10\times$--$0.20\times$ and output $3.1\times$--$8.0\times$ fresh input, with medians $0.10\times$ and $5.0\times$, also the
+most common rates. We report $(w_f,w_c,w_o) = (1,0.1,5)$ and publish the three counts per episode, so any other
+weighting follows exactly.
 
 \begin{table}[t]
 \centering
