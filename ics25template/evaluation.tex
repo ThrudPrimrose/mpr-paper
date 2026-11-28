@@ -197,8 +197,8 @@ auto-parallel GCC, and Polly, while Numba \texttt{fastmath} crashes on two cases
 \centering
 \includegraphics[width=\linewidth]{figs/e4-cost}
 \caption{Build and discovery cost on MI300A; boxes show quartiles, dots every kernel, labels the median in seconds.
-(a) End-to-end build per LLR kernel of every system (the compiler runs of \Cref{fig:compilers}). (b) Canonicalization
-alone per kernel (CPU target, one kernel per four cores); Z3 and \isl take 2.8\% of the LLR total and 0.9\% of the
+(a) End-to-end build time per LLR kernel of every system (the compiler runs of \Cref{fig:compilers}). (b) \cpf
+canonicalization (Canon.) time alone per kernel (CPU target, one kernel per four cores); Z3 and \isl take 2.8\% of the LLR total and 0.9\% of the
 scientific total. (c) Canonicalization time against the loop regions the pipeline settles, including those
 normalization creates from maps, with a linear least-squares fit; the three slowest scientific kernels are named.}
 \label{fig:cost}
