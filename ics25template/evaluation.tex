@@ -193,17 +193,18 @@ auto-parallel GCC, and Polly, while Numba \texttt{fastmath} crashes on two cases
 \subsection{Discovery Cost and Proof Coverage}
 \label{ssec:eval-cost}
 
-\begin{figure*}[t]
+\begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/e4-cost}
 \caption{Build and discovery cost on MI300A; boxes show quartiles, dots every kernel, labels the median in seconds.
-(a) End-to-end build time per LLR kernel of every system (the compiler runs of \Cref{fig:compilers}). (b) \cpf
+(a) Build time per LLR kernel of every system, from source to binary: optimize, tune, code generation, and compile (the
+compiler runs of \Cref{fig:compilers}). (b) \cpf
 canonicalization (Canon.) time alone per kernel (CPU target, one kernel per four cores); Z3 and \isl take 2.8\% of the LLR total and 0.9\% of the
 scientific total. (c) Canonicalization time against the loop regions the pipeline settles, including those
 normalization creates from maps, with a linear least-squares fit; the three slowest scientific kernels are named.}
 \label{fig:cost}
 \Description{Left, box plots of build seconds per LLR kernel for GCC, GCC auto-parallel, Polly, Pluto, Numba, DaCe auto-optimize and CPF on the CPU and PPCG, Triton, DaCe auto-optimize and CPF on the GPU. Middle, box plots of canonicalization seconds for LLR and SciComp. Right, a log-log scatter of canonicalization seconds against settled loop regions, rising with region count, with WarpX gather, LULESH and CloudSC at the top right.}
-\end{figure*}
+\end{figure}
 
 \begin{table}[!t]
 \centering
