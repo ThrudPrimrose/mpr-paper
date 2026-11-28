@@ -55,20 +55,20 @@ and library nodes.
 \toptable
 IR & \shortstack{Array\\shapes} & \shortstack{Indir.\\idx.} & Loops & \shortstack{Lib.\\ops} & \shortstack{Par.\ C/\\CUDA/HIP} & \shortstack{Proof\\state} \\
 \midtable
-LLVM~\cite{lattner_llvm_2004} & erased & ptr & CFG$^{*}$ & intr. & hard & remarks \\
+LLVM~\cite{lattner_llvm_2004} & erased & raw ptr & CFG$^{*}$ & intrinsics & no & remarks \\
 \rowsep
-\texttt{affine}~\cite{lattner_mlir_2021} & yes & no & yes & no & \texttt{emitc} & local \\
+\texttt{affine}~\cite{lattner_mlir_2021} & yes & no & yes & no & \texttt{emitc} & pass-local \\
 \rowsep
-\texttt{scf+linalg} & yes & yes$^{\dagger}$ & yes & \texttt{linalg} & \texttt{emitc} & iter.\ types \\
+\texttt{scf+linalg} & yes & yes$^{\dagger}$ & yes & \texttt{linalg} & \texttt{emitc} & par./red.$^{\dagger}$ \\
 \rowsep
-HLFIR~\cite{flang_hlfir_2023} & yes & yes & yes & Ftn & no & none \\
+HLFIR~\cite{flang_hlfir_2023} & yes & yes & yes & Fortran & no & none \\
 \rowsep
-\cpf & yes & yes & yes & yes & C/CUDA/HIP & carried \\
+\cpf & yes & yes & yes & yes & yes & carried \\
 \bottable
 \end{tabularx}
 \caption{IR support for parallel canonicalization and C/CUDA/HIP emission ($^{*}$via \texttt{LoopInfo}; $^{\dagger}$inside
-\texttt{linalg.generic}; \emph{Proof state}: pass remarks, pass-local, MLIR \texttt{linalg} iterator types, or full
-carried outcomes, guards, witnesses, and blockers).}
+\texttt{linalg.generic} with parallel/reduction iterator attributes; \emph{Proof state}: pass remarks, pass-local
+analyses, \texttt{linalg} iterator tags, or full carried outcomes, guards, witnesses, and blockers).}
 \label{tab:ir-compare}
 \end{table}
 

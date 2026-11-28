@@ -21,16 +21,57 @@ dead-code elimination. Front ends raise unstructured control flow into loops and
 \subsection{Normalize Statements}
 \label{ssec:normalize}
 
-Normalization removes implementation-specific source variants before lifting and dependence analysis. It lowers
-front-end Parallel Loops for uniform analysis, preserving reductions and retaining declared parallelism if re-analysis
-exits \emph{Unknown}. It undoes explicit unrolling (loop rerolling) and tiling to remove hard-coded vector widths and
-tile shapes. Induction-variable substitution, statement splitting, and loop-invariant code motion (LICM) iterate to a fixpoint so cross-iteration
-scalar reads stay inside the \acd. Loop distribution (fission) uses strongly connected components of the statement
-dependence graph~\cite{wolfe_optimizing_1990, padua_advanced_1986} and per-array, per-axis subscript tests, keeping
-unresolved pairs connected for soundness. A final loop interchange brings a unit-stride loop innermost across perfectly
-nested loops when dependence vectors stay lexicographically positive and parallelism is preserved. On
-\Cref{sfig:running-source}, scalar expansion replaces \texttt{s} with \texttt{s[i]} to break \war/\waw reuse, and loop
-distribution isolates the sparse dot product from the guarded update.
+\begin{figure}[t]
+\centering
+\begin{subfigure}[t]{0.48\linewidth}
+\begin{lstlisting}[style=codekernel,basicstyle=\ttfamily\scriptsize\color{codetxt},numbers=none,xleftmargin=0.2em]
+# over-fused, imperfect
+for i in [1:N]:
+  for j in [0:M]:
+    A[j,i] = B[j,i] + 1
+  y[i] = y[i-1] + A[0,i]
+\end{lstlisting}
+\caption{Over-fused input: \texttt{y[i-1]} blocks \texttt{i} and prevents interchange.}
+\label{sfig:norm-before}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\linewidth}
+\begin{lstlisting}[style=codekernel,basicstyle=\ttfamily\scriptsize\color{codetxt},numbers=none,xleftmargin=0.2em]
+# perfect, unit-stride i
+for j in [0:M]:
+  for i in [1:N]:
+    A[j,i] = B[j,i] + 1
+# isolated (lifts to scan)
+for i in [1:N]:
+  y[i] = y[i-1] + A[0,i]
+\end{lstlisting}
+\caption{After loop distribution and loop interchange.}
+\label{sfig:norm-after}
+\end{subfigure}
+\caption{Stage~1 normalization of an over-fused, imperfectly nested loop (cf.\ Pluto's fusion
+trade-offs~\cite{bondhugula_practical_2008}). Separating statements into distinct perfectly nested loops unlocks
+unit-stride loop interchange, scan lifting (\Cref{ssec:lift}), and parallel derivation (\Cref{ssec:derive}).}
+\label{fig:norm-perfect}
+\Description{Two side-by-side code panels: left shows an over-fused imperfectly nested loop with a strided 2D array update and a 1D recurrence on y; right shows two separate perfectly nested loops after loop distribution and loop interchange, with unit-stride i innermost in the 2D loop and the recurrence isolated.}
+\end{figure}
+
+Normalization removes implementation-specific source variants and isolates independent statements into separate
+\emph{perfectly nested} loops wherever dependences allow (each outer loop enclosing either a single inner loop or
+elementary statements) before lifting and dependence analysis. Just as over-fusion in polyhedral
+scheduling~\cite{bondhugula_practical_2008} can suppress parallelism or locality, an imperfectly nested loop that
+fuses an independent statement with a recurrence blocks loop interchange, single-operator lifting (\Cref{ssec:lift}),
+and 2D wavefront skewing (\Cref{ssec:derive}) (\Cref{fig:norm-perfect}). Normalization first lowers front-end Parallel
+Loops for uniform analysis, preserving reductions and retaining declared parallelism if re-analysis exits
+\emph{Unknown}, and undoes explicit unrolling (loop rerolling) and tiling to remove hard-coded vector widths and tile
+shapes. Induction-variable substitution, statement splitting, and loop-invariant code motion (LICM) iterate to a fixpoint so cross-iteration scalar
+reads stay inside the \acd and statements become separable. Loop distribution (fission) builds a statement dependence
+graph using per-array subscript tests, keeps statements in a dependence cycle or with unresolved dependences together in
+one loop (for soundness), and separates remaining statements into distinct perfectly nested loops in topological
+order~\cite{wolfe_optimizing_1990, padua_advanced_1986}. A final loop interchange brings a unit-stride loop innermost
+across perfectly nested loops when dependence vectors stay lexicographically positive and parallelism is preserved
+(\Cref{sfig:norm-before,sfig:norm-after}), leaving profitable re-fusion to target specialization
+(\Cref{sec:specialization}). On \Cref{sfig:running-source}, scalar expansion replaces \texttt{s} with \texttt{s[i]} to
+break \war/\waw reuse, and loop distribution separates the guarded \texttt{y[i]} update from the \texttt{i}/\texttt{k}
+sparse dot product so each resulting nest can be lifted and proven independently.
 
 \subsection{Lift Semantics}
 \label{ssec:lift}
@@ -80,7 +121,7 @@ Level & Target loops & Analysis & Outcomes \\
 \midtable
 1. Subscript & Affine and identical indices & Syntactic, greatest-common-divisor (GCD), linear & Parallel (\texttt{doall}) \\
 \rowsep
-2. Affine & Sequential affine nests \& diagonal recurrences & Exact \isl dependence relation (6 skews) \& uniform diagonal skew & Parallel (wavefront: line, $64 \times 64$ tiles, or single parallel diagonal loop) \\
+2. Affine & Sequential affine nests \& diagonal recurrences & Exact \isl dependence relation (6 skews) \& uniform diagonal skew & Parallel (wavefront: line, tiling-compatible skew, or parallel diagonal loop) \\
 \rowsep
 3. \smt & Polynomial, indirect, guarded in \acd & Z3 nonlinear ints + arrays (50M \texttt{rlimit}) & Parallel, Cond.\ Par., Sequential, Unknown \\
 \bottable
@@ -99,23 +140,25 @@ For affine nests where every loop carries a dependence, level two derives diagon
 Integer Set Library (\isl)~\cite{verdoolaege_isl_2010} dependence relations. It tests an ordered tuple of six candidate
 hyperplanes~\cite{lamport_parallel_1974, wolf_loop_1991}, $t = a\,i + b\,j$ with
 $(a, b)$ taken in order from $((1, 1), (1, -1), (2, 1), (2, -1), (1, 2), (1, -2))$, selecting the first with
-$a\,\Delta i + b\,\Delta j > 0$ on all dependences. That inequality guarantees a valid 1D line wavefront (ordered outer
-diagonals, parallel inner points). Emitting $64 \times 64$ rectangular tiles further requires a unimodular skew $(i, w)$
-with nonnegative skewed dependences ($\Delta i \ge 0 \land \Delta w \ge 0$), falling back to a line wavefront otherwise.
-In PolyBench~\cite{pouchet_polybench_2016} \texttt{seidel-2d}, dependences $(0,1),(1,-1),(1,0),(1,1)$ satisfy $(2,1)$
-and skew under $w = j + i$ to nonnegative $(\Delta i, \Delta w) \in \{(0,1),(1,0),(1,1),(1,2)\}$, so $64 \times 64$
-tiles $(t_i, t_j) = (\lfloor i/64 \rfloor, \lfloor w/64 \rfloor)$ run in parallel along ordered diagonals $t_i + t_j = d$
-(\Cref{fig:wavefront}). A second affine case handles an outer sequential loop $i$ around a 1D parallel loop $j$ whose
-dependences all share one uniform diagonal slope $(d, c\,d)$ with $c \neq 0$ (e.g., Test Suite for Vectorizing
-Compilers, TSVC~\cite{maleki_evaluation_2011}, \texttt{s119}, \texttt{a[i,j] = a[i-1,j-1] + b[i,j]}): skewing $j = w + c\,i$ makes diagonals $w$ independent and interchanges $i$
-inside a single parallel diagonal loop, avoiding one kernel launch per outer step on GPU. Time-step loops indexing no
-array stay unskewed.
+$a\,\Delta i + b\,\Delta j > 0$ on all dependences. That inequality proves a 1D line wavefront legal (ordered outer
+diagonals, parallel inner points). A unimodular skew $(i, w)$ with nonnegative skewed dependences
+($\Delta i \ge 0 \land \Delta w \ge 0$) also makes rectangular tiling legal during specialization
+(\Cref{sec:specialization}). Without it, level two retains the line wavefront. In
+PolyBench~\cite{pouchet_polybench_2016} \texttt{seidel-2d}, dependences $(0,1),(1,-1),(1,0),(1,1)$ satisfy $(2,1)$ and
+skew under $w = j + i$ to nonnegative $(\Delta i, \Delta w) \in \{(0,1),(1,0),(1,1),(1,2)\}$. Rectangular tiles
+$(t_i, t_j) = (\lfloor i/B_i \rfloor, \lfloor w/B_w \rfloor)$ therefore run in parallel along ordered diagonals
+$t_i + t_j = d$ for any positive tile sizes $(B_i, B_w)$ (\Cref{fig:wavefront}). A second affine case handles an outer
+sequential loop $i$ around a 1D parallel loop $j$ whose dependences all share one uniform diagonal slope $(d, c\,d)$
+with $c \neq 0$ (e.g., Test Suite for Vectorizing Compilers, TSVC~\cite{maleki_evaluation_2011}, \texttt{s119},
+\texttt{a[i,j] = a[i-1,j-1] + b[i,j]}): skewing $j = w + c\,i$ makes diagonals $w$ independent and interchanges $i$
+inside a single parallel diagonal loop, eliminating per-step barriers between outer iterations. Time-step loops indexing
+no array stay unskewed.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/wavefront-seidel}
 \caption{Level two on \texttt{seidel-2d}. Left: $(i, j)$ dependences and hyperplane $2i + j = d$. Right: skewing to
-$w = j + i$ yields nonnegative tile dependences so $64 \times 64$ tiles run in parallel along each ordered diagonal
+$w = j + i$ yields nonnegative tile dependences, so rectangular tiles run in parallel along each ordered diagonal
 $d = t_i + t_j$.}
 \label{fig:wavefront}
 \Description{Two-panel geometry diagram of seidel-2d. The left panel shows the 2D (i,j) grid with four dependence arrows and diagonal hyperplane 2i+j. The right panel shows the skewed (i, w=j+i) tiled grid shaded by parallel diagonal d = ti + tj.}

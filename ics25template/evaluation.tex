@@ -144,15 +144,19 @@ auto-parallel GCC, and Polly, while Numba \texttt{fastmath} crashes on two cases
 \toptable
 Metric & LLR (262) & Sci. (179) \\
 \midtable
-Total build (1.0.3): CPU / GPU med.\ (s) & 11.1 / 18.9 & \pending{E4} \\
+Total build (1.0.3): CPU / GPU med.\ (s) & 11.1 / 18.9 & \pending{E1/E2} \\
 \rowsep
-Discover+spec.\ / codegen / compile CPU (s) & 2514 / 169 / 552 & \pending{E4} \\
+Discover+spec.\ / codegen / compile CPU (s) & 2514 / 169 / 552 & \pending{E1/E2} \\
 \rowsep
-Discover+spec.\ / codegen / compile GPU (s) & 3182 / 183 / 2210 & \pending{E4} \\
+Discover+spec.\ / codegen / compile GPU (s) & 3182 / 183 / 2210 & \pending{E1/E2} \\
 \rowsep
-Solver time: Z3 / \isl (s) & \pending{E4} & \pending{E4} \\
+Canon.\ CPU/GPU med.\ (s) & 0.21 / 0.21 & 1.21 / 1.34 \\
 \rowsep
-Python pass overhead (\%) & \pending{E4} & \pending{E4} \\
+Solver Z3 / \isl, CPU (s) & 2.6 / 0.1 & 19.6 / 0.5 \\
+\rowsep
+Solver Z3 / \isl, GPU (s) & 2.5 / 2.0 & 19.3 / 8.0 \\
+\rowsep
+Python/\texttt{SymPy} CPU/GPU (\%) & 97.2 / 95.2 & 99.1 / 98.9 \\
 \midtable
 Lifted library operators (\%) & \pending{E4} & \pending{E4} \\
 \rowsep
@@ -165,14 +169,23 @@ Unknown (outside \acd / Z3 budget / other) (\%) & \pending{E4} & \pending{E4} \\
 Parallel via declared fact / entry check (\%) & \pending{E4} & \pending{E4} \\
 \bottable
 \end{tabularx}
-\caption{Canonicalization build cost (LLR 1.0.3 on MI300A) and per-level loop coverage (\pending{TODO E4}).}
+\caption{Build cost (LLR 1.0.3 on MI300A), isolated canonicalization timing split (E4), and per-level loop coverage
+(\pending{TODO E4}).}
 \label{tab:cost-coverage}
 \end{table}
 
-Discovery is a one-time, per-kernel cost: a median of 11.1\,s (CPU) and 18.9\,s (GPU) per LLR case, cached across
-targets and agent episodes (\Cref{tab:cost-coverage}). The table separates Z3 and \isl solver time from the pure-Python
-\dace/\texttt{SymPy} pass infrastructure (reducible in a compiled C++ implementation).
-\pending{E4: solver timing, pass overhead, and per-outcome loop coverage.}
+Discovery is a one-time, per-kernel cost cached across targets and agent episodes (\Cref{tab:cost-coverage}). On the
+262 LLR cases, full end-to-end builds take a median of 11.1\,s (CPU) and 18.9\,s (GPU), adding only 3.4\,s (+16\%
+total) on CPU and 1.5\,s (+4.3\% total) on GPU over plain \dace \texttt{auto\_optimize} (7.7\,s / 17.4\,s median) on
+the same Python stack. Isolating the discovery pipeline shows that native solver time (Z3 + \isl) forms a minor
+irreducible floor: 2.8\,s total on LLR CPU (4.5\,s GPU) and 20.1\,s on SciComp CPU (27.3\,s GPU), with sub-millisecond
+medians across all four suites. The remaining 95.2\%--99.1\% of discovery time is pure-Python \dace graph traversal and
+\texttt{SymPy} algebra (reaching 364--487\,s on large scientific kernels such as \texttt{cloudsc} and
+\texttt{warpx\_field\_gather}, where solvers take $<0.3$\,s). While this prototype overhead is negligible for cached
+ahead-of-time builds and coding agents ($<0.2\%$ of the agent wall-clock budget), moving the deterministic passes into
+compiled C++ or Rust with a native symbolic engine (e.g., \texttt{SymEngine}) would target the 95\%--99\% interpreter
+share while leaving the native solver and backend-compiler floor unchanged.
+\pending{E4: per-outcome loop coverage and 1.0.5 timing refresh.}
 
 \subsection{Production Fortran Applicability}
 \label{ssec:eval-apps}

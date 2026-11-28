@@ -14,5 +14,6 @@ and variability, proof coverage, scientific and production kernels, and matched-
 
 \paragraph{Limitations and threats to validity.} Canonicalization uses a fixed, non-confluent pipeline with six
 ordered 2D skews, no time tiling, and a 50M-unit Z3 resource cap. Reassociation/distributivity, overflow-free indexing,
-and non-aliasing remain trusted premises; Python/\texttt{SymPy} discovery costs 11--19\,s median. The variability
-protocol covers four kernels, and E5's structural matching uses coarse IR shapes.
+and non-aliasing remain trusted premises. Full builds take 11--19\,s median, with 95\%--99\% of discovery time in
+pure-Python/\texttt{SymPy} passes and $<1$\,ms median in native Z3/\isl. The variability protocol covers four kernels,
+and E5's structural matching uses coarse IR shapes.
