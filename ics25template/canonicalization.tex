@@ -15,8 +15,9 @@ agent lowering (\texttt{row(i)}, \texttt{v}, \texttt{c} abbreviate \texttt{[row\
 Three target-neutral discovery stages establish Conditions~(i)--(iii) of \cpf before any hardware mapping
 (\Cref{fig:pipeline}): normalization removes false (storage) dependences, semantic lifting replaces algebraic
 recurrences with library operators, and parallelism derivation classifies remaining loops and selectively fuses legal
-scopes. The stages run in fixed order with two targeted passes (find-first before loop distribution, scan lifting after
-index-set splitting), followed by dead-code elimination. Front ends raise unstructured control flow into loops and branches and reject irreducible regions.
+scopes. Every rewrite in the three stages preserves observable outputs (\extref{thm:canon}). The stages run in fixed
+order with two targeted passes (find-first before loop distribution, scan lifting after index-set splitting), followed
+by dead-code elimination. Front ends raise unstructured control flow into loops and branches and reject irreducible regions.
 
 \subsection{Normalize Statements}
 \label{ssec:normalize}
@@ -62,8 +63,9 @@ scheduling~\cite{bondhugula_practical_2008} can suppress parallelism or locality
 fuses an independent statement with a recurrence can prevent direct loop interchange and obscure single-operator
 lifting (\Cref{ssec:lift}) and 2D wavefront derivation (\Cref{ssec:derive}) (\Cref{fig:norm-perfect}). Normalization
 first lowers front-end Parallel Loops for uniform analysis, preserving reductions and retaining declared parallelism if
-re-analysis exits \emph{Unknown}, and undoes explicit unrolling (loop rerolling) and tiling to remove hard-coded vector
-widths and tile shapes. Induction-variable substitution, statement splitting, and loop-invariant code motion
+re-analysis exits \emph{Unknown}. It undoes explicit unrolling (loop rerolling) and tiling to remove hard-coded vector
+widths and tile shapes, and rewrites provably negative loop steps as positive steps over a rebound iterator while
+preserving the original iteration order. Induction-variable substitution, statement splitting, and loop-invariant code motion
 iterate to a fixpoint so cross-iteration scalar reads stay inside the \acd and statements become separable. Loop distribution (fission) builds a
 statement dependence graph using per-array subscript tests, keeps statements in a dependence cycle or with unresolved
 dependences together in one loop (for soundness), and separates remaining statements into distinct perfectly nested
@@ -83,9 +85,11 @@ Semantic lifting recognizes loops implementing high-level operators and replaces
 core families of \Cref{sec:model} (\emph{Reductions}, \emph{Scans}, and \emph{Bulk and library array operators}, here
 covering \texttt{einsum}, \texttt{symm}, \texttt{syrk}/\texttt{syr2k}, rank-$k$, inverse, unpivoted LU, copy, fill, and
 transpose). Two composite control-flow rewrites lower sequential control flow directly into those primitives:
-\emph{find-first} lifts a read-only \texttt{break} loop into a min-index reduction plus a bounded Parallel Loop before
-the hit (specialized with short-circuiting chunked cancellation), and \emph{stream compaction} lifts a monotonic-cursor
-conditional append into a parallel predicate mask, an exclusive prefix \texttt{Scan}, and a parallel scatter. Algebraic
+\emph{find-first} lifts a \texttt{break} loop whose exit predicate reads no loop-written state into a min-index reduction
+plus a bounded loop over the prefix before the hit. A conflict-free prefix becomes a Parallel Loop (specialized with
+short-circuiting chunked cancellation); otherwise, the bounded loop stays sequential. \emph{Stream compaction} lifts a
+monotonic-cursor conditional append into a parallel predicate mask, an exclusive prefix \texttt{Scan}, and a parallel
+scatter. Algebraic
 reassociation exposes parallelism in reductions and scans whose raw loops carry \raw dependences. Each rule verifies
 accumulator isolation, non-aliasing outputs, and operator equivalence (preserving \texttt{argmin}/\texttt{argmax}
 tie-breaking).
@@ -152,8 +156,9 @@ and applies concrete tile extents (\Cref{sec:specialization}). In PolyBench~\cit
 $w = j + i$, becoming $(\Delta i, \Delta w) \in \{(0,1),(1,0),(1,1),(1,2)\}$. \Cref{fig:wavefront} shows the
 resulting Stage~3 wavefront and one Stage~4 tiling. A second affine case handles an outer
 sequential loop $i$ around a 1D parallel loop $j$ whose dependences all share one uniform diagonal slope $(d, c\,d)$
-with $c \neq 0$ (e.g., Test Suite for Vectorizing Compilers (TSVC)~\cite{maleki_evaluation_2011}, \texttt{s119},
-\texttt{a[i,j] = a[i-1,j-1] + b[i,j]}): skewing $j = w + c\,i$ makes diagonals $w$ independent and interchanges $i$
+with $c \neq 0$. One example is \texttt{s119} in the Test Suite for Vectorizing Compilers
+(TSVC)~\cite{callahan_vectorizing_1988}, as adapted by Maleki et al.~\cite{maleki_evaluation_2011}:
+\texttt{a[i,j] = a[i-1,j-1] + b[i,j]}. Skewing $j = w + c\,i$ makes diagonals $w$ independent and interchanges $i$
 inside a single parallel diagonal loop, eliminating per-step barriers between outer iterations. Time-step loops indexing
 no array stay unskewed.
 

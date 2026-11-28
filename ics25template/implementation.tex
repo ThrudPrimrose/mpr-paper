@@ -1,3 +1,4 @@
+% Copyright 2026 ETH Zurich and the CPF authors.
 \section{Lowering \cpf for Coding Agents}
 \label{sec:agents}
 
@@ -15,18 +16,14 @@ a standalone code emitter over \dace~\cite{ben-nun_stateful_2020}, lowering one 
 or standalone single-file C/CUDA/HIP with per-loop legality comments (\Cref{fig:lowering-overview,fig:rendered}).
 
 \paragraph{Standalone code emission for agents.}
-We reuse \dace's Python and NumPy or C front ends~\cite{ziogas_datacentric_python_2021, calotoiu_lifting_2022} and C/CUDA/HIP
-code generators in a standalone mode: each unit exposes a plain \texttt{extern "C"} entry point, emits only referenced
-inline helpers, compiles with stock \texttt{g++}/\texttt{gcc}, \texttt{nvcc}, or \texttt{hipcc} without \texttt{libdace} or external
-BLAS libraries, and passes the held-out numerical judge (an automated compile-and-check verifier, not a large language
-model) before any agent sees it. Because syntactic clutter and multi-file boilerplate hurt large language model (LLM)
-edit reliability, our agent-oriented single-file lowering (\emph{cpf-lean}) applies two cleanup passes over standard
-compiler output
-(\emph{cpf-std}). First, compact renaming shortens generated temporaries, symbols, and static helpers (\texttt{arr0},
-\texttt{sym0}, \texttt{f0}) and removes unused helper functions while preserving entry signatures. Second, single-file
-workspace lowering co-locates \texttt{\_\_global\_\_} kernels with default-stream launches, drops host/device state
-wrappers, and allocates workspace temporaries from one 64-byte-aligned caller workspace. A symbolic header expression
-computes the workspace size for each problem size, and the judge rejects out-of-bounds writes.
+We reuse \dace's Python, NumPy, and C front ends~\cite{ziogas_datacentric_python_2021, calotoiu_lifting_2022} and
+C/CUDA/HIP code generators in a standalone mode. Each generated unit exposes a stable C entry point, compiles with stock
+C/CUDA/HIP toolchains without \texttt{libdace} or external BLAS libraries, and passes a held-out numerical judge before
+agent use. This automated compile-and-check verifier uses no large language model (LLM). To reduce syntactic clutter and
+multi-file boilerplate, our agent-oriented single-file lowering (\emph{cpf-lean}) compacts generated names, removes
+unused helpers, and emits kernels, launches, and workspace management in one self-contained file while preserving entry
+signatures. Standard compiler output (\emph{cpf-std}) retains separate host and device units. The judge rejects
+out-of-bounds writes in either form.
 
 \paragraph{Per-loop legality comments.}
 Proven parallelism is encoded structurally in the emitted OpenMP pragmas, CUDA/HIP kernels, entry guards, and lifted library
@@ -89,8 +86,8 @@ comments above each pragma.}
 \Cref{tab:ladder} lists the configurations. Baseline \emph{none} starts from the original source and loads no \cpf
 skill. Every \cpf configuration starts from a verified \cpf form and loads a skill page that explains it, in one of two
 forms: \emph{cpf-std}, the standard compiler output (host and device units over the \dace runtime, state wrappers,
-reference-copy setup), and \emph{cpf-lean}, the single-file workspace lowering above (one file, no boilerplate, state,
-or accessor helpers). Two ablations each change one factor of their parent. \emph{Bare} removes the legality comments
+reference-copy setup), and \emph{cpf-lean}, the single-file lowering above (one file, no boilerplate, state, or accessor
+helpers). Two ablations each change one factor of their parent. \emph{Bare} removes the legality comments
 and, with them, the skill's legend of proofs and witnesses; the skill keeps its account of the form. \emph{Nospec}
 emits \emph{cpf-lean} without target specialization, so the agent starts from the parallel form before the general
 target heuristics of \Cref{sec:specialization} apply. We attach no remarks to raw sequential source: with dependences
@@ -101,7 +98,7 @@ still entangled, truthful remarks could only report blocked loops.
 \normalsize
 \tablegridsetup
 \setlength{\tabcolsep}{3.0pt}
-\begin{tabular}{@{}l|l|c|c@{}}
+\begin{tabularx}{\linewidth}{@{}l|>{\raggedright\arraybackslash}X c c@{}}
 \toptable
 Configuration & Starting code & Comments & Skill \\
 \midtable
@@ -112,9 +109,9 @@ Configuration & Starting code & Comments & Skill \\
 \rowsep
 \emph{cpf-lean} & single-file \cpf & \checkmark & full \\
 \emph{cpf-lean} (bare)$^{*}$ & single-file \cpf & -- & form only \\
-\emph{cpf-lean} (nospec)$^{*}$ & single-file \cpf (no spec.) & \checkmark & full \\
+\emph{cpf-lean} (nospec)$^{*}$ & unspecialized \cpf & \checkmark & full \\
 \bottable
-\end{tabular}
+\end{tabularx}
 \caption{Agent configurations ($^{*}$ablations). Each ablation differs from its parent in one factor. A \emph{full} skill
 explains the form and the proofs and witnesses its comments carry; \emph{form only} drops that legend.}
 \label{tab:ladder}

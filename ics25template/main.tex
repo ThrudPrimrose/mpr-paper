@@ -1,3 +1,4 @@
+% Copyright 2026 ETH Zurich and the CPF authors.
 %% arXiv: build with pdflatex.
 % Copyright 2026 ETH Zurich and the CPF authors.
 \pdfoutput=1
@@ -278,29 +279,29 @@
 \renewcommand{\shortauthors}{Y. K. Budanaz, P. Mazumder, A. Calotoiu, T. Hoefler}
 
 \begin{abstract}
-Coding agents optimize kernels beyond fixed compiler passes, yet recent gains center on explicitly parallel operators
+Coding agents optimize kernels beyond fixed compiler passes, yet gains center on explicitly parallel operators
 such as PyTorch primitives. In imperative loops, source order entangles computation with storage and recurrence choices,
-forcing untrusted agents to recover parallelism and preserve semantics while tuning. We separate parallelism discovery
-from exploitation with the Canonical Parallel Form (\cpf), an evidence-carrying intermediate representation (IR) built
-for two consumers: target specializers and coding agents. \cpf introduces the Analyzable Control Domain,
-which states sufficient conditions for affine, polynomial, and indirect loops to admit order-independent first-order
-conflict queries without inductive invariants or speculative rollback. Three target-neutral stages normalize source
-variants, lift algebraic loops into library operators, and attach dual-sided satisfiability modulo theories evidence
-(\unsat legality results and \sat witnesses of unconditional do-all conflicts) to persistent array descriptors and
-loops. Missing facts become
+forcing agents to recover parallelism and preserve semantics while tuning. We separate static parallelism
+analysis from target-specific optimization and agent tuning with the Canonical Parallel Form (\cpf), an intermediate
+representation (IR) that records loop-analysis results for target specializers and coding agents. \cpf introduces the
+Analyzable Control Domain, which states sufficient conditions for affine, polynomial, and indirect loops to admit
+order-independent first-order conflict queries without inductive invariants or speculative rollback. Three target-neutral
+stages normalize source variants, lift algebraic loops into library operators, and analyze the loops. Array
+descriptors and loop metadata store the satisfiability modulo theories outcomes: \unsat results establish legality under
+recorded premises, and \sat results witness unconditional do-all conflicts. Missing facts become
 hoisted entry guards. Compilers specialize the same IR per target, while agents start from single-file C, CUDA, or HIP
 with proven parallelism. On 262 MI300A loop-level cases, specialized \cpf validates 262/262 cases, reaching
-$4.95\times$ CPU and $43.7\times$ GPU over 24-core Numba references, $3.03\times$--$7.69\times$ over CPU
-auto-parallelizers, and $1.53\times$ over PPCG on GPU ($2.08\times$ validated coverage). The paired geometric-mean
-speed-up of \cpf over hand-tuned Triton is $0.89\times$ (95\% confidence interval $[0.79, 0.99]$, $0.97\times$ median,
-$\ge 0.9\times$ on 67\% of cases). Controlled 100-kernel and 20-episode studies ablate structure, single-file lowering,
-specialization, and comments (\pending{E3: measured agent outcomes and ablation effects}).
+$4.95\times$ CPU and $43.7\times$ GPU over 24-core Numba, $3.03\times$--$7.69\times$ over CPU
+auto-parallelizers, and $1.53\times$ over Polyhedral Parallel Code Generation on GPU ($2.08\times$ validated
+coverage). The paired geometric-mean speed-up of \cpf over hand-tuned Triton is $0.89\times$ (95\% confidence interval
+$[0.79, 0.99]$, $0.97\times$ median, $\ge 0.9\times$ on 67\%). Controlled 100-kernel and 20-episode studies ablate
+structure, single-file lowering, specialization, and comments (\pending{E3: measured agent outcomes and ablation effects}).
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}
 \ccsdesc[300]{Computing methodologies~Parallel programming languages}
 \ccsdesc[100]{Theory of computation~Automated reasoning}
-\keywords{Coding agents, dependence analysis, intermediate representations, large language models, loop parallelization, parallelizing compilers, satisfiability modulo theories}
+\keywords{Coding agents, canonicalization, dependence analysis, intermediate representations, large language models, loop parallelization, parallelizing compilers, satisfiability modulo theories}
 
 \maketitle
 

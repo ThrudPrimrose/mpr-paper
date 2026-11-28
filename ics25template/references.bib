@@ -1,3 +1,4 @@
+% Copyright 2026 ETH Zurich and the CPF authors.
 % Only the entries this paper cites. Exported from the full Zotero library;
 % earlier revisions of this file in git history carry the uncited remainder.
 
@@ -510,7 +511,7 @@
 	booktitle = {Proceedings of the 1991 {ACM}/{IEEE} conference on {Supercomputing}},
 	publisher = {Association for Computing Machinery},
 	author = {Pugh, William},
-	month = aug,
+	month = nov,
 	year = {1991},
 	pages = {4--13},
 }
@@ -1709,8 +1710,7 @@
   eprint        = {2604.13927},
   archivePrefix = {arXiv},
   primaryClass  = {cs.PL},
-  doi           = {10.48550/arXiv.2604.13927},
-  note          = {Presented at the Workshop on Co-Design for Agentic and Multimodal AI (CoDAIM) 2026}
+  doi           = {10.48550/arXiv.2604.13927}
 }
 
 @misc{bai_tokens_2026,
@@ -1857,6 +1857,7 @@
   volume    = {9},
   number    = {PLDI},
   articleno = {155},
+  pages     = {201--224},
   numpages  = {24},
   year      = {2025},
   publisher = {Association for Computing Machinery},
@@ -1926,7 +1927,7 @@
 }
 
 @article{li_guided_2025,
-  author    = {Li, Yixuan and de Souza Magalh{\~a}es, Jos{\'e} Wesley and Brauckmann, Alexander and O'Boyle, Michael F. P. and Polgreen, Elizabeth},
+  author    = {Li, Yixuan and Magalh{\~a}es, Jos{\'e} Wesley de Souza and Brauckmann, Alexander and O'Boyle, Michael F. P. and Polgreen, Elizabeth},
   title     = {Guided Tensor Lifting},
   journal   = {Proceedings of the ACM on Programming Languages},
   volume    = {9},
@@ -2005,15 +2006,18 @@
   doi           = {10.48550/arXiv.2605.04956}
 }
 
-@misc{rabanser_reliability_2026,
-  author        = {Rabanser, Stephan and Kapoor, Sayash and Kirgis, Peter and Liu, Kangheng and Utpala, Saiteja and Narayanan, Arvind},
-  title         = {Towards a Science of {AI} Agent Reliability},
-  year          = {2026},
-  eprint        = {2602.16666},
+@inproceedings{rabanser_reliability_2026,
+  author    = {Rabanser, Stephan and Kapoor, Sayash and Kirgis, Peter and Liu, Kangheng and Utpala, Saiteja and Narayanan, Arvind},
+  title     = {Towards a Science of {AI} Agent Reliability},
+  booktitle = {Proceedings of the 43rd International Conference on Machine Learning ({ICML})},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {306},
+  pages     = {102769--102820},
+  year      = {2026},
+  publisher = {PMLR},
+  eprint    = {2602.16666},
   archivePrefix = {arXiv},
-  primaryClass  = {cs.AI},
-  doi           = {10.48550/arXiv.2602.16666},
-  note          = {Accepted at the 43rd International Conference on Machine Learning (ICML 2026)}
+  primaryClass = {cs.AI}
 }
 
 @inproceedings{qin_tritonpilot_2026,
@@ -2028,14 +2032,15 @@
   doi       = {10.1145/3774895.3812200}
 }
 
-@misc{ma_deterministic_2026,
-  author        = {Lin, Zhihao and Zhou, Mingyi and Yang, Yizhuo and Li, Li},
-  title         = {How Much Static Structure Do Code Agents Need? {A} Study of Deterministic Anchoring},
-  year          = {2026},
-  eprint        = {2606.26979},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.SE},
-  doi           = {10.48550/arXiv.2606.26979}
+@article{ma_deterministic_2026,
+	author = {Lin, Zhihao and Zhou, Mingyi and Yang, Yizhuo and Li, Li},
+	title = {How Much Static Structure Do Code Agents Need? {A} Study of Deterministic Anchoring},
+	journal = {Proceedings of the ACM on Software Engineering},
+	volume = {3},
+	number = {ISSTA},
+	pages = {550--571},
+	year = {2026},
+	doi = {10.1145/3832115},
 }
 
 @inproceedings{wei_asi_2025,
@@ -2071,6 +2076,41 @@
   doi       = {10.1145/263699.263712},
 }
 
+@inproceedings{pnueli_translation_1998,
+	author = {Pnueli, Amir and Siegel, Michael and Singerman, Eli},
+	title = {Translation Validation},
+	booktitle = {Tools and Algorithms for the Construction and Analysis of Systems (TACAS'98)},
+	series = {Lecture Notes in Computer Science},
+	volume = {1384},
+	pages = {151--166},
+	publisher = {Springer},
+	address = {Berlin, Heidelberg},
+	year = {1998},
+	doi = {10.1007/BFb0054170},
+}
+
+@inproceedings{necula_certifying_1998,
+	author = {Necula, George C. and Lee, Peter},
+	title = {The Design and Implementation of a Certifying Compiler},
+	booktitle = {Proceedings of the ACM SIGPLAN 1998 Conference on Programming Language Design and Implementation (PLDI '98)},
+	pages = {333--344},
+	publisher = {Association for Computing Machinery},
+	address = {New York, NY, USA},
+	year = {1998},
+	doi = {10.1145/277650.277752},
+}
+
+@inproceedings{necula_translation_2000,
+	author = {Necula, George C.},
+	title = {Translation Validation for an Optimizing Compiler},
+	booktitle = {Proceedings of the ACM SIGPLAN 2000 Conference on Programming Language Design and Implementation (PLDI '00)},
+	pages = {83--94},
+	publisher = {Association for Computing Machinery},
+	address = {New York, NY, USA},
+	year = {2000},
+	doi = {10.1145/349299.349314},
+}
+
 
 @inproceedings{li_tritonbench_2025,
   title     = {{TritonBench}: Benchmarking Large Language Model Capabilities for Generating {Triton} Operators},
@@ -2097,14 +2137,14 @@
       url={https://arxiv.org/abs/2509.14279}, 
 }
 
-@misc{wen_multikernelbench_2025,
-      title={{MultiKernelBench}: A Multi-Platform Benchmark for Kernel Generation}, 
-      author={Zhongzhen Wen and Yinghui Zhang and Zhong Li and Zhongxin Liu and Linna Xie and Tian Zhang},
-      year={2025},
-      eprint={2507.17773},
-      archivePrefix={arXiv},
-      primaryClass={cs.DC},
-      url={https://arxiv.org/abs/2507.17773}, 
+@inproceedings{wen_multikernelbench_2025,
+	title = {{MultiKernelBench}: A Multi-Platform Benchmark for Kernel Generation},
+	author = {Wen, Zhongzhen and Zhang, Yinghui and Li, Zhong and Liu, Zhongxin and Xie, Linna and Zhang, Tian},
+	booktitle = {Proceedings of the 41st IEEE/ACM International Conference on Automated Software Engineering (ASE '26)},
+	pages = {2076--2088},
+	year = {2026},
+	publisher = {Association for Computing Machinery},
+	doi = {10.1145/3832783.3837460},
 }
 
 @article{giannozzi_qe_2017,
@@ -2168,14 +2208,27 @@
 	doi = {10.1145/1375581.1375602},
 }
 
+@misc{budanaz_hpcagent-bench_2026,
+	author = {Budanaz, Yakup Koray and Paleari, Lorenzo and Copik, Marcin and Calotoiu, Alexandru and Schneider, Timo and Choong, Benjamin Chen Ming and Chandran, Shriram and Hulsbergen, Lars and Widmer, Levi and Hoefler, Torsten},
+	title = {{HPCAgent-Bench}: A Framework for Sound Benchmarking of Code-Optimizing Agents, Harnesses, and Skills},
+	year = {2026},
+	eprint = {2610.20673},
+	archivePrefix = {arXiv},
+	primaryClass = {cs.SE},
+	doi = {10.48550/arXiv.2610.20673},
+}
+
 @inproceedings{brown_flang_2024,
-	author = {Brown, Nick and Jamieson, Maurice and Lydike, Anton and Bauer, Emilien and Grosser, Tobias},
-	title = {Fully integrating the {Flang} {Fortran} compiler with standard {MLIR}},
-	booktitle = {Proceedings of the Tenth Annual Workshop on the LLVM Compiler Infrastructure in HPC (LLVM-HPC '24)},
+	author = {Brown, Nick},
+	title = {Fully Integrating the {Flang} {Fortran} Compiler with Standard {MLIR}},
+	booktitle = {SC24-W: Workshops of the International Conference for High Performance Computing, Networking, Storage and Analysis (LLVM-HPC '24)},
+	publisher = {IEEE},
 	year = {2024},
+	pages = {939--949},
+	doi = {10.1109/SCW63240.2024.00133},
 	eprint = {2409.18824},
 	archivePrefix = {arXiv},
-	primaryClass = {cs.CC},
+	primaryClass = {cs.DC},
 }
 
 @misc{flang_hlfir_2023,
@@ -2211,7 +2264,7 @@
 	number = {OOPSLA},
 	pages = {126:1--126:29},
 	year = {2018},
-	doi = {10.1145/3276493},
+	doi = {10.1145/3276496},
 }
 
 @article{bik_sparse_2022,
@@ -2264,7 +2317,7 @@
 	number = {3},
 	pages = {329--341},
 	year = {1991},
-	doi = {10.1109/71.80133},
+	doi = {10.1109/71.86108},
 }
 
 @inproceedings{leino_dafny_2010,
@@ -2295,10 +2348,9 @@
 }
 
 @inproceedings{erol_costofpass_2026,
-	author = {Erol, Mehmet Hamza and El, Batu and Suzgun, Mirac and Yuksekgonul, Mert and Zou, James Y.},
+	author = {Erol, Mehmet Hamza and El, Batu and Suzgun, Mirac and Yuksekgonul, Mert and Zou, James},
 	title = {{Cost-of-Pass}: An economic framework for evaluating language models},
 	booktitle = {International Conference on Learning Representations (ICLR '26)},
-	pages = {34103--34127},
 	year = {2026},
 }
 

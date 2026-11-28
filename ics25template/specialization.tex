@@ -58,6 +58,7 @@ doall i in [0:N-K]:
 \vspace{0.35em}
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
+(*\codedesc{\# guard: N-K > K*(T+1)}*)
 (*\codedesc{\# s(c) = min(K + c*C, N-K) for c in [0..T]}*)
 (*\codedesc{\# save K boundary cells at every s(c)}*)
 doall c in [0:T+1]:
@@ -106,7 +107,7 @@ Parallel Loops to device kernels, and maps nested parallel loops onto block thre
 iteration for inner reductions). Data-placement analysis keeps arrays device-resident, and lifted operators bind to
 block reductions, scans, or vendor BLAS.
 
-\paragraph{Code generation and open tuning space.}
+\paragraph{Code generation for further target tuning.}
 Static lowering expands each library-node instance into target code once and emits compilable C/C++ or CUDA/HIP units. Unlike polyhedral compilers
 that emit deeply skewed floor/ceil bounds, \cpf emits flat 0-based \texttt{int64\_t} loops and simple kernel launches
 (\Cref{fig:rendered}), leaving runtime-dependent tuning (cache/time tiling, custom block shapes, cross-nest fusion, and

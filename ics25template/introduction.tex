@@ -14,7 +14,7 @@ exploited~\cite{chen_pcebench_2025, davis_parevalrepo_2025}.
 Agent-generated edits require validation because a mistaken dependence assumption can change program
 semantics~\cite{chen_pcebench_2025, taneja_llm-vectorizer_2024, deo_remarks_2026, qian_repoomp_2026}. On imperative
 code, an agent must discover parallel structure, preserve legality, and tune across targets at once.
-\Cref{sfig:running-source} shows all three barriers in six lines. Scalar \texttt{s} creates false (anti- and output)
+\Cref{sfig:running-source} shows all three barriers in a short loop nest. Scalar \texttt{s} creates false (anti- and output)
 dependences across independent rows. The indirect bounds \texttt{row\_ptr[i]} lie outside affine domains. For $i \ge K$,
 \texttt{y[i] = s + y[i-1]} is a true flow recurrence (\Cref{fig:ppg-types}). Before tuning, an agent must determine
 which conflicts come from storage reuse, which recurrences encode parallel operators, and which data dependences impose
@@ -57,37 +57,39 @@ for t in [0:T]:
 lifting (\texttt{@reduce}: associative reduction), and index-set splitting at $K$. Both coding agents and compilers
 start from this representation.}
 \label{sfig:running-cpf}
+% fig:running is an intentional alias used by the pipeline overview's caption.
 \label{fig:running}
 \Description{Pseudocode of the running example after canonicalization.}
 \end{figure}
 
-We address this gap with the Canonical Parallel Form (\cpf), an evidence-carrying intermediate representation (IR) built
-on two scientific ideas separating discovery from exploitation (\Cref{sec:model}). First, \cpf decouples discovery from
-exploitation for \emph{two consumers at once}: target specializers and untrusted coding agents. Array facts and loop
-analysis outcomes are \emph{persistent} (carried across passes, targets, and consumers under explicit invalidation
-rules): distinct abstract arrays do not overlap, descriptors retain array facts, and every loop records its outcome.
-Second, \cpf introduces the \emph{Analyzable Control Domain (\acd)}, which states sufficient conditions for affine,
-polynomial, and indirect loops to admit order-independent first-order conflict queries without inductive invariants or
-speculative rollback. Missing array facts become hoisted $O(N)$ entry guards. Over \acds, one satisfiability modulo
-theories (\smt) analysis retains
-\emph{dual-sided evidence}: \unsat results establish loop and lifted-operator legality under recorded premises, while
-\sat models of unconditional conflicts yield concrete access witnesses that refute unrestricted do-all execution. In
-\Cref{sfig:running-cpf}, scalar expansion removes false dependences on \texttt{s}, loop distribution isolates the
-reduction, index-set splitting at $K$ separates the guarded update, and scan lifting replaces the recurrence with a
-parallel scan (\Cref{sfig:running-runtimes}).
+We address this gap by analyzing parallelism once and sharing the result between target specializers and untrusted
+coding agents. The Canonical Parallel Form (\cpf) stores this result in an intermediate representation (IR), separating
+static parallelism analysis from target-specific optimization and agent tuning (\Cref{sec:model}). Under explicit
+invalidation rules, distinct abstract arrays do not overlap, descriptors retain array facts, and every loop records its
+outcome.
 
-\textbf{Coding agents should start from code whose parallelism a compiler has already proven.} The \acd and its
-persistent state make this starting point possible for non-affine loops. Target specializers consume discovered loops
+To extend this analysis beyond affine loops, \cpf introduces the \emph{Analyzable Control Domain (\acd)}, which states
+sufficient conditions for affine, polynomial, and indirect loops to admit order-independent first-order conflict queries
+without inductive invariants or speculative rollback. Missing array facts become hoisted $O(N)$ entry guards. Over
+\acds, one satisfiability modulo theories (\smt) analysis records \unsat results that establish loop and lifted-operator
+legality under recorded premises, and \sat models of unconditional conflicts as concrete access witnesses that refute
+unrestricted do-all execution. In \Cref{sfig:running-cpf}, scalar expansion removes false dependences on \texttt{s},
+loop distribution isolates the reduction, index-set splitting at $K$ separates the guarded update, and scan lifting
+replaces the recurrence with a parallel scan (\Cref{sfig:running-runtimes}).
+
+\textbf{Coding agents should start from code whose parallelism a compiler has already proven.} The \acd and these
+retained results make this starting point possible for non-affine loops. Target specializers consume discovered loops
 and lifted operators without repeating discovery; agents receive the same outcomes as single-file C, CUDA, or HIP with
-guards, conflict witnesses, and named blockers. Both consumers therefore optimize the exposed parallel structure, with
-agents focusing their budgets on the schedules and layouts that remain after canonicalization.
+guards, conflict witnesses, and reasons for sequential execution. Both consumers therefore optimize the exposed parallel
+structure, with agents focusing their budgets on the schedules and layouts that remain after canonicalization.
 
 We make three contributions:
 \begin{enumerate}[label=(\roman*)]
-    \item \textbf{The \cpf IR and agent contract} (\Cref{sec:model,sec:agents}): a persistent graph IR over non-aliasing
-          abstract arrays and explicit loop types, enabling one proven parallel form to drive both target-specific
-          compilers and coding agents via single-file C/CUDA/HIP carrying guards, conflict witnesses, and named blockers.
-    \item \textbf{The \acd and target-neutral discovery pipeline} (\Cref{sec:canon,sec:specialization}): an
+    \item \textbf{The \cpf IR and agent interface} (\Cref{sec:model,sec:agents}): a graph IR over non-aliasing abstract
+          arrays and explicit loop types, with analysis results retained across passes, enabling one proven parallel form
+          to drive both target-specific compilers and coding agents via single-file C/CUDA/HIP carrying guards, conflict
+          witnesses, and reasons for sequential execution.
+    \item \textbf{The \acd and target-neutral canonicalization pipeline} (\Cref{sec:canon,sec:specialization}): an
           order-independent non-affine loop domain paired with a fixed-order \texttt{Normalize $\to$ Lift $\to$ Derive}
           pipeline, enabling sound \unsat legality proofs, lifted operators (reductions, scans, linear algebra, and fast
           Fourier transforms),
