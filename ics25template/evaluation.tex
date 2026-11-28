@@ -78,15 +78,15 @@ small-model gap (\Cref{fig:agents}). All 160 \texttt{llr40} C/HIP \cpf starts em
 \pending{E3: agent speed-up, solved rates, weighted-token costs, and statistical verdicts.}
 
 \paragraph{Ablations: structure, lowering, specialization, and comments.}
-Varying agent lowering (\emph{cpf-std}, \emph{cpf-agent}, \emph{nospec}) and comments (commented, \emph{bare}, \emph{no
-skill}) in \Cref{fig:ladder-eval} evaluates each factor and bundle.
-\pending{E3: measured lowering, specialization, comment, and skill effects.}
+Varying agent lowering (\emph{cpf-std}, \emph{cpf-agent}, \emph{nospec}) and comments (commented, \emph{bare}) in
+\Cref{fig:ladder-eval} evaluates each factor and bundle.
+\pending{E3: measured lowering, specialization, and comment effects.}
 
 \begin{figure}[t]
 \centering
 \figslot{figs/e3-ladder}{\linewidth}{3.2cm}
 \caption{Ablation on 100 single-node kernels (\texttt{gpt-oss-120b}, \texttt{Qwen3.8-27B}) comparing \emph{cpf-std} and
-\emph{cpf-agent} with and without comments, plus \emph{nospec}, \emph{no skill}, unedited \cpf, and \emph{none}.
+\emph{cpf-agent} with and without comments, plus \emph{nospec}, unedited \cpf, and \emph{none}.
 \pending{TODO E3: drawn from 1.0.5 run records}}
 \label{fig:ladder-eval}
 \Description{Small multiples of solved count, build-failure rate, score, cost, and unchanged share across cpf-std and cpf-agent configurations.}

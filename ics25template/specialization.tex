@@ -36,6 +36,7 @@ C, the faster of the two baselines.
 \centering
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
+(*\codedesc{\# f pure: reads only its arguments, writes nothing}*)
 for i in [0:N-K]:
     A[i] = f(A[i], A[i+K])
 \end{lstlisting}
@@ -77,11 +78,13 @@ doall c in [0:T]:
 \centering
 \includegraphics[width=\linewidth]{figs/microbench-antidep-affine-k8}
 \caption{Runtime of both lowerings on CPU (24 cores) and GPU of one MI300A ($N = 64$M, $K = 8$, affine $f$): median of
-20 runs with 95\% confidence intervals (CIs). Labels show speed-up over sequential C \texttt{-O3}.}
+20 runs with 95\% confidence intervals (CIs). Labels show speed-up over the faster baseline; the dashed line marks its
+median.}
 \label{sfig:spec-perf}
 \end{subfigure}
 \caption{Target specialization of one anti-dependence ($1 \le K \le N$) for GPU~(b) vs.\ CPU~(c) and measured runtimes
-(d): outer chunks run in parallel while iterations within each chunk run in order.}
+(d): outer chunks run in parallel while iterations within each chunk run in order. Both lowerings are exact for any pure
+$f$: every read of \texttt{A[i+K]} sees the value before the loop, so $f$ needs no associativity or commutativity.}
 \label{fig:specialize-antidep}
 \Description{Pseudocode of an anti-dependence as input, as a snapshot, and as CPU prologue plus parallel chunks, with a bar chart of CPU and GPU runtimes against Numba and sequential C.}
 \end{figure}

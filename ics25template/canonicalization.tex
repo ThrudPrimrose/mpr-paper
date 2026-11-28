@@ -185,18 +185,19 @@ fastest on the CPU ($0.08\times$). At 50\%, the search is $3.5\times$ faster on 
 if inc != 0:
     doall i in [0:N]:
         a[i*inc] += b[i]
-# sequential -- inc == 0: sums into a[0] in order
+# parallel -- inc == 0: every i adds into a[0],
+#   an associative + reduction
 else:
-    for i in [0:N]:
-        a[i*inc] += b[i]
+    a[0] += reduce(+, b[0:N])
 \end{lstlisting}
 \includegraphics[width=\linewidth]{figs/microbench-guards}
 \caption{Loop versioning of a Conditionally Parallel Loop for TSVC \texttt{s171}: guard $\mathit{inc} \neq 0$ dispatches
-the Parallel Loop and falls back sequentially otherwise. The lower panel reports runtimes on one MI300A for
-\texttt{s171} and an early-exit search whose first hit is planted at 1\%, 50\%, or 90\% of $N$, or absent. Measurements
-use $N = 64$M, medians of 20 runs, and 95\% confidence intervals. Labels give speed-up over sequential C.}
+the Parallel Loop and a $+$ reduction into \texttt{a[0]} otherwise. The lower panel reports runtimes on one MI300A for
+both branches of \texttt{s171} and an early-exit search whose first hit is planted at 1\%, 50\%, or 90\% of $N$, or
+absent. Measurements use $N = 64$M, medians of 20 runs, and 95\% confidence intervals. Labels give speed-up over
+sequential C; dashed lines mark its median.}
 \label{fig:s171}
-\Description{Pseudocode of a conditionally parallel loop lowered to a parallel branch and a sequential fallback, and bar charts of guarded-loop and early-exit runtimes on CPU and GPU.}
+\Description{Pseudocode of a conditionally parallel loop lowered to a parallel branch and a reduction branch, and bar charts of guarded-loop and early-exit runtimes on CPU and GPU.}
 \end{figure}
 
 \paragraph{Outcomes, witnesses, and supporting rewrites.}
