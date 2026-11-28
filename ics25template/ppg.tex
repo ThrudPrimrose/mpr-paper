@@ -39,7 +39,7 @@ analysis outcomes stay attached across passes and lowering. Every loop carries o
           fisher_scans_1994, mytkowicz_data-parallel_2014}); and
           (3)~\emph{Bulk and library array operators} (dense linear algebra such as \texttt{einsum}, \texttt{symm},
           \texttt{syrk}/\texttt{syr2k}, inverse, unpivoted lower-upper (LU) factorization; bulk copy, fill, transpose;
-          and library-backed operators such as FFTs). Distributed communication collectives (e.g., \texttt{Allreduce})
+          and library-backed operators such as fast Fourier transforms). Distributed communication collectives (e.g., \texttt{Allreduce})
           are modeled as side-effecting library nodes carrying both data subsets and ordering edges.
 \end{enumerate}
 The \cpf invariants are IR-independent. Our implementation realizes them over \dace's Stateful Dataflow multiGraph
@@ -55,7 +55,7 @@ and library nodes.
 \toptable
 IR & \shortstack{Array\\shapes} & \shortstack{Indir.\\idx.} & Loops & \shortstack{Lib.\\ops} & \shortstack{Par.\ C/\\CUDA/HIP} & \shortstack{Proof\\state} \\
 \midtable
-LLVM~\cite{lattner_llvm_2004} & erased & raw ptr & CFG$^{*}$ & intrinsics & no & remarks \\
+LLVM~\cite{lattner_llvm_2004} & erased & raw ptr & implicit$^{*}$ & intrinsics & no & remarks \\
 \rowsep
 \texttt{affine}~\cite{lattner_mlir_2021} & yes & no & yes & no & \texttt{emitc} & pass-local \\
 \rowsep
@@ -66,7 +66,7 @@ HLFIR~\cite{flang_hlfir_2023} & yes & yes & yes & Fortran & no & none \\
 \cpf & yes & yes & yes & yes & yes & carried \\
 \bottable
 \end{tabularx}
-\caption{IR support for parallel canonicalization and C/CUDA/HIP emission ($^{*}$via \texttt{LoopInfo}; $^{\dagger}$inside
+\caption{IR support for parallel canonicalization and C/CUDA/HIP emission ($^{*}$control-flow graph via \texttt{LoopInfo}; $^{\dagger}$inside
 \texttt{linalg.generic} with parallel/reduction iterator attributes; \emph{Proof state}: pass remarks, pass-local
 analyses, \texttt{linalg} iterator tags, or full carried outcomes, guards, witnesses, and blockers).}
 \label{tab:ir-compare}
@@ -129,7 +129,7 @@ on a fixed input under any order (\extref{lem:acd}).
 
 Z3 tests whether premises $\Pi$ permit $C_L(\sigma)$: \unsat proves $L$ a Parallel Loop. Premises $\Pi$ encode index
 bounds and pairwise array facts: e.g., nondecreasing \texttt{row\_ptr} yields disjoint, index-ordered row intervals
-($i < i' \implies \texttt{row\_ptr}[i+1] \le \texttt{row\_ptr}[i']$, e.g., for CSR slice writes), and an
+($i < i' \implies \texttt{row\_ptr}[i+1] \le \texttt{row\_ptr}[i']$, e.g., for compressed sparse row slice writes), and an
 \emph{injective} \texttt{idx} maps distinct iterations to distinct entries
 ($i \neq i' \implies \texttt{idx}[i] \neq \texttt{idx}[i']$). On \sat, \cpf extracts a concrete \emph{conflict witness}
 (refuting unrestricted do-all legality) when conflicting accesses are unconditional over loop indices and sizes.

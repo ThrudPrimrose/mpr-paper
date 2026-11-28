@@ -7,7 +7,7 @@ auto-vectorization stays brittle to source variants, array delinearization, and 
 grosser_delinearization_2015, gong_stability_2018, lee_reconciling_2018, theodoridis_refined_2024, weber_relaxing_2025}.
 Source-to-source auto-parallelizers~\cite{blume_polaris_1995, hall_maximizing_1996, dave_cetus_2009} and interactive
 tools~\cite{kennedy_parascope_1991} emit fixed OpenMP code or surface blockers on raw loops, building on classical
-DOALL/DOACROSS theory, hyperplanes, and index-set splitting~\cite{ftnautovec, lamport_parallel_1974, wolf_loop_1991,
+\texttt{doall}/\texttt{doacross} theory, hyperplanes, and index-set splitting~\cite{ftnautovec, lamport_parallel_1974, wolf_loop_1991,
 feautrier_affine_1992b, lim_maximizing_1997, griebl_splitting_2000}. Parallel IRs~\cite{pdg, sarkar_parallel_1994,
 schardl_tapir_2017, su_parallel-semantics_2026}, MLIR dialects (including \texttt{linalg}'s explicit
 \texttt{parallel}/\texttt{reduction} iterator types)~\cite{lattner_mlir_2021, chelini_progressive_2021, bik_sparse_2022,
@@ -21,7 +21,7 @@ code inspires this evidence interface~\cite{necula_proof-carrying_1997}, but \cp
 proof certificates; solver checks happen during canonicalization.
 
 \paragraph{Operator lifting and non-affine dependence analysis.}
-Privatization~\cite{tu_automatic_1994}, array Static Single Assignment (SSA)~\cite{knobe_array_1998}, constraint
+Privatization~\cite{tu_automatic_1994}, array Static Single Assignment~\cite{knobe_array_1998}, constraint
 lifters~\cite{ginsbach_reductions_2017, ginsbach_idl_2018, carvalho_kernelfarer_2021}, associative and state
 scans~\cite{kogge_parallel_1973, ladner_parallel_1980, blelloch_scans_1989, fisher_scans_1994,
 mytkowicz_data-parallel_2014, raychev_parallelizing_2015, farzan_synthesis_2017}, equality saturation~\cite{laird_speq_2024,

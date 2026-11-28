@@ -19,8 +19,9 @@ We reuse \dace's Python and NumPy or C front ends~\cite{ziogas_datacentric_pytho
 code generators in a standalone mode: each unit exposes a plain \texttt{extern "C"} entry point, emits only referenced
 inline helpers, compiles with stock \texttt{g++}/\texttt{gcc}, \texttt{nvcc}, or \texttt{hipcc} without \texttt{libdace} or external
 BLAS libraries, and passes the held-out numerical judge (an automated compile-and-check verifier, not a large language
-model, LLM) before any agent sees it. Because syntactic clutter and multi-file boilerplate hurt LLM edit reliability,
-our agent-oriented single-file lowering (\emph{cpf-lean}) applies two cleanup passes over standard compiler output
+model) before any agent sees it. Because syntactic clutter and multi-file boilerplate hurt large language model (LLM)
+edit reliability, our agent-oriented single-file lowering (\emph{cpf-lean}) applies two cleanup passes over standard
+compiler output
 (\emph{cpf-std}). First, compact renaming shortens generated temporaries, symbols, and static helpers (\texttt{arr0},
 \texttt{sym0}, \texttt{f0}) and removes unused helper functions while preserving entry signatures. Second, single-file
 workspace lowering co-locates \texttt{\_\_global\_\_} kernels with default-stream launches, drops host/device state

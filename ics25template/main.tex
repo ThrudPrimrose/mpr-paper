@@ -282,11 +282,12 @@ Coding agents optimize kernels beyond fixed compiler passes, yet recent gains ce
 such as PyTorch primitives. In imperative loops, source order entangles computation with storage and recurrence choices,
 forcing untrusted agents to recover parallelism and preserve semantics while tuning. We separate parallelism discovery
 from exploitation with the Canonical Parallel Form (\cpf), an evidence-carrying intermediate representation (IR) built
-for two consumers: target specializers and coding agents. \cpf introduces the Analyzable Control Domain (\acd),
+for two consumers: target specializers and coding agents. \cpf introduces the Analyzable Control Domain,
 which states sufficient conditions for affine, polynomial, and indirect loops to admit order-independent first-order
 conflict queries without inductive invariants or speculative rollback. Three target-neutral stages normalize source
-variants, lift algebraic loops into library operators, and attach dual-sided \smt evidence (\unsat legality results and
-\sat witnesses of unconditional do-all conflicts) to persistent array descriptors and loops. Missing facts become
+variants, lift algebraic loops into library operators, and attach dual-sided satisfiability modulo theories evidence
+(\unsat legality results and \sat witnesses of unconditional do-all conflicts) to persistent array descriptors and
+loops. Missing facts become
 hoisted entry guards. Compilers specialize the same IR per target, while agents start from single-file C, CUDA, or HIP
 with proven parallelism. On 262 MI300A loop-level cases, specialized \cpf validates 262/262 cases, reaching
 $4.95\times$ CPU and $43.7\times$ GPU over 24-core Numba references, $3.03\times$--$7.69\times$ over CPU

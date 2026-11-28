@@ -63,7 +63,7 @@ fuses an independent statement with a recurrence can prevent direct loop interch
 lifting (\Cref{ssec:lift}) and 2D wavefront derivation (\Cref{ssec:derive}) (\Cref{fig:norm-perfect}). Normalization
 first lowers front-end Parallel Loops for uniform analysis, preserving reductions and retaining declared parallelism if
 re-analysis exits \emph{Unknown}, and undoes explicit unrolling (loop rerolling) and tiling to remove hard-coded vector
-widths and tile shapes. Induction-variable substitution, statement splitting, and loop-invariant code motion (LICM)
+widths and tile shapes. Induction-variable substitution, statement splitting, and loop-invariant code motion
 iterate to a fixpoint so cross-iteration scalar reads stay inside the \acd and statements become separable. Loop distribution (fission) builds a
 statement dependence graph using per-array subscript tests, keeps statements in a dependence cycle or with unresolved
 dependences together in one loop (for soundness), and separates remaining statements into distinct perfectly nested
@@ -110,7 +110,7 @@ preserves observable outputs under the equivalence of \Cref{sec:model} (\extref{
 \label{ssec:derive}
 
 Parallelism derivation classifies every remaining loop via a cost-ordered three-level pipeline over \acds combining
-subscript tests, affine wavefronts, and Satisfiability Modulo Theories (\smt) queries (\Cref{tab:levels}). Routine loops
+subscript tests, affine wavefronts, and \smt queries (\Cref{tab:levels}). Routine loops
 settle cheaply at early levels so exact solvers run only on unresolved pairs or sequential affine nests.
 
 \begin{table}[t]
@@ -152,7 +152,7 @@ and applies concrete tile extents (\Cref{sec:specialization}). In PolyBench~\cit
 $w = j + i$, becoming $(\Delta i, \Delta w) \in \{(0,1),(1,0),(1,1),(1,2)\}$. \Cref{fig:wavefront} shows the
 resulting Stage~3 wavefront and one Stage~4 tiling. A second affine case handles an outer
 sequential loop $i$ around a 1D parallel loop $j$ whose dependences all share one uniform diagonal slope $(d, c\,d)$
-with $c \neq 0$ (e.g., Test Suite for Vectorizing Compilers, TSVC~\cite{maleki_evaluation_2011}, \texttt{s119},
+with $c \neq 0$ (e.g., Test Suite for Vectorizing Compilers (TSVC)~\cite{maleki_evaluation_2011}, \texttt{s119},
 \texttt{a[i,j] = a[i-1,j-1] + b[i,j]}): skewing $j = w + c\,i$ makes diagonals $w$ independent and interchanges $i$
 inside a single parallel diagonal loop, eliminating per-step barriers between outer iterations. Time-step loops indexing
 no array stay unskewed.

@@ -60,7 +60,8 @@ analysis outcomes are \emph{persistent} (carried across passes, targets, and con
 rules): distinct abstract arrays do not overlap, descriptors retain array facts, and every loop records its outcome.
 Second, \cpf introduces the \emph{Analyzable Control Domain (\acd)}, which states sufficient conditions for affine,
 polynomial, and indirect loops to admit order-independent first-order conflict queries without inductive invariants or
-speculative rollback. Missing array facts become hoisted $O(N)$ entry guards. Over \acds, one \smt analysis retains
+speculative rollback. Missing array facts become hoisted $O(N)$ entry guards. Over \acds, one satisfiability modulo
+theories (\smt) analysis retains
 \emph{dual-sided evidence}: \unsat results establish loop and lifted-operator legality under recorded premises, while
 \sat models of unconditional conflicts yield concrete access witnesses that refute unrestricted do-all execution. In
 \Cref{sfig:running-cpf}, scalar expansion removes false dependences on \texttt{s}, loop distribution isolates the
@@ -80,7 +81,8 @@ We make three contributions:
           compilers and coding agents via single-file C/CUDA/HIP carrying guards, conflict witnesses, and named blockers.
     \item \textbf{The \acd and target-neutral discovery pipeline} (\Cref{sec:canon,sec:specialization}): an
           order-independent non-affine loop domain paired with a fixed-order \texttt{Normalize $\to$ Lift $\to$ Derive}
-          pipeline, enabling sound \unsat legality proofs, lifted operators (reductions, scans, linear algebra, FFTs),
+          pipeline, enabling sound \unsat legality proofs, lifted operators (reductions, scans, linear algebra, and fast
+          Fourier transforms),
           hoisted entry guards, and \sat conflict witnesses without inductive invariants, followed by cost-guided
           CPU/GPU specialization.
     \item \textbf{Compiler, agent, and production-code evaluation} (\Cref{sec:evaluation}): 262/262 validated MI300A
