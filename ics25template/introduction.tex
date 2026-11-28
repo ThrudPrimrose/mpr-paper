@@ -20,6 +20,14 @@ dependences across independent rows. The indirect bounds \texttt{row\_ptr[i]} li
 which conflicts come from storage reuse, which recurrences encode parallel operators, and which data dependences impose
 an order.
 
+Some of these orders depend on the input data. The indexed store \texttt{a[ip[i]] = b[i]} is a parallel loop only if
+\texttt{ip} holds no value twice, and a level-scheduled triangular solve is parallel within a level only if the schedule
+is valid. Production codes rely on such facts without stating them: the OpenMP loop of Quantum ESPRESSO's
+\texttt{addusxx\_g} assumes that the G-vector map \texttt{nl} is injective \pending{cite: QE PW/src/us\_exx.f90}. An
+agent that recognizes the pattern but not the premise produces a race. \pending{E8 blind data-facts study,
+experiments/E8-blind-facts: X\% of N answers from Y models parallelized such a loop although no stated fact made it
+legal; with the fact stated, Z\%.}
+
 Auto-parallelizers and remark-guided agent pipelines address parts of this workflow. Auto-parallelizers~\cite{dave_cetus_2009, blume_polaris_1995, hall_maximizing_1996} emit one fixed target build. Dependence and polyhedral
 frameworks~\cite{grosser_polly_2012, bondhugula_practical_2008, strout_sparse_2018, mohammadi_sparse_2019} expose
 ordering constraints without reconstructing parallel algorithms. Remark-guided agent pipelines~\cite{deo_remarks_2026,
