@@ -1,4 +1,4 @@
-% Fig. 1: the running example (a) stacked directly above its five representations (b).
+% Fig. 1: the running example (a) stacked directly above its five representations (b) and its runtimes (c).
 \begin{figure}[t]
 \centering
 \begin{subfigure}{\linewidth}
@@ -31,7 +31,15 @@ for t in [0:T]:
   -- ++(-0.26cm,0)
   |- ([xshift=0.25em,yshift=-0.88cm]ppgimg.north west);
 \end{tikzpicture}
-\caption{Running example and its guarded update in five views. Unlike CFG and PDG, the program graph exposes logical-array subsets and \cpf splits line~8 at $\min(K, N)$ into a parallel loop and a sequential recurrence (lifted to a scan in \Cref{sfig:running-cpf}).}
+\vspace{0.55em}
+\begin{subfigure}{\linewidth}
+\centering
+\IfFileExists{figs/running-example-runtimes.pdf}{\includegraphics[width=\linewidth]{figs/running-example-runtimes.pdf}}{%
+\pending{runtimes: experiments/paper-samples/fused-paper-fig1.sbatch, plot\_running\_example.py}}
+\caption{Runtime of the source in (a) without \cpf (grey) and as \cpf on the CPU and GPU; bold labels give speed-ups over Numba.}
+\label{sfig:running-runtimes}
+\end{subfigure}
+\caption{Running example, its guarded update in five views, and its runtime. Unlike CFG and PDG, the program graph exposes logical-array subsets and \cpf splits line~8 at $\min(K, N)$ into a parallel loop and a sequential recurrence (lifted to a scan in \Cref{sfig:running-cpf}).}
 \label{fig:teaser}
-\Description{Two stacked panels: (a) input source code with shaded line 8 and a curved arrow pointing down to (b) five representations of the distributed guarded update (pseudocode, CFG, PDG, program graph, and Canonical Parallel Form).}
+\Description{Three stacked panels: (a) input source code with shaded line 8 and a curved arrow pointing down to (b) five representations of the distributed guarded update (pseudocode, CFG, PDG, program graph, and Canonical Parallel Form), and (c) a bar chart of the example's runtime without CPF (Numba, GCC) and as CPF on the CPU and GPU.}
 \end{figure}
