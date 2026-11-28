@@ -58,34 +58,10 @@ run in Claude Code under equal 16-hour per-suite wall-clock limits and 50M-token
 time, once per kernel, and its forms are cached for every episode (\Cref{ssec:eval-cost}).
 
 Token cost is a normalized, API-equivalent cost, $C^w = T_f + 0.1\,T_c + 5\,T_o$ over fresh input, cached input, and
-output tokens (reasoning included), with the median list-price weights of \Cref{tab:token-prices}. We assume an ideal
+output tokens (reasoning included). The weights follow a common ratio in API list prices: cached input at a tenth of the fresh
+price, output at five times it. We assume an ideal
 prompt cache: input a session already sent is a hit in its next request. The raw counts are reported beside $C^w$.
 
-\begin{table}[t]
-\centering
-\normalsize
-\tablegridsetup
-\setlength{\tabcolsep}{3.0pt}
-\begin{tabular}{@{}l|r|r|r|r|r@{}}
-\toptable
-Model & Fresh & Cached & Output & $w_c$ & $w_o$ \\
-\midtable
-GLM-5.3 & 1.40 & 0.26 & 4.40 & 0.19 & 3.1 \\
-Kimi K2.7 & 0.95 & 0.19 & 4.00 & 0.20 & 4.2 \\
-Kimi K3 & 3.00 & 0.30 & 15.00 & 0.10 & 5.0 \\
-Qwen3-Max & 1.20 & 0.12 & 6.00 & 0.10 & 5.0 \\
-GPT-5 & 1.25 & 0.125 & 10.00 & 0.10 & 8.0 \\
-GPT-5.5 & 5.00 & 0.50 & 30.00 & 0.10 & 6.0 \\
-Claude Sonnet 4.6 & 3.00 & 0.30 & 15.00 & 0.10 & 5.0 \\
-Claude Opus 4.6 & 5.00 & 0.50 & 25.00 & 0.10 & 5.0 \\
-\midtable
-Median & & & & 0.10 & 5.0 \\
-\bottable
-\end{tabular}
-\caption{API list prices (USD per million tokens) and the weights they imply relative to fresh input.
-\pending{cite: provider price pages, retrieved 2026-11-28; verify each row on the provider's own page}}
-\label{tab:token-prices}
-\end{table}
 The judge grades final submissions without rollback: solved tasks score $S_k = \mathrm{GM}_j(r_j)$ across credited
 inputs ($r_j$: baseline/submission median ratio, or $1$ if uncredited) and unsolved tasks score $1$. There is no lower
 clamp, so correct slowdowns can score $<1$. Byte-identical verified starts count as solved. We report six-way outcome
