@@ -75,17 +75,17 @@ agents focusing their budgets on the schedules and layouts that remain after can
 
 We make three contributions:
 \begin{enumerate}[label=(\roman*)]
-    \item \textbf{Order-independent non-affine discovery} (\Cref{sec:model,sec:canon}): the \acd identifies affine,
-          polynomial, and indirect loops whose conflict queries are independent of iteration order. Within this domain,
-          \unsat establishes legality, \sat supplies concrete conflict witnesses, and entry guards retain conditional
-          parallelism.
-    \item \textbf{One persistent state for compiler and agent optimization} (\Cref{sec:model,sec:specialization,sec:agents}):
-          \cpf attaches array facts and four loop outcomes across passes and consumers. Cost-guided CPU/GPU specializers
-          consume the discovered structure directly; agent lowering exposes the same evidence in single-file C/CUDA/HIP,
-          where tuning begins with explicit parallel loops and named blockers.
-    \item \textbf{End-to-end evaluation} (\Cref{sec:evaluation}): specialized \cpf validates all 262/262 MI300A cases
-          and reaches $4.95\times$ CPU and $43.7\times$ GPU over Numba, including $10.86\times$ GPU over \dace
-          \texttt{auto\_optimize} on the identical backend. Normalization tightens source-variant spread by
-          $1.57\times$--$1.69\times$ across five compilers; controlled agent studies measure uplift, cost, variability,
-          and ablation effects (\pending{E3/E4: agent and coverage results}).
+    \item \textbf{The \cpf IR and agent contract} (\Cref{sec:model,sec:agents}): a persistent graph IR over non-aliasing
+          abstract arrays and explicit loop types, enabling one proven parallel form to drive both target-specific
+          compilers and coding agents via single-file C/CUDA/HIP carrying guards, conflict witnesses, and named blockers.
+    \item \textbf{The \acd and target-neutral discovery pipeline} (\Cref{sec:canon,sec:specialization}): an
+          order-independent non-affine loop domain paired with a fixed-order \texttt{Normalize $\to$ Lift $\to$ Derive}
+          pipeline, enabling sound \unsat legality proofs, lifted operators (reductions, scans, linear algebra, FFTs),
+          hoisted entry guards, and \sat conflict witnesses without inductive invariants, followed by cost-guided
+          CPU/GPU specialization.
+    \item \textbf{Compiler, agent, and production-code evaluation} (\Cref{sec:evaluation}): 262/262 validated MI300A
+          cases ($4.95\times$ CPU and $43.7\times$ GPU over Numba references, $1.53\times$--$7.69\times$ over
+          auto-parallelizers, $0.89\times$ paired vs.\ hand-tuned Triton at $0.97\times$ median),
+          $1.57\times$--$1.69\times$ tighter five-compiler spread, unmodified lowering of three production Fortran
+          kernels, and controlled coding-agent ablations (\pending{E3/E4: agent and coverage results}).
 \end{enumerate}
