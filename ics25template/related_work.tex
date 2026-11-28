@@ -3,48 +3,47 @@
 
 \paragraph{Auto-parallelizers, canonicalization, and parallel IRs.}
 Production compilers canonicalize headers~\cite{lattner_llvm_2004} and reroll loops~\cite{rocha_loop_2022}, yet
-auto-vectorization stays brittle to source spellings, pointer delinearization, and
-aliasing~\cite{maslov_delinearization_1992, grosser_delinearization_2015, gong_stability_2018, lee_reconciling_2018,
-theodoridis_refined_2024, weber_relaxing_2025}. Source-to-source auto-parallelizers (Polaris~\cite{blume_polaris_1995},
-SUIF~\cite{hall_maximizing_1996}, Cetus~\cite{dave_cetus_2009}) and interactive assistants
-(ParaScope~\cite{kennedy_parascope_1991}) commit to fixed OpenMP code or surface blockers on raw loops, while classical
-theory formalizes hyperplanes, affine schedules, and index-set splitting~\cite{ftnautovec, lamport_parallel_1974,
-wolf_loop_1991, feautrier_affine_1992b, lim_maximizing_1997, griebl_splitting_2000}. Parallel IRs~\cite{pdg,
-sarkar_parallel_1994, schardl_tapir_2017, su_parallel-semantics_2026}, MLIR dialects~\cite{lattner_mlir_2021,
-chelini_progressive_2021, bik_sparse_2022, lucke_transform_2025}, Flang HLFIR~\cite{flang_hlfir_2023, brown_flang_2024},
-and \sdfg{}s~\cite{ben-nun_stateful_2020, ziogas_datacentric_python_2021, calotoiu_lifting_2022} preserve array
-structure, while schedule-separated languages~\cite{ragan-kelley_halide_2013, kjolstad_taco_2017, ikarashi_exo_2022}
-require rewriting inputs. Prior \sdfg passes align strides for affine scheduling~\cite{trumper_normalization_2025} or
-rename read-ahead slices in the backend~\cite{schaad_inductive_2026}, without defining an order-independent non-affine
-conflict domain, lifting eight collective families, or persisting loop parallelism state and data assumptions into
-standalone C/HIP source. Inspired by proof-carrying code~\cite{necula_proof-carrying_1997}, \cpf keeps data assumptions
-and per-loop parallelism persistent across stages and consumers.
+auto-vectorization stays brittle to source variants, delinearization, and aliasing~\cite{maslov_delinearization_1992,
+grosser_delinearization_2015, gong_stability_2018, lee_reconciling_2018, theodoridis_refined_2024, weber_relaxing_2025}.
+Source-to-source auto-parallelizers~\cite{blume_polaris_1995, hall_maximizing_1996, dave_cetus_2009} and interactive
+tools~\cite{kennedy_parascope_1991} emit fixed OpenMP code or surface blockers on raw loops, building on classical
+DOALL/DOACROSS theory, hyperplanes, and index-set splitting~\cite{ftnautovec, lamport_parallel_1974, wolf_loop_1991,
+feautrier_affine_1992b, lim_maximizing_1997, griebl_splitting_2000}. Parallel IRs~\cite{pdg, sarkar_parallel_1994,
+schardl_tapir_2017, su_parallel-semantics_2026}, MLIR dialects (including \texttt{linalg}'s explicit
+\texttt{parallel}/\texttt{reduction} iterator types)~\cite{lattner_mlir_2021, chelini_progressive_2021, bik_sparse_2022,
+lucke_transform_2025}, HLFIR~\cite{flang_hlfir_2023, brown_flang_2024}, and \sdfg{}s~\cite{ben-nun_stateful_2020,
+ziogas_datacentric_python_2021, calotoiu_lifting_2022} preserve structured loops or arrays, while schedule-separated
+languages~\cite{ragan-kelley_halide_2013, kjolstad_taco_2017, ikarashi_exo_2022} require rewriting inputs. Prior \sdfg
+passes normalize affine strides~\cite{trumper_normalization_2025} or rename read-ahead
+slices~\cite{schaad_inductive_2026}. Inspired by proof-carrying code~\cite{necula_proof-carrying_1997}, \cpf extends
+these foundations with an order-independent non-affine conflict domain and carried loop outcomes, guards, and witnesses
+across target lowering and standalone C/HIP emission.
 
 \paragraph{Operator lifting and non-affine dependence analysis.}
-Privatization~\cite{tu_automatic_1994}, array SSA~\cite{knobe_array_1998}, constraint-based
+Privatization~\cite{tu_automatic_1994}, array Static Single Assignment (SSA)~\cite{knobe_array_1998}, constraint
 lifters~\cite{ginsbach_reductions_2017, ginsbach_idl_2018, carvalho_kernelfarer_2021}, associative
 scans~\cite{fisher_scans_1994, mytkowicz_data-parallel_2014}, equality saturation~\cite{laird_speq_2024,
-zayed_dialegg_2025}, and synthesis~\cite{qiu_tenspiler_2024, li_guided_2025} recover high-level operators. Classical and
-polyhedral analyzers~\cite{banerjee_dependence_1988, goff_practical_1991, maydan_efficient_1991, pugh_omega_1991,
+zayed_dialegg_2025}, and synthesis~\cite{qiu_tenspiler_2024, li_guided_2025} recover high-level operators. Polyhedral
+analyzers~\cite{banerjee_dependence_1988, goff_practical_1991, maydan_efficient_1991, pugh_omega_1991,
 bondhugula_practical_2008, grosser_polly_2012, Verdoolaege2013PPCG, doerfert_optimistic_2017, clement_endtoend_2022}
-target affine loops. Beyond affine bounds, inspector-executor methods~\cite{saltz_runtime_1991}, uninterpreted
-functions~\cite{pugh_constraint_1998}, the Sparse Polyhedral Framework~\cite{strout_sparse_2018}, and \smt-based or
-array-property analyses~\cite{mohammadi_sparse_2019, mohammadi_extending_2019, bhosale_automatic_2021,
-bhosale_recurrence_2024} handle indirect accesses alongside runtime checks and verifiers~\cite{rondon_liquid_2008,
-leino_dafny_2010, meurer_sympy_2017, hinnerskov_verifying_2026, liew_sound_2024, rus_hybrid_2003, oancea_logical_2012,
-rauchwerger_lrpd_1995, liao_suifexplorer_1999}. Recent Cetus extensions~\cite{bhosale_automatic_2021,
-bhosale_recurrence_2024} analyze subscripted subscripts when producing loops are statically visible and emit fixed CPU
-OpenMP; \cpf unifies static Tier-(a) facts, hoisted Tier-(b) guards, Tier-(c) contracts, eight lifted families, and Z3
-witnesses across CPU and GPU.
+target affine loops, whereas inspector-executor~\cite{saltz_runtime_1991}, uninterpreted
+functions~\cite{pugh_constraint_1998}, sparse polyhedral~\cite{strout_sparse_2018}, \smt/array-property
+analyses~\cite{mohammadi_sparse_2019, mohammadi_extending_2019, bhosale_automatic_2021, bhosale_recurrence_2024}, and
+speculative/hybrid runtime parallelizers~\cite{rauchwerger_lrpd_1995, rus_hybrid_2003, liu_posh_2006,
+oancea_logical_2012, jimborean_dynamic_2014, liao_suifexplorer_1999, rondon_liquid_2008, leino_dafny_2010,
+meurer_sympy_2017, hinnerskov_verifying_2026, liew_sound_2024} handle indirect or guarded loops. Unlike Cetus
+extensions~\cite{bhosale_automatic_2021, bhosale_recurrence_2024} that emit fixed CPU OpenMP, \cpf couples statically
+proven facts, hoisted entry guards (loop versioning without rollback), declared facts, three lifted operator families,
+and Z3 witnesses across both CPU and GPU.
 
 \paragraph{Coding agents for performance optimization.}
 LLMs still err on imperative parallel kernels~\cite{nichols_can_2024, chen_pcebench_2025, davis_parevalrepo_2025,
-ouyang_kernelbench_2025, wang_kernelbenchx_2026}, exhibit high run-to-run variance~\cite{rabanser_reliability_2026}, and
-spend millions of tokens even with reinforcement learning or prompt caching~\cite{bai_tokens_2026, dai_cudaagent_2026,
+ouyang_kernelbench_2025, wang_kernelbenchx_2026}, show high run-to-run variance~\cite{rabanser_reliability_2026}, and
+spend millions of tokens even with reinforcement learning or caching~\cite{bai_tokens_2026, dai_cudaagent_2026,
 erol_costofpass_2026, lumer_cache_2026}. Prior compiler-guided agents supply graph
 predictions~\cite{mahmud_autoparllm_2025}, hotspot dependences~\cite{qian_repoomp_2026}, LLVM
 facts~\cite{qin_tritonpilot_2026}, remarks or static anchoring~\cite{deo_remarks_2026, ma_deterministic_2026}, domain
 interfaces~\cite{wei_asi_2025, hari_ucutlass_2026}, or iterative verification~\cite{taneja_llm-vectorizer_2024,
-merouani_agentic_2025}. Attaching remarks to raw sequential source leaves multi-step refactoring and boilerplate to the
-untrusted agent; \cpf parallelizes and normalizes the program first, then emits clean single-file code with concise
-per-loop comments.
+merouani_agentic_2025}. Because prior remark pipelines annotate sequential source, the agent still performs multi-step
+refactoring; \cpf transforms and normalizes the loop structure first, then hands the agent single-file C/HIP with
+concise per-loop outcomes.

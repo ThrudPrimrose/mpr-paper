@@ -110,6 +110,7 @@
 \usepackage{xtab}
 \usepackage{caption}
 \usepackage{subcaption}
+\captionsetup[subfigure]{justification=raggedright,singlelinecheck=false}
 \usepackage{cuted}
 \usepackage{graphicx}
 \usepackage[normalem]{ulem}
@@ -119,7 +120,6 @@
 \usepackage{algpseudocode}
 \usepackage{algorithmicx}
 \usepackage{xspace}
-\usepackage{glossaries-extra}
 \usepackage{makecell}
 \usepackage{multirow}
 % Inline code 8% below the text size: \normalsize looked large, \footnotesize too small.
@@ -130,22 +130,9 @@
 
 \newsavebox{\mybox}
 
-% \documentclass{article}
-% \usepackage[utf8]{inputenc}
-% \usepackage{amsmath} 
-% \usepackage{caption} 
-% \usepackage{array} 
-% \usepackage{textcomp} 
-% \usepackage[margin=0.5in]{geometry} 
-% \usepackage{booktabs} 
-% \usepackage{listings} 
-% \usepackage{xcolor}   
-% \usepackage{ragged2e} 
-
-% ------------------ LISTINGS CONFIGURATION ------------------
+% ------------------ MACROS ------------------
 
 \newcommand{\cpf}{\textsc{CPF}\xspace}
-\newcommand{\ppg}{\textsc{PPG}\xspace}
 \newcommand{\acd}{\textsc{ACD}\xspace}
 \newcommand{\acds}{\textsc{ACD}s\xspace}
 \newcommand{\smt}{\textsc{SMT}\xspace}
@@ -168,19 +155,6 @@
 \newcommand{\pdg}{\textsc{PDG}\xspace}
 \newcommand{\ssa}{\textsc{SSA}\xspace}
 
-\newabbreviation{ir}{\textsc{IR}}{Intermediate Representation}
-\newabbreviation{cpf}{\textsc{CPF}}{Canonical Parallel Form}
-\newabbreviation{scop}{\textsc{SCoP}}{Static Control Parts}
-\newabbreviation{acd}{\textsc{ACD}}{Analyzable Control Domain}
-\newabbreviation{p3g}{\textsc{PPG}}{Parametric Program Graph}
-\newabbreviation{pdg}{\textsc{PDG}}{Program Dependence Graph}
-\newabbreviation{cfg}{\textsc{CFG}}{Control Flow Graph}
-\newabbreviation{raw}{\texttt{RAW}}{Read-After-Write}
-\newabbreviation{war}{\texttt{WAR}}{Write-After-Read}
-\newabbreviation{waw}{\texttt{WAW}}{Write-After-Write}
-\newabbreviation{smt}{\textsc{SMT}}{Satisfiability Modulo Theories}
-\newabbreviation{toa}{\textsc{ToA}}{Theory of Arrays}
-% Usage: \gls{key} for first use, \gls{key} subsequently
 % \ifsubmission follows \icssubmission: the ICS PDF drops the appendices (the call allows
 % none) and every reference into them reads "the extended version". The arXiv build keeps
 % them. \draftnotes governs the \todo and \warn markers and is off in both; `make draft' sets it. Nothing is deleted.
@@ -303,20 +277,21 @@
 
 \begin{abstract}
 Coding agents optimize kernels beyond fixed compiler passes, yet recent gains center on explicitly parallel operators
-such as PyTorch primitives. Imperative scientific array programs tangle computational semantics with implementation
-choices, forcing untrusted agents to discover parallel structure, prove legality, and tune simultaneously. We separate
-parallelism discovery from exploitation via the Canonical Parallel Form (\cpf), a parallel-first intermediate
-representation in which logical arrays retain their data-descriptor assumptions throughout compilation and every loop persistently
-records its parallelism state (parallel, conditionally parallel, sequential, or unknown). Three target-neutral stages
-normalize spellings, lift algebraic operators, and derive affine and non-affine parallelism over the Analyzable Control
-Domain using subscript tests, wavefronts, and Satisfiability Modulo Theories queries. Coding agents then start from
-clean, single-file C or HIP code encoding proven parallelism structurally alongside runtime guards, conflict witnesses,
-and named blockers, while compilers specialize the same representation using target cost heuristics. On 262 MI300A loop-level
-cases, specialized \cpf validates every case, reaching $4.95\times$ CPU and $43.7\times$ GPU speed-ups over Numba and
-matching hand-tuned Triton ($49.2\times$, 261/262); controlled ablations across 100 kernels and a 20-agent variability
-study (\pending{TODO E3: expected higher solved rates and speed-ups at lower billed cost and tighter variance, with
-structural parallelization and agent-oriented single-file lowering (\emph{cpf-agent}) driving primary agent gains while
-comments guard non-parallel loops}) isolate parallel structure, interface cleanliness, and legality comments.
+such as PyTorch primitives. In imperative loops over arrays, written loop order mixes computational semantics with
+storage and recurrence choices, forcing untrusted agents to discover parallelism, verify legality, and tune
+simultaneously. We separate fixed-order parallelism discovery from exploitation via the Canonical Parallel Form (\cpf),
+an evidence-carrying intermediate representation in which abstract arrays retain array facts and every loop carries one
+of four proof outcomes (parallel, conditionally parallel, sequential, or unknown). Three target-neutral stages normalize
+source variants, lift algebraic loops into library operators, and classify remaining loops over the Analyzable Control
+Domain via subscript tests, wavefronts, and Satisfiability Modulo Theories queries. Compilers specialize this form
+using target cost heuristics; coding agents start from single-file C or HIP carrying proven parallel structure alongside
+runtime guards, conflict witnesses, and named blockers. On 262 MI300A loop-level cases, specialized \cpf validates every
+case, reaching $4.95\times$ CPU and $43.7\times$ GPU speed-ups over Numba ($0.76\times$ paired geometric mean of
+hand-tuned Triton, 95\% CI $[0.66, 0.89]$, median $0.98\times$, faster on 116/261 shared cases); controlled 100-kernel
+and 20-episode variability studies (\pending{TODO E3: expected higher solved rates and speed-ups at lower weighted-token
+cost and tighter dispersion, with structural parallelization and agent-oriented single-file lowering (\emph{cpf-agent})
+driving primary agent gains while comments guard non-parallel loops}) evaluate parallel structure, lowering,
+specialization, and legality comments.
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}

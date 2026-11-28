@@ -4,37 +4,39 @@
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/cpf-lowering-overview}
-\caption{One \cpf Dataflow Graph feeds three outputs: specialized CPU/GPU builds (\Cref{sec:specialization}) and
-unspecialized clean C/HIP with legality comments for coding agents.}
+\caption{One \cpf graph feeds target-specialized CPU/GPU builds (\Cref{sec:specialization}) and standalone single-file
+C/HIP with legality comments for coding agents (plus a \emph{nospec} ablation without target specialization).}
 \label{fig:lowering-overview}
-\Description{Flow diagram from Python/NumPy, Fortran, and C input programs into a blue CPF Dataflow Graph, branching into Specialized CPU C, Specialized GPU HIP, and Unspecialized CPF C passed to a coding agent.}
+\Description{Flow diagram from Python/NumPy, Fortran, and C input programs into a blue CPF Dataflow Graph, branching into Specialized CPU C, Specialized GPU HIP, and standalone agent C/HIP.}
 \end{figure}
 
 To let untrusted coding agents tune established parallelism directly, we implement canonicalization, specialization, and
-a standalone renderer over \dace~\cite{ben-nun_stateful_2020}, lowering one persistent \cpf Dataflow Graph to
-specialized CPU/GPU code or clean single-file C/HIP with per-loop legality comments
-(\Cref{fig:lowering-overview,fig:rendered}).
+a standalone code emitter over \dace~\cite{ben-nun_stateful_2020}, lowering one \cpf graph to specialized CPU/GPU builds
+or standalone single-file C/HIP with per-loop legality comments (\Cref{fig:lowering-overview,fig:rendered}).
 
-\paragraph{Standalone, agent-friendly rendering.}
+\paragraph{Standalone code emission for agents.}
 We reuse \dace's Python and NumPy or C front ends~\cite{ziogas_datacentric_python_2021, calotoiu_lifting_2022} and C/HIP
-code generators in a zero-dependency standalone mode: each unit exposes a plain \texttt{extern "C"} entry point, emits
-only referenced inline helpers, compiles with stock \texttt{g++}/\texttt{gcc} or \texttt{hipcc} without \texttt{libdace}
-or external BLAS libraries, and passes the held-out numerical judge before any agent sees it. Because syntactic clutter
-and multi-file boilerplate hurt LLM edit reliability, our agent-oriented single-file lowering (\emph{cpf-agent}) applies
-two cleanup passes over standard compiler output (\emph{cpf-std}): (i)~compact renaming shortens generated temporaries,
-symbols, and static helpers (\texttt{arr0}, \texttt{sym0}, \texttt{f0}) while preserving entry signatures and stripping
-dead helpers; and (ii)~single-file workspace lowering co-locates \texttt{\_\_global\_\_} kernels with default-stream
-launches, drops host/device state wrappers, and carves persistent temporaries from one 64-byte-aligned caller workspace.
-A symbolic expression in the file header sizes the workspace; the judge applies it to every request that names no size
-and fails any call that writes past the bytes it was given.
+code generators in a standalone mode: each unit exposes a plain \texttt{extern "C"} entry point, emits only referenced
+inline helpers, compiles with stock \texttt{g++}/\texttt{gcc} or \texttt{hipcc} without \texttt{libdace} or external
+BLAS libraries, and passes the held-out numerical judge (an automated compile-and-check verifier, not a large language
+model, LLM) before any agent sees it. Because syntactic clutter and multi-file boilerplate hurt LLM edit reliability,
+our agent-oriented single-file lowering (\emph{cpf-agent}) applies two cleanup passes over standard compiler output
+(\emph{cpf-std}): (i)~compact renaming shortens generated temporaries, symbols, and static helpers (\texttt{arr0},
+\texttt{sym0}, \texttt{f0}) while preserving entry signatures and stripping dead helpers; and (ii)~single-file workspace
+lowering co-locates \texttt{\_\_global\_\_} kernels with default-stream launches, drops host/device state wrappers, and
+allocates workspace temporaries from one 64-byte-aligned caller workspace; a symbolic header expression computes the
+workspace size for each problem size, and the judge rejects out-of-bounds writes.
 
 \paragraph{Per-loop legality comments.}
-Proven parallelism is encoded structurally in the emitted OpenMP pragmas, HIP kernels, entry guards, and lifted
-collectives. Above each pragma, \cpf adds one concise comment (\Cref{fig:rendered}) projecting \Cref{tab:outcomes} onto
-three agent classes: \emph{parallel} confirms safe scheduling and layout tuning; \emph{sequential} acts as a guardrail
-with a concrete conflict witness to deter data races on true recurrences; and \emph{unknown} names the blocking access
-so manual checking focuses only on unresolved loops. A brief file header summarizes loop classes while the agent skill
-provides the class legend, keeping per-turn context compact.
+Proven parallelism is encoded structurally in the emitted OpenMP pragmas, HIP kernels, entry guards, and lifted library
+operators. Above each pragma, \cpf adds one concise comment (\Cref{fig:rendered}) projecting the four outcomes of
+\Cref{tab:outcomes} onto three comment tags once Conditionally Parallel Loops lower via loop versioning: \emph{parallel}
+(qualified with its operator or schedule), \emph{sequential} (with a conflict witness or structural cause to deter data
+races on ordered loops), and \emph{unknown} (naming the blocking access with a conservative sequential fallback). A
+brief file header summarizes loop tags while the agent skill (an in-context instruction document supplying only the
+three-tag comment legend, with no hardware tuning recipes) keeps per-turn context compact. Emitted comments describe the
+verified starting file: scheduling edits that preserve iteration spaces and accesses retain those outcomes, whereas
+fusion, layout, or index edits require rechecking and final submissions are validated numerically as-is.
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codec]
@@ -42,7 +44,7 @@ provides the class legend, keeping per-turn context compact.
 //   parallel: i, k, i2, i3 (reduction into
 //     acc (+); scan)
 //   sequential: t, carried on x[0:N] (via y)
-// cpf: proven: all
+// cpf: all loops classified
 // sequential -- proven dependence on x[0:N]: an
 //   iteration reads what an earlier one wrote
 //   (witness N=1, T=2, K=1, t=0, t=1); x (x = y)
@@ -76,25 +78,26 @@ for (int64_t t = 0; t < T; t += 1) {
     x[i3] = y[i3];
 }
 \end{lstlisting}
-\caption{Rendered CPU \cpf for \Cref{fig:running} with shortened names, lowered \texttt{scan\_sum}, and per-loop
-legality comments above each pragma.}
+\caption{Emitted CPU \cpf for \Cref{fig:running} with shortened names, lowered \texttt{scan\_sum}, and per-loop legality
+comments above each pragma.}
 \label{fig:rendered}
-\Description{C source of a loop nest with a comment above each loop that states its class.}
+\Description{C source of a loop nest with a comment above each loop that states its tag.}
 \end{figure}
 
 \paragraph{Agent configurations and ablations.}
-\Cref{tab:ladder} lists the configurations; each ablation changes one factor of its parent. \emph{none} starts from
-the original source without a skill. \emph{cpf-std} starts from standard compiler output: GPU code split over two
-files, transients cached in static state, and a reference copy beside the editable file. \emph{cpf-agent} starts from
-the single-file lowering above, staged as the editable file, and the prompt states its verified speed-up. The skill
-supplies only the legend of the three comment classes, with no hardware tuning recipes. We attach no remarks to raw
-sequential source: with its dependences still entangled, truthful remarks could only report blocked loops.
+\Cref{tab:ladder} lists the configurations; each within-emitter ablation varies one factor of its parent. Baseline
+\emph{none} provides original source without a skill; comparing \emph{none} vs.\ \emph{cpf-std} (two-file GPU wrappers,
+static transient caches, reference-copy setup, comments, skill) evaluates the full \cpf bundle. Comparing \emph{cpf-std}
+vs.\ \emph{cpf-agent} (single-file workspace lowering, in-place editable file, matched prompt on 1.0.6) isolates
+single-file workspace lowering, while \emph{nospec}, \emph{bare}, and \emph{no skill} isolate target specialization,
+comments, and the skill legend. We attach no remarks to raw sequential source: with dependences still entangled,
+truthful remarks could only report blocked loops.
 
 \begin{table}[t]
 \centering
 \normalsize
 \tablegridsetup
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{3.0pt}
 \begin{tabular}{@{}l|l|c|c@{}}
 \toptable
 Configuration & Starting code & Comments & Skill \\
@@ -105,10 +108,11 @@ Configuration & Starting code & Comments & Skill \\
 \emph{cpf-std} (bare)$^{*}$ & standard \cpf output & -- & \checkmark \\
 \rowsep
 \emph{cpf-agent} & single-file \cpf & \checkmark & \checkmark \\
+\emph{cpf-agent} (nospec)$^{*}$ & single-file \cpf (no spec.) & \checkmark & \checkmark \\
 \emph{cpf-agent} (bare)$^{*}$ & single-file \cpf & -- & \checkmark \\
 \emph{cpf-agent} (no skill)$^{*}$ & single-file \cpf & \checkmark & -- \\
 \bottable
 \end{tabular}
-\caption{Agent configurations ($^{*}$ablations). Each ablation differs from its parent in one column.}
+\caption{Agent configurations ($^{*}$ablations). Each ablation differs from its parent in one factor.}
 \label{tab:ladder}
 \end{table}
