@@ -7,7 +7,7 @@ Coding agents iteratively generate, measure, and refine code, exploring algorith
 fixed compiler passes~\cite{ouyang_kernelbench_2025, merouani_agentic_2025}. Recent gains center on operators whose
 parallelism is already explicit, such as PyTorch primitives~\cite{ouyang_kernelbench_2025, li_tritonbench_2025,
 lange_robustkbench_2025, wen_multikernelbench_2025}. Scientific applications, by contrast, are still written mainly as
-imperative array loops whose parallelism is implicit and must be recovered before it can be
+imperative loops whose parallelism is implicit and must be recovered before it can be
 exploited~\cite{chen_pcebench_2025, davis_parevalrepo_2025}.
 
 Unlike verified compiler passes, coding agents are treated as \emph{untrusted optimizers}: their edits require compiler
