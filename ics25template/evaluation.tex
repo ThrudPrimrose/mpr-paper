@@ -200,7 +200,7 @@ auto-parallel GCC, and Polly, while Numba \texttt{fastmath} crashes on two cases
 (a) End-to-end build per LLR kernel of every system (the compiler runs of \Cref{fig:compilers}). (b) Canonicalization
 alone per kernel (CPU target, one kernel per four cores); Z3 and \isl take 2.8\% of the LLR total and 0.9\% of the
 scientific total. (c) Canonicalization time against the loop regions the pipeline settles, including those
-normalization creates from maps; the three slowest scientific kernels are named.}
+normalization creates from maps, with a linear least-squares fit; the three slowest scientific kernels are named.}
 \label{fig:cost}
 \Description{Left, box plots of build seconds per LLR kernel for GCC, GCC auto-parallel, Polly, Pluto, Numba, DaCe auto-optimize and CPF on the CPU and PPCG, Triton, DaCe auto-optimize and CPF on the GPU. Middle, box plots of canonicalization seconds for LLR and SciComp. Right, a log-log scatter of canonicalization seconds against settled loop regions, rising with region count, with WarpX gather, LULESH and CloudSC at the top right.}
 \end{figure*}
@@ -245,8 +245,9 @@ only 0.9\%--4.8\% of each corpus total, and the remaining 95.2\%--99.1\% is spen
 predominantly \dace graph work and \texttt{SymPy} operations.
 
 \paragraph{The scientific tail.}
-A few scientific kernels take minutes, and their time tracks the number of loop regions the pipeline processes
-(\Cref{fig:cost}c). Normalization deliberately lowers array-syntax maps into loop regions so that every loop is
+A few scientific kernels take minutes, and their time grows about linearly with the number of loop regions the pipeline
+processes: a least-squares fit over all 441 kernels gives 0.16\,s per region ($R^2 = 0.94$, carried by the large
+kernels; \Cref{fig:cost}c). Normalization deliberately lowers array-syntax maps into loop regions so that every loop is
 re-analyzed uniformly. The five slowest kernels then settle 947--3{,}514 loop regions and take 137--487\,s, through
 repeated \dace graph traversals and \texttt{SymPy} simplifications over the expanded representation. Native solving
 stays small even here: the largest Z3 time among the five is 5.29\,s, on LULESH, and \texttt{warpx\_field\_gather},
