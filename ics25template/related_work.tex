@@ -15,9 +15,10 @@ lucke_transform_2025}, HLFIR~\cite{flang_hlfir_2023, brown_flang_2024}, and \sdf
 ziogas_datacentric_python_2021, calotoiu_lifting_2022} preserve structured loops or arrays, while schedule-separated
 languages~\cite{ragan-kelley_halide_2013, kjolstad_taco_2017, ikarashi_exo_2022} require rewriting inputs. Prior \sdfg
 passes normalize affine strides~\cite{trumper_normalization_2025} or rename read-ahead
-slices~\cite{schaad_inductive_2026}. Inspired by proof-carrying code~\cite{necula_proof-carrying_1997}, \cpf extends
-these foundations with an order-independent non-affine conflict domain and carried loop outcomes, guards, and witnesses
-across target lowering and standalone C/CUDA/HIP emission.
+slices~\cite{schaad_inductive_2026}. \cpf's distinction is not separation alone: it carries array facts and per-loop
+analysis outcomes through one discovery state shared by target specialization and agent-editable C/CUDA/HIP. Proof-carrying
+code inspires this evidence interface~\cite{necula_proof-carrying_1997}, but \cpf emits no independently checkable
+proof certificates; solver checks happen during canonicalization.
 
 \paragraph{Operator lifting and non-affine dependence analysis.}
 Privatization~\cite{tu_automatic_1994}, array Static Single Assignment (SSA)~\cite{knobe_array_1998}, constraint
@@ -32,10 +33,12 @@ functions~\cite{pugh_constraint_1998}, sparse polyhedral~\cite{strout_sparse_201
 analyses~\cite{mohammadi_sparse_2019, mohammadi_extending_2019, bhosale_automatic_2021, bhosale_recurrence_2024}, and
 speculative/hybrid runtime parallelizers~\cite{rauchwerger_lrpd_1995, rus_hybrid_2003, liu_posh_2006,
 oancea_logical_2012, jimborean_dynamic_2014, liao_suifexplorer_1999, rondon_liquid_2008, leino_dafny_2010,
-meurer_sympy_2017, hinnerskov_verifying_2026, liew_sound_2024} handle indirect or guarded loops. Unlike Cetus
-extensions~\cite{bhosale_automatic_2021, bhosale_recurrence_2024} that emit fixed CPU OpenMP, \cpf couples statically
-proven facts, hoisted entry guards (loop versioning without rollback), declared facts, three lifted operator families,
-and Z3 witnesses across both CPU and GPU.
+meurer_sympy_2017, hinnerskov_verifying_2026} handle indirect or guarded loops. Closest to our conflict analysis,
+FaialAA uses control and data independence to identify true race alarms in already-parallel GPU
+programs~\cite{liew_sound_2024}. \cpf instead derives parallel structure from sequential imperative loops and retains
+\unsat legality outcomes, \sat do-all conflict witnesses, entry guards, and unresolved blockers in the shared IR. Unlike
+Cetus extensions~\cite{bhosale_automatic_2021, bhosale_recurrence_2024} that emit fixed CPU OpenMP, \cpf couples
+statically proven, entry-guarded, and declared facts with three lifted operator families and CPU/GPU lowering.
 
 \paragraph{Coding agents for performance optimization.}
 LLMs still err on imperative parallel kernels~\cite{nichols_can_2024, chen_pcebench_2025, davis_parevalrepo_2025,
@@ -45,6 +48,7 @@ erol_costofpass_2026, lumer_cache_2026}. Prior compiler-guided agents supply gra
 predictions~\cite{mahmud_autoparllm_2025}, hotspot dependences~\cite{qian_repoomp_2026}, LLVM
 facts~\cite{qin_tritonpilot_2026}, remarks or static anchoring~\cite{deo_remarks_2026, ma_deterministic_2026}, domain
 interfaces~\cite{wei_asi_2025, hari_ucutlass_2026}, or iterative verification~\cite{taneja_llm-vectorizer_2024,
-merouani_agentic_2025}. Because prior remark-guided agent pipelines annotate sequential source, the agent still performs
-multi-step refactoring. \cpf transforms and normalizes the loop structure first, then hands the agent single-file C/CUDA/HIP
-with concise per-loop outcomes.
+merouani_agentic_2025}. ComPilot checks agent-proposed schedules during optimization~\cite{merouani_agentic_2025}; \cpf
+instead supplies the completed discovery state up front. It rewrites sequential imperative loops before agent interaction,
+then exposes their parallel structure, entry guards, conflict witnesses, and blockers in single-file C/CUDA/HIP while
+retaining the same evidence for target specialization.

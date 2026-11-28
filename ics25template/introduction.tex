@@ -52,43 +52,39 @@ representation.}
 \Description{Pseudocode of the running example after canonicalization.}
 \end{figure}
 
-We address this gap with the Canonical Parallel Form (\cpf), an evidence-carrying intermediate representation (IR) that
-separates fixed-order parallelism discovery from exploitation (\Cref{sec:model}). Two design choices distinguish \cpf
-from prior IRs and remark-guided agent pipelines. First, \cpf makes
-both array facts and loop proof outcomes \emph{persistent} (carried across passes, targets, and consumers under explicit
-invalidation rules): distinct abstract arrays do not overlap, every abstract array retains its facts (such as index
-bounds or nondecreasing index arrays) on its descriptor, and every loop carries its proof outcome.
-Second, \cpf introduces the \emph{Analyzable Control Domain (\acd)} for counted loops whose bounds, branches, and
-subscripts depend only on unmodified values, allowing conflict checks independent of execution order even on polynomial
-and indirect accesses. Three target-neutral stages normalize equivalent source variants, lift algebraic loops
-(reductions, scans, dense algebra) into library operators, and derive parallelism before lowering. In
-\Cref{sfig:running-cpf}, scalar expansion removes false dependences on \texttt{s}, distribution isolates the dot
-product for reduction lifting, splitting at $K$ separates the guarded update, and scan lifting turns the remaining
-recurrence into a parallel scan (\Cref{sfig:running-runtimes}).
+We address this gap with the Canonical Parallel Form (\cpf), an evidence-carrying intermediate representation (IR) built
+on two scientific ideas separating discovery from exploitation (\Cref{sec:model}). First, \cpf decouples discovery from
+exploitation for \emph{two consumers at once}: target specializers and untrusted coding agents. Array facts and loop
+analysis outcomes are \emph{persistent} (carried across passes, targets, and consumers under explicit invalidation
+rules): distinct abstract arrays do not overlap, descriptors retain array facts, and every loop records its outcome.
+Second, \cpf introduces the \emph{Analyzable Control Domain (\acd)}, which states sufficient conditions for affine,
+polynomial, and indirect loops to admit order-independent first-order conflict queries without inductive invariants or
+speculative rollback. Missing array facts become hoisted $O(N)$ entry guards. Over \acds, one \smt analysis retains
+\emph{dual-sided evidence}: \unsat results establish loop and lifted-operator legality under recorded premises, while
+\sat models of unconditional conflicts yield concrete access witnesses that refute unrestricted do-all execution. In
+\Cref{sfig:running-cpf}, scalar expansion removes false dependences on \texttt{s}, distribution isolates the reduction,
+splitting at $K$ separates the guarded update, and scan lifting replaces the recurrence with a parallel scan
+(\Cref{sfig:running-runtimes}).
 
-\textbf{Coding agents should start from code whose parallelism a compiler has already proven.} Because \cpf emits its
-carried proof outcomes as clean, single-file C, CUDA, or HIP \emph{after} canonicalization, agents start from proven
-parallel loops alongside runtime guards, concrete conflict examples (witnesses) or structural causes on sequential loops, and
-named blockers on unresolved loops. Agents focus their search budget on schedules, load balancing, and memory layouts
-without rediscovering parallelism or refactoring sequential nests, while compilers specialize the same IR using target
-cost heuristics.
+\textbf{Coding agents should start from code whose parallelism a compiler has already proven.} Prior remark-guided
+pipelines leave sequential loops intact, forcing agents into fragile multi-step refactorings. Because \cpf emits proven
+parallel loops, guards, conflict witnesses, and named blockers as single-file C, CUDA, or HIP \emph{after}
+canonicalization, agents focus their budget on schedules and layouts while compilers specialize the same IR per target.
 
 We realize this separation in \cpf and make three contributions:
 \begin{enumerate}[label=(\roman*)]
-    \item \textbf{An evidence-carrying parallel IR and agent contract} (\Cref{sec:model,sec:agents}): abstract arrays
-          retaining declared and derived array facts, three explicit IR loop types (sequential, parallel, and
-          conditionally parallel), and single-file C/CUDA/HIP emission carrying per-loop proof outcomes and conflict
-          evidence.
-    \item \textbf{A target-neutral discovery pipeline} (\Cref{sec:canon,sec:specialization}): three fixed-order stages
-          (\texttt{Normalize $\to$ Lift $\to$ Derive}) over \acds that prove affine and non-affine parallelism without
-          committing to a hardware target, paired with cost-guided CPU/GPU specialization.
+    \item \textbf{A two-consumer, evidence-carrying parallel IR and agent contract} (\Cref{sec:model,sec:agents}):
+          persistent abstract-array facts, four per-loop analysis outcomes, and single-file C/CUDA/HIP emission carrying
+          dual-sided \smt evidence, entry guards, and named blockers.
+    \item \textbf{Order-independent non-affine discovery over \acds} (\Cref{sec:canon,sec:specialization}): a
+          target-neutral \texttt{Normalize $\to$ Lift $\to$ Derive} pipeline combining algebraic tests, wavefront skews,
+          hoisted entry guards, and dual-sided \unsat/\sat evidence without inductive invariants, paired with cost-guided
+          CPU/GPU specialization.
     \item \textbf{Agent and compiler evaluation} (\Cref{sec:evaluation}): controlled 100-kernel and 20-episode
-          variability studies evaluating recovered parallel structure, agent-oriented lowering (\emph{cpf-std} vs.\
-          \emph{cpf-agent}), target specialization (\emph{nospec}), and per-loop comments (\pending{TODO E3/E4: fill in
-          once experiments land}), alongside a validated compiler-only baseline of $4.95\times$ CPU and $43.7\times$ GPU
-          over Numba on 262 MI300A cases ($0.76\times$ paired geometric-mean speed-up of \cpf over hand-tuned Triton, median
-           $0.98\times$),
-          $1.57\times$--$1.69\times$ tighter five-compiler source-variant spread across 17 families
-          ($1.50\times$--$1.59\times$ geomean, $1.00\times$--$1.01\times$ median), and lowering of three unmodified
-          production Fortran kernels.
+          variability studies ablating structure, lowering (\emph{cpf-std} vs.\ \emph{cpf-agent}), specialization
+          (\emph{nospec}), and comments (\pending{TODO E3/E4: fill in once experiments land}), plus a 262/262 validated
+          MI300A baseline ($4.95\times$ CPU and $43.7\times$ GPU over Numba references, $3.03\times$--$7.69\times$ over
+          CPU auto-parallelizers, $1.53\times$ over PPCG with $2.08\times$ validated coverage, a $0.89\times$ paired
+          geometric-mean \cpf-over-Triton speed-up ($0.97\times$ median), $1.57\times$--$1.69\times$ tighter
+          five-compiler spread, and three unmodified Fortran kernels).
 \end{enumerate}
