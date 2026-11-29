@@ -14,16 +14,16 @@ outcomes remain attached across passes and lowering under the invalidation rules
 \begin{enumerate}[label=(\roman*)]
     \item \textbf{Logical arrays with attached facts.} Arrays retain multidimensional symbolic shapes, and distinct
           logical arrays do not overlap (admitted under the source's non-aliasing premise, C \texttt{restrict} or
-          Fortran argument rules). Two pointers into one buffer, \texttt{foo(\&A[i], \&A[2*i])}, stay two subsets
-          \texttt{A[i]} and \texttt{A[2*i]} of one array, whose overlap the analysis decides. Each descriptor carries
-          known scalar or array facts (bounds \texttt{0 <= col[k] < N}, nondecreasing \texttt{row\_ptr}, injective
-          index maps): with \texttt{nl} injective, the writes \texttt{rhoc[nl[ig]] += ...} of \Cref{fig:qe-addus} hit a
-          distinct element for each \texttt{ig}. Keeping arrays whole avoids delinearization~\cite{maslov_delinearization_1992,
+          Fortran argument rules). Two pointers into one buffer, \code|foo(&A[i], &A[2*i])|, stay two subsets
+          \code|A[i]| and \code|A[2*i]| of one array, whose overlap the analysis decides. Each descriptor carries
+          known scalar or array facts (bounds \code|0 <= col[k] < N|, nondecreasing \code|row_ptr|, injective
+          index maps): with \code|nl| injective, the writes \code|rhoc[nl[ig]] += ...| of \Cref{fig:qe-addus} hit a
+          distinct element for each \code|ig|. Keeping arrays whole avoids delinearization~\cite{maslov_delinearization_1992,
           grosser_delinearization_2015} and pointer-provenance recovery~\cite{lee_reconciling_2018,
           weber_relaxing_2025} when \cpf emits standalone C/CUDA/HIP (\Cref{tab:ir-compare}).
     \item \textbf{Statements and subset edges.} A \emph{statement} pairs a computation with its accessed subsets,
           $A_0[\Phi_0] \leftarrow f(A_1[\Phi_1], \dots)$, where each index vector $\Phi_k$ covers affine
-          (\texttt{A[2*i+1]}), polynomial (\texttt{A[i*i]}), and indirect (\texttt{A[idx[i]]}) subscripts uniformly.
+          (\code|A[2*i+1]|), polynomial (\code|A[i*i]|), and indirect (\code|A[idx[i]]|) subscripts uniformly.
           Edges carry accessed subsets (data dependences) or explicit ordering constraints for operations with side
           effects (I/O, ordered external calls, and distributed communication). Side-effect-free nodes with no graph
           path between them may run in any order. Side-effecting operations preserve their ordering and keep any directly
@@ -106,7 +106,7 @@ Each array or loop fact belongs to one of three provenance tiers:
 \begin{enumerate}[label=(\roman*)]
     \item \emph{Proven} statically from producing code at zero runtime cost~\cite{bhosale_automatic_2021};
     \item \emph{Guarded} at entry via $O(1)$ scalar checks (e.g., $\mathit{inc}\neq 0$) or $O(N)$
-          hoisted array checks (e.g., nondecreasing \texttt{row\_ptr}~\cite{saltz_runtime_1991}); or
+          hoisted array checks (e.g., nondecreasing \code|row_ptr|~\cite{saltz_runtime_1991}); or
     \item \emph{Declared} by the caller or language rules (C \texttt{restrict}, Fortran non-aliasing, overflow-free
           indexing, lifted reassociation, and caller facts as on line~2 of \Cref{sfig:running-source}).
 \end{enumerate}
@@ -123,8 +123,8 @@ A loop $L$ lies in the \acd when three conditions hold:
 \end{enumerate*}
 Uncounted \texttt{while} loops and unlifted early-exit loops lie outside the \acd and remain Sequential Loops. Unlike a
 polyhedral Static Control Part (SCoP), which restricts bounds, guards, and subscripts to affine functions, the \acd
-admits polynomial and indirect subscripts. For example, loop \texttt{i} in \Cref{sfig:running-source} lies in the \acd
-despite its indirect bounds \texttt{row\_ptr[i]} because \texttt{row\_ptr} is read-only.
+admits polynomial and indirect subscripts. For example, loop \code|i| in \Cref{sfig:running-source} lies in the \acd
+despite its indirect bounds \code|row_ptr[i]| because \code|row_ptr| is read-only.
 
 Two iterations \emph{conflict} when they access the same array element and at least one access is a write. The \acd
 makes the query for such a conflict independent of iteration order.
@@ -150,9 +150,9 @@ queries may remain unresolved, and the capped Z3 procedure maps those cases to \
 runtime premises to this static query; speculative execution and rollback play no part in it.
 
 Z3 tests whether premises $\Pi$ permit $C_L(\sigma)$: \unsat proves $L$ a Parallel Loop. Premises $\Pi$ encode index
-bounds and pairwise array facts: e.g., nondecreasing \texttt{row\_ptr} yields disjoint, index-ordered row intervals
+bounds and pairwise array facts: e.g., nondecreasing \code|row_ptr| yields disjoint, index-ordered row intervals
 ($i < i' \implies \texttt{row\_ptr}[i+1] \le \texttt{row\_ptr}[i']$, e.g., for compressed sparse row slice writes), and an
-\emph{injective} \texttt{idx} maps distinct iterations to distinct entries
+\emph{injective} \code|idx| maps distinct iterations to distinct entries
 ($i \neq i' \implies \texttt{idx}[i] \neq \texttt{idx}[i']$). On \sat, \cpf extracts a concrete \emph{conflict witness}
 (refuting unrestricted do-all legality) when conflicting accesses are unconditional over loop indices and sizes.
 Otherwise, it tries loop versioning or index-set splitting (\Cref{ssec:derive}), leaving unresolved, budget-capped, or

@@ -37,7 +37,7 @@ source-variant study covers all 17 verified LLR equivalence families (45 source 
 
 \paragraph{Baselines and validation.}
 Specialized \cpf is compared against \dace \texttt{auto\_optimize} on the identical backend plus six external baselines:
-Numba~\cite{lam_numba_2015} (\texttt{parallel=True} strict and \texttt{fastmath}), GCC~\texttt{-O3} (1-thread and
+Numba~\cite{lam_numba_2015} (\code|parallel=True| strict and \texttt{fastmath}), GCC~\texttt{-O3} (1-thread and
 24-core auto-parallel), Clang Polly~\cite{grosser_polly_2012} (\texttt{-polly-\allowbreak parallel}),
 Pluto~\cite{bondhugula_practical_2008}, Polyhedral Parallel Code Generation (PPCG)~\cite{Verdoolaege2013PPCG} (HIP), and hand-tuned Triton reference
 solutions~\cite{tillet_triton_2019}. Parallel CPU baselines use 24 MI300A cores. Reported external C/polyhedral

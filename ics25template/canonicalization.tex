@@ -76,8 +76,8 @@ unit-stride loop innermost across perfectly nested loops when dependence vectors
 parallelism is preserved (\Cref{sfig:norm-before,sfig:norm-after}). The nests proceed independently through lifting and
 derivation before Stage~3 selectively fuses adjacent scopes. Each candidate fusion re-runs legality on the composite
 scope and records a fresh outcome, while Stage~4 retains further fusion for target profitability
-(\Cref{sec:specialization}). On \Cref{sfig:running-source}, scalar expansion replaces \texttt{s} with \texttt{s[i]} to
-break \war/\waw reuse, and loop distribution separates the guarded \texttt{y[i]} update from the \texttt{i}/\texttt{k}
+(\Cref{sec:specialization}). On \Cref{sfig:running-source}, scalar expansion replaces \code|s| with \code|s[i]| to
+break \war/\waw reuse, and loop distribution separates the guarded \code|y[i]| update from the \code|i|/\code|k|
 sparse dot product so each resulting nest can be lifted and proven independently.
 
 \subsection{Lift Semantics}
@@ -92,19 +92,19 @@ predicate reads no loop-written state into a min-index reduction plus a bounded 
 conflict-free prefix becomes a Parallel Loop (specialized with short-circuiting chunked cancellation); otherwise, the
 bounded loop stays sequential. \emph{Stream compaction} selects elements satisfying a condition while preserving their
 order. It replaces a loop that appends these elements through a monotonically increasing write cursor
-(\texttt{if p[i]: b[n] = a[i]; n += 1}) with a parallel predicate mask, an exclusive prefix \texttt{Scan}
-(\texttt{pos = exscan(+, p)}), and a parallel scatter (\texttt{doall i: if p[i]: b[pos[i]] = a[i]}). Algebraic
+(\code|if p[i]: b[n] = a[i]; n += 1|) with a parallel predicate mask, an exclusive prefix \texttt{Scan}
+(\code|pos = exscan(+, p)|), and a parallel scatter (\code|doall i: if p[i]: b[pos[i]] = a[i]|). Algebraic
 reassociation exposes parallelism in reductions and scans whose raw loops carry \raw dependences. Each rule verifies
 accumulator isolation, non-aliasing outputs, and operator equivalence (preserving \texttt{argmin}/\texttt{argmax}
 tie-breaking).
 
 Four mechanisms generalize lifting beyond rigid syntax. First, scan, rank-$k$, and \texttt{symm} rules evaluate one
 iteration symbolically and check zero difference from the operator definition, catching algebraically reordered
-spellings such as \texttt{C[i,j] += A[j,k] * (alpha * A[i,k])}. Second, scalar recurrences lift to parallel state scans
+spellings such as \code|C[i,j] += A[j,k] * (alpha * A[i,k])|. Second, scalar recurrences lift to parallel state scans
 via associative function composition~\cite{fisher_scans_1994, mytkowicz_data-parallel_2014} when the solver proves a
 finite state space or affine steps over reals (using associativity and distributivity) or $\mathrm{GF}(2)$ (decay
-recurrences, cyclic redundancy checks). In \Cref{sfig:running-cpf}, \texttt{y[i] = s[i] + y[i-1]} becomes
-\texttt{y[K:N] = scan(+, s[K:N], seed=y[K-1])}. Third, whole-nest control-flow rules match find-first (before loop distribution so
+recurrences, cyclic redundancy checks). In \Cref{sfig:running-cpf}, \code|y[i] = s[i] + y[i-1]| becomes
+\code|y[K:N] = scan(+, s[K:N], seed=y[K-1])|. Third, whole-nest control-flow rules match find-first (before loop distribution so
 exit guards stay attached), stream compaction, and unpivoted LU across elimination spellings. Fourth, scan rules re-run
 after index-set splitting (\Cref{ssec:derive}) to lift newly isolated recurrences. Every rule checks three whole-loop
 side conditions: exact bounds without unlifted early exits, matching accumulator or seed initialization, and isolated
@@ -145,7 +145,7 @@ Level & Target loops & Analysis & Outcomes \\
 \paragraph{Level one: subscript tests.}
 Fast syntactic and GCD checks clear routine affine pairs (linear in loop indices and symbolic parameters) without a
 solver (e.g., identical indices or disjoint even/odd indices $2i$ vs.\ $2i'+1$~\cite{banerjee_dependence_1988}). On the
-running example, level one proves the row loop parallel from its sole write \texttt{s[i]}.
+running example, level one proves the row loop parallel from its sole write \code|s[i]|.
 
 \paragraph{Level two: exact affine wavefronts.}
 For affine nests where every loop carries a dependence, level two derives diagonal wavefront schedules from exact
@@ -163,7 +163,7 @@ resulting Stage~3 wavefront and one Stage~4 tiling. A second affine case handles
 sequential loop $i$ around a 1D parallel loop $j$ whose dependences all share one uniform diagonal slope $(d, c\,d)$
 with $c \neq 0$. One example is \texttt{s119} in the Test Suite for Vectorizing Compilers
 (TSVC)~\cite{callahan_vectorizing_1988}, as adapted by Maleki et al.~\cite{maleki_evaluation_2011}:
-\texttt{a[i,j] = a[i-1,j-1] + b[i,j]}. Skewing $j = w + c\,i$ makes diagonals $w$ independent and interchanges $i$
+\code|a[i,j] = a[i-1,j-1] + b[i,j]|. Skewing $j = w + c\,i$ makes diagonals $w$ independent and interchanges $i$
 inside a single parallel diagonal loop, eliminating per-step barriers between outer iterations. Time-step loops indexing
 no array stay unskewed.
 
@@ -180,10 +180,10 @@ $d=t_i+t_w$.}
 \paragraph{Level three: \smt queries over \acds.}
 Remaining polynomial, indirect, and guarded \acd loops escalate to Z3~\cite{de_moura_z3_2008}, which checks nonlinear
 integer arithmetic with read-only arrays and pure functions under a deterministic 50M-unit internal resource limit
-(\texttt{rlimit}). Polynomial guards (\texttt{i*i < N}) and symbolic-stride writes (\texttt{a[i*inc]} in
+(\texttt{rlimit}). Polynomial guards (\code|i*i < N|) and symbolic-stride writes (\code|a[i*inc]| in
 TSVC~\cite{maleki_evaluation_2011} \texttt{s171}, \Cref{fig:s171}) lie outside affine analysis yet clear directly under
 entry guards or index-set splitting. The guard costs one test per call: the guarded \texttt{s171} runs $5.2\times$ faster than
-sequential C on 24 cores and $54\times$ on the GPU (\Cref{fig:s171}). An early-exit loop (\texttt{for i: if a[i] == v: break}) lifted to find-first
+sequential C on 24 cores and $54\times$ on the GPU (\Cref{fig:s171}). An early-exit loop (\code|for i: if a[i] == v: break|) lifted to find-first
 (\Cref{ssec:lift}) runs as a parallel search over the whole range, so it pays off once the first hit lies late. With the hit at 1\% of $N$, the sequential loop is
 fastest on the CPU ($0.08\times$). At 50\%, the search is $3.5\times$ faster on the CPU and $51\times$ on the GPU.
 
@@ -216,16 +216,16 @@ Every loop remaining after Stage~2 exits Stage~3 with one of the four analysis o
 diagonals) record their structural cause. Refuting do-all legality does not rule out another parallel algorithm. A loop
 exits \emph{Unknown} on one of three triggers: (i)~outside the \acd, (ii)~Z3 exhausting its 50M \texttt{rlimit}, or
 (iii)~a \sat conflict query where no unconditional witness, entry guard, or index-set splitting succeeds. On the running example,
-step $t$ receives witness $(N{=}1, T{=}2, K{=}1, t{=}0,1)$, whereas \texttt{a[i] = a[i-k]} depends on free parameter $k$
+step $t$ receives witness $(N{=}1, T{=}2, K{=}1, t{=}0,1)$, whereas \code|a[i] = a[i-k]| depends on free parameter $k$
 and gets no unconditional witness.
 
 Loop versioning and two structural rewrites expand provable parallelism around these levels. Loop versioning forms
 Conditionally Parallel Loops from entry-checkable conflict-free predicates (nonzero stride, positive read-ahead,
 injective index arrays, \Cref{fig:s171}). Proven~\cite{bhosale_automatic_2021} or caller-declared index and array facts
-(e.g., nondecreasing \texttt{row\_ptr}) enter Z3 as premises. Before the levels run, array renaming copies read-ahead
+(e.g., nondecreasing \code|row_ptr|) enter Z3 as premises. Before the levels run, array renaming copies read-ahead
 slices~\cite{schaad_inductive_2026} to break \war/\waw reuse. Afterward, index-set
-splitting~\cite{griebl_splitting_2000} cuts unresolved loops at guard bounds (\texttt{i < K}, \Cref{fig:ppg-types}) or
-monotone crossings (\texttt{i*i < N} at $K = \lceil\sqrt{N}\rceil$, giving $i < K$ true and $i \ge K$ false), keeping
+splitting~\cite{griebl_splitting_2000} cuts unresolved loops at guard bounds (\code|i < K|, \Cref{fig:ppg-types}) or
+monotone crossings (\code|i*i < N| at $K = \lceil\sqrt{N}\rceil$, giving $i < K$ true and $i \ge K$ false), keeping
 sub-loops that prove parallel or lift to a scan (\Cref{sfig:running-cpf}).
 
 \begin{table}[t]

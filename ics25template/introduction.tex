@@ -40,9 +40,9 @@ exploited~\cite{chen_pcebench_2025, davis_parevalrepo_2025}.
 Agent-generated edits require validation because a mistaken dependence assumption can change program
 semantics~\cite{chen_pcebench_2025, taneja_llm-vectorizer_2024, deo_remarks_2026, qian_repoomp_2026}. On imperative
 code, an agent must discover parallel structure, preserve legality, and tune across targets at once.
-\Cref{sfig:running-source} shows all three barriers in a short loop nest. Scalar \texttt{s} creates false (anti- and output)
-dependences across independent rows. The indirect bounds \texttt{row\_ptr[i]} lie outside affine domains. For $i \ge K$,
-\texttt{y[i] = s + y[i-1]} is a true flow recurrence (\Cref{fig:ppg-types}). Before tuning, an agent must determine
+\Cref{sfig:running-source} shows all three barriers in a short loop nest. Scalar \code|s| creates false (anti- and output)
+dependences across independent rows. The indirect bounds \code|row_ptr[i]| lie outside affine domains. For $i \ge K$,
+\code|y[i] = s + y[i-1]| is a true flow recurrence (\Cref{fig:ppg-types}). Before tuning, an agent must determine
 which conflicts come from storage reuse, which recurrences encode parallel operators, and which data dependences impose
 an order. \Cref{sfig:running-cpf} shows the answers for the example.
 
@@ -73,14 +73,15 @@ Model & C & HIP \\
 Kimi-K3.1-Pro & 15/20 & 20/20 \\
 gpt-oss-120b & 12/20 & 19/20 \\
 Mistral-Small-3.2-24B & 0/20 & 18/20 \\
-GLM-5.3 & \multicolumn{2}{c}{\pending{rerun}} \\
-Qwen3.8-27B & \multicolumn{2}{c}{\pending{rerun}} \\
-Qwen3.5-397B-A17B & \multicolumn{2}{c}{\pending{rerun}} \\
+GLM-5.3 & \textcolor{orange!85!black}{0/0} & \textcolor{orange!85!black}{0/0} \\
+Qwen3.8-27B & \textcolor{orange!85!black}{2/2} & \textcolor{orange!85!black}{1/1} \\
+Qwen3.5-397B-A17B & \textcolor{orange!85!black}{0/3} & \textcolor{orange!85!black}{1/1} \\
 Kimi-K2.7 & \multicolumn{2}{c}{\pending{to run}} \\
 \bottable
 \end{tabular}
-\caption{Race-free parallel answers out of 20 when injectivity of \texttt{nl} is unstated; each answer was judged by code
-inspection. \pending{three models: rerun with 64k tokens; Kimi-K2.7 to run}}
+\caption{Race-free parallel answers out of 20 for arbitrary \texttt{nl}, using atomics, reductions, or runtime duplicate
+checks when injectivity is unstated; code inspection judged each answer. \pending{E8: orange entries are partial; rerun
+failed or truncated requests at 128k tokens with \url{experiments/E8-blind-facts/run_all.sh}; Kimi-K2.7 to run}}
 \label{tab:e8-blind}
 \end{subfigure}
 \caption{Quantum {ESPRESSO}'s parallel block loop in (a) is race-free only if the fast Fourier transform index map
@@ -88,12 +89,12 @@ inspection. \pending{three models: rerun with 64k tokens; Kimi-K2.7 to run}}
 \label{fig:qe-e8}
 \Description{(a) Python-like loop nest: blocks of G vectors (parallel in QE), atoms, and the G vectors of a block,
 adding each atom's charge to the fast Fourier transform grid through the index map nl, with the scatter line
-highlighted. (b) A table of six models with the number of race-free parallel answers out of 20 in C and HIP; three
-models are pending.}
+highlighted. (b) A table of seven models with the number of race-free parallel answers out of 20 in C and HIP; orange
+entries are partial, and Kimi-K2.7 is pending.}
 \end{figure}
 
 Some of these orders depend on the input data. Quantum {ESPRESSO} runs the scatter of \Cref{fig:qe-addus} in parallel
-because its index map \texttt{nl} is injective, a fact the code neither states nor checks. An agent that recognizes
+because its index map \code|nl| is injective, a fact the code neither states nor checks. An agent that recognizes
 the scatter but not its premise writes the same parallel loop for any index map, and a repeated index then loses
 updates. We asked seven open-weight models to optimize this kernel 20 times each, in C and HIP, without stating the
 property (\Cref{tab:e8-blind}). Of the 115 answers read so far, 14 (12\%) parallelized the scatter with no atomics,
@@ -124,7 +125,7 @@ invariants or speculative rollback. A missing array fact that one pass over the 
 duplicate entry, becomes an $O(N)$ entry guard hoisted before the loop; other missing facts leave the loop unproven. Over
 \acds, one satisfiability modulo theories (\smt) analysis records \unsat results that establish loop and lifted-operator
 legality under recorded premises, and \sat models of unconditional conflicts as concrete access witnesses that refute
-unrestricted do-all execution. In \Cref{sfig:running-cpf}, scalar expansion removes false dependences on \texttt{s},
+unrestricted do-all execution. In \Cref{sfig:running-cpf}, scalar expansion removes false dependences on \code|s|,
 loop distribution isolates the reduction, index-set splitting at $K$ separates the guarded update, and scan lifting
 replaces the recurrence with a parallel scan (\Cref{sfig:running-runtimes}).
 
