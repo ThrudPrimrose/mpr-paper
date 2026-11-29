@@ -38,7 +38,7 @@ program graph edges carry the array subsets they access.}
 \centering
 \vspace{-4pt}
 \IfFileExists{figs/running-example-runtimes.pdf}{\includegraphics[width=\linewidth,trim=0 0 0 2pt,clip]{figs/running-example-runtimes.pdf}}{%
-\pending{runtimes: experiments/paper-samples/fused-paper-fig1.sbatch, plot\_running\_example.py}}
+\pending{runtimes for CPU/GPU re-running}}
 
 \caption{Runtime of (a) at $N=8\cdot10^6$ rows, 16 nonzeros per row, $T=4$, $1\le K\le64$, without \cpf (grey) and as
 \cpf on the CPU and GPU. \pending{hatched CPF bars: estimated from the forms' verified speed-ups over GCC -O3; timed
@@ -47,7 +47,7 @@ CPF columns to run}}
 \end{subfigure}
 \caption{Line~8 moves through dependence graphs, the program graph, and \cpf (b). Splitting at $\min(K,N)$ and scan
 lifting expose parallelism while time steps remain ordered; (c) gives runtimes. Green comments describe code, purple
-comments record \cpf evidence, and \texttt{[a:b]} is half-open.}
+comments record \cpf evidence.}
 \label{fig:teaser}
 \Description{Three stacked panels: (a) input source code with shaded line 8 and a curved arrow pointing down to (b) five representations of the guarded update after loop distribution (pseudocode, control-flow graph, program dependence graph, program graph, and Canonical Parallel Form), and (c) a bar chart of the example's runtime without CPF (Numba, GCC) and as CPF on the CPU and GPU. The Numba (generated and hand-tuned) and GCC bars are measured; the hatched CPF bars are estimates.}
 \end{figure}

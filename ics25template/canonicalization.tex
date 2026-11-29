@@ -67,8 +67,7 @@ agent lowering (\texttt{row(i)}, \texttt{v}, \texttt{c} abbreviate \texttt{[row\
 \subsection{Lift Semantics}
 \label{ssec:lift}
 
-Semantic lifting replaces loops implementing high-level operators with library nodes from the three core families of
-\Cref{sec:model}: \emph{Reductions}, \emph{Scans}, and \emph{Bulk and library array operators}. The bulk operators
+Semantic lifting replaces loops implementing high-level operators with library nodes from \Cref{sec:model}: \emph{Reductions}, \emph{Scans}, and \emph{Bulk and library array operators}. The bulk operators
 covered here are \code|einsum|, \code|symm|, rank-$k$ updates \code|syrk|/\code|syr2k|, inverse, unpivoted LU,
 copy, fill, transpose, and FFT. Two composite control-flow rewrites lower sequential control flow directly into these
 primitives. \emph{Find-first} locates the first iteration satisfying an exit condition. It lifts a \texttt{break} loop whose exit
