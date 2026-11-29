@@ -36,7 +36,7 @@ outcomes remain attached across passes and lowering under the invalidation rules
           (iii)~\emph{Conditionally Parallel Loop} (one loop with one copy of the body and entry guard $P$; only code
           generation turns $P$ into a runtime check via loop versioning, \texttt{if ($P$) parallel else sequential}, or
           collapses it when $P$ resolves statically, \Cref{sec:specialization}).
-    \item \textbf{Library operators (three core families).} First-class nodes represent:
+    \item \textbf{Library operators} First-class nodes represent:
           (i)~\emph{Reductions} (\texttt{Reduce}: $+$, $\times$, $\min$, $\max$, bitwise/logical, conditional
           accumulations, \code|argmin|/\code|argmax|);
           (ii)~\emph{Scans} (\texttt{Scan}: prefix scans~\cite{blelloch_scans_1989} and finite-state or affine state
