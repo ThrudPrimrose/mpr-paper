@@ -116,7 +116,8 @@ outcome.
 
 To extend this analysis beyond affine loops, \cpf introduces the \emph{Analyzable Control Domain (\acd)}, which states
 sufficient conditions for affine, polynomial, and indirect loops to admit order-independent first-order conflict queries
-without inductive invariants or speculative rollback. Missing array facts become hoisted $O(N)$ entry guards. Over
+without inductive invariants or speculative rollback. A missing array fact that one pass over the array can check, such as an index map with no
+duplicate entry, becomes an $O(N)$ entry guard hoisted before the loop; other missing facts leave the loop unproven. Over
 \acds, one satisfiability modulo theories (\smt) analysis records \unsat results that establish loop and lifted-operator
 legality under recorded premises, and \sat models of unconditional conflicts as concrete access witnesses that refute
 unrestricted do-all execution. In \Cref{sfig:running-cpf}, scalar expansion removes false dependences on \texttt{s},
