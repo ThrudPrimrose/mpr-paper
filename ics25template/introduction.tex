@@ -74,14 +74,14 @@ Kimi-K3.1-Pro & 15/20 & 20/20 \\
 gpt-oss-120b & 12/20 & 19/20 \\
 Mistral-Small-3.2-24B & 0/20 & 18/20 \\
 GLM-5.3 & \textcolor{orange!85!black}{0/0} & \textcolor{orange!85!black}{0/0} \\
-Qwen3.8-27B & \textcolor{orange!85!black}{2/2} & \textcolor{orange!85!black}{1/1} \\
+Qwen3.8-27B & \textcolor{orange!85!black}{3/3} & \textcolor{orange!85!black}{2/2} \\
 Qwen3.5-397B-A17B & \textcolor{orange!85!black}{0/3} & \textcolor{orange!85!black}{1/1} \\
 Kimi-K2.7 & \multicolumn{2}{c}{\pending{to run}} \\
 \bottable
 \end{tabular}
 \caption{Race-free parallel answers out of 20 for arbitrary \texttt{nl}, using atomics, reductions, or runtime duplicate
-checks when injectivity is unstated; code inspection judged each answer. \pending{E8: orange entries are partial; rerun
-failed or truncated requests at 128k tokens with \url{experiments/E8-blind-facts/run_all.sh}; Kimi-K2.7 to run}}
+checks when injectivity is unstated; code inspection judged each answer. \pending{E8: orange entries are partial; the
+128k-token rerun is running with \url{experiments/E8-blind-facts/run_all.sh}; Kimi-K2.7 to run}}
 \label{tab:e8-blind}
 \end{subfigure}
 \caption{Quantum {ESPRESSO}'s parallel block loop in (a) is race-free only if the fast Fourier transform index map

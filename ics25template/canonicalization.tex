@@ -63,7 +63,7 @@ Normalization removes implementation-specific source variants and isolates indep
 elementary statements) before lifting and dependence analysis. Just as over-fusion in polyhedral
 scheduling~\cite{bondhugula_practical_2008} can suppress parallelism or locality, an imperfectly nested loop that
 fuses an independent statement with a recurrence can prevent direct loop interchange and obscure single-operator
-lifting (\Cref{ssec:lift}) and 2D wavefront derivation (\Cref{ssec:derive}) (\Cref{fig:norm-perfect}). Normalization
+lifting (\Cref{ssec:lift}) and wavefront derivation (\Cref{ssec:derive}) (\Cref{fig:norm-perfect}). Normalization
 first lowers front-end Parallel Loops for uniform analysis, preserving reductions and retaining declared parallelism if
 re-analysis exits \emph{Unknown}. It undoes explicit unrolling (loop rerolling) and tiling to remove hard-coded vector
 widths and tile shapes, and rewrites provably negative loop steps as positive steps over a rebound iterator while
