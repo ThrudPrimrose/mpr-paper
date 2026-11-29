@@ -214,10 +214,10 @@ timing outliers, so their refresh remains pending (\pending{E5: warmed 64-thread
 The controlled study tests whether a \cpf start improves final performance and solved rates while reducing token cost.
 Four open-weight models (gpt-oss-120b, Qwen3.8-27B, Kimi-K2.7, GLM-5.3) start from the original source (\emph{none}) or
 a verified \cpf form. Each comparison pairs kernels under the same model, task prompt, judge, and budget
-(\Cref{tab:ladder}), and reports starting score, final score, solve rate, and weighted-token cost with 95\% CIs. All 160
-\texttt{llr40} C/HIP \cpf forms emit and validate cleanly. The loop-level study runs first; \texttt{scicomp40} repeats
-the protocol regardless of its outcome. \pending{E3: agent speed-ups, solved rates, token costs, and statistical
-verdicts for the paired protocol}.
+(\Cref{tab:ladder}), and reports starting score, final score, solve rate, and weighted-token cost with 95\% CIs. The
+loop-level study runs first; \texttt{scicomp40} repeats the protocol regardless of its outcome. \pending{E3: agent
+speed-ups, solved rates, token costs, statistical verdicts, and refreshed exact C/HIP form validation for the paired
+protocol; HIP device numerical correctness}.
 
 \paragraph{One-factor ablations.}
 The ablations vary three factors: (i) \emph{cpf-std} versus \emph{cpf-lean} changes two-unit
@@ -244,8 +244,8 @@ the schedules agents subsequently explore; the completed pilot must not be poole
 Per-model \texttt{scicomp40} results, output tokens, and judge submissions test whether any benefit transfers across
 model families and scientific kernels; these comparisons do not isolate model scale. Twenty repeated episodes per kernel
 and configuration on \texttt{scan\_affine\_decay}, \texttt{kmp}, \texttt{qe\_addusxx\_g}, and \texttt{gelu} test the
-variability hypothesis. A repeatability (A/A) check repeatedly judges fixed final artifacts to measure scoring noise separately from
-model sampling and source edits. \pending{E3-variance: all-episode and solved-episode dispersion, scoring noise,
+variability hypothesis. The repeatability (A/A) check repeats complete agent episodes; a separate fixed-artifact regrade
+measures scoring noise without model sampling or source edits. \pending{E3-variance: all-episode and solved-episode dispersion, scoring noise,
 launch signatures, byte-identical shares, and corrected statistical tests}. \Cref{fig:e3-aa} shows the repeated episodes so far.
 
 \begin{figure}[t]
