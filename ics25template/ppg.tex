@@ -30,8 +30,8 @@ outcomes remain attached across passes and lowering under the invalidation rules
           enclosing loop Sequential.
     \item \textbf{Control-flow scopes and three IR loop types.} Each scope holds a nested dataflow graph and is a
           \emph{Branch} or one of three loop types:
-          (i)~\emph{Sequential Loop} (counted loops and uncounted \code|while|/early-exit loops outside the \acd);
-          (ii)~\emph{Parallel Loop} (a \emph{Parallel Do-All Loop}, written \code|doall|, for conflict-free iterations
+          (i)~\emph{Sequential Loop} (counted loops and uncounted \texttt{while}/early-exit loops outside the \acd);
+          (ii)~\emph{Parallel Loop} (a \emph{Parallel Do-All Loop}, written \texttt{doall}, for conflict-free iterations
           in arbitrary order, or a loop qualified by a reduction or wavefront schedule); or
           (iii)~\emph{Conditionally Parallel Loop} (one loop with one copy of the body and entry guard $P$; only code
           generation turns $P$ into a runtime check via loop versioning, \texttt{if ($P$) parallel else sequential}, or
@@ -43,8 +43,8 @@ outcomes remain attached across passes and lowering under the invalidation rules
           scans over $\mathbb{R}$ or $\mathrm{GF}(2)$~\cite{kogge_parallel_1973, ladner_parallel_1980,
           fisher_scans_1994, mytkowicz_data-parallel_2014}); and
           (iii)~\emph{Bulk and library array operators} (dense linear algebra such as \code|einsum|, \code|symm|,
-          \code|syrk|/\code|syr2k|, inverse, unpivoted LU; bulk copy, fill, transpose;
-          and library-backed operators such as FFTs). Distributed communication collectives (e.g., \code|Allreduce|)
+          \code|syrk|/\code|syr2k|, inverse, unpivoted lower--upper (LU) decomposition; bulk copy, fill, transpose;
+          and library-backed operators such as FFT). Distributed communication collectives (e.g., \code|Allreduce|)
           are modeled as side-effecting library nodes carrying both data subsets and ordering edges.
 \end{enumerate}
 The \cpf invariants do not depend on the backing IR. Our implementation realizes them over \dace's Stateful Dataflow multiGraph
@@ -121,8 +121,8 @@ A loop $L$ lies in the \acd when three conditions hold:
           only on their arguments); and
     \item no array or scalar written by $L$ is read by any of its bounds, guards, or subscripts.
 \end{enumerate*}
-Stage~1 converts a \code|while| loop with a recognized constant-step counter into a counted loop. Every remaining
-\code|while| loop is explicitly ordered, lies outside the \acd, and remains a Sequential Loop; unlifted early-exit
+Stage~1 converts a \texttt{while} loop with a recognized constant-step counter into a counted loop. Every remaining
+\texttt{while} loop is explicitly ordered, lies outside the \acd, and remains a Sequential Loop; unlifted early-exit
 loops receive the same treatment. Unlike a polyhedral Static Control Part (SCoP), which restricts bounds, guards, and subscripts to affine functions, the \acd
 admits polynomial and indirect subscripts. For example, loop \code|i| in \Cref{sfig:running-source} lies in the \acd
 despite its indirect bounds \code|row_ptr[i]| because \code|row_ptr| is read-only.
@@ -164,7 +164,7 @@ After Stage 1--3 completion and dead-code elimination, a program graph is in \cp
 \begin{enumerate*}[label=(\roman*)]
     \item every residual ordering constraint is tagged as a data dependence (read-after-write \raw, or write-after-read/write
           \war/\waw outside array renaming), a
-          structural/control requirement (\code|while|, early exit, outer wavefront), or an unresolved constraint run
+          structural/control requirement (\texttt{while}, early exit, outer wavefront), or an unresolved constraint run
           sequentially;
     \item every loop carries one of four analysis outcomes (\emph{Parallel} with level/reduction/skew evidence,
           \emph{Conditionally Parallel} with guard $P$, \emph{Sequential} with witness or structural cause, or

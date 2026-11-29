@@ -1,26 +1,19 @@
-family,compiler,direct_spread,cpf_spread,tighter_ratio
-Jacobi-2D Copy,GCC 16.2,51.9757,1.0001,51.9689
-Jacobi-2D Copy,Clang 22.1,46.5463,1.0312,45.1373
-Jacobi-2D Copy,Intel icx,49.7943,1.0008,49.7559
-Jacobi-2D Copy,NVIDIA nvc,39.7864,1.0081,39.4672
-Jacobi-2D Copy,AMD AOCC,24.3877,1.0035,24.3033
-Jacobi-2D Tiled,GCC 16.2,7.4966,1.0084,7.4342
-Jacobi-2D Tiled,Clang 22.1,7.2026,1.0158,7.0906
-Jacobi-2D Tiled,Intel icx,5.2405,1.0308,5.0837
-Jacobi-2D Tiled,NVIDIA nvc,5.5336,1.0171,5.4405
-Jacobi-2D Tiled,AMD AOCC,7.6155,1.0098,7.5414
-Sum,GCC 16.2,1.7571,1.0088,1.7418
-Sum,Clang 22.1,2.2716,1.0025,2.2659
-Sum,Intel icx,2.2249,1.0241,2.1725
-Sum,NVIDIA nvc,2.2371,1.0257,2.1809
-Sum,AMD AOCC,2.4575,1.0259,2.3954
-Add-One,GCC 16.2,1.3027,1.0071,1.2935
-Add-One,Clang 22.1,1.1889,1.0045,1.1836
-Add-One,Intel icx,1.0183,1.0044,1.0138
-Add-One,NVIDIA nvc,1.144,1.005,1.1384
-Add-One,AMD AOCC,1.0648,1.0027,1.062
-Geomean (17),GCC 16.2,1.8081,1.1394,1.5868
-Geomean (17),Clang 22.1,1.8502,1.1612,1.5934
-Geomean (17),Intel icx,1.7752,1.1313,1.5691
-Geomean (17),NVIDIA nvc,1.7854,1.1062,1.6139
-Geomean (17),AMD AOCC,1.7972,1.1935,1.5059
+family,spellings_or_families,compiler,direct_spread,cpf_spread,cpf_speedup
+jacobi2d,8 spellings,GCC 16.2,10.213807,1.034088,5.658416
+jacobi2d,8 spellings,Clang 22.1,10.218879,1.035942,5.996768
+jacobi2d,8 spellings,Intel icx,10.532454,1.016275,6.125552
+jacobi2d,8 spellings,NVIDIA nvc,12.929962,1.034118,7.057062
+jacobi2d,8 spellings,AMD AOCC,8.695127,1.026969,5.962161
+jacobi2d,8 spellings,Geomean,10.432748,1.029452,6.142667
+Heat3D,2 spellings,GCC 16.2,1.356637,1.008130,2.612329
+Heat3D,2 spellings,Clang 22.1,1.172582,1.078525,2.812211
+Heat3D,2 spellings,Intel icx,1.364827,1.007870,2.950501
+Heat3D,2 spellings,NVIDIA nvc,1.204923,1.003442,2.544900
+Heat3D,2 spellings,AMD AOCC,1.210414,1.041063,2.868447
+Heat3D,2 spellings,Geomean,1.259260,1.027411,2.753327
+Geomean,17 families,GCC 16.2,1.731024,1.084267,1.498612
+Geomean,17 families,Clang 22.1,1.814210,1.100080,1.505627
+Geomean,17 families,Intel icx,1.772620,1.082221,1.528454
+Geomean,17 families,NVIDIA nvc,1.781137,1.051679,1.519110
+Geomean,17 families,AMD AOCC,1.785807,1.134161,1.586778
+Geomean,17 families,Geomean,1.776755,1.090152,1.527400

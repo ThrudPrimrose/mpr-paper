@@ -6,9 +6,9 @@
 \begin{lstlisting}[style=codec]
 // Complete pipeline for Fig. 1a: source -> CPF -> CPU C.
 // Summary of the loop comments below.
-//   parallel: i, k, i2, i3 (reduction into
-//     acc (+); scan)
-//   sequential: t, dependence on y[0:N]
+//   parallel: i (independent), k (+ reduction),
+//     i2/i3 (independent); scan_sum (+ scan)
+//   sequential: t (dependence on y[0:N])
 // cpf: all loops classified
 // sequential -- proven dependence on y[0:N]: an
 //   iteration reads what an earlier one wrote

@@ -309,26 +309,22 @@
 \renewcommand{\shortauthors}{Y. K. Budanaz, P. Mazumder, A. Calotoiu, T. Hoefler}
 
 \begin{abstract}
-The Canonical Parallel Form (\cpf) makes loop parallelism explicit once for CPU/GPU code generation and coding agents.
-Coding agents optimize kernels beyond fixed compiler passes, but imperative source order entangles computation,
-storage, and recurrence choices, requiring agents to recover parallelism while preserving semantics. \cpf, an
-intermediate representation (IR), records static parallelism-analysis results separately from target-specific
-optimization and agent tuning. \cpf introduces the
-Analyzable Control Domain, a class of loops whose bounds, guards, and subscripts depend only on values the loop does not
-modify. It admits order-independent first-order conflict queries for affine, polynomial, and indirect loops,
-without inductive invariants or speculative rollback. Three target-neutral
-stages normalize source variants, lift algebraic loops into library operators, and analyze residual loops. Array
-and loop metadata record satisfiability modulo theories outcomes: \unsat establishes legality under
-recorded premises, and \sat witnesses unconditional do-all conflicts. Checkable missing facts become
-hoisted entry guards; unresolved loops retain sequential fallbacks. Compilers specialize the IR per target; agents
-receive annotated single-file C, CUDA, or HIP. Specialized \cpf validates 262/262 MI300A loop-level cases, reaching
-$4.95\times$ CPU and $43.7\times$ GPU over 24-core Numba, $3.03\times$--$7.69\times$ over CPU
-auto-parallelizers, and $1.53\times$ over Polyhedral Parallel Code Generation on GPU ($2.08\times$ validated
-coverage). \cpf's paired geometric-mean speed-up over hand-tuned Triton is $0.89\times$ (95\% confidence interval
-$[0.79, 0.99]$, $0.97\times$ median, $\ge 0.9\times$ on 67\%). Controlled 100-kernel and 20-episode studies ablate
-structure, single-file lowering, specialization, and comments (\pending{E3: measured agent outcomes and ablation effects}).
-The same recorded operators, guards, and witnesses feed target code generation and agent optimization, giving both
-consumers an established parallel structure.
+Coding agents can optimize numerical kernels, but inferring legality from diverse source spellings and unstated premises
+repeats analysis and risks incorrect parallelization. We present the Canonical Parallel Form (\cpf), a target-neutral
+intermediate representation that records per-loop outcomes, array facts and provenance, lifted operators, run-time guards,
+and conflict witnesses for code generation and agent optimization. Three deterministic stages normalize loop and storage
+spellings, recover library operators, and derive parallelism. The Analyzable Control Domain admits order-independent
+satisfiability modulo theories queries for affine, polynomial, and indirect loops whose control and indices are independent
+of loop writes; unresolved loops retain sequential fallbacks. \cpf specializes this state for CPUs and GPUs and renders
+annotated single-file C, CUDA, or HIP for target-specific agent tuning. Specialized \cpf validated 262/262 MI300A
+loop-level cases, achieving geometric-mean speed-ups of $4.95\times$ on CPU and $43.7\times$ on GPU over 24-core Numba.
+It achieved $3.03\times$--$7.69\times$ over CPU auto-parallelizers and $1.53\times$ over Polyhedral Parallel Code
+Generation on its 126 validated GPU cases. Hand-tuned Triton was faster: \cpf's paired geometric-mean speed-up was $0.89\times$ (95\% confidence
+interval $[0.79, 0.99]$) on 261 mutually validated cases. Across 17 equivalent-source families (45 variants), \cpf reduced
+five-compiler worst-to-best runtime spread from $1.73\times$--$1.81\times$ to $1.05\times$--$1.13\times$; median family
+speed-ups were $1.00\times$--$1.01\times$. Controlled studies test whether \cpf starts improve final speed-ups and solved
+rates and reduce token cost and run-to-run variability; ablations measure the effects of recorded evidence, single-file
+emission, and specialization (\pending{E3: measured agent outcomes and ablation effects}).
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}

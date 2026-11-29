@@ -86,8 +86,8 @@ sparse dot product so each resulting nest can be lifted and proven independently
 Semantic lifting replaces loops implementing high-level operators with library nodes from the three core families of
 \Cref{sec:model}: \emph{Reductions}, \emph{Scans}, and \emph{Bulk and library array operators}. The bulk operators
 covered here are \code|einsum|, \code|symm|, rank-$k$ updates \code|syrk|/\code|syr2k|, inverse, unpivoted LU,
-copy, fill, transpose, and FFTs. Two composite control-flow rewrites lower sequential control flow directly into these
-primitives. \emph{Find-first} locates the first iteration satisfying an exit condition. It lifts a \code|break| loop whose exit
+copy, fill, transpose, and FFT. Two composite control-flow rewrites lower sequential control flow directly into these
+primitives. \emph{Find-first} locates the first iteration satisfying an exit condition. It lifts a \texttt{break} loop whose exit
 predicate reads no loop-written state into a min-index reduction plus a bounded loop over the prefix before the hit. A
 conflict-free prefix becomes a Parallel Loop; otherwise, the bounded loop stays sequential. \emph{Stream compaction} selects elements satisfying a condition while preserving their
 order. It replaces a loop that appends these elements through a monotonically increasing write cursor
@@ -220,7 +220,7 @@ sequential C.}
 Every loop remaining after Stage~2 exits Stage~3 with one of the four analysis outcomes of \Cref{sec:model}
 (\Cref{tab:outcomes}). A concrete conflict witness gives an input and two iterations that access the same element with
 at least one write, refuting unrestricted do-all legality. A \emph{structurally sequential} loop instead records its
-ordering cause: an explicitly ordered scope, an unconverted \code|while| loop, an unlifted early exit, a guard
+ordering cause: an explicitly ordered scope, an unconverted \texttt{while} loop, an unlifted early exit, a guard
 fallback, or an outer wavefront diagonal. Neither verdict rules out another parallel algorithm. A loop
 exits \emph{Unknown} on one of three triggers: (i)~outside the \acd, (ii)~Z3 exhausting its 50M \texttt{rlimit}, or
 (iii)~a \sat conflict query where no unconditional witness, entry guard, or index-set splitting succeeds. On the running example,
@@ -269,7 +269,7 @@ Unknown & Outside \acd, Z3 \texttt{rlimit}, or unwitnessed \sat & Trigger and bl
 \end{table}
 
 \begin{proposition}\label[proposition]{prop:outcome}
-For any loop $L$ in the \acd and admissible input $I$, a \emph{Parallel} (independent \code|doall|, associative
+For any loop $L$ in the \acd and admissible input $I$, a \emph{Parallel} (independent \texttt{doall}, associative
 reduction, or wavefront diagonal) or \emph{Conditionally Parallel} outcome preserves the observable outputs of
 sequential $L$ on $I$ (up to operator reassociation for reductions), while a \emph{Sequential} witness exhibits an
 admissible input on which two iterations conflict with at least one write (\extref{app:outcome,app:rewrites}).
