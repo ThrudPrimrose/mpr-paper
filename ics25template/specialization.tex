@@ -25,10 +25,9 @@ element. Canonicalization therefore copies \texttt{A[K:N]} into a temporary arra
 run in parallel (\Cref{sfig:spec-snap}). GPU specialization retains this full copy to provide enough independent work
 for thousands of threads.
 
-CPU specialization instead saves only the values needed across chunk boundaries. Whenever $N - K > K(T+1)$, it emits a
+CPU specialization instead saves only the values needed across chunk boundaries. It emits a
 parallel prologue $[0, K)$ and $T$ parallel outer chunks $[s_c, s_{c+1})$ of width
-$C = \max(K, \lceil (N - 2K)/T \rceil) \ge K$, with $s_c = \min(K + c\,C,\, N - K)$ for $c \in [0, T]$. Otherwise, it
-retains the full copy. A first Parallel Do-All Loop saves $K$ boundary values at every $s_c$ into \texttt{seam}, a buffer
+$C = \max(K, \lceil (N - 2K)/T \rceil) \ge K$, with $s_c = \min(K + c\,C,\, N - K)$ for $c \in [0, T]$. A first Parallel Do-All Loop saves $K$ boundary values at every $s_c$ into \texttt{seam}, a buffer
 of $K(T+1)$ cells independent of $N$. After a barrier, the prologue updates $[0, K)$ in parallel using \texttt{seam[0]}.
 The outer chunks also run in parallel, but iterations within each chunk execute sequentially in place. Cross-boundary
 reads use \texttt{seam[c+1]} (\Cref{sfig:spec-cpu}, \extref{app:chunks}). On one MI300A at $N = 64$M and $K = 8$, each
@@ -62,7 +61,7 @@ doall i in [0:N-K]:
 \subfigsep
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
-# parallel -- guard N-K > K*(T+1)
+(*\codedesc{\# C = max(K, ceil((N-2K)/T)) >= K}*)
 (*\codedesc{\# s(c) = min(K + c*C, N-K) for c in [0..T]}*)
 (*\codedesc{\# save K boundary cells at every s(c)}*)
 doall c in [0:T+1]:
@@ -99,9 +98,9 @@ $f$: every read of \texttt{A[i+K]} sees the value before the loop, so $f$ needs 
 // Summary of the loop comments below.
 //   parallel: i, k, i2, i3 (reduction into
 //     acc (+); scan)
-//   sequential: t, carried on x[0:N] (via y)
+//   sequential: t, dependence on y[0:N]
 // cpf: all loops classified
-// sequential -- proven dependence on x[0:N]: an
+// sequential -- proven dependence on y[0:N]: an
 //   iteration reads what an earlier one wrote
 //   (witness N=1, T=2, K=1, t=0, t=1); x (x = y)
 //   carries the values to the next iteration
@@ -129,7 +128,7 @@ for (int64_t t = 0; t < T; t += 1) {
     scan_sum(&s[K], &y[K], N - K,
              /*seed*/ y[K - 1]);
   // parallel -- independent
-  #pragma omp parallel for simd
+  #pragma omp parallel for
   for (int64_t i3 = 0; i3 < N; i3 += 1)
     x[i3] = y[i3];
 }

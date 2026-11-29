@@ -2,15 +2,15 @@
 \section{Program Model and Invariants}
 \label{sec:model}
 
-\cpf records parallelism analysis in a hierarchical dataflow graph over abstract arrays. Array facts and per-loop
+\cpf records parallelism analysis in a hierarchical dataflow graph over logical arrays. Array facts and per-loop
 analysis outcomes stay attached across passes and lowering. Every loop carries one of four analysis outcomes:
 \emph{Parallel}, \emph{Conditionally Parallel}, \emph{Sequential}, or \emph{Unknown} (unresolved, run sequentially).
 
 \paragraph{Core IR components.}
 \cpf builds on four constructs (\Cref{fig:ppg-types}):
 \begin{enumerate}[label=(\roman*)]
-    \item \textbf{Abstract arrays with attached facts.} Arrays retain multidimensional symbolic shapes, and distinct
-          abstract arrays do not overlap (admitted under the source's non-aliasing premise, C \texttt{restrict} or
+    \item \textbf{Logical arrays with attached facts.} Arrays retain multidimensional symbolic shapes, and distinct
+          logical arrays do not overlap (admitted under the source's non-aliasing premise, C \texttt{restrict} or
           Fortran argument rules). Two pointers into one buffer, \texttt{foo(\&A[i], \&A[2*i])}, stay two subsets
           \texttt{A[i]} and \texttt{A[2*i]} of one array, whose overlap the analysis decides. Each descriptor carries
           known scalar or array facts (bounds \texttt{0 <= col[k] < N}, nondecreasing \texttt{row\_ptr}, injective

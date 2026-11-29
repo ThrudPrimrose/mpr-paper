@@ -105,9 +105,12 @@
     morekeywords=[3]{A,B,C,a,a_next,acc,b,bb,c,col,d,e,ip,out,row_ptr,s,seam,snap,sum,sum_out,val,x,y,z,
                      ap,bp,out_index,out_value,va,vb,vc,vd,ve},
     directivestyle=\color{codeann}\bfseries,
+    % A pragma line is one annotation: `for' in `#pragma omp parallel for' takes the annotation blue, not the C
+    % keyword red (the whole line from #pragma on is styled as one unit).
+    moredelim=[l][\color{codeann}\bfseries]{\#pragma},
     emph={_mm512_mul_pd,_mm512_fmadd_pd,_mm512_stream_pd,_mm512_storeu_pd,_mm512_loadu_pd},
     emphstyle=\color{codeann},
-    basicstyle=\ttfamily\small\color{codetxt},
+    basicstyle=\ttfamily\footnotesize\color{codetxt},
     numbers=left,
     numberstyle=\scriptsize\color{codeln},
     stepnumber=1,

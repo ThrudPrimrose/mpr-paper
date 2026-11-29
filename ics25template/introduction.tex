@@ -111,7 +111,7 @@ perform scalar expansion, index-set splitting, and scan synthesis.
 We address this gap by analyzing parallelism once and sharing the result between CPU/GPU code generation and untrusted
 coding agents. The Canonical Parallel Form (\cpf) stores this result in an intermediate representation (IR), separating
 static parallelism analysis from target-specific optimization and agent tuning (\Cref{sec:model}). Under explicit
-invalidation rules, distinct abstract arrays do not overlap, descriptors retain array facts, and every loop records its
+invalidation rules, distinct logical arrays do not overlap, descriptors retain array facts, and every loop records its
 outcome.
 
 To extend this analysis beyond affine loops, \cpf introduces the \emph{Analyzable Control Domain (\acd)}, which states
@@ -132,7 +132,7 @@ on the schedules and layouts that remain after canonicalization.
 
 We make three contributions:
 \begin{enumerate}[label=(\roman*)]
-    \item \textbf{The \cpf IR and agent interface} (\Cref{sec:model,sec:agents}): a graph IR over non-aliasing abstract
+    \item \textbf{The \cpf IR and agent interface} (\Cref{sec:model,sec:agents}): a graph IR over non-aliasing logical
           arrays and explicit loop types, with analysis results retained across passes, enabling one proven parallel form
           to serve both target-specific compilers and coding agents via single-file C/CUDA/HIP carrying guards, conflict
           witnesses, and reasons for sequential execution.
