@@ -37,7 +37,7 @@ for t in [0:T]:
 \centering
 \IfFileExists{figs/running-example-runtimes.pdf}{\includegraphics[width=\linewidth]{figs/running-example-runtimes.pdf}}{%
 \pending{runtimes: experiments/paper-samples/fused-paper-fig1.sbatch, plot\_running\_example.py}}
-\caption{Runtime of (a) without \cpf (grey) and as \cpf on the CPU and GPU; bold: speed-up over Numba. \pending{GCC pending; hatched CPF bars are estimates from the verified speed-ups (lower bounds)}}
+\caption{Runtime of (a) at $N = 8 \cdot 10^6$ rows, 16 nonzeros per row, $T = 4$, $1 \le K \le 64$, without \cpf (grey) and as \cpf on the CPU and GPU; bold: speed-up over Numba. \pending{GCC pending; hatched CPF bars are estimates from the verified speed-ups (lower bounds)}}
 \label{sfig:running-runtimes}
 \end{subfigure}
 \caption{Running example, its guarded update in five views, and its runtime. The program graph exposes
