@@ -15,9 +15,9 @@ analysis outcomes stay attached across passes and lowering. Every loop carries o
           \texttt{A[i]} and \texttt{A[2*i]} of one array, whose overlap the analysis decides. Each descriptor carries
           known scalar or array facts (bounds \texttt{0 <= col[k] < N}, nondecreasing \texttt{row\_ptr}, injective
           index maps): with \texttt{nl} injective, the writes \texttt{rhoc[nl[ig]] += ...} of \Cref{fig:qe-addus} hit a
-          distinct element for each \texttt{ig}. Arrays avoid delinearization~\cite{maslov_delinearization_1992,
+          distinct element for each \texttt{ig}. Keeping arrays whole avoids delinearization~\cite{maslov_delinearization_1992,
           grosser_delinearization_2015} and pointer-provenance recovery~\cite{lee_reconciling_2018,
-          weber_relaxing_2025} for standalone C/CUDA/HIP emission (\Cref{tab:ir-compare}).
+          weber_relaxing_2025} when \cpf emits standalone C/CUDA/HIP (\Cref{tab:ir-compare}).
     \item \textbf{Statements and subset edges.} A \emph{statement} pairs a computation with its accessed subsets,
           $A_0[\Phi_0] \leftarrow f(A_1[\Phi_1], \dots)$, where each index vector $\Phi_k$ covers affine
           (\texttt{A[2*i+1]}), polynomial (\texttt{A[i*i]}), and indirect (\texttt{A[idx[i]]}) subscripts uniformly.

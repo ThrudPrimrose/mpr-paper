@@ -103,10 +103,10 @@ tie-breaking).
 Four mechanisms generalize lifting beyond rigid syntax. First, scan, rank-$k$, and \texttt{symm} rules evaluate one
 iteration symbolically and check zero difference from the operator definition, catching algebraically reordered
 spellings such as \texttt{C[i,j] += A[j,k] * (alpha * A[i,k])}. Second, scalar recurrences lift to parallel state scans
-via associative function composition~\cite{fisher_scans_1994, mytkowicz_data-parallel_2014}, as
-\texttt{y[i] = s[i] + y[i-1]} becomes \texttt{y[K:N] = scan(+, s[K:N], seed=y[K-1])} in \Cref{sfig:running-cpf}, when the solver proves a
+via associative function composition~\cite{fisher_scans_1994, mytkowicz_data-parallel_2014} when the solver proves a
 finite state space or affine steps over reals (using associativity and distributivity) or $\mathrm{GF}(2)$ (decay
-recurrences, cyclic redundancy checks). Third, whole-nest control-flow rules match find-first (before loop distribution so
+recurrences, cyclic redundancy checks). In \Cref{sfig:running-cpf}, \texttt{y[i] = s[i] + y[i-1]} becomes
+\texttt{y[K:N] = scan(+, s[K:N], seed=y[K-1])}. Third, whole-nest control-flow rules match find-first (before loop distribution so
 exit guards stay attached), stream compaction, and unpivoted LU across elimination spellings. Fourth, scan rules re-run
 after index-set splitting (\Cref{ssec:derive}) to lift newly isolated recurrences. Every rule checks three whole-loop
 side conditions: exact bounds without unlifted early exits, matching accumulator or seed initialization, and isolated

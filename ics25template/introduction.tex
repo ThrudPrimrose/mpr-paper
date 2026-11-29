@@ -45,7 +45,7 @@ code, an agent must discover parallel structure, preserve legality, and tune acr
 dependences across independent rows. The indirect bounds \texttt{row\_ptr[i]} lie outside affine domains. For $i \ge K$,
 \texttt{y[i] = s + y[i-1]} is a true flow recurrence (\Cref{fig:ppg-types}). Before tuning, an agent must determine
 which conflicts come from storage reuse, which recurrences encode parallel operators, and which data dependences impose
-an order. \Cref{sfig:running-cpf} answers these questions for the example.
+an order. \Cref{sfig:running-cpf} shows the answers for the example.
 
 \begin{figure}[t]
 \centering
@@ -96,8 +96,9 @@ Some of these orders depend on the input data. Quantum {ESPRESSO} runs the scatt
 because its index map \texttt{nl} is injective, a fact the code neither states nor checks. An agent that recognizes
 the scatter but not its premise writes the same parallel loop for any index map, and a repeated index then loses
 updates. We asked six open-weight models to optimize this kernel 20 times each, in C and HIP, without stating the
-property (\Cref{tab:e8-blind}). Of the 115 answers read so far, 13 (11\%) from two of the three models with answers
-parallelized the scatter without atomics, a reduction, or a run-time check. \pending{E8: the three remaining models,
+property (\Cref{tab:e8-blind}). Of the 115 answers read so far, 13 (11\%) parallelized the scatter with no atomics,
+reduction, or run-time check; they came from two of the three models that answered. Such a fact belongs with the
+program, where compilers and agents can both read it. \pending{E8: the three remaining models,
 and the setting with the fact stated}
 
 Auto-parallelizers and remark-guided agent pipelines address parts of this workflow. Auto-parallelizers~\cite{dave_cetus_2009, blume_polaris_1995, hall_maximizing_1996} emit one fixed target build. Dependence and polyhedral
