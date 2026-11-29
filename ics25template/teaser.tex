@@ -36,8 +36,10 @@ the array subsets they access.}
 \subfigsep
 \begin{subfigure}{\linewidth}
 \centering
-\IfFileExists{figs/running-example-runtimes.pdf}{\includegraphics[width=\linewidth]{figs/running-example-runtimes.pdf}}{%
+\vspace{-4pt}
+\IfFileExists{figs/running-example-runtimes.pdf}{\includegraphics[width=\linewidth,trim=0 0 0 2pt,clip]{figs/running-example-runtimes.pdf}}{%
 \pending{runtimes: experiments/paper-samples/fused-paper-fig1.sbatch, plot\_running\_example.py}}
+
 \caption{Runtime of (a) at $N = 8 \cdot 10^6$ rows, 16 nonzeros per row, $T = 4$, $1 \le K \le 64$, without \cpf (grey) and as \cpf on the CPU and GPU. \pending{GCC results pending}}
 \label{sfig:running-runtimes}
 \end{subfigure}
