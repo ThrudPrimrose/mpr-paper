@@ -84,7 +84,7 @@ duplicate check), the fact unstated. Read from the code, not run. \pending{three
 \label{tab:e8-blind}
 \end{subfigure}
 \caption{Augmentation-charge scatter of Quantum {ESPRESSO} (QE)~\cite{giannozzi_qe_2017} and how often models
-parallelize it correctly, race-free for any index map. The parallel block loop is race-free only because the fast Fourier transform index map
+parallelize it correctly, race-free for any index map. QE's own parallel block loop is correct only because the fast Fourier transform index map
 \texttt{nl} holds no grid point twice (line~6); the code neither states nor checks this property.}
 \label{fig:qe-e8}
 \Description{(a) Python-like loop nest: blocks of G vectors (parallel in QE), atoms, and the G vectors of a block,
