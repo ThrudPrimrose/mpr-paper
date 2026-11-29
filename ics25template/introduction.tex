@@ -76,13 +76,13 @@ Kimi-K3.1-Pro & 15/20 & 20/20 \\
 gpt-oss-120b & 12/20 & 19/20 \\
 Mistral-Small-3.2-24B & 0/20 & 18/20 \\
 GLM-5.3 & \textcolor{orange!85!black}{0/0} & \textcolor{orange!85!black}{0/0} \\
-Qwen3.8-27B & \textcolor{orange!85!black}{2/2} & \textcolor{orange!85!black}{1/1} \\
+Qwen3.8-27B & \textcolor{orange!85!black}{3/3} & \textcolor{orange!85!black}{2/2} \\
 Qwen3.5-397B-A17B & \textcolor{orange!85!black}{0/3} & \textcolor{orange!85!black}{1/1} \\
 Kimi-K2.7 & \multicolumn{2}{c}{\pending{to run}} \\
 \bottable
 \end{tabular}
 \caption{Answers out of 20 that parallelize (a) race-free for any \texttt{nl}, with atomics, a reduction, or a run-time
-duplicate check, when the prompt does not state that \texttt{nl} is injective. We judged each answer by reading its code. \pending{orange: out of the answers so far; the other requests ran out of their 32k or 64k-token budget or got no answer, rerun at 128k with \url{experiments/E8-blind-facts/run_all.sh} \url{results/E8-blind-facts/swissai-20261128}; Kimi-K2.7 to run}}
+duplicate check, when the prompt does not state that \texttt{nl} is injective. We judged each answer by reading its code. \pending{orange: out of the answers so far; the other requests ran out of their 32k or 64k-token budget or got no answer; the 128k rerun is running with \url{experiments/E8-blind-facts/run_all.sh} \url{results/E8-blind-facts/swissai-20261128}; Kimi-K2.7 to run}}
 \label{tab:e8-blind}
 \end{subfigure}
 \caption{Augmentation-charge scatter of Quantum {ESPRESSO} (QE)~\cite{giannozzi_qe_2017} and how often models
