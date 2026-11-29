@@ -261,10 +261,12 @@ launch signatures, byte-identical shares, and corrected statistical tests}. \Cre
 \caption{Repeated episodes, 20 per kernel, model and configuration (\emph{none} grey, \cpf blue on the CPU and red on
 the GPU). Boxes show quartiles and the median; diamonds show the geometric mean of the speed-up and the arithmetic mean
 of the token counts. Token cost $C^w$ assumes an ideal prompt cache; tokens to first correct count billed tokens until
-the first correct graded attempt, over the episodes that reached one (number under each box). \pending{partial:
-gpt-oss-120b only; Qwen3.8-27B running (job 768454)}}
+the first correct graded attempt, over the episodes that reached one (number under each box). The bottom row gives
+the solved episodes (correct final grade) out of 20. \pending{wrong
+parallelization: the QE addusxx \cpf form scatters through a full-grid array reduction because the form lacks the
+fact that \texttt{nl} is injective; rerun with the fact attached. Partial: gpt-oss-120b only}}
 \label{fig:e3-aa}
-\Description{Three rows of box plots (speed-up, weighted token cost, tokens to first correct) for GEM and QE addusxx in C
+\Description{Three rows of box plots (speed-up, weighted token cost, tokens to first correct) and a row of solve-rate bars for GEM and QE addusxx in C
 on 24 MI300A cores and in HIP on the MI300A GPU, none against CPF for gpt-oss-120b; Qwen3.8-27B columns are marked
 pending.}
 \end{figure}
