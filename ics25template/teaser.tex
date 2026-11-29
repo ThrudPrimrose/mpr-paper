@@ -43,8 +43,8 @@ the array subsets they access.}
 \caption{Runtime of (a) at $N = 8 \cdot 10^6$ rows, 16 nonzeros per row, $T = 4$, $1 \le K \le 64$, without \cpf (grey) and as \cpf on the CPU and GPU. \pending{GCC results pending}}
 \label{sfig:running-runtimes}
 \end{subfigure}
-\caption{The running example (a), its guarded update (line~8) in five views from pseudocode to \cpf (b), and its
-runtime (c). \cpf splits line~8 at $\min(K, N)$ into a \texttt{doall} loop (no dependences between iterations) and a
+\caption{The running example (a); its guarded update (line~8) as pseudocode, control-flow graph, program dependence
+graph, program graph, and \cpf (b); and its runtime (c). \cpf splits line~8 at $\min(K, N)$ into a \texttt{doall} loop (no dependences between iterations) and a
 recurrence, which it lifts to a parallel scan (\Cref{sfig:running-cpf}). In all listings, green comments describe code, purple comments state what
 \cpf proved or assumes and open with \texttt{parallel}, \texttt{sequential}, or \texttt{assumes}, and
 \texttt{[a:b]} is half-open.}

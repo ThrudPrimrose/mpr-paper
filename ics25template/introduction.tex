@@ -59,7 +59,8 @@ for iblock in [0:numblock]:
       # assumes (never stated): nl injective, so iblock is race-free
 (*\codehlline*)      rhoc[nl[ig]] += aux[na,ig] * eigts1[na, mill[ig,0]+nr1]
 \end{lstlisting}
-\caption{\texttt{addusxx\_g}, \texttt{PW/src/us\_exx.f90}, in C order. \pending{QE version or commit}}
+\caption{\texttt{addusxx\_g} from Quantum {ESPRESSO} (\texttt{PW/src/us\_exx.f90}, shown in C order), which adds the ultrasoft augmentation
+charge of every atom to the exact-exchange pair density on the fast Fourier transform grid. \pending{QE version or commit}}
 \label{fig:qe-addus}
 \end{subfigure}
 
@@ -80,8 +81,8 @@ Qwen3.5-397B-A17B & \multicolumn{2}{c}{\pending{rerun}} \\
 Kimi-K2.7 & \multicolumn{2}{c}{\pending{to run}} \\
 \bottable
 \end{tabular}
-\caption{Answers out of 20 that parallelize (a) race-free for any \texttt{nl} (atomics, a reduction, or a run-time
-duplicate check), the fact unstated. Read from the code, not run. \pending{three models: rerun with 64k tokens; Kimi-K2.7 to run}}
+\caption{Answers out of 20 that parallelize (a) race-free for any \texttt{nl}, with atomics, a reduction, or a run-time
+duplicate check, when the prompt does not state that \texttt{nl} is injective. We judged each answer by reading its code. \pending{three models: rerun with 64k tokens; Kimi-K2.7 to run}}
 \label{tab:e8-blind}
 \end{subfigure}
 \caption{Augmentation-charge scatter of Quantum {ESPRESSO} (QE)~\cite{giannozzi_qe_2017} and how often models
