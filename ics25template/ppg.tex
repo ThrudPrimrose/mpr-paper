@@ -2,7 +2,7 @@
 \section{Program Model and Invariants}
 \label{sec:model}
 
-\cpf records parallelism analysis in a hierarchical dataflow graph over logical arrays. Array facts and per-loop
+\cpf records parallelism analysis in a hierarchical dataflow graph over logical arrays, the \emph{program graph}. Array facts and per-loop
 analysis outcomes stay attached across passes and lowering. Every loop carries one of four analysis outcomes:
 \emph{Parallel}, \emph{Conditionally Parallel}, \emph{Sequential}, or \emph{Unknown} (unresolved, run sequentially).
 

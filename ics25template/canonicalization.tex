@@ -186,12 +186,13 @@ integer arithmetic with read-only arrays and pure functions under a deterministi
 (\texttt{rlimit}). Polynomial guards (\texttt{i*i < N}) and symbolic-stride writes (\texttt{a[i*inc]} in
 TSVC~\cite{maleki_evaluation_2011} \texttt{s171}, \Cref{fig:s171}) lie outside affine analysis yet clear directly under
 entry guards or index-set splitting. The guard costs one test per call: the guarded \texttt{s171} runs $5.2\times$ faster than
-sequential C on 24 cores and $54\times$ on the GPU (\Cref{fig:s171}). An early exit runs as a parallel find-first search
-over the whole range, so it pays off once the first hit lies late. With the hit at 1\% of $N$, the sequential loop is
+sequential C on 24 cores and $54\times$ on the GPU (\Cref{fig:s171}). An early-exit loop (\texttt{for i: if a[i] == v: break}) lifted to find-first
+(\Cref{ssec:lift}) runs as a parallel search over the whole range, so it pays off once the first hit lies late. With the hit at 1\% of $N$, the sequential loop is
 fastest on the CPU ($0.08\times$). At 50\%, the search is $3.5\times$ faster on the CPU and $51\times$ on the GPU.
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codekernel]
+(*\codedesc{\# TSVC s171: for i in [0:N]: a[i*inc] += b[i]}*)
 # parallel -- guard inc != 0, one test per call:
 #   no iteration writes what another reads
 if inc != 0:
@@ -205,7 +206,7 @@ else:
 \includegraphics[width=\linewidth]{figs/microbench-guards}
 \caption{Loop versioning of a Conditionally Parallel Loop for TSVC \texttt{s171}: guard $\mathit{inc} \neq 0$ dispatches
 the Parallel Loop, and the \texttt{else} branch runs a $+$ reduction into \texttt{a[0]}. The lower panel reports runtimes on one MI300A for
-both branches of \texttt{s171} and an early-exit search whose first hit is planted at 1\%, 50\%, or 90\% of $N$, or
+both branches of \texttt{s171} and an early-exit loop lifted to find-first, whose first hit is planted at 1\%, 50\%, or 90\% of $N$, or
 absent. Measurements use $N = 64$M, medians of 20 runs, and 95\% confidence intervals. Labels give speed-up over
 sequential C; dashed lines mark its median.}
 \label{fig:s171}

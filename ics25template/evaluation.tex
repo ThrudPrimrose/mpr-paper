@@ -187,13 +187,10 @@ auto-parallel GCC, and Polly, while Numba \texttt{fastmath} crashes on two cases
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/e4-cost}
-\caption{Build and canonicalization cost on MI300A; boxes show quartiles, dots every kernel, labels the median in seconds.
-(a) Build time per LLR kernel of every system (source to binary: optimization, tuning, code generation, and
-compilation; compiler runs of \Cref{fig:compilers}). (b) \cpf
-canonicalization time alone per kernel (CPU target, 24 concurrent processes of four cores each); Z3 and \isl take 2.8\% of the LLR total and 0.9\% of the
-scientific total. (c) Canonicalization time against the number of loop regions remaining after canonicalization,
-including loops created when normalization converts array operations into loops. A linear least-squares fit guides the
-eye; the three slowest scientific kernels are named.}
+\caption{Build and canonicalization cost on MI300A (labels: median seconds). (a) Build time per LLR kernel and system,
+source to binary. (b) \cpf canonicalization time per kernel, run as 24 concurrent four-core processes; Z3 and \isl take
+2.8\% (LLR) and 0.9\% (scientific) of it. (c) Canonicalization time against the loop regions left after
+canonicalization, with a least-squares fit.}
 \label{fig:cost}
 \Description{Left, box plots of build seconds per LLR kernel for GCC, GCC auto-parallel, Polly, Pluto, Numba, DaCe auto-optimize and CPF on the CPU and PPCG, Triton, DaCe auto-optimize and CPF on the GPU. Middle, box plots of canonicalization seconds for LLR and SciComp. Right, a log-log scatter of canonicalization seconds against final loop regions, rising with region count, with WarpX gather, LULESH and CloudSC at the top right.}
 \end{figure}
