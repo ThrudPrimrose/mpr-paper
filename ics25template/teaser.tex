@@ -37,7 +37,7 @@ for t in [0:T]:
 \centering
 \IfFileExists{figs/running-example-runtimes.pdf}{\includegraphics[width=\linewidth]{figs/running-example-runtimes.pdf}}{%
 \pending{runtimes: experiments/paper-samples/fused-paper-fig1.sbatch, plot\_running\_example.py}}
-\caption{Runtime of the source in (a) without \cpf (grey) and as \cpf on the CPU and GPU. Bold labels give speed-ups over Numba. \pending{GCC -O3, GCC Auto-Par., CPF CPU and CPF GPU columns: slots marked pending have no data yet}}
+\caption{Runtime of the source in (a) without \cpf (grey) and as \cpf on the CPU and GPU. Bold labels give speed-ups over Numba. \pending{GCC columns have no data yet; hatched CPF bars are estimates, Numba's time over the verified speed-up of the form against the faster of Numba and GCC -O3, so their labels are lower bounds}}
 \label{sfig:running-runtimes}
 \end{subfigure}
 \caption{Running example, its guarded update in five views, and its runtime. Unlike Control-Flow Graphs (CFGs) and
@@ -46,5 +46,5 @@ $\min(K, N)$ via index-set splitting into a \emph{Parallel Do-All Loop} (\texttt
 (lifted to a scan in \Cref{sfig:running-cpf}). Green comments describe code; purple comments state legality facts or assumptions;
 \texttt{[a:b]} denotes a half-open range.}
 \label{fig:teaser}
-\Description{Three stacked panels: (a) input source code with shaded line 8 and a curved arrow pointing down to (b) five representations of the distributed guarded update (pseudocode, CFG, PDG, program graph, and Canonical Parallel Form), and (c) a bar chart of the example's runtime without CPF (Numba, GCC) and as CPF on the CPU and GPU. Only the Numba bar has data yet; the GCC and CPF slots are marked pending.}
+\Description{Three stacked panels: (a) input source code with shaded line 8 and a curved arrow pointing down to (b) five representations of the distributed guarded update (pseudocode, CFG, PDG, program graph, and Canonical Parallel Form), and (c) a bar chart of the example's runtime without CPF (Numba, GCC) and as CPF on the CPU and GPU. Only the Numba bar is measured; the GCC slots are marked pending, and the hatched CPF bars are estimates.}
 \end{figure}
