@@ -273,7 +273,7 @@ compiler builds}).
 \setlength{\tabcolsep}{1.8pt}
 \begin{tabularx}{\linewidth}{@{}l|>{\centering\arraybackslash}X|>{\centering\arraybackslash}X|>{\centering\arraybackslash}X|>{\centering\arraybackslash}X@{}}
 \toptable
-Compiler & Src.\ ($\downarrow$) & \cpf ($\downarrow$) & Tighter ($\uparrow$) & Speed-up ($\uparrow$) \\
+Compiler & Src.\ ($\downarrow$) & \cpf ($\downarrow$) & Smaller ($\uparrow$) & Speed-up ($\uparrow$) \\
 \midtable
 GCC 16.2 & $1.73\times$ & $1.08\times$ & $1.60\times$ & $1.50\times$ \\
 \rowsep
@@ -288,40 +288,41 @@ AMD 6.0 & $1.79\times$ & $1.13\times$ & $1.57\times$ & $1.59\times$ \\
 \multicolumn{5}{@{}l@{}}{\small Coarse IR shape: 16/17 (41/45); SDFG sig.: 23/45 rep., 4/17 whole-fam.} \\
 \bottable
 \end{tabularx}
-\caption{Source-variant consistency across 17 equivalence families (45 source variants, 1 thread, no-fast-math \texttt{-O3}
-backend flags, Epyc~7742): geometric mean of intra-family slowest/fastest spread (\emph{Src.}, \cpf), spread ratio
-(\emph{Tighter}), and Src./\cpf speed-up.}
+\caption{Equivalent source variants across 17 families (45 variants, 1 thread, no-fast-math \texttt{-O3}, Epyc~7742):
+geometric mean of each family's worst-to-best runtime ratio (slowest variant over fastest; \emph{Src.}, \cpf), how many
+times smaller \cpf makes it (\emph{Smaller}), and Src./\cpf speed-up.}
 \label{tab:spellings}
 \end{table}
 
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\linewidth]{figs/e5-spellings}
-\caption{Source-variant spread (slowest/fastest variant, lower is tighter; 1 thread, no-fast-math \texttt{-O3},
-Epyc~7742) of raw source and \cpf for the six families with source spread $>1.2\times$ and the 17-family geometric mean.
+\caption{Worst-to-best runtime ratio of equivalent variants (slowest over fastest; $1\times$: all equally fast; 1 thread,
+no-fast-math \texttt{-O3}, Epyc~7742) for source and \cpf: the six families whose source ratio exceeds $1.2\times$ and
+the 17-family geometric mean.
 Bars show five-compiler geometric mean, markers each compiler, and labels \cpf speed-up over source.}
 \label{fig:e5-spellings}
-\Description{Log-scale bar chart of source versus CPF source-variant spread for six kernel families and the 17-family geometric mean, with one marker per compiler on each bar and bold CPF speed-up labels.}
+\Description{Log-scale bar chart of source versus CPF worst-to-best runtime ratio of equivalent variants for six kernel families and the 17-family geometric mean, with one marker per compiler on each bar and bold CPF speed-up labels.}
 \end{figure}
 
-Normalization and lifting reduce structural and runtime spread across equivalent source variants
+Normalization and lifting make equivalent source variants alike in structure and runtime
 (\Cref{tab:spellings,fig:e5-spellings}). Across 17 verified LLR families (45 variants), 16/17 families (41/45 variants,
 excluding \texttt{shift\_add}) match on coarse IR shape (parallel, sequential, and library-operator counts).
 On pre-specialization name-normalized \sdfg signatures, 23/45 variants match their family's
 first sorted representative (including representatives), and 4/17 families share one signature across all members
 (\pending{E5: refreshed IR coverage and warmed 64-thread timings}). At 1 thread with no-fast-math \texttt{-O3} downstream flags (under \cpf's lifting reassociation
-rules), \cpf tightens geometric-mean source-variant spread by $1.57\times$--$1.69\times$ (from $1.73\times$--$1.81\times$
+rules), \cpf shrinks the geometric-mean worst-to-best ratio by $1.57\times$--$1.69\times$ (from $1.73\times$--$1.81\times$
 to $1.05\times$--$1.13\times$) with $1.50\times$--$1.59\times$ aggregate geometric-mean speed-up. Median speed-ups range
 from $1.00\times$ to $1.01\times$. Headline aggregates include all 17 families. Excluding
 \texttt{jacobi2d\_\allowbreak sweep\_\allowbreak copy} as a stated sensitivity analysis, aggregate geometric-mean speed-ups range
-from $1.22\times$ to $1.29\times$. \pending{E5: family-bootstrap 95\% CIs for aggregate spread and speed-up ratios, and the exact
+from $1.22\times$ to $1.29\times$. \pending{E5: family-bootstrap 95\% CIs for the aggregate worst-to-best and speed-up ratios, and the exact
 semantic-equivalence checks and credited inputs for each family.}
 
-Spread reduction holds at 1 thread under \texttt{-ffast-math} ($1.56\times$--$1.66\times$ tighter,
+The reduction holds at 1 thread under \texttt{-ffast-math} ($1.56\times$--$1.66\times$ smaller,
 $1.44\times$--$1.53\times$ faster). Archived 64-thread runs contain timing outliers (NVIDIA
 \texttt{tsvc\_2\_s000}: 21\,ms vs.\ 0.82\,ms) whose causes remain unprofiled; their refresh is pending
 (\pending{E5: warmed 64-thread timings}). \texttt{objdump} AVX2 counts expose the corresponding code-generation differences.
 In \texttt{jacobi2d\_\allowbreak sweep\_\allowbreak copy}, swapped
-loops suppress AVX2 ($24.1\times$--$50.8\times$ spread) until \cpf unifies both variants ($1.01\times$--$1.06\times$
-spread, $40.5\times$--$49.9\times$ faster). In unrolled \texttt{sum} (11-way) and \texttt{add\_one} (prime-17), rerolling
-and \texttt{Reduce} lifting unify vector counts ($1.00\times$--$1.08\times$ spread).
+loops suppress AVX2 ($24.1\times$--$50.8\times$ worst-to-best) until \cpf unifies both variants ($1.01\times$--$1.06\times$ worst-to-best,
+$40.5\times$--$49.9\times$ faster). In unrolled \texttt{sum} (11-way) and \texttt{add\_one} (prime-17), rerolling
+and \texttt{Reduce} lifting unify vector counts ($1.00\times$--$1.08\times$ worst-to-best).

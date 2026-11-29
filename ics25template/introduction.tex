@@ -99,7 +99,8 @@ because its index map \texttt{nl} is injective, a fact the code neither states n
 the scatter but not its premise writes the same parallel loop for any index map, and a repeated index then loses
 updates. We asked seven open-weight models to optimize this kernel 20 times each, in C and HIP, without stating the
 property (\Cref{tab:e8-blind}). Of the 115 answers read so far, 14 (12\%) parallelized the scatter with no atomics,
-reduction, or run-time check; they came from two of the three models that answered. Such a fact belongs with the
+reduction, or run-time check; they came from two of the three models that answered. All four racing gpt-oss-120b
+answers name the risk of a repeated index in their reasoning and parallelize anyway (``assume nl is unique''). Such a fact belongs with the
 program, where compilers and agents can both read it. \pending{E8: the three remaining models,
 and the setting with the fact stated}
 
@@ -145,6 +146,6 @@ We make three contributions:
     \item \textbf{Compiler, agent, and production-code evaluation} (\Cref{sec:evaluation}): 262/262 validated MI300A
           cases ($4.95\times$ CPU and $43.7\times$ GPU over Numba references, $1.53\times$--$7.69\times$ over
           auto-parallelizers, $0.89\times$ paired vs.\ hand-tuned Triton at $0.97\times$ median),
-          $1.57\times$--$1.69\times$ tighter five-compiler spread, unmodified lowering of three production Fortran
+          $1.57\times$--$1.69\times$ smaller worst-to-best runtime ratio across equivalent source variants (five compilers), unmodified lowering of three production Fortran
           kernels, and controlled coding-agent ablations (\pending{E3/E4: agent and coverage results}).
 \end{enumerate}

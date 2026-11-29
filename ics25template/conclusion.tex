@@ -8,7 +8,7 @@ conflict witnesses let both compiler backends and agents optimize the same paral
 reaches $4.95\times$ CPU and $43.7\times$ GPU over Numba, $10.86\times$ GPU over \dace \texttt{auto\_optimize} on the
 identical backend, $3.03\times$--$7.69\times$ over CPU auto-parallelizers, and $1.53\times$ over PPCG. Its paired
 geometric-mean speed-up over Triton is $0.89\times$ (median $0.97\times$, $\ge 0.9\times$ on 67\% of cases), and
-five-compiler source-variant spread tightens by $1.57\times$--$1.69\times$. Pending sweeps measure agent optimization
+the worst-to-best runtime ratio across equivalent source variants shrinks by $1.57\times$--$1.69\times$ (five compilers). Pending sweeps measure agent optimization
 and variability, loop outcomes, scientific and production kernels, and matched floating-point runs
 (\pending{E1--E4, E7, matched-FP: measured outcomes}).
 
