@@ -253,4 +253,18 @@ model families and scientific kernels; these comparisons do not isolate model sc
 and configuration on \texttt{scan\_affine\_decay}, \texttt{kmp}, \texttt{qe\_addusxx\_g}, and \texttt{gelu} test the
 variability hypothesis. An A/A check repeatedly judges fixed final artifacts to measure scoring noise separately from
 model sampling and source edits. \pending{E3-variance: all-episode and solved-episode dispersion, scoring noise,
-launch signatures, byte-identical shares, and corrected statistical tests}.
+launch signatures, byte-identical shares, and corrected statistical tests}. \Cref{fig:e3-aa} shows the repeated episodes so far.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/e3-aa}
+\caption{Repeated episodes, 20 per kernel, model and configuration (\emph{none} grey, \cpf blue on the CPU and red on
+the GPU). Boxes show quartiles and the median; diamonds show the geometric mean of the speed-up and the arithmetic mean
+of the token counts. Token cost $C^w$ assumes an ideal prompt cache; tokens to first correct count billed tokens until
+the first correct graded attempt, over the episodes that reached one (number under each box). \pending{partial:
+gpt-oss-120b only; Qwen3.8-27B running (job 768454)}}
+\label{fig:e3-aa}
+\Description{Three rows of box plots (speed-up, weighted token cost, tokens to first correct) for GEM and QE addusxx in C
+on 24 MI300A cores and in HIP on the MI300A GPU, none against CPF for gpt-oss-120b; Qwen3.8-27B columns are marked
+pending.}
+\end{figure}
