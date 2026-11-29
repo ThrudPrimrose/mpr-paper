@@ -7,12 +7,12 @@
 (*\codedesc{\# T steps: sparse mat-vec (CSR) + recurrence for i >= K}*)
 # assumes: no alias; 0 <= col[k] < N; K >= 1
 for t in [0:T]:
-    for i in [0:N]:
-        s = 0
-        for k in [row_ptr[i]:row_ptr[i+1]]:
-            s += val[k] * x[col[k]]
-(*\tikz[remember picture,baseline]\coordinate (hlsrc);\codehlline*)        y[i] = s if i < K else s + y[i-1]
-    x[:] = y
+  for i in [0:N]:
+    s = 0
+    for k in [row_ptr[i]:row_ptr[i+1]]:
+      s += val[k] * x[col[k]]
+(*\tikz[remember picture,baseline]\coordinate (hlsrc);\codehlline*)    y[i] = s if i < K else s + y[i-1]
+  x[:] = y
 \end{lstlisting}
 \caption{Input source: $T$ sparse matrix-vector steps and a recurrence for $i \ge K$.}
 \label{sfig:running-source}

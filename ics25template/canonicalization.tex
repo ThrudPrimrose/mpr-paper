@@ -9,44 +9,29 @@ scopes. Every rewrite in the three stages preserves observable outputs (\extref{
 order and end with dead-code elimination. Front ends raise unstructured control flow into loops and branches and reject
 irreducible regions.
 
+\begin{table}[t]
+\centering
+\small
+\tablegridsetup
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\linewidth}{@{}l|>{\RaggedRight\arraybackslash}X|>{\RaggedRight\arraybackslash}X|>{\RaggedRight\arraybackslash}X@{}}
+\toptable
+Level & Loops examined & Analysis & Result \\
+\midtable
+1. Subscript & Affine index expressions & Syntactic, greatest-common-divisor (GCD), and linear dependence tests & Parallel Do-All when conflict-free \\
+\rowsep
+2. Affine & Sequential 2D affine nests & Exact \isl dependences; six bounded candidate skews & Line wavefront when a candidate is legal \\
+\rowsep
+3. \smt & Remaining polynomial, indirect, or guarded \acd loops & Z3 nonlinear integer and array query (50M-unit limit) & Parallel, Conditionally Parallel, Sequential, or Unknown \\
+\bottable
+\end{tabularx}
+\caption{Parallelism derivation from inexpensive affine tests to \smt. Unresolved loops advance to the next level;
+level three assigns the terminal outcome.}
+\label{tab:levels}
+\end{table}
+
 \subsection{Normalize Statements}
 \label{ssec:normalize}
-
-\begin{figure}[t]
-\centering
-\begin{subfigure}[t]{0.48\linewidth}
-\begin{minipage}[t][5.8\baselineskip][t]{\linewidth}
-\begin{lstlisting}[style=codekernel,numbers=none,xleftmargin=0.2em]
-(*\codedesc{\# over-fused, imperfect}*)
-for i in [1:N]:
-  for j in [0:M]:
-    A[j,i] = B[j,i] + 1
-  y[i] = y[i-1] + A[0,i]
-\end{lstlisting}
-\end{minipage}
-\caption{Over-fused input: the recurrence serializes \texttt{i}, and the imperfect nest prevents interchange.}
-\label{sfig:norm-before}
-\end{subfigure}\hfill
-\begin{subfigure}[t]{0.49\linewidth}
-\begin{minipage}[t][5.8\baselineskip][t]{\linewidth}
-\begin{lstlisting}[style=codekernel,numbers=none,xleftmargin=0.2em]
-(*\codedesc{\# perfect, unit-stride i}*)
-for j in [0:M]:
-  for i in [1:N]:
-    A[j,i] = B[j,i] + 1
-# parallel -- lifts to scan
-for i in [1:N]:
-  y[i] = y[i-1] + A[0,i]
-\end{lstlisting}
-\end{minipage}
-\caption{After loop distribution and loop interchange.}
-\label{sfig:norm-after}
-\end{subfigure}
-\caption{Stage~1 distributes an imperfect nest to enable unit-stride interchange, scan lifting, and independent
-derivation (cf.\ Pluto's fusion trade-offs~\cite{bondhugula_practical_2008}).}
-\label{fig:norm-perfect}
-\Description{Two side-by-side code panels: left shows an over-fused imperfectly nested loop with a strided 2D array update and a 1D recurrence on y; right shows two separate perfectly nested loops after loop distribution and loop interchange, with unit-stride i innermost in the 2D loop and the recurrence isolated.}
-\end{figure}
 
 Normalization removes implementation-specific source variants and isolates independent statements into separate
 \emph{perfectly nested} loops wherever dependences allow (each outer loop enclosing either a single inner loop or
@@ -68,6 +53,16 @@ scope and records a fresh outcome, while Stage~4 retains further fusion for targ
 (\Cref{sec:specialization}). On \Cref{sfig:running-source}, scalar expansion replaces \code|s| with \code|s[i]| to
 break \war/\waw reuse, and loop distribution separates the guarded \code|y[i]| update from the \code|i|/\code|k|
 sparse dot product so each resulting nest can be lifted and proven independently.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figs/cpf-pipeline}
+\caption{Target-neutral Stages 1--3 establish \cpf on one step of \Cref{fig:running} before CPU/GPU specialization or
+agent lowering (\texttt{row(i)}, \texttt{v}, \texttt{c} abbreviate \texttt{[row\_ptr[i]:row\_ptr[i+1]]}, \texttt{val},
+\texttt{col}).}
+\label{fig:pipeline}
+\Description{Diagram of the canonicalization and specialization pipeline from source to CPF and CPU/GPU code.}
+\end{figure*}
 
 \subsection{Lift Semantics}
 \label{ssec:lift}
@@ -104,6 +99,42 @@ When a lifting rule's algebraic and whole-loop side conditions hold, replacing t
 preserves observable outputs under the equivalence of \Cref{sec:model} (\extref{app:lifting}).
 \end{proposition}
 
+\begin{figure}[t]
+\centering
+\begin{subfigure}[t]{0.48\linewidth}
+\begin{minipage}[t][7.6\baselineskip][t]{\linewidth}
+\begin{lstlisting}[style=codekernel,numbers=none,xleftmargin=0.2em]
+(*\codedesc{\# over-fused, imperfect}*)
+for i in [1:N]:
+  for j in [0:M]:
+    A[j,i] = B[j,i] + 1
+  y[i] = y[i-1] + A[0,i]
+\end{lstlisting}
+\end{minipage}
+\caption{Over-fused input: an imperfect nest with a carried recurrence.}
+\label{sfig:norm-before}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\linewidth}
+\begin{minipage}[t][7.6\baselineskip][t]{\linewidth}
+\begin{lstlisting}[style=codekernel,numbers=none,xleftmargin=0.2em]
+(*\codedesc{\# perfect, unit-stride i}*)
+for j in [0:M]:
+  for i in [1:N]:
+    A[j,i] = B[j,i] + 1
+# parallel -- lifts to scan
+for i in [1:N]:
+  y[i] = y[i-1] + A[0,i]
+\end{lstlisting}
+\end{minipage}
+\caption{After loop distribution and loop interchange.}
+\label{sfig:norm-after}
+\end{subfigure}
+\caption{Stage~1 distributes an imperfect nest to enable unit-stride interchange, scan lifting, and independent
+derivation (cf.\ Pluto's fusion trade-offs~\cite{bondhugula_practical_2008}).}
+\label{fig:norm-perfect}
+\Description{Two side-by-side code panels: left shows an over-fused imperfectly nested loop with a strided 2D array update and a 1D recurrence on y; right shows two separate perfectly nested loops after loop distribution and loop interchange, with unit-stride i innermost in the 2D loop and the recurrence isolated.}
+\end{figure}
+
 \subsection{Derive Parallelism}
 \label{ssec:derive}
 
@@ -111,47 +142,22 @@ Parallelism derivation classifies every remaining loop via a cost-ordered three-
 subscript tests, affine wavefronts, and \smt queries (\Cref{tab:levels}). The first two levels handle common affine
 cases. Z3 examines only access pairs or sequential affine nests that remain unresolved.
 
-\begin{table}[t]
-\centering
-\small
-\tablegridsetup
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabularx}{\linewidth}{@{}l|>{\RaggedRight\arraybackslash}X|>{\RaggedRight\arraybackslash}X|>{\RaggedRight\arraybackslash}X@{}}
-\toptable
-Level & Loops examined & Analysis & Result \\
-\midtable
-1. Subscript & Affine index expressions & Syntactic, greatest-common-divisor (GCD), and linear dependence tests & Parallel Do-All when conflict-free \\
-\rowsep
-2. Affine & Sequential 2D affine nests & Exact \isl dependences; six bounded candidate skews & Line wavefront when a candidate is legal \\
-\rowsep
-3. \smt & Remaining polynomial, indirect, or guarded \acd loops & Z3 nonlinear integer and array query (50M-unit limit) & Parallel, Conditionally Parallel, Sequential, or Unknown \\
-\bottable
-\end{tabularx}
-\caption{Parallelism derivation from inexpensive affine tests to \smt. Unresolved loops advance to the next level;
-level three assigns the terminal outcome.}
-\label{tab:levels}
-\end{table}
-
 \paragraph{Level one: subscript tests.}
 Fast syntactic and GCD checks clear routine affine pairs (linear in loop indices and symbolic parameters) without a
 solver (e.g., identical indices or disjoint even/odd indices $2i$ vs.\ $2i'+1$~\cite{banerjee_dependence_1988}). On the
 running example, level one proves the row loop parallel from its sole write \code|s[i]|.
 
 \paragraph{Level two: exact affine wavefronts.}
-For 2D affine nests with no axis-aligned parallel loop, level two derives diagonal wavefront schedules from exact
-Integer Set Library (\isl)~\cite{verdoolaege_isl_2010} dependence relations. It tests an ordered tuple of six candidate
-hyperplanes~\cite{lamport_parallel_1974, wolf_loop_1991}, $t = a\,i + b\,j$ with
-$(a, b)$ taken in order from $((1, 1), (1, -1), (2, 1), (2, -1), (1, 2), (1, -2))$, selecting the first with
-$a\,\Delta i + b\,\Delta j > 0$ on all dependences. That inequality proves a 1D line wavefront legal (ordered outer
-diagonals, parallel inner points). The fixed set bounds a 2D schedule search. Other coefficients and nests with more
-than two schedule dimensions continue through the remaining dependence tests without this rewrite. A separate
-unimodular skew $(i, w)$ with nonnegative skewed dependences ($\Delta i \ge 0 \land \Delta w \ge 0$) supplies the
-additional legality evidence required for rectangular tiling. When this evidence exists, Stage~3 attaches it to the
-wavefront; otherwise, the line wavefront remains. Stage~4 chooses and applies concrete tile extents
-(\Cref{sec:specialization}). In PolyBench~\cite{pouchet_polybench_2016} \texttt{seidel-2d}, dependences
-$(0,1),(1,-1),(1,0),(1,1)$ satisfy $(2,1)$ and also remain nonnegative under $w = j + i$, becoming
-$(\Delta i, \Delta w) \in \{(0,1),(1,0),(1,1),(1,2)\}$. \Cref{fig:wavefront} shows the resulting Stage~3 wavefront
-and one Stage~4 tiling. Time-step loops indexing no array stay unskewed.
+For 2D affine nests with no axis-aligned parallel loop, level two uses exact Integer Set Library
+(\isl)~\cite{verdoolaege_isl_2010} dependence relations to test six fixed hyperplanes $t = a\,i + b\,j$ in
+sequence~\cite{lamport_parallel_1974, wolf_loop_1991}. The first with $a\,\Delta i + b\,\Delta j > 0$ on every
+dependence proves ordered outer diagonals and parallel points within each diagonal. Other coefficients and
+higher-dimensional nests continue to level three. A second skew $(i, w)$ whose transformed dependences satisfy
+$\Delta i \ge 0 \land \Delta w \ge 0$ records legality for rectangular tiling; Stage~4 chooses the tile extents
+(\Cref{sec:specialization}). For PolyBench~\cite{pouchet_polybench_2016} \texttt{seidel-2d}, $(a,b)=(2,1)$ and
+$w=j+i$ satisfy both conditions. \Cref{fig:wavefront} shows the resulting wavefront and $64\times64$ tiling. Time-step
+loops indexing no array stay unskewed.
+\pending{Decide whether the remaining wavefront example and figure earn their space.}
 
 \begin{figure}[t]
 \centering
@@ -162,6 +168,70 @@ $d=t_i+t_w$.}
 \label{fig:wavefront}
 \Description{Two-panel geometry diagram of seidel-2d. The left panel, labeled Stage 3: Line Wavefront, shows the 2D (i,j) grid with four dependence arrows and diagonal hyperplane 2i+j. The right panel, labeled Stage 4: 64 by 64 Tiles, shows the skewed (i,w=j+i) tile grid shaded by parallel diagonal d=ti+tw.}
 \end{figure}
+
+% Queue the double-column example before its discussion so it appears on the same or following page.
+\begin{figure*}[t]
+\centering
+\begin{subfigure}[t]{0.46\textwidth}
+\centering
+\begin{minipage}[t][9\baselineskip][t]{0.35\linewidth}
+\begin{lstlisting}[style=codekernel,numbers=none,xleftmargin=0pt]
+(*\codedesc{\# Input: TSVC s171}*)
+for i in [0:N]:
+  a[i*inc] += b[i]
+\end{lstlisting}
+\end{minipage}
+\hfill
+\begin{minipage}[t][9\baselineskip][t]{0.63\linewidth}
+\begin{lstlisting}[style=codekernel,numbers=none,xleftmargin=0pt]
+(*\codedesc{\# CPF: version on inc}*)
+# parallel -- distinct writes
+if inc != 0:
+  doall i in [0:N]:
+    a[i*inc] += b[i]
+# parallel -- + reduction
+else:
+  a[0] += reduce(+, b[0:N])
+\end{lstlisting}
+\end{minipage}
+\includegraphics[height=31mm]{figs/microbench-s171}
+\caption{Versioned \cpf for TSVC \texttt{s171}: $\mathit{inc}\neq0$ selects parallel updates; $\mathit{inc}=0$ reduces
+into \texttt{a[0]}.}
+\label{sfig:s171-versioned}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.52\textwidth}
+\centering
+\begin{minipage}[t][9\baselineskip][t]{0.47\linewidth}
+\begin{lstlisting}[style=codekernel,numbers=none,xleftmargin=0pt]
+(*\codedesc{\# Input: early break}*)
+first, value = -1, -1
+for i in [0:N]:
+  if a[i] > K:
+    first, value = i, a[i]
+    break
+\end{lstlisting}
+\end{minipage}
+\hfill
+\begin{minipage}[t][9\baselineskip][t]{0.51\linewidth}
+\begin{lstlisting}[style=codekernel,numbers=none,xleftmargin=0pt]
+(*\codedesc{\# CPF: find-first + capture}*)
+first, value = -1, -1
+first = find_first(
+  a[0:N] > K, default=-1)
+if first >= 0:
+  value = a[first]
+\end{lstlisting}
+\end{minipage}
+\includegraphics[height=31mm]{figs/microbench-early-break}
+\caption{The early-break input becomes find-first: a parallel minimum-index reduction followed by one capture.}
+\label{sfig:early-break}
+\end{subfigure}
+\caption{Loop versioning and find-first on one MI300A ($N=64$M, medians of 20 runs, 95\% confidence intervals). Labels
+and dashed lines compare against sequential C.}
+\label{fig:s171}
+\Description{Two examples each place baseline and CPF pseudocode side by side above a runtime plot. Left, TSVC s171 is versioned on inc and measured for nonzero and zero strides. Right, an early-break input that captures the first value above a threshold is lowered to find-first and measured with the first hit at several positions or absent.}
+\end{figure*}
 
 \paragraph{Level three: \smt queries over \acds.}
 Remaining polynomial, indirect, and guarded \acd loops escalate to Z3~\cite{de_moura_z3_2008}, which checks nonlinear
@@ -175,53 +245,13 @@ sequential C on 24 cores and $55\times$ on the GPU (\Cref{sfig:s171-versioned}).
 the first hit lies late. With the hit at 1\% of $N$, the sequential loop is fastest on the CPU ($0.11\times$). At 50\%,
 the search is $5.2\times$ faster on the CPU and $74\times$ on the GPU.
 
-\begin{figure*}[t]
-\centering
-\begin{subfigure}[t]{0.46\textwidth}
-\centering
-\begin{lstlisting}[style=codekernel,numbers=none,xleftmargin=0pt]
-# parallel -- guard inc != 0: distinct writes
-if inc != 0:
-    doall i in [0:N]:
-        a[i*inc] += b[i]
-# parallel -- inc == 0: associative + reduction
-else:
-    a[0] += reduce(+, b[0:N])
-\end{lstlisting}
-\includegraphics[width=\linewidth]{figs/microbench-s171}
-\caption{Versioned \cpf for TSVC \texttt{s171}: $\mathit{inc}\neq0$ selects parallel updates; $\mathit{inc}=0$ reduces
-into \texttt{a[0]}.}
-\label{sfig:s171-versioned}
-\end{subfigure}
-\hfill
-\begin{subfigure}[t]{0.52\textwidth}
-\centering
-\begin{lstlisting}[style=codekernel,numbers=none,xleftmargin=0pt]
-(*\codedesc{\# Input: capture the first a[i] > K}*)
-first, value = -1, -1
-for i in [0:N]:
-    if a[i] > K:
-        first, value = i, a[i]
-        break
-(*\codedesc{\# CPF: parallel min-index reduction + one capture}*)
-\end{lstlisting}
-\includegraphics[width=\linewidth]{figs/microbench-early-break}
-\caption{The early-break input becomes find-first: a parallel minimum-index reduction followed by one capture.}
-\label{sfig:early-break}
-\end{subfigure}
-\caption{Loop versioning and find-first on one MI300A ($N=64$M, medians of 20 runs, 95\% confidence intervals). Labels
-and dashed lines compare against sequential C.}
-\label{fig:s171}
-\Description{Two separate examples, each with pseudocode and a runtime plot. Left, TSVC s171 is versioned on inc and measured for nonzero and zero strides. Right, an early-break input that captures the first value above a threshold is lowered to find-first and measured with the first hit at several positions or absent.}
-\end{figure*}
-
 \paragraph{Outcomes, witnesses, and supporting rewrites.}
 Every loop remaining after Stage~2 exits Stage~3 with one of the four analysis outcomes of \Cref{sec:model}
 (\Cref{tab:outcomes}). A concrete conflict witness gives an input and two iterations that access the same element with
 at least one write, refuting unrestricted do-all legality. A \emph{structurally sequential} loop instead records its
-ordering cause: an explicitly ordered scope, an unconverted \texttt{while} loop, an unlifted early exit, a guard
-fallback, or an outer wavefront diagonal. Neither verdict rules out another parallel algorithm. A loop
-exits \emph{Unknown} on one of three triggers: (i)~outside the \acd, (ii)~Z3 exhausting its 50M \texttt{rlimit}, or
+ordering cause: an explicitly ordered scope, an unlifted early exit, a guard fallback, or an outer wavefront diagonal.
+An unconverted \texttt{while} loop is \emph{Unknown} and unexamined because it has no analyzable counter. Neither verdict
+rules out another parallel algorithm. A loop exits \emph{Unknown} on one of three triggers: (i)~outside the \acd, (ii)~Z3 exhausting its 50M \texttt{rlimit}, or
 (iii)~a \sat conflict query where no unconditional witness, entry guard, or index-set splitting succeeds. On the running example,
 step $t$ receives witness $(N{=}1, T{=}2, K{=}1, t{=}0,1)$, whereas \code|a[i] = a[i-k]| depends on free parameter $k$
 and gets no unconditional witness. Three supporting rewrites expand what these levels prove: loop versioning, array
@@ -245,28 +275,6 @@ analyzed independently~\cite{griebl_splitting_2000}. For nonnegative $i$ and pos
 \code|i*i < N| is equivalent to $i < K$ with $K = \lceil\sqrt{N}\rceil$. Splitting at $K$ makes the guard true in the
 first sub-loop and false in the second. Each sub-loop then keeps its proven Parallel Loop or lifted scan; unresolved
 ranges stay sequential (\Cref{fig:ppg-types,sfig:running-cpf}).
-
-\begin{table}[t]
-\centering
-\small
-\tablegridsetup
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabularx}{\linewidth}{@{}l|>{\RaggedRight\arraybackslash}X|>{\RaggedRight\arraybackslash}X@{}}
-\toptable
-Outcome & Proven condition & Evidence attached \\
-\midtable
-Parallel & Conflict-free (\texttt{doall}), associative accumulator, or skewed diagonal & Proving level (L1/L3), reduction operator, or wavefront skew with tiling-legality evidence \\
-\rowsep
-Cond.\ Par. & Conflict-free under entry guard $P$ & Runtime predicate $P$ \\
-\rowsep
-Sequential & Do-all legality refuted or structural order & Witness + dep.\ kind, or structural cause \\
-\rowsep
-Unknown & Outside \acd, Z3 \texttt{rlimit}, or unwitnessed \sat & Trigger and blocking access (sequential fallback) \\
-\bottable
-\end{tabularx}
-\caption{Stage~3 analysis outcomes and attached evidence matching the four \cpf outcomes of \Cref{sec:model}.}
-\label{tab:outcomes}
-\end{table}
 
 \begin{proposition}\label[proposition]{prop:outcome}
 For any loop $L$ in the \acd and admissible input $I$, a \emph{Parallel} (independent \texttt{doall}, associative

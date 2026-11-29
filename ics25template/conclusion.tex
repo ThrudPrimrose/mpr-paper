@@ -3,22 +3,15 @@
 \label{sec:conclusion}
 
 \cpf turns one static parallelism analysis into efficient CPU/GPU code and an evidence-carrying starting point for
-coding agents. Specialized \cpf validates 262/262 MI300A cases and reaches $4.95\times$ CPU and $43.7\times$ GPU over
+coding agents. Across 262 MI300A loop-level reasoning kernels, specialized \cpf passes numerical validation and reaches
+$4.95\times$ CPU and $43.7\times$ GPU over
 Numba, $10.86\times$ GPU over \dace \code|auto_optimize| on the identical backend, $3.03\times$--$7.69\times$ over CPU
 auto-parallelizers, and $1.53\times$ over PPCG on its 126 validated GPU cases. Its \acd
 analysis covers affine, polynomial, and indirect loops. Recorded array facts, \unsat legality results, and \sat conflict
 witnesses let both compiler backends and agents optimize the same parallel structure. The paired geometric-mean speed-up
-over hand-tuned Triton is $0.89\times$ (median $0.97\times$, $\ge 0.9\times$ on 67\% of cases), while the worst-to-best
+over hand-tuned Triton is $0.76\times$ (95\% CI $[0.66, 0.89]$, median $0.98\times$), while the worst-to-best
 runtime ratio across equivalent source variants shrinks by $1.57\times$--$1.69\times$ (five compilers). Pending sweeps
 test agent speed-ups, token costs, and variability, and measure scientific and production kernels under matched
 floating-point semantics (\pending{E1--E3, E5, E7, matched-FP: measured outcomes}). The same recorded operators,
 outcomes, guards, and witnesses feed target code generation and agent optimization, so each consumer starts from
 established parallel structure.
-
-\paragraph{Limitations and threats to validity.} Canonicalization uses a fixed sequence of rewrites that is not
-confluent, with six ordered 2D skews and a 50M-unit Z3 resource cap. Time tiling is outside this sequence.
-Reassociation/distributivity, overflow-free indexing, and non-aliasing remain trusted premises. Full builds take
-11--19\,s median. Canonicalization spends 95\%--99\% of its time outside native Z3/\isl, which have a combined median
-below 1\,ms. The variability protocol covers four kernels, and source-variant comparisons use coarse IR shapes to assess
-structural consistency. The agent ablations vary \cpf delivery and annotations; starting from third-party
-auto-parallelizer output remains untested.

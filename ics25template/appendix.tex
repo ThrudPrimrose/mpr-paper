@@ -135,8 +135,11 @@ On every admissible input, canonicalization preserves the observable outputs und
 \end{theorem}
 
 \begin{proof}
-Every rewrite preserves the outputs. Normalization replaces terms by equal terms, rerolls or untiles loops while keeping
-the same ordered iteration sequence, and rewrites negative-stride headers as positive-stride headers over that sequence.
+Every rewrite preserves live-out arrays and the ordered external-event trace. Explicit ordering edges keep
+side-effecting statements in their original order, with every directly enclosing loop Sequential, so no rewrite exchanges
+external events. The remaining obligations concern arrays. Normalization replaces terms by equal terms, rerolls or
+untiles loops while keeping the same ordered iteration sequence, and rewrites negative-stride headers as positive-stride
+headers over that sequence.
 Loop interchange requires dependence vectors to stay lexicographically positive and parallelism to be preserved. Array
 renaming and index-set splitting preserve outputs by \Cref{lem:renaming,lem:split}. Loop distribution preserves outputs
 because its statement graph keeps every pair its tests cannot separate~\cite{wolfe_optimizing_1990}. Lifting preserves
@@ -181,23 +184,23 @@ taken iteration writes its exact sequential slot and distinct taken iterations w
 Let $1 \le K \le N$, $T \ge 1$, and $N-K>K(T+1)$. Set $W=\max(K,\lceil (N-2K)/T \rceil)$ and
 $\operatorname{start}(c)=\min(K+cW,N-K)$ for $c=0,\dots,T$, so that
 $K=\operatorname{start}(0)\le\operatorname{start}(1)\le\dots\le\operatorname{start}(T)=N-K$. Let
-\Cref{sfig:spec-cpu} save seam row $c$ as $A[\operatorname{start}(c)],\dots,A[\operatorname{start}(c)+K-1]$ for
+\Cref{sfig:spec-cpu} save row $c$ of \texttt{buffer} as $A[\operatorname{start}(c)],\dots,A[\operatorname{start}(c)+K-1]$ for
 every $c\in[0,T]$, run the prologue $[0,K)$ and the $T$ outer chunks
 $[\operatorname{start}(c),\operatorname{start}(c+1))$ for $c=0,\dots,T-1$ in parallel, and run the iterations within
-each chunk in order. If prologue iteration $i\in[0,K)$ reads $\texttt{seam}[0][i]$, and chunk iteration
+each chunk in order. If prologue iteration $i\in[0,K)$ reads $\texttt{buffer}[0][i]$, and chunk iteration
 $i\in[\operatorname{start}(c),\operatorname{start}(c+1))$ reads $A[i+K]$ from $A$ when
-$i+K<\operatorname{start}(c+1)$ and from $\texttt{seam}[c+1][i+K-\operatorname{start}(c+1)]$ otherwise, the outputs
+$i+K<\operatorname{start}(c+1)$ and from $\texttt{buffer}[c+1][i+K-\operatorname{start}(c+1)]$ otherwise, the outputs
 equal those of \Cref{sfig:spec-input}.
 \end{lemma}
 
 \begin{proof}
-The guard gives $N-K>K(T+1)\ge2K$ and keeps every saved seam within $A$, so $\operatorname{start}(0)=K$. The chunk
+The guard gives $N-K>K(T+1)\ge2K$ and keeps every saved buffer row within $A$, so $\operatorname{start}(0)=K$. The chunk
 width gives $TW\ge N-2K$, hence $\operatorname{start}(T)=N-K$; every intermediate boundary lies in $[K,N-K]$ by
 construction. In the sequential loop, iteration $i$ reads $A[i+K]$ before iteration $i+K>i$ writes it, so it sees the
-value held before the loop. In the prologue $[0,K)$, $i+K\in[K,2K)$ is the range saved in $\texttt{seam}[0]$, so every
+value held before the loop. In the prologue $[0,K)$, $i+K\in[K,2K)$ is the range saved in $\texttt{buffer}[0]$, so every
 read comes from that copy. Inside chunk $c$, if $i+K<\operatorname{start}(c+1)$, iteration $i+K$ lies later in the
 same chunk and has not run. Otherwise, $\operatorname{start}(c+1)\le i+K<\operatorname{start}(c+1)+K$, which was
-saved in $\texttt{seam}[c+1]$ before any write. The prologue and chunks partition $[0,N-K)$, and each iteration writes
+saved in $\texttt{buffer}[c+1]$ before any write. The prologue and chunks partition $[0,N-K)$, and each iteration writes
 only its own index, so distinct iterations write distinct elements and outer parallel execution introduces no
 conflicts. Induction within each sequential chunk therefore reproduces the original updates, and every cross-chunk
 read uses the saved value from before the loop.

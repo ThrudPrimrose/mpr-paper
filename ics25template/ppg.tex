@@ -4,14 +4,72 @@
 
 \cpf records parallelism analysis in a hierarchical dataflow graph over logical arrays, the \emph{program graph}. It keeps
 analysis outcomes, algebraic operators, legal schedules, and target lowerings separate. Every loop carries one of four
-analysis outcomes: \emph{Parallel}, \emph{Conditionally Parallel}, \emph{Sequential} (with a witness or structural
-cause), or \emph{Unknown} (unresolved, with a sequential fallback). Reductions and scans are operators, wavefronts are
+analysis outcomes (\Cref{tab:outcomes}): \emph{Parallel}, \emph{Conditionally Parallel}, \emph{Sequential} (with a
+witness or structural cause), or \emph{Unknown} (unresolved, with a sequential fallback). Reductions and scans are operators, wavefronts are
 schedules, and target serialization for profitability leaves a Parallel outcome intact. Array facts and analysis
 outcomes remain attached across passes and lowering under the invalidation rules below.
 
+\begin{table}[!t]
+\centering
+\small
+\tablegridsetup
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\linewidth}{@{}l|>{\RaggedRight\arraybackslash}X|>{\RaggedRight\arraybackslash}X@{}}
+\toptable
+Outcome & Proven condition & Evidence attached \\
+\midtable
+Parallel & Conflict-free (\texttt{doall}), associative accumulator, or skewed diagonal & Proving level (L1/L3), reduction operator, or wavefront skew with tiling-legality evidence \\
+\rowsep
+Cond.\ Par. & Conflict-free under entry guard $P$ & Runtime predicate $P$ \\
+\rowsep
+Sequential & Do-all legality refuted or structural order & Witness + dep.\ kind, or structural cause \\
+\rowsep
+Unknown & Outside \acd, Z3 \texttt{rlimit}, or unwitnessed \sat & Trigger and blocking access (sequential fallback) \\
+\bottable
+\end{tabularx}
+\caption{The four \cpf loop outcomes, their proven conditions, and attached evidence.}
+\label{tab:outcomes}
+\end{table}
+
+\begin{table*}[t]
+\centering
+\small
+\tablegridsetup
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}l|c|c|c|c|c|>{\RaggedRight\arraybackslash}X@{}}
+\toptable
+IR & \shortstack{Array\\shapes} & \shortstack{Indirect\\indexing} & \shortstack{Structured\\loops} & \shortstack{Library\\operators} & \shortstack{Source / GPU\\lowering path} & Carried structure / legality state \\
+\midtable
+LLVM~\cite{lattner_llvm_2004,llvm_langref_2026} & \featabsent & \featpart\ raw pointers & \featpart\ \texttt{LoopInfo} & \featpart\ intrinsics & \featpart\ NVPTX/AMDGPU & \featpart\ assumptions; metadata \\
+\rowsep
+MLIR \texttt{affine}~\cite{lattner_mlir_2021} & \featfull & \featabsent & \featfull & \featabsent & \featpart\ \shortstack{C/C++;\\NVPTX/AMDGPU} & pass-local analyses \\
+\rowsep
+\shortstack[l]{MLIR \texttt{scf+memref}\\\texttt{+linalg}~\cite{lattner_mlir_2021}} & \featfull & \featpart\ \texttt{memref} & \featfull & \texttt{linalg} & \featpart\ \shortstack{C/C++;\\NVPTX/AMDGPU} & declared iterator semantics \\
+\rowsep
+\shortstack[l]{Flang HLFIR/FIR\\\cite{flang_hlfir_2023,flang_fir_docs}} & \featfull & \featfull & \featfull & \featpart\ Fortran & \featabsent & \featpart\ attributes; FIR flags \\
+\rowsep
+Halide~\cite{ragan-kelley_halide_2013} & \featfull & \featpart\ gathers & \featpart\ schedule-derived & \featabsent & \featpart\ C/CUDA & \featpart\ declared schedules \\
+\rowsep
+Triton~\cite{tillet_triton_2019} & \featfull & \featpart\ mask-guarded & \featfull & \featpart\ \texttt{tl.dot} & \featpart\ PTX & \featpart\ mask hints \\
+\rowsep
+\shortstack[l]{TensorIR (TVM)~\\\cite{feng_tensorir_2023}} & \featfull & \featpart\ buffer loads & \featfull & \featpart\ dense ops & \featpart\ CUDA C & \featpart\ declared annotations \\
+\rowsep
+\dace \sdfg~\cite{ben-nun_stateful_2020} & \featfull & \featfull & \featfull & \featfull & \featfull\ C/CUDA/HIP & \featpart\ dataflow + map metadata \\
+\rowsep
+\cpf & \featfull & \featfull & \featfull & \featfull & \featfull\ C/CUDA/HIP & outcomes, guards, witnesses, blockers \\
+\bottable
+\end{tabularx}
+\caption{Scoped IR features (\featfull{} available, \featpart{} partial, \featabsent{} outside the core path). Source
+entries name standalone emitted source; NVPTX/AMDGPU targets emit PTX/AMDGCN assembly or binaries, not CUDA/HIP
+source~\cite{llvm_langref_2026,mlir_gpu_docs}. MLIR \texttt{EmitC} supports C/C++ emission~\cite{mlir_emitc_docs};
+\dace and \cpf emit standalone C/CUDA/HIP. Halide/TensorIR schedules and Triton masks convey programmer-provided
+structure, whereas \cpf records analysis outcomes and evidence under explicit premises.}
+\label{tab:ir-compare}
+\end{table*}
+
 \paragraph{Core IR components.}
 \cpf builds on four constructs (\Cref{fig:ppg-types}):
-\begin{enumerate}[label=(\roman*)]
+\begin{enumerate}[label=(\roman*),topsep=2pt]
     \item \textbf{Logical arrays with attached facts.} Arrays retain multidimensional symbolic shapes, and distinct
           logical arrays do not overlap (admitted under the source's non-aliasing premise, C \code|restrict| or
           Fortran argument rules). Two pointers into one buffer, \code|foo(&A[i], &A[2*i])|, stay two subsets
@@ -27,7 +85,8 @@ outcomes remain attached across passes and lowering under the invalidation rules
           Edges carry accessed subsets (data dependences) or explicit ordering constraints for operations with side
           effects (I/O, ordered external calls, and distributed communication). Side-effect-free nodes with no graph
           path between them may run in any order. Side-effecting operations preserve their ordering and keep any directly
-          enclosing loop Sequential.
+          enclosing loop Sequential. Swapping two \code|MPI_Send| calls can change the message order observed by
+          matching receives.
     \item \textbf{Control-flow scopes and three IR loop types.} Each scope holds a nested dataflow graph and is a
           \emph{Branch} or one of three loop types:
           (i)~\emph{Sequential Loop} (counted loops and uncounted \texttt{while}/early-exit loops outside the \acd);
@@ -49,42 +108,8 @@ outcomes remain attached across passes and lowering under the invalidation rules
 \end{enumerate}
 The \cpf invariants do not depend on the backing IR. Our implementation realizes them over \dace's Stateful Dataflow multiGraph
 (\sdfg)~\cite{ben-nun_stateful_2020}, which supplies structured control-flow scopes, dataflow states, symbolic subsets,
-and library nodes.
-
-\begin{table*}[t]
-\centering
-\small
-\tablegridsetup
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabularx}{\textwidth}{@{}l|c|c|c|c|c|>{\RaggedRight\arraybackslash}X@{}}
-\toptable
-IR & \shortstack{Array\\shapes} & \shortstack{Indirect\\indexing} & \shortstack{Structured\\loops} & \shortstack{Library\\operators} & \shortstack{C/CUDA/HIP\\source lowering} & Carried structure / legality state \\
-\midtable
-LLVM~\cite{lattner_llvm_2004,llvm_langref_2026} & \featabsent & \featpart\ raw pointers & \featpart\ \texttt{LoopInfo} & \featpart\ intrinsics & \featabsent & \featpart\ assumptions; metadata \\
-\rowsep
-MLIR \texttt{affine}~\cite{lattner_mlir_2021} & \featfull & \featabsent & \featfull & \featabsent & \featpart\ C/C++ & pass-local analyses \\
-\rowsep
-\shortstack[l]{MLIR \texttt{scf+memref}\\\texttt{+linalg}~\cite{lattner_mlir_2021}} & \featfull & \featpart\ \texttt{memref} & \featfull & \texttt{linalg} & \featpart\ C/C++ & declared iterator semantics \\
-\rowsep
-\shortstack[l]{Flang HLFIR/FIR\\\cite{flang_hlfir_2023,flang_fir_docs}} & \featfull & \featfull & \featfull & \featpart\ Fortran & \featabsent & \featpart\ attributes; FIR flags \\
-\rowsep
-\dace \sdfg~\cite{ben-nun_stateful_2020} & \featfull & \featfull & \featfull & \featfull & \featfull & \featpart\ dataflow + map metadata \\
-\rowsep
-\cpf & \featfull & \featfull & \featfull & \featfull & \featfull & outcomes, guards, witnesses, blockers \\
-\bottable
-\end{tabularx}
-\caption{Scoped IR features (\featfull{} available, \featpart{} partial, \featabsent{} outside the core path). LLVM
-assumes scalar/pointer lowering; its assumptions and alias/access-group metadata carry semantic
-premises~\cite{llvm_langref_2026}, whereas \cpf records per-loop analysis outcomes and conflict witnesses. \texttt{memref} supports indirect accesses, but
-\texttt{linalg.generic} uses affine indexing maps and declares parallel/reduction iterators. HLFIR retains high-level
-Fortran expressions and variables; FIR separately carries unordered-loop and \texttt{do\_concurrent} locality/reduction
-state. Flang's OpenMP (\texttt{omp}) and OpenACC (\texttt{acc}) operations belong to separate MLIR dialects, including
-their directive and data-management semantics~\cite{flang_fir_docs,flang_do_concurrent_docs,flang_openacc_docs}.
-\texttt{EmitC} documents C/C++ emission for supported operations; direct CUDA/HIP source emission lies outside that
-path~\cite{mlir_emitc_docs}. \dace retains dataflow/map metadata; \cpf adds outcomes, guards, witnesses, and unresolved
-blockers under recorded premises.}
-\label{tab:ir-compare}
-\end{table*}
+and library nodes. We implement \texttt{dace-fortran} to map Fortran to \cpf over logical arrays and structured control
+flow (\Cref{ssec:eval-apps}).
 
 \paragraph{IR preconditions and fact provenance.}
 Analyses assume four preconditions:
@@ -94,18 +119,18 @@ Analyses assume four preconditions:
     \item structured loops and branches; and
     \item fixed symbolic shapes per call.
 \end{enumerate*}
-Rewrites preserve live-out arrays on all \emph{admissible} inputs (error-free inputs satisfying these preconditions,
-nonnegative bounds, and any active guards): unlifted operations match bit-for-bit, while lifted algebraic operators
-admit real-number reassociation (plus distributivity for affine scans) and library rounding (\Cref{ssec:lift}). On
-well-formed programs satisfying these preconditions, floating-point rewrites assume IEEE~754 arithmetic that admits
-infinities but excludes NaNs and signed-zero distinctions (\code|nnan| and \code|nsz|, without \code|ninf|); they permit reassociation and
-multiply-add contraction (\code|reassoc| and \code|contract|), no-math-\code|errno|, and no-trapping-math. The
-\code|nnan| premise covers lifting $\min$, $\max$, argmin, and argmax into reductions. Unrestricted
-\texttt{-ffast-math}, \texttt{-ffinite-math-only}, reciprocal approximation, and approximate math functions lie
-outside this model. The \texttt{dace-fortran} front end, developed for this paper, lowers Fortran to \cpf through LLVM
-Flang's HLFIR~\cite{flang_hlfir_2023, brown_flang_2024}. It splits derived-type arrays into structure-of-arrays layouts,
-flattens jagged arrays into data and offset arrays, and preserves Fortran dummy-argument non-aliasing
-(\Cref{ssec:eval-apps}).
+\emph{Observable outputs} comprise live-out arrays and the ordered external-event trace established by those ordering
+edges. Rewrites preserve both components on every \emph{admissible} input: one that is error-free, satisfies the
+preconditions above, has nonnegative bounds, and passes any active guards. Unlifted operations then match bit-for-bit. Lifted
+algebraic operators admit real-number reassociation (plus distributivity for affine scans) and library rounding
+(\Cref{ssec:lift}).
+
+For floating-point rewrites, admissible executions exclude NaNs, permit infinities, and ignore the sign of zero
+(\code|nnan| and \code|nsz|, without \code|ninf|). The \code|nnan| premise permits lifting $\min$, $\max$,
+\code|argmin|, and \code|argmax| into reductions. The rewrites also permit reassociation and multiply-add contraction
+(\code|reassoc| and \code|contract|), \code|no-math-errno|, and \code|no-trapping-math|. These assumptions are narrower
+than unrestricted \texttt{-ffast-math}: they exclude \texttt{-ffinite-math-only}, reciprocal approximation, and
+approximate math functions.
 
 Each array or loop fact belongs to one of three provenance tiers:
 \begin{enumerate}[label=(\roman*)]
@@ -165,29 +190,18 @@ Otherwise, it tries loop versioning or index-set splitting (\Cref{ssec:derive}),
 non-\acd loops as Sequential Loops marked \emph{Unknown} with their blocking access.
 
 \paragraph{The Canonical Parallel Form.}
-After Stage 1--3 completion and dead-code elimination, a program graph is in \cpf when:
-\begin{enumerate*}[label=(\roman*)]
-    \item every residual ordering constraint is tagged as a data dependence (read-after-write \raw, or write-after-read/write
-          \war/\waw outside array renaming), a
-          structural/control requirement (\texttt{while}, early exit, outer wavefront), or an unresolved constraint run
-          sequentially;
-    \item every loop carries one of four analysis outcomes (\emph{Parallel} with level/reduction/skew evidence,
-          \emph{Conditionally Parallel} with guard $P$, \emph{Sequential} with witness or structural cause, or
-          \emph{Unknown} with trigger and blocker); and
-    \item lifted operators satisfy their side conditions.
-\end{enumerate*}
+After Stage 1--3 completion and dead-code elimination, a program graph is in \cpf when it satisfies three invariants:
+\begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=2pt]
+    \item \textbf{Residual ordering.} Every residual ordering constraint is tagged as a data dependence (read-after-write
+          \raw, or write-after-read/write \war/\waw outside array renaming), a structural/control requirement
+          (\texttt{while}, early exit, outer wavefront), or an unresolved constraint run sequentially.
+    \item \textbf{Loop dispositions.} Every loop carries one of four analysis outcomes, with its supporting evidence:
+          \emph{Parallel} (level, reduction, or skew), \emph{Conditionally Parallel} (guard $P$), \emph{Sequential}
+          (witness or structural cause), or \emph{Unknown} (trigger and blocker).
+    \item \textbf{Operator legality.} All lifted operators satisfy their side conditions.
+\end{enumerate}
 \cpf fixes this target-neutral state without claiming confluence. Thread/block mapping and legal coarsening preserve
 outcomes. Loop fusion, layout changes, or index edits require rechecking. The comments delivered to an agent report
 canonicalization's evidence for the starting file. The numerical judge separately checks each submitted program's
 outputs as-is; it does not recheck the loop annotations. \Cref{sec:canon} describes the three-stage pipeline that
 reaches this form.
-
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=\textwidth]{figs/cpf-pipeline}
-\caption{Target-neutral Stages 1--3 establish \cpf on one step of \Cref{fig:running} before CPU/GPU specialization or
-agent lowering (\texttt{row(i)}, \texttt{v}, \texttt{c} abbreviate \texttt{[row\_ptr[i]:row\_ptr[i+1]]}, \texttt{val},
-\texttt{col}).}
-\label{fig:pipeline}
-\Description{Diagram of the canonicalization and specialization pipeline from source to CPF and CPU/GPU code.}
-\end{figure*}

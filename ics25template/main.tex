@@ -257,7 +257,7 @@
 \newcommand{\tablegridsetup}{\setlength{\aboverulesep}{0pt}\setlength{\belowrulesep}{0pt}\renewcommand{\arraystretch}{1.18}\arrayrulecolor{cpfrule}}
 % Symbols carry table meaning independently of color; bold green marks a better value in a stated direction.
 \newcommand{\featfull}{\textcolor{codedesc}{\ding{51}}}
-\newcommand{\featpart}{\textcolor{srcdata}{$\circ$}}
+\newcommand{\featpart}{\textcolor{orange!85!black}{\ding{108}}}
 \newcommand{\featabsent}{\textcolor{red!75!black}{\ding{55}}}
 \newcommand{\tabbest}[1]{\textcolor{codedesc}{\textbf{#1}}}
 %%
@@ -309,22 +309,25 @@
 \renewcommand{\shortauthors}{Y. K. Budanaz, P. Mazumder, A. Calotoiu, T. Hoefler}
 
 \begin{abstract}
-Coding agents can optimize numerical kernels, but inferring legality from diverse source spellings and unstated premises
+Coding agents can optimize numerical kernels, but inferring legality from source variants and unstated premises
 repeats analysis and risks incorrect parallelization. We present the Canonical Parallel Form (\cpf), a target-neutral
-intermediate representation that records per-loop outcomes, array facts and provenance, lifted operators, runtime guards,
+intermediate representation that records per-loop outcomes, array facts and their provenance (how each fact was established),
+lifted operators, runtime guards,
 and conflict witnesses for code generation and agent optimization. Three deterministic stages normalize loop and storage
 spellings, recover library operators, and derive parallelism. The Analyzable Control Domain admits order-independent
-satisfiability modulo theories queries for affine, polynomial, and indirect loops whose control and indices are independent
-of loop writes; unresolved loops retain sequential fallbacks. \cpf specializes this state for CPUs and GPUs and renders
-annotated single-file C, CUDA, or HIP for target-specific agent tuning. Specialized \cpf validated 262/262 MI300A
-loop-level cases, achieving geometric-mean speed-ups of $4.95\times$ on CPU and $43.7\times$ on GPU over 24-core Numba.
+conflict queries for affine, polynomial, and indirect loops whose bounds, guards, and indices use loop-invariant values;
+unresolved loops retain sequential fallbacks. \cpf specializes this state for CPUs and GPUs and renders
+annotated single-file C, CUDA, or HIP for target-specific agent tuning. Specialized \cpf passed numerical validation
+across 262 MI300A loop-level reasoning kernels, achieving geometric-mean speed-ups of $4.95\times$ on CPU and
+$43.7\times$ on GPU over 24-core Numba.
 It achieved $3.03\times$--$7.69\times$ over CPU auto-parallelizers and $1.53\times$ over Polyhedral Parallel Code
-Generation on its 126 validated GPU cases. Hand-tuned Triton was faster: \cpf's paired geometric-mean speed-up was $0.89\times$ (95\% confidence
-interval $[0.79, 0.99]$) on 261 mutually validated cases. Across 17 equivalent-source families (45 variants), \cpf reduced
+Generation on its 126 validated GPU cases. Hand-tuned Triton was faster: \cpf's paired geometric-mean speed-up was
+$0.76\times$ (95\% confidence interval $[0.66, 0.89]$) on 261 mutually validated cases. Across 17 equivalent-source
+families (45 variants), \cpf reduced
 five-compiler worst-to-best runtime spread from $1.73\times$--$1.81\times$ to $1.05\times$--$1.13\times$; median family
-speed-ups were $1.00\times$--$1.01\times$. Controlled studies test whether \cpf starts improve final speed-ups and solved
-rates and reduce token cost and run-to-run variability; ablations measure the effects of recorded evidence, single-file
-emission, and specialization (\pending{E3: measured agent outcomes and ablation effects}).
+speed-ups were $1.00\times$--$1.01\times$. Controlled studies measure agent speed-ups, solved rates, token costs, and
+variability; ablations isolate recorded evidence and single-file emission (\pending{E3: measured agent outcomes and
+ablation effects}).
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}

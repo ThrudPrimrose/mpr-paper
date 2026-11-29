@@ -25,15 +25,16 @@ element. Canonicalization therefore copies \code|A[K:N]| into a temporary array,
 run in parallel (\Cref{sfig:spec-snap}). GPU specialization retains this full copy to provide enough independent work
 for thousands of threads.
 
-CPU specialization instead saves only the values needed across chunk boundaries. It emits a parallel prologue $[0, K)$
-and $T$ parallel outer chunks. Chunk index $c$ selects the range $[\operatorname{start}(c), \operatorname{start}(c+1))$,
+When $N-K>K(T+1)$, CPU specialization instead saves only the values needed across chunk boundaries. It emits a parallel
+prologue $[0, K)$ and $T$ parallel outer chunks. Chunk index $c$ selects the range $[\operatorname{start}(c), \operatorname{start}(c+1))$,
 where $\operatorname{start}(c) = \min(K + cW, N - K)$ and $W = \max(K, \lceil (N - 2K)/T \rceil) \ge K$ is the target
-chunk width. A first Parallel Do-All Loop saves $K$ boundary values at every $\operatorname{start}(c)$ into \code|seam|,
-a buffer of $K(T+1)$ cells independent of $N$. After a barrier, the prologue updates $[0, K)$ in parallel using
-\code|seam[0]|. The outer chunks also run in parallel, but iterations within each chunk execute sequentially in place.
-Cross-boundary reads use \code|seam[c+1]| (\Cref{sfig:spec-cpu}\ifsubmission\else, \Cref{app:chunks}\fi). On one MI300A at $N = 64$M and $K = 8$, each
+chunk width. A first Parallel Do-All Loop saves $K$ boundary values at every $\operatorname{start}(c)$ into \code|buffer|,
+an array of $K(T+1)$ cells independent of $N$. After a barrier, the prologue updates $[0, K)$ in parallel using
+\code|buffer[0]|. The outer chunks also run in parallel, but iterations within each chunk execute sequentially in place.
+Cross-boundary reads use \code|buffer[c+1]| (\Cref{sfig:spec-cpu}\ifsubmission\else, \Cref{app:chunks}\fi). On one MI300A at $N = 64$M and $K = 8$, each
 target is fastest with its own lowering (\Cref{sfig:spec-perf}): CPU chunks run $6.0\times$ and the GPU copy $21.2\times$
-faster than sequential C, the faster of the two baselines.
+faster than sequential C, the faster of the two baselines. Otherwise, specialization skips chunking while the loop
+retains its Parallel outcome.
 
 \begin{figure}[t]
 \centering
@@ -41,7 +42,7 @@ faster than sequential C, the faster of the two baselines.
 \begin{lstlisting}[style=codekernel]
 # f(x,y) = 0.5 * (x + y): a pure affine function
 for i in [0:N-K]:
-    A[i] = f(A[i], A[i+K])
+  A[i] = f(A[i], A[i+K])
 \end{lstlisting}
 \caption{Input reading \texttt{A[i+K]} before iteration $i+K$ overwrites it.}
 \label{sfig:spec-input}
@@ -53,7 +54,7 @@ for i in [0:N-K]:
 snap[K:N] = A[K:N]
 # parallel -- reads the copy snap, not A[i+K]
 doall i in [0:N-K]:
-    A[i] = f(A[i], snap[i+K])
+  A[i] = f(A[i], snap[i+K])
 \end{lstlisting}
 \caption{GPU lowering with a full copy of the read-ahead values ($N - K$ elements).}
 \label{sfig:spec-snap}
@@ -67,16 +68,16 @@ doall i in [0:N-K]:
 (*\codedesc{\# start(c) = min(K + c*W, N-K)}*)
 (*\codedesc{\# save K original cells at each chunk start}*)
 doall c in [0:T+1]:
-    seam[c] = A[start(c) : start(c)+K]
+  buffer[c] = A[start(c) : start(c)+K]
 (*\codedesc{\# prologue [0:K) in parallel; chunks parallel, inner seq.}*)
 doall i in [0:K]:
-    A[i] = f(A[i], seam[0][i])
+  A[i] = f(A[i], buffer[0][i])
 doall c in [0:T]:
-    for i in [start(c):start(c+1)]:
-        A[i] = f(A[i], A[i+K] if i+K < start(c+1)
-                       else seam[c+1][i+K-start(c+1)])
+  for i in [start(c):start(c+1)]:
+    A[i] = f(A[i], A[i+K] if i+K < start(c+1)
+                   else buffer[c+1][i+K-start(c+1)])
 \end{lstlisting}
-\caption{CPU lowering with a prologue and parallel chunks, saving $K(T+1)$ boundary values in \texttt{seam}.}
+\caption{CPU lowering with a prologue and parallel chunks, saving $K(T+1)$ boundary values in \texttt{buffer}.}
 \label{sfig:spec-cpu}
 \end{subfigure}
 \subfigsep
@@ -88,9 +89,9 @@ Labels give speed-up over
 the faster baseline; the dashed line marks its median.}
 \label{sfig:spec-perf}
 \end{subfigure}
-\caption{Both lowerings preserve each pre-loop \texttt{A[i+K]} value for any pure $f$ ($1\le K\le N$), without
-reassociation. GPU copies all read-ahead values (b); CPU runs a parallel prologue and outer chunks with ordered iterations
-inside each chunk (c). Runtimes appear in (d).}
+\caption{Snapshot and selected chunked lowerings preserve each pre-loop \texttt{A[i+K]} value for any pure $f$
+($1\le K\le N$), without reassociation. GPU copies all read-ahead values (b); CPU runs a parallel prologue and outer
+chunks with ordered iterations inside each chunk (c). Runtimes appear in (d).}
 \label{fig:specialize-antidep}
 \Description{Pseudocode of an anti-dependence as input, with a full copy of read-ahead values for GPU lowering, and with a CPU prologue plus parallel chunks, followed by a bar chart of CPU and GPU runtimes against Numba and sequential C.}
 \end{figure}
