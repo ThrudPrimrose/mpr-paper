@@ -314,7 +314,7 @@ repeats analysis and risks incorrect parallelization. We present the Canonical P
 intermediate representation that records per-loop outcomes, array facts and provenance, lifted operators, runtime guards,
 and conflict witnesses for code generation and agent optimization. Three deterministic stages normalize loop and storage
 spellings, recover library operators, and derive parallelism. The Analyzable Control Domain (ACD) admits order-independent
-satisfiability modulo theories queries for affine, polynomial, and indirect loops whose control and indices are independent
+satisfiability modulo theory (SMT) queries for affine, polynomial, and indirect loops whose control and indices are independent
 of loop writes; unresolved loops retain sequential fallbacks. \cpf specializes this state for CPUs and GPUs and renders
 annotated single-file C, CUDA, or HIP for target-specific agent tuning. Specialized \cpf 
 achieving geometric-mean speed-ups of $4.95\times$ on CPU and $43.7\times$ on GPU over 24-core Numba baselines over 262 loop-level reasoning benchmarks.

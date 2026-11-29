@@ -46,6 +46,18 @@ dependences across independent rows. The indirect bounds \code|row_ptr[i]| lie o
 \code|y[i] = s + y[i-1]| is a true flow recurrence (\Cref{fig:ppg-types}). Before tuning, an agent must distinguish
 storage conflicts, algebraic recurrences, and true ordering constraints; \Cref{sfig:running-cpf} records the answers.
 
+
+Some of these orders depend on the input data. Quantum {ESPRESSO} runs the scatter of \Cref{fig:qe-addus} in parallel
+because its index map \code|nl| is injective, a fact the code neither states nor checks. An agent that recognizes
+the scatter but not its premise writes the same parallel loop for any index map, and a repeated index then loses
+updates. The study requests 20 C and 20 HIP optimizations of this kernel from each of eight open-weight models without
+stating the property (\Cref{sfig:e8-blind}). \pending{Update text when table is done} Four models completed this 40-request configuration and returned 160 non-empty answers;
+23 of those answers (14\%) parallelized the scatter with no atomics, reduction, or runtime check. These unsafe answers
+came from three models. All four racing gpt-oss-120b answers name the risk of a repeated index in their reasoning and
+parallelize anyway (``assume nl is unique''). Such a fact belongs with the program, where compilers and agents can both
+read it. The aggregate excludes the table's partial configurations. \pending{E8: complete the partial and unrun model
+configurations, and compare against the configuration with the fact stated}
+
 \begin{figure}[t]
 \centering
 \begin{subfigure}{\linewidth}
@@ -84,8 +96,8 @@ Kimi-K2.7 & \multicolumn{6}{c}{\pending{to run}} \\
 \end{tabular}
 \caption{Blind answers for arbitrary \texttt{nl}: \featfull{} safe parallel, \featabsent{} unsafe parallel, and Other
 (sequential, otherwise wrong, or empty), out of 20 requests per language. Safe parallelism uses atomics, reductions, or
-runtime duplicate checks when injectivity is unstated; manual verdicts override automatic triage. \pending{E8: orange
-counts are partial; the 128k-token rerun is running with \url{experiments/E8-blind-facts/run_all.sh}; Kimi-K2.7 to run}}
+runtime duplicate checks when injectivity is unstated. \pending{E8: orange
+counts are partial; the 128k-token rerun is running. Kimi-K2.7 to run}}
 \label{sfig:e8-blind}
 \end{subfigure}
 \caption{Quantum {ESPRESSO}'s parallel block loop in (a) is race-free only if the transform index map
@@ -98,16 +110,6 @@ out of 20 requests per language. Green checks mark safe parallel answers and red
 counts are partial, and Kimi-K2.7 is pending.}
 \end{figure}
 
-Some of these orders depend on the input data. Quantum {ESPRESSO} runs the scatter of \Cref{fig:qe-addus} in parallel
-because its index map \code|nl| is injective, a fact the code neither states nor checks. An agent that recognizes
-the scatter but not its premise writes the same parallel loop for any index map, and a repeated index then loses
-updates. The study requests 20 C and 20 HIP optimizations of this kernel from each of eight open-weight models without
-stating the property (\Cref{sfig:e8-blind}). Four models completed this 40-request configuration and returned 160 non-empty answers;
-23 of those answers (14\%) parallelized the scatter with no atomics, reduction, or runtime check. These unsafe answers
-came from three models. All four racing gpt-oss-120b answers name the risk of a repeated index in their reasoning and
-parallelize anyway (``assume nl is unique''). Such a fact belongs with the program, where compilers and agents can both
-read it. The aggregate excludes the table's partial configurations. \pending{E8: complete the partial and unrun model
-configurations, and compare against the configuration with the fact stated}
 
 Auto-parallelizers and remark-guided agent pipelines address parts of this workflow. Auto-parallelizers~\cite{dave_cetus_2009, blume_polaris_1995, hall_maximizing_1996} emit one fixed target build. Dependence and polyhedral
 frameworks~\cite{grosser_polly_2012, bondhugula_practical_2008, strout_sparse_2018, mohammadi_sparse_2019} expose
@@ -130,7 +132,7 @@ Parallel Loop into parallel and sequential branches and emits unresolved loops s
 admit order-independent first-order conflict queries for affine, polynomial, and indirect loops without inductive
 invariants or speculative rollback. A missing array fact that one pass over the array can check, such as an index map with no
 duplicate entry, becomes an $O(N)$ entry guard hoisted before the loop; other missing facts leave the loop unproven. Over
-\acds, one satisfiability modulo theories (\smt) analysis records \unsat results that establish loop and lifted-operator
+\acds, one \smt analysis records \unsat results that establish loop and lifted-operator
 legality under recorded premises, and \sat models of unconditional conflicts as concrete access witnesses that refute
 unrestricted do-all execution. Scalar expansion in \Cref{sfig:running-cpf} removes false dependences on \code|s|,
 loop distribution isolates the reduction, index-set splitting at $K$ separates the guarded update, and scan lifting
