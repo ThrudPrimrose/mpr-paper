@@ -16,8 +16,8 @@ Three target-neutral canonicalization stages establish Conditions~(i)--(iii) of 
 (\Cref{fig:pipeline}): normalization removes false (storage) dependences, semantic lifting replaces algebraic
 recurrences with library operators, and parallelism derivation classifies remaining loops and selectively fuses legal
 scopes. Every rewrite in the three stages preserves observable outputs (\extref{thm:canon}). The stages run in fixed
-order with two targeted passes (find-first before loop distribution, scan lifting after index-set splitting), followed
-by dead-code elimination. Front ends raise unstructured control flow into loops and branches and reject irreducible regions.
+order and end with dead-code elimination. Front ends raise unstructured control flow into loops and branches and reject
+irreducible regions.
 
 \subsection{Normalize Statements}
 \label{ssec:normalize}
@@ -85,28 +85,28 @@ sparse dot product so each resulting nest can be lifted and proven independently
 
 Semantic lifting replaces loops implementing high-level operators with library nodes from the three core families of
 \Cref{sec:model}: \emph{Reductions}, \emph{Scans}, and \emph{Bulk and library array operators}. The bulk operators
-covered here are \texttt{einsum}, \texttt{symm}, rank-$k$ updates \texttt{syrk}/\texttt{syr2k}, inverse, unpivoted LU,
-copy, fill, and transpose. Two composite control-flow rewrites lower sequential control flow directly into these
-primitives. \emph{Find-first} locates the first iteration satisfying an exit condition. It lifts a \texttt{break} loop whose exit
+covered here are \code|einsum|, \code|symm|, rank-$k$ updates \code|syrk|/\code|syr2k|, inverse, unpivoted LU,
+copy, fill, transpose, and FFTs. Two composite control-flow rewrites lower sequential control flow directly into these
+primitives. \emph{Find-first} locates the first iteration satisfying an exit condition. It lifts a \code|break| loop whose exit
 predicate reads no loop-written state into a min-index reduction plus a bounded loop over the prefix before the hit. A
-conflict-free prefix becomes a Parallel Loop (specialized with short-circuiting chunked cancellation); otherwise, the
-bounded loop stays sequential. \emph{Stream compaction} selects elements satisfying a condition while preserving their
+conflict-free prefix becomes a Parallel Loop; otherwise, the bounded loop stays sequential. \emph{Stream compaction} selects elements satisfying a condition while preserving their
 order. It replaces a loop that appends these elements through a monotonically increasing write cursor
-(\code|if p[i]: b[n] = a[i]; n += 1|) with a parallel predicate mask, an exclusive prefix \texttt{Scan}
-(\code|pos = exscan(+, p)|), and a parallel scatter (\code|doall i: if p[i]: b[pos[i]] = a[i]|). Algebraic
+(\code|if p[i]: b[n] = a[i]; n += 1|) with a parallel predicate mask, an exclusive scan
+\code|pos = exscan(+, p)| whose output at \code|i| counts selected elements before \code|i|, and a parallel scatter
+(\code|doall i: if p[i]: b[pos[i]] = a[i]|). Algebraic
 reassociation exposes parallelism in reductions and scans whose raw loops carry \raw dependences. Each rule verifies
-accumulator isolation, non-aliasing outputs, and operator equivalence (preserving \texttt{argmin}/\texttt{argmax}
+accumulator isolation, non-aliasing outputs, and operator equivalence (preserving \code|argmin|/\code|argmax|
 tie-breaking).
 
-Four mechanisms generalize lifting beyond rigid syntax. First, scan, rank-$k$, and \texttt{symm} rules evaluate one
+Four mechanisms generalize lifting beyond rigid syntax. First, scan, rank-$k$, and \code|symm| rules evaluate one
 iteration symbolically and check zero difference from the operator definition, catching algebraically reordered
 spellings such as \code|C[i,j] += A[j,k] * (alpha * A[i,k])|. Second, scalar recurrences lift to parallel state scans
 via associative function composition~\cite{fisher_scans_1994, mytkowicz_data-parallel_2014} when the solver proves a
 finite state space or affine steps over reals (using associativity and distributivity) or $\mathrm{GF}(2)$ (decay
 recurrences, cyclic redundancy checks). In \Cref{sfig:running-cpf}, \code|y[i] = s[i] + y[i-1]| becomes
-\code|y[K:N] = scan(+, s[K:N], seed=y[K-1])|. Third, whole-nest control-flow rules match find-first (before loop distribution so
-exit guards stay attached), stream compaction, and unpivoted LU across elimination spellings. Fourth, scan rules re-run
-after index-set splitting (\Cref{ssec:derive}) to lift newly isolated recurrences. Every rule checks three whole-loop
+\code|y[K:N] = scan(+, s[K:N], seed=y[K-1])|. Third, whole-nest control-flow rules match find-first, stream compaction,
+and unpivoted LU across elimination spellings. Fourth, scan rules recognize recurrences exposed by index-set splitting
+(\Cref{ssec:derive}). Every rule checks three whole-loop
 side conditions: exact bounds without unlifted early exits, matching accumulator or seed initialization, and isolated
 output/recurrence state with loop-invariant parameters.
 
@@ -124,21 +124,22 @@ cases. Z3 examines only access pairs or sequential affine nests that remain unre
 
 \begin{table}[t]
 \centering
-\normalsize
+\small
 \tablegridsetup
 \setlength{\tabcolsep}{2.5pt}
 \begin{tabularx}{\linewidth}{@{}l|>{\RaggedRight\arraybackslash}X|>{\RaggedRight\arraybackslash}X|>{\RaggedRight\arraybackslash}X@{}}
 \toptable
-Level & Target loops & Analysis & Outcomes \\
+Level & Loops examined & Analysis & Result \\
 \midtable
-1. Subscript & Affine and identical indices & Syntactic, greatest-common-divisor (GCD), linear & Parallel (\texttt{doall}) \\
+1. Subscript & Affine index expressions & Syntactic, greatest-common-divisor (GCD), and linear dependence tests & Parallel Do-All when conflict-free \\
 \rowsep
-2. Affine & Sequential affine nests \& diagonal recurrences & Exact \isl dependence relation (6 skews) \& uniform diagonal skew & Parallel (wavefront or parallel diagonal loop) \\
+2. Affine & Sequential 2D affine nests & Exact \isl dependences; six bounded candidate skews & Line wavefront when a candidate is legal \\
 \rowsep
-3. \smt & Polynomial, indirect, guarded in \acd & Z3 nonlinear ints + arrays (50M \texttt{rlimit}) & Parallel, Cond.\ Par., Sequential, Unknown \\
+3. \smt & Remaining polynomial, indirect, or guarded \acd loops & Z3 nonlinear integer and array query (50M-unit limit) & Parallel, Conditionally Parallel, Sequential, or Unknown \\
 \bottable
 \end{tabularx}
-\caption{Three cost-ordered parallelism derivation levels over \acds.}
+\caption{Parallelism derivation from inexpensive affine tests to \smt. Unresolved loops advance to the next level;
+level three assigns the terminal outcome.}
 \label{tab:levels}
 \end{table}
 
@@ -148,24 +149,20 @@ solver (e.g., identical indices or disjoint even/odd indices $2i$ vs.\ $2i'+1$~\
 running example, level one proves the row loop parallel from its sole write \code|s[i]|.
 
 \paragraph{Level two: exact affine wavefronts.}
-For affine nests where every loop carries a dependence, level two derives diagonal wavefront schedules from exact
+For 2D affine nests with no axis-aligned parallel loop, level two derives diagonal wavefront schedules from exact
 Integer Set Library (\isl)~\cite{verdoolaege_isl_2010} dependence relations. It tests an ordered tuple of six candidate
 hyperplanes~\cite{lamport_parallel_1974, wolf_loop_1991}, $t = a\,i + b\,j$ with
 $(a, b)$ taken in order from $((1, 1), (1, -1), (2, 1), (2, -1), (1, 2), (1, -2))$, selecting the first with
 $a\,\Delta i + b\,\Delta j > 0$ on all dependences. That inequality proves a 1D line wavefront legal (ordered outer
-diagonals, parallel inner points). A separate unimodular skew $(i, w)$ with nonnegative skewed dependences
-($\Delta i \ge 0 \land \Delta w \ge 0$) supplies the additional legality evidence required for rectangular tiling.
-When this evidence exists, Stage~3 attaches it to the wavefront; otherwise, the line wavefront remains. Stage~4 chooses
-and applies concrete tile extents (\Cref{sec:specialization}). In PolyBench~\cite{pouchet_polybench_2016}
-\texttt{seidel-2d}, dependences $(0,1),(1,-1),(1,0),(1,1)$ satisfy $(2,1)$ and also remain nonnegative under
-$w = j + i$, becoming $(\Delta i, \Delta w) \in \{(0,1),(1,0),(1,1),(1,2)\}$. \Cref{fig:wavefront} shows the
-resulting Stage~3 wavefront and one Stage~4 tiling. A second affine case handles an outer
-sequential loop $i$ around a 1D parallel loop $j$ whose dependences all share one uniform diagonal slope $(d, c\,d)$
-with $c \neq 0$. One example is \texttt{s119} in the Test Suite for Vectorizing Compilers
-(TSVC)~\cite{callahan_vectorizing_1988}, as adapted by Maleki et al.~\cite{maleki_evaluation_2011}:
-\code|a[i,j] = a[i-1,j-1] + b[i,j]|. Skewing $j = w + c\,i$ makes diagonals $w$ independent and interchanges $i$
-inside a single parallel diagonal loop, eliminating per-step barriers between outer iterations. Time-step loops indexing
-no array stay unskewed.
+diagonals, parallel inner points). The fixed set bounds a 2D schedule search. Other coefficients and nests with more
+than two schedule dimensions continue through the remaining dependence tests without this rewrite. A separate
+unimodular skew $(i, w)$ with nonnegative skewed dependences ($\Delta i \ge 0 \land \Delta w \ge 0$) supplies the
+additional legality evidence required for rectangular tiling. When this evidence exists, Stage~3 attaches it to the
+wavefront; otherwise, the line wavefront remains. Stage~4 chooses and applies concrete tile extents
+(\Cref{sec:specialization}). In PolyBench~\cite{pouchet_polybench_2016} \texttt{seidel-2d}, dependences
+$(0,1),(1,-1),(1,0),(1,1)$ satisfy $(2,1)$ and also remain nonnegative under $w = j + i$, becoming
+$(\Delta i, \Delta w) \in \{(0,1),(1,0),(1,1),(1,2)\}$. \Cref{fig:wavefront} shows the resulting Stage~3 wavefront
+and one Stage~4 tiling. Time-step loops indexing no array stay unskewed.
 
 \begin{figure}[t]
 \centering
@@ -183,8 +180,9 @@ integer arithmetic with read-only arrays and pure functions under a deterministi
 (\texttt{rlimit}). Polynomial guards (\code|i*i < N|) and symbolic-stride writes (\code|a[i*inc]| in
 TSVC~\cite{maleki_evaluation_2011} \texttt{s171}, \Cref{fig:s171}) lie outside affine analysis yet clear directly under
 entry guards or index-set splitting. The guard costs one test per call: the guarded \texttt{s171} runs $5.2\times$ faster than
-sequential C on 24 cores and $54\times$ on the GPU (\Cref{fig:s171}). An early-exit loop (\code|for i: if a[i] == v: break|) lifted to find-first
-(\Cref{ssec:lift}) runs as a parallel search over the whole range, so it pays off once the first hit lies late. With the hit at 1\% of $N$, the sequential loop is
+sequential C on 24 cores and $54\times$ on the GPU (\Cref{fig:s171}). The early-break kernel in \Cref{fig:s171} stops at
+the first \code|a[i] > K| and captures its index and value. Lifting it to find-first (\Cref{ssec:lift}) replaces the
+exit with a parallel minimum-index reduction followed by one capture, so it pays off once the first hit lies late. With the hit at 1\% of $N$, the sequential loop is
 fastest on the CPU ($0.08\times$). At 50\%, the search is $3.5\times$ faster on the CPU and $51\times$ on the GPU.
 
 \begin{figure}[t]
@@ -200,37 +198,57 @@ if inc != 0:
 else:
     a[0] += reduce(+, b[0:N])
 \end{lstlisting}
+\begin{lstlisting}[style=codekernel]
+# Early-break input: first a[i] > K
+first, value = -1, -1
+for i in [0:N]:
+    if a[i] > K:
+        first, value = i, a[i]
+        break
+# CPF: parallel min-index reduction + one capture
+\end{lstlisting}
 \includegraphics[width=\linewidth]{figs/microbench-guards}
-\caption{Loop versioning guards TSVC \texttt{s171} with $\mathit{inc}\neq0$; its fallback is a $+$ reduction. The lower
-panel times both branches and find-first with a planted or absent hit ($N=64$M, one MI300A, medians of 20 runs, 95\%
-confidence intervals). Labels and dashed lines compare against sequential C.}
+\caption{Loop versioning guards TSVC \texttt{s171} with $\mathit{inc}\neq0$; its fallback is a $+$ reduction. The second
+code block gives the early-break input. The plot times both versioned branches and find-first with a planted or absent
+hit ($N=64$M, one MI300A, medians of 20 runs, 95\% confidence intervals). Labels and dashed lines compare against
+sequential C.}
 \label{fig:s171}
-\Description{Pseudocode of a conditionally parallel loop lowered to a parallel branch and a reduction branch, and bar charts of guarded-loop and early-exit runtimes on CPU and GPU.}
+\Description{Pseudocode of a conditionally parallel loop and an early-break loop that captures the first index and value above a threshold, followed by bar charts of guarded-loop and early-exit runtimes on CPU and GPU.}
 \end{figure}
 
 \paragraph{Outcomes, witnesses, and supporting rewrites.}
 Every loop remaining after Stage~2 exits Stage~3 with one of the four analysis outcomes of \Cref{sec:model}
-(\Cref{tab:outcomes}). A Sequential Loop has its do-all legality \emph{refuted} only with a concrete conflict witness
-(from Z3 over unconditional accesses or unconditional constant-offset/scalar-carried patterns), while
-\emph{structurally sequential} loops (explicitly ordered scopes, early exits, \texttt{while} loops, guard fallbacks, outer wavefront
-diagonals) record their structural cause. Refuting do-all legality does not rule out another parallel algorithm. A loop
+(\Cref{tab:outcomes}). A concrete conflict witness gives an input and two iterations that access the same element with
+at least one write, refuting unrestricted do-all legality. A \emph{structurally sequential} loop instead records its
+ordering cause: an explicitly ordered scope, an unconverted \code|while| loop, an unlifted early exit, a guard
+fallback, or an outer wavefront diagonal. Neither verdict rules out another parallel algorithm. A loop
 exits \emph{Unknown} on one of three triggers: (i)~outside the \acd, (ii)~Z3 exhausting its 50M \texttt{rlimit}, or
 (iii)~a \sat conflict query where no unconditional witness, entry guard, or index-set splitting succeeds. On the running example,
 step $t$ receives witness $(N{=}1, T{=}2, K{=}1, t{=}0,1)$, whereas \code|a[i] = a[i-k]| depends on free parameter $k$
 and gets no unconditional witness.
 
-Loop versioning and two structural rewrites expand provable parallelism around these levels. Loop versioning forms
-Conditionally Parallel Loops from entry-checkable conflict-free predicates (nonzero stride, positive read-ahead,
-injective index arrays, \Cref{fig:s171}). Proven~\cite{bhosale_automatic_2021} or caller-declared index and array facts
-(e.g., nondecreasing \code|row_ptr|) enter Z3 as premises. Before the levels run, array renaming copies read-ahead
-slices~\cite{schaad_inductive_2026} to break \war/\waw reuse. Afterward, index-set
-splitting~\cite{griebl_splitting_2000} cuts unresolved loops at guard bounds (\code|i < K|, \Cref{fig:ppg-types}) or
-monotone crossings (\code|i*i < N| at $K = \lceil\sqrt{N}\rceil$, giving $i < K$ true and $i \ge K$ false), keeping
-sub-loops that prove parallel or lift to a scan (\Cref{sfig:running-cpf}).
+\paragraph{Loop versioning and premises.}
+Some loops are parallel only when an input property holds. In \Cref{fig:s171}, \code|inc != 0| makes every iteration
+write a different element, so its entry guard selects the parallel version; the zero-stride case instead uses a $+$
+reduction. Proven~\cite{bhosale_automatic_2021} or caller-declared facts, such as an injective index array or a
+nondecreasing \code|row_ptr|, enter Z3 as premises for these guards and conflict queries.
+
+\paragraph{Array renaming.}
+A read-ahead loop can have independent computations whose accesses still conflict through reused storage. Iteration $i$
+of \Cref{sfig:spec-input} reads an element that iteration $i+K$ later overwrites. Copying the read-ahead slice to a
+snapshot before the loop and reading from that copy removes this storage dependence while preserving each read's
+value~\cite{schaad_inductive_2026}.
+
+\paragraph{Index-set splitting.}
+A guard can expose parallelism in only part of a loop's domain. Splitting at its boundary lets each iteration range be
+analyzed independently~\cite{griebl_splitting_2000}. For nonnegative $i$ and positive $N$, the condition
+\code|i*i < N| is equivalent to $i < K$ with $K = \lceil\sqrt{N}\rceil$. Splitting at $K$ makes the guard true in the
+first sub-loop and false in the second. Each sub-loop then keeps its proven Parallel Loop or lifted scan; unresolved
+ranges stay sequential (\Cref{fig:ppg-types,sfig:running-cpf}).
 
 \begin{table}[t]
 \centering
-\normalsize
+\small
 \tablegridsetup
 \setlength{\tabcolsep}{2.5pt}
 \begin{tabularx}{\linewidth}{@{}l|>{\RaggedRight\arraybackslash}X|>{\RaggedRight\arraybackslash}X@{}}
@@ -251,7 +269,7 @@ Unknown & Outside \acd, Z3 \texttt{rlimit}, or unwitnessed \sat & Trigger and bl
 \end{table}
 
 \begin{proposition}\label[proposition]{prop:outcome}
-For any loop $L$ in the \acd and admissible input $I$, a \emph{Parallel} (independent \texttt{doall}, associative
+For any loop $L$ in the \acd and admissible input $I$, a \emph{Parallel} (independent \code|doall|, associative
 reduction, or wavefront diagonal) or \emph{Conditionally Parallel} outcome preserves the observable outputs of
 sequential $L$ on $I$ (up to operator reassociation for reductions), while a \emph{Sequential} witness exhibits an
 admissible input on which two iterations conflict with at least one write (\extref{app:outcome,app:rewrites}).

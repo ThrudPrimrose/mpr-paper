@@ -115,7 +115,7 @@ static parallelism analysis from target-specific optimization and agent tuning (
 retain facts and provenance under explicit invalidation rules.
 
 Each \cpf loop records one of four analysis outcomes: Parallel, Conditionally Parallel, Sequential (witnessed or
-structural), or Unknown (unresolved). The conflict-free case is a Parallel Do-All Loop (\texttt{doall}); reductions,
+structural), or Unknown (unresolved). The conflict-free case is a Parallel Do-All Loop (\code|doall|); reductions,
 scans, and wavefront schedules retain separate operator or schedule metadata. Code generation versions a Conditionally
 Parallel Loop into parallel and sequential branches and emits unresolved loops sequentially for safety.
 
@@ -144,7 +144,7 @@ We make three contributions:
     \item \textbf{The \acd and target-neutral canonicalization pipeline} (\Cref{sec:canon,sec:specialization}): an
           order-independent non-affine loop domain paired with a fixed-order \texttt{Normalize $\to$ Lift $\to$ Derive}
           pipeline, enabling sound \unsat legality proofs, lifted operators (reductions, scans, linear algebra, and fast
-          Fourier transforms), hoisted entry guards, and \sat conflict witnesses without inductive invariants, followed
+          FFTs), hoisted entry guards, and \sat conflict witnesses without inductive invariants, followed
           by cost-guided CPU/GPU specialization.
     \item \textbf{Compiler, agent, and production-code evaluation} (\Cref{sec:evaluation}): 262/262 validated MI300A
           cases ($4.95\times$ CPU and $43.7\times$ GPU over Numba references, $1.53\times$--$7.69\times$ over

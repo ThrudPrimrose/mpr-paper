@@ -18,27 +18,28 @@ Tiles on one diagonal are independent, and lexicographic $(i, w)$ order inside e
 For \texttt{seidel-2d}, $B_i = B_w = 1$ recovers the element-level wavefront, while $B_i = B_w = 64$ coarsens both
 skewed axes to the $64 \times 64$ tiles in \Cref{fig:wavefront}.
 
-\paragraph{One canonical form, two target lowerings.}
+\paragraph{CPU and GPU lowerings.}
 A read-ahead anti-dependence (\Cref{sfig:spec-input}) illustrates how one canonical form lowers differently for each
 target (\Cref{fig:specialize-antidep}). An iteration reads \code|A[i+K]| before a later iteration overwrites that
 element. Canonicalization therefore copies \code|A[K:N]| into a temporary array, \code|snap|, so all iterations can
 run in parallel (\Cref{sfig:spec-snap}). GPU specialization retains this full copy to provide enough independent work
 for thousands of threads.
 
-CPU specialization instead saves only the values needed across chunk boundaries. It emits a
-parallel prologue $[0, K)$ and $T$ parallel outer chunks $[s_c, s_{c+1})$ of width
-$C = \max(K, \lceil (N - 2K)/T \rceil) \ge K$, with $s_c = \min(K + c\,C,\, N - K)$ for $c \in [0, T]$. A first Parallel Do-All Loop saves $K$ boundary values at every $s_c$ into \code|seam|, a buffer
-of $K(T+1)$ cells independent of $N$. After a barrier, the prologue updates $[0, K)$ in parallel using \code|seam[0]|.
-The outer chunks also run in parallel, but iterations within each chunk execute sequentially in place. Cross-boundary
-reads use \code|seam[c+1]| (\Cref{sfig:spec-cpu}, \extref{app:chunks}). On one MI300A at $N = 64$M and $K = 8$, each
-target is fastest with its own lowering (\Cref{sfig:spec-perf}): CPU chunks run $5.8\times$ and the GPU copy $20.1\times$
+CPU specialization instead saves only the values needed across chunk boundaries. It emits a parallel prologue $[0, K)$
+and $T$ parallel outer chunks. Chunk index $c$ selects the range $[\operatorname{start}(c), \operatorname{start}(c+1))$,
+where $\operatorname{start}(c) = \min(K + cW, N - K)$ and $W = \max(K, \lceil (N - 2K)/T \rceil) \ge K$ is the target
+chunk width. A first Parallel Do-All Loop saves $K$ boundary values at every $\operatorname{start}(c)$ into \code|seam|,
+a buffer of $K(T+1)$ cells independent of $N$. After a barrier, the prologue updates $[0, K)$ in parallel using
+\code|seam[0]|. The outer chunks also run in parallel, but iterations within each chunk execute sequentially in place.
+Cross-boundary reads use \code|seam[c+1]| (\Cref{sfig:spec-cpu}\ifsubmission\else, \Cref{app:chunks}\fi). On one MI300A at $N = 64$M and $K = 8$, each
+target is fastest with its own lowering (\Cref{sfig:spec-perf}): CPU chunks run $6.0\times$ and the GPU copy $21.2\times$
 faster than sequential C, the faster of the two baselines.
 
 \begin{figure}[t]
 \centering
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
-# assumes: f pure (reads only its arguments, writes nothing)
+# f(x,y) = 0.5 * (x + y): a pure affine function
 for i in [0:N-K]:
     A[i] = f(A[i], A[i+K])
 \end{lstlisting}
@@ -61,18 +62,19 @@ doall i in [0:N-K]:
 \subfigsep
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
-(*\codedesc{\# C = max(K, ceil((N-2K)/T)) >= K}*)
-(*\codedesc{\# s(c) = min(K + c*C, N-K) for c in [0..T]}*)
-(*\codedesc{\# save K boundary cells at every s(c)}*)
+(*\codedesc{\# W: target chunk width >= K}*)
+(*\codedesc{\# W = max(K, ceil((N-2K)/T))}*)
+(*\codedesc{\# start(c) = min(K + c*W, N-K)}*)
+(*\codedesc{\# save K original cells at each chunk start}*)
 doall c in [0:T+1]:
-    seam[c] = A[s(c) : s(c)+K]
+    seam[c] = A[start(c) : start(c)+K]
 (*\codedesc{\# prologue [0:K) in parallel; chunks parallel, inner seq.}*)
 doall i in [0:K]:
     A[i] = f(A[i], seam[0][i])
 doall c in [0:T]:
-    for i in [s(c):s(c+1)]:
-        A[i] = f(A[i], A[i+K] if i+K < s(c+1)
-                       else seam[c+1][i+K-s(c+1)])
+    for i in [start(c):start(c+1)]:
+        A[i] = f(A[i], A[i+K] if i+K < start(c+1)
+                       else seam[c+1][i+K-start(c+1)])
 \end{lstlisting}
 \caption{CPU lowering with a prologue and parallel chunks, saving $K(T+1)$ boundary values in \texttt{seam}.}
 \label{sfig:spec-cpu}
@@ -81,7 +83,7 @@ doall c in [0:T]:
 \begin{subfigure}{\linewidth}
 \centering
 \includegraphics[width=\linewidth]{figs/microbench-antidep-affine-k8}
-\caption{Runtimes on one MI300A ($N=64$M, $K=8$, affine $f$; medians of 20 runs, 95\% confidence intervals (CIs)).
+\caption{Runtimes for the affine update on one MI300A ($N=64$M, $K=8$; medians of 20 runs, 95\% confidence intervals (CIs)).
 Labels give speed-up over
 the faster baseline; the dashed line marks its median.}
 \label{sfig:spec-perf}
@@ -93,61 +95,15 @@ inside each chunk (c). Runtimes appear in (d).}
 \Description{Pseudocode of an anti-dependence as input, with a full copy of read-ahead values for GPU lowering, and with a CPU prologue plus parallel chunks, followed by a bar chart of CPU and GPU runtimes against Numba and sequential C.}
 \end{figure}
 
-\begin{figure}[t]
-\begin{lstlisting}[style=codec]
-// Summary of the loop comments below.
-//   parallel: i, k, i2, i3 (reduction into
-//     acc (+); scan)
-//   sequential: t, dependence on y[0:N]
-// cpf: all loops classified
-// sequential -- proven dependence on y[0:N]: an
-//   iteration reads what an earlier one wrote
-//   (witness N=1, T=2, K=1, t=0, t=1); x (x = y)
-//   carries the values to the next iteration
-for (int64_t t = 0; t < T; t += 1) {
-  // parallel -- independent: no iteration writes
-  //   what another reads or writes
-  #pragma omp parallel for
-  for (int64_t i = 0; i < N; i += 1) {
-    double acc = 0.0;
-    // parallel -- reduction: + into acc; the
-    //   other accesses are independent
-    #pragma omp simd reduction(+:acc)
-    for (int64_t k = row_ptr[i]; k < row_ptr[i+1];
-         k += 1)
-      acc += val[k] * x[col[k]];
-    s[i] = acc;
-  }
-  // parallel -- independent
-  #pragma omp parallel for simd
-  for (int64_t i2 = 0; i2 < min(K, N); i2 += 1)
-    y[i2] = s[i2];
-  // parallel -- scan: each output combines all
-  //   earlier inputs (two per-thread passes)
-  if (K < N)
-    scan_sum(&s[K], &y[K], N - K,
-             /*seed*/ y[K - 1]);
-  // parallel -- independent
-  #pragma omp parallel for
-  for (int64_t i3 = 0; i3 < N; i3 += 1)
-    x[i3] = y[i3];
-}
-\end{lstlisting}
-\caption{Emitted CPU \cpf for \Cref{fig:running} with shortened names, lowered \texttt{scan\_sum}, and per-loop legality
-comments above each pragma.}
-\label{fig:rendered}
-\Description{C source of a loop nest with a comment above each loop that states its tag.}
-\end{figure}
-
 \paragraph{CPU and GPU specialization.}
 On CPUs, target cost heuristics map Parallel Loops onto OpenMP threads and SIMD lanes. Loops whose trip count falls
 below a target-specific overhead threshold (short constant bounds or caller-hinted small extents) serialize while
 keeping parallelism proven (distinct from \emph{Unknown}). Symbolic extents count as large. Outer Parallel Loops
 collapse into one OpenMP team until every core holds multiple iterations, and the innermost contiguous parallel loop
-receives OpenMP \texttt{simd} (\Cref{fig:rendered}). Data-dependent trip counts use \texttt{guided} scheduling, while
+receives OpenMP \code|simd| (\Cref{fig:rendered}). Data-dependent trip counts use \code|guided| scheduling, while
 associative scatter reductions (\code|A[idx[i], ...] op= ...|) privatize touched rows per thread via an index
 pre-scan before deterministic merging. Sequential loops enclosing parallel scopes strip-mine when tileable or share one
-reused OpenMP team across trips (keeping per-loop teams around library nodes like \texttt{scan\_sum},
+reused OpenMP team across trips (keeping per-loop teams around library nodes like \code|scan_sum|,
 \Cref{fig:rendered}).
 
 On GPUs, specialization fuses producer-consumer chains into registers, batches loops of small calls or copies, and
@@ -159,6 +115,6 @@ block reductions, scans, or vendor BLAS. The default schedule parameters belong 
 
 \paragraph{Code generation for further target tuning.}
 Static lowering expands each library-node instance into target code once and emits compilable C/C++ or CUDA/HIP units. Unlike polyhedral compilers
-that emit deeply skewed floor/ceil bounds, \cpf emits flat 0-based \texttt{int64\_t} loops and simple kernel launches
+that emit deeply skewed floor/ceil bounds, \cpf emits flat 0-based \code|int64_t| loops and simple kernel launches
 (\Cref{fig:rendered}), leaving runtime-dependent tuning (cache/time tiling, custom block shapes, cross-nest fusion, and
 irregular load balancing) accessible to coding agents (\Cref{sec:agents}).

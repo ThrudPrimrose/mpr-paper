@@ -62,7 +62,7 @@ the loop's start and step proves the two subscripts disjoint~\cite{banerjee_depe
 certificate (a linear constraint on $i-i'$ that, combined with subscript equality, forces $i=i'$) shows equality holds
 only for equal iterations. Each makes the pair's disjunct of $C_L$ false for $i \ne i'$. Level three passes the
 remaining pairs to the solver and marks the loop parallel only when every pair is \unsat. Level two derives a wavefront
-instead of an independent \texttt{doall}; the wavefront case of \Cref{prop:outcome}'s proof establishes the Parallel
+instead of an independent \code|doall|; the wavefront case of \Cref{prop:outcome}'s proof establishes the Parallel
 outcome for points on each diagonal.
 \end{proof}
 
@@ -71,7 +71,7 @@ outcome for points on each diagonal.
 
 \begin{proof}
 By \Cref{lem:acd}, $C_L$ states the accesses of every iteration exactly, independent of the order.
-\emph{Parallel.} For an independent \texttt{doall}, the conflict query is \unsat (\Cref{lem:levels}), so no admissible
+\emph{Parallel.} For an independent \code|doall|, the conflict query is \unsat (\Cref{lem:levels}), so no admissible
 input admits two conflicting iterations, and any two iterations meet Bernstein's conditions~\cite{bernstein_analysis_1966}.
 Every order is a product of swaps of adjacent, commuting iterations, so every order yields the final state of the
 sequential order. A wavefront applies this argument to the points along each skew line. Level two keeps a skew only when
@@ -124,7 +124,7 @@ truth value at both ends of a piece can be replaced by that value in the piece.
 
 \begin{proof}
 The pieces run the iterations of $D$ in the original order, and a monotone guard takes its endpoint value between
-the endpoints. For \texttt{i*i < N} with $i \ge 0$, $N > 0$, and $K = \lceil\sqrt{N}\rceil$
+the endpoints. For \code|i*i < N| with $i \ge 0$, $N > 0$, and $K = \lceil\sqrt{N}\rceil$
 (computed over integers as $\lfloor\sqrt{N-1}\rfloor + 1$), every $i < K$ satisfies $i^2 < N$ (guard true) and every
 $i \ge K$ satisfies $i^2 \ge N$ (guard false).
 \end{proof}
@@ -178,25 +178,29 @@ taken iteration writes its exact sequential slot and distinct taken iterations w
 \label{app:chunks}
 
 \begin{lemma}\label[lemma]{lem:chunks}
-Let $1 \le K \le N$, $T \ge 1$, and $N-K>K(T+1)$, and set $C=\max(K,\lceil (N-2K)/T \rceil)$ and
-$s_c=\min(K+cC,N-K)$ for $c=0,\dots,T$, so that $K=s_0\le s_1\le\dots\le s_T=N-K$. Let \Cref{sfig:spec-cpu} save seam
-row $c$ as $A[s_c],\dots,A[s_c+K-1]$ for every $c\in[0,T]$, run the prologue $[0,K)$ and the $T$ outer chunks
-$[s_c,s_{c+1})$ for $c=0,\dots,T-1$ in parallel, and run the iterations within each chunk in order. If prologue
-iteration $i\in[0,K)$ reads $\texttt{seam}[0][i]$, and chunk iteration $i\in[s_c,s_{c+1})$ reads $A[i+K]$ from $A$ when
-$i+K<s_{c+1}$ and from $\texttt{seam}[c+1][i+K-s_{c+1}]$ otherwise, the outputs equal those of
-\Cref{sfig:spec-input}.
+Let $1 \le K \le N$, $T \ge 1$, and $N-K>K(T+1)$. Set $W=\max(K,\lceil (N-2K)/T \rceil)$ and
+$\operatorname{start}(c)=\min(K+cW,N-K)$ for $c=0,\dots,T$, so that
+$K=\operatorname{start}(0)\le\operatorname{start}(1)\le\dots\le\operatorname{start}(T)=N-K$. Let
+\Cref{sfig:spec-cpu} save seam row $c$ as $A[\operatorname{start}(c)],\dots,A[\operatorname{start}(c)+K-1]$ for
+every $c\in[0,T]$, run the prologue $[0,K)$ and the $T$ outer chunks
+$[\operatorname{start}(c),\operatorname{start}(c+1))$ for $c=0,\dots,T-1$ in parallel, and run the iterations within
+each chunk in order. If prologue iteration $i\in[0,K)$ reads $\texttt{seam}[0][i]$, and chunk iteration
+$i\in[\operatorname{start}(c),\operatorname{start}(c+1))$ reads $A[i+K]$ from $A$ when
+$i+K<\operatorname{start}(c+1)$ and from $\texttt{seam}[c+1][i+K-\operatorname{start}(c+1)]$ otherwise, the outputs
+equal those of \Cref{sfig:spec-input}.
 \end{lemma}
 
 \begin{proof}
-The guard gives $N-K>K(T+1)\ge2K$ and keeps every saved seam within $A$, so $s_0=K$. The chunk size gives
-$TC\ge N-2K$, hence $s_T=N-K$; every intermediate boundary lies in $[K,N-K]$ by construction. In the sequential loop, iteration
-$i$ reads $A[i+K]$ before iteration $i+K>i$ writes it, so it sees the value held before the loop. In the prologue
-$[0,K)$, $i+K\in[K,2K)=[s_0,s_0+K)$, so every read comes from $\texttt{seam}[0]$. Inside chunk $c$, if $i+K<s_{c+1}$,
-iteration $i+K$ lies later in the same chunk and has not run. Otherwise, $s_{c+1}\le i+K<s_{c+1}+K$, which was saved in
-$\texttt{seam}[c+1]$ before any write. The prologue and chunks partition $[0,N-K)$, and each iteration writes only its
-own index, so distinct iterations write distinct elements and outer parallel execution introduces no conflicts.
-Induction within each sequential chunk therefore reproduces the original updates, and every cross-chunk read uses the
-saved value from before the loop.
+The guard gives $N-K>K(T+1)\ge2K$ and keeps every saved seam within $A$, so $\operatorname{start}(0)=K$. The chunk
+width gives $TW\ge N-2K$, hence $\operatorname{start}(T)=N-K$; every intermediate boundary lies in $[K,N-K]$ by
+construction. In the sequential loop, iteration $i$ reads $A[i+K]$ before iteration $i+K>i$ writes it, so it sees the
+value held before the loop. In the prologue $[0,K)$, $i+K\in[K,2K)$ is the range saved in $\texttt{seam}[0]$, so every
+read comes from that copy. Inside chunk $c$, if $i+K<\operatorname{start}(c+1)$, iteration $i+K$ lies later in the
+same chunk and has not run. Otherwise, $\operatorname{start}(c+1)\le i+K<\operatorname{start}(c+1)+K$, which was
+saved in $\texttt{seam}[c+1]$ before any write. The prologue and chunks partition $[0,N-K)$, and each iteration writes
+only its own index, so distinct iterations write distinct elements and outer parallel execution introduces no
+conflicts. Induction within each sequential chunk therefore reproduces the original updates, and every cross-chunk
+read uses the saved value from before the loop.
 \end{proof}
 
 \subsection{Limits of the Proofs}

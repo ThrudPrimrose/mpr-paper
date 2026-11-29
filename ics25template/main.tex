@@ -173,9 +173,9 @@
 \newcommand{\pdg}{\textsc{PDG}\xspace}
 \newcommand{\ssa}{\textsc{SSA}\xspace}
 
-% \ifsubmission follows \icssubmission: the ICS PDF drops the appendices (the call allows
-% none) and every reference into them reads "the appendix" without a cross-reference link. The arXiv build keeps
-% them with live references. \draftnotes governs the \todo and \warn markers and is off in both; `make draft' sets it.
+% \ifsubmission follows \icssubmission: the ICS PDF drops the appendices (the call allows none), so references into
+% them name the extended version without a cross-reference link. The arXiv build keeps them with live references.
+% \draftnotes governs the \todo and \warn markers and is off in both; `make draft' sets it.
 % Nothing is deleted.
 \newif\ifsubmission\ifdefined\icssubmission\submissiontrue\else\submissionfalse\fi
 \newif\ifdraftnotes\ifdefined\draftbuild\draftnotestrue\else\draftnotesfalse\fi
@@ -188,8 +188,8 @@
 \newcommand{\clusterA}{Swiss National Supercomputing Centre (CSCS) Alps\xspace}
 \newcommand{\clusterB}{CSCS Alps\xspace}
 \fi
-\newcommand{\extref}[1]{\ifsubmission the appendix\else\Cref{#1}\fi}
-\newcommand{\Extref}[1]{\ifsubmission The appendix\else\Cref{#1}\fi}
+\newcommand{\extref}[1]{\ifsubmission proof in the extended version\else\Cref{#1}\fi}
+\newcommand{\Extref}[1]{\ifsubmission Proof in the extended version\else\Cref{#1}\fi}
 \newcommand{\todo}[1]{\ifdraftnotes\textcolor{red}{\textbf{TODO:} #1}\fi}
 % A measured value to be refreshed from reruns: red in the draft, plain in the submission.
 \newcommand{\rerun}[1]{\ifdraftnotes\textcolor{red}{#1}\else #1\fi}
@@ -309,11 +309,11 @@
 \renewcommand{\shortauthors}{Y. K. Budanaz, P. Mazumder, A. Calotoiu, T. Hoefler}
 
 \begin{abstract}
-Coding agents optimize kernels beyond fixed compiler passes, yet gains center on explicitly parallel operators
-such as PyTorch primitives. In imperative loops, source order entangles computation, storage, and recurrence choices,
-forcing agents to recover parallelism while preserving semantics. The Canonical Parallel Form (\cpf), an
-intermediate representation (IR), records static parallelism-analysis results for CPU/GPU code generation and coding
-agents, separating them from target-specific optimization and agent tuning. \cpf introduces the
+The Canonical Parallel Form (\cpf) makes loop parallelism explicit once for CPU/GPU code generation and coding agents.
+Coding agents optimize kernels beyond fixed compiler passes, but imperative source order entangles computation,
+storage, and recurrence choices, requiring agents to recover parallelism while preserving semantics. \cpf, an
+intermediate representation (IR), records static parallelism-analysis results separately from target-specific
+optimization and agent tuning. \cpf introduces the
 Analyzable Control Domain, a class of loops whose bounds, guards, and subscripts depend only on values the loop does not
 modify. It admits order-independent first-order conflict queries for affine, polynomial, and indirect loops,
 without inductive invariants or speculative rollback. Three target-neutral
@@ -327,6 +327,8 @@ auto-parallelizers, and $1.53\times$ over Polyhedral Parallel Code Generation on
 coverage). \cpf's paired geometric-mean speed-up over hand-tuned Triton is $0.89\times$ (95\% confidence interval
 $[0.79, 0.99]$, $0.97\times$ median, $\ge 0.9\times$ on 67\%). Controlled 100-kernel and 20-episode studies ablate
 structure, single-file lowering, specialization, and comments (\pending{E3: measured agent outcomes and ablation effects}).
+The same recorded operators, guards, and witnesses feed target code generation and agent optimization, giving both
+consumers an established parallel structure.
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}

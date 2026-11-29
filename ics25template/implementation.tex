@@ -3,18 +3,58 @@
 \label{sec:agents}
 
 \begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{figs/cpf-lowering-overview}
-\caption{One \cpf graph feeds target-specialized CPU/GPU builds (\Cref{sec:specialization}) and standalone single-file
-C/CUDA/HIP with legality comments for coding agents (plus a \emph{nospec} ablation without target specialization).}
-\label{fig:lowering-overview}
-\Description{Flow diagram from Python/NumPy, Fortran, and C input programs into a blue CPF Dataflow Graph, branching into Specialized CPU C, Specialized GPU CUDA/HIP, and standalone agent C/CUDA/HIP.}
+\begin{lstlisting}[style=codec]
+// Complete pipeline for Fig. 1a: source -> CPF -> CPU C.
+// Summary of the loop comments below.
+//   parallel: i, k, i2, i3 (reduction into
+//     acc (+); scan)
+//   sequential: t, dependence on y[0:N]
+// cpf: all loops classified
+// sequential -- proven dependence on y[0:N]: an
+//   iteration reads what an earlier one wrote
+//   (witness N=1, T=2, K=1, t=0, t=1); x (x = y)
+//   carries the values to the next iteration
+for (int64_t t = 0; t < T; t += 1) {
+  // parallel -- independent: no iteration writes
+  //   what another reads or writes
+  #pragma omp parallel for
+  for (int64_t i = 0; i < N; i += 1) {
+    double acc = 0.0;
+    // parallel -- reduction: + into acc; the
+    //   other accesses are independent
+    #pragma omp simd reduction(+:acc)
+    for (int64_t k = row_ptr[i]; k < row_ptr[i+1];
+         k += 1)
+      acc += val[k] * x[col[k]];
+    s[i] = acc;
+  }
+  // parallel -- independent
+  #pragma omp parallel for simd
+  for (int64_t i2 = 0; i2 < min(K, N); i2 += 1)
+    y[i2] = s[i2];
+  // parallel -- scan: each output combines all
+  //   earlier inputs (two per-thread passes)
+  if (K < N)
+    scan_sum(&s[K], &y[K], N - K,
+             /*seed*/ y[K - 1]);
+  // parallel -- independent
+  #pragma omp parallel for
+  for (int64_t i3 = 0; i3 < N; i3 += 1)
+    x[i3] = y[i3];
+}
+\end{lstlisting}
+\caption{The complete pipeline turns \Cref{sfig:running-source} into agent-ready CPU C: scalar expansion exposes row
+independence (\texttt{s[i]}), lifting emits \texttt{scan\_sum}, derivation preserves the ordered outer loop and
+classifies the inner loops, and specialization inserts OpenMP. Per-loop comments retain the resulting legality evidence
+in the emitted file.}
+\label{fig:rendered}
+\Description{C source for the running example after the complete canonicalization and CPU-specialization pipeline, with a comment above each loop that states its outcome and evidence.}
 \end{figure}
 
 We implement canonicalization, specialization, and a standalone code emitter over
 \dace~\cite{ben-nun_stateful_2020}. One \cpf graph lowers to specialized CPU/GPU builds or standalone single-file
 C/CUDA/HIP with per-loop legality comments, letting untrusted coding agents tune established parallelism directly
-(\Cref{fig:lowering-overview,fig:rendered}).
+(\Cref{fig:rendered}).
 
 \paragraph{Standalone code emission for agents.}
 We reuse \dace's Python, NumPy, and C front ends~\cite{ziogas_datacentric_python_2021, calotoiu_lifting_2022} and
@@ -32,32 +72,14 @@ recipes. Comments describe the verified start: schedule-only edits preserving it
 outcomes; fusion, layout, and index edits require rechecking. Final submissions are validated numerically as-is.
 
 \paragraph{Agent configurations and ablations.}
-\Cref{tab:ladder} lists the configurations. Baseline \emph{none} uses the original source without a \cpf skill; every
-\cpf configuration uses a verified starting file and its skill document. \emph{Bare} removes the comments and their
-legend from either output format. \emph{Nospec} removes target specialization from \emph{cpf-lean}, exposing the
-canonical form before the heuristics of \Cref{sec:specialization}. Raw sequential source receives no remarks: its
-entangled dependences leave only blocked loops to report.
+\Cref{tab:ladder} defines the configurations. Baseline \emph{none} uses original source without a \cpf skill; every
+\cpf configuration uses a verified starting file and its skill document. \emph{Bare} removes the comments and legend,
+and \emph{nospec} exposes the canonical form before target specialization.
 
-\begin{table}[t]
-\centering
-\normalsize
-\tablegridsetup
-\setlength{\tabcolsep}{3.0pt}
-\begin{tabularx}{\linewidth}{@{}l|>{\raggedright\arraybackslash}X c c@{}}
-\toptable
-Configuration & Starting code & Comments & Skill \\
-\midtable
-\emph{none} & original source & -- & -- \\
-\rowsep
-\emph{cpf-std} & standard \cpf output & \checkmark & full \\
-\emph{cpf-std} (bare)$^{*}$ & standard \cpf output & -- & form only \\
-\rowsep
-\emph{cpf-lean} & single-file \cpf & \checkmark & full \\
-\emph{cpf-lean} (bare)$^{*}$ & single-file \cpf & -- & form only \\
-\emph{cpf-lean} (nospec)$^{*}$ & unspecialized \cpf & \checkmark & full \\
-\bottable
-\end{tabularx}
-\caption{Agent configurations ($^{*}$one-factor ablations). \emph{Full} skills explain the form and its comment legend;
-\emph{form only} drops the legend.}
-\label{tab:ladder}
-\end{table}
+\paragraph{Limitations and threats to validity.} Canonicalization uses a fixed sequence of rewrites that is not
+confluent, with six ordered 2D skews and a 50M-unit Z3 resource cap. Time tiling is outside this sequence.
+Reassociation/distributivity, overflow-free indexing,
+and non-aliasing remain trusted premises. Full builds take 11--19\,s median. Canonicalization spends 95\%--99\% of its
+time outside native Z3/\isl, which have a combined median below 1\,ms. The variability protocol covers four kernels,
+and source-variant comparisons use coarse IR shapes to assess structural consistency. The agent ablations vary \cpf delivery and annotations; starting
+from third-party auto-parallelizer output remains untested.

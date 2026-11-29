@@ -2,20 +2,15 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-\cpf analyzes loop parallelism once and records the results for CPU/GPU code generation and coding agents. Its \acd
-analysis covers affine, polynomial, and indirect loops. Recorded array facts, \unsat legality results, and \sat
-conflict witnesses let both compiler backends and agents optimize the same parallel structure. On 262 MI300A cases, specialized \cpf validates 262/262 and
-reaches $4.95\times$ CPU and $43.7\times$ GPU over Numba, $10.86\times$ GPU over \dace \texttt{auto\_optimize} on the
-identical backend, $3.03\times$--$7.69\times$ over CPU auto-parallelizers, and $1.53\times$ over PPCG. Its paired
-geometric-mean speed-up over Triton is $0.89\times$ (median $0.97\times$, $\ge 0.9\times$ on 67\% of cases), and
-the worst-to-best runtime ratio across equivalent source variants shrinks by $1.57\times$--$1.69\times$ (five compilers). Pending sweeps measure agent optimization
-and variability, loop outcomes, scientific and production kernels, and matched floating-point runs
-(\pending{E1--E4, E7, matched-FP: measured outcomes}).
-
-\paragraph{Limitations and threats to validity.} Canonicalization uses a fixed sequence of rewrites that is not
-confluent, with six ordered 2D skews and a 50M-unit Z3 resource cap. Time tiling is outside this sequence.
-Reassociation/distributivity, overflow-free indexing,
-and non-aliasing remain trusted premises. Full builds take 11--19\,s median. Canonicalization spends 95\%--99\% of its
-time outside native Z3/\isl, which have a combined median below 1\,ms. The variability protocol covers four kernels,
-and source-variant comparisons use coarse IR shapes to assess structural consistency. The agent ablations vary \cpf delivery and annotations; starting
-from third-party auto-parallelizer output remains untested.
+\cpf turns one static parallelism analysis into efficient CPU/GPU code and an evidence-carrying starting point for
+coding agents. Specialized \cpf validates all/262 MI300A cases and reaches $4.95\times$ CPU and $43.7\times$ GPU over
+Numba, $10.86\times$ GPU over \dace \code|auto_optimize| on the identical backend, $3.03\times$--$7.69\times$ over CPU
+auto-parallelizers, and $1.53\times$ over PPCG
+\pending{headline result: revise this opening with the final quantitative E1/E3 takeaway as results arrive}. Its \acd
+analysis covers affine, polynomial, and indirect loops. Recorded array facts, \unsat legality results, and \sat conflict
+witnesses let both compiler backends and agents optimize the same parallel structure. The paired geometric-mean speed-up
+over hand-tuned Triton is $0.89\times$ (median $0.97\times$, $\ge 0.9\times$ on 67\% of cases), while the worst-to-best
+runtime ratio across equivalent source variants shrinks by $1.57\times$--$1.69\times$ (five compilers). Pending sweeps
+measure agent optimization and variability, loop outcomes, scientific and production kernels, and matched floating-point
+runs (\pending{E1--E4, E7, matched-FP: measured outcomes}). The same recorded operators, outcomes, guards, and witnesses
+feed target code generation and agent optimization, so each consumer starts from established parallel structure.

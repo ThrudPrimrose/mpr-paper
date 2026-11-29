@@ -13,7 +13,7 @@ outcomes remain attached across passes and lowering under the invalidation rules
 \cpf builds on four constructs (\Cref{fig:ppg-types}):
 \begin{enumerate}[label=(\roman*)]
     \item \textbf{Logical arrays with attached facts.} Arrays retain multidimensional symbolic shapes, and distinct
-          logical arrays do not overlap (admitted under the source's non-aliasing premise, C \texttt{restrict} or
+          logical arrays do not overlap (admitted under the source's non-aliasing premise, C \code|restrict| or
           Fortran argument rules). Two pointers into one buffer, \code|foo(&A[i], &A[2*i])|, stay two subsets
           \code|A[i]| and \code|A[2*i]| of one array, whose overlap the analysis decides. Each descriptor carries
           known scalar or array facts (bounds \code|0 <= col[k] < N|, nondecreasing \code|row_ptr|, injective
@@ -30,21 +30,21 @@ outcomes remain attached across passes and lowering under the invalidation rules
           enclosing loop Sequential.
     \item \textbf{Control-flow scopes and three IR loop types.} Each scope holds a nested dataflow graph and is a
           \emph{Branch} or one of three loop types:
-          (i)~\emph{Sequential Loop} (counted loops and uncounted \texttt{while}/early-exit loops outside the \acd);
-          (ii)~\emph{Parallel Loop} (a \emph{Parallel Do-All Loop}, written \texttt{doall}, for conflict-free iterations
+          (i)~\emph{Sequential Loop} (counted loops and uncounted \code|while|/early-exit loops outside the \acd);
+          (ii)~\emph{Parallel Loop} (a \emph{Parallel Do-All Loop}, written \code|doall|, for conflict-free iterations
           in arbitrary order, or a loop qualified by a reduction or wavefront schedule); or
           (iii)~\emph{Conditionally Parallel Loop} (one loop with one copy of the body and entry guard $P$; only code
           generation turns $P$ into a runtime check via loop versioning, \texttt{if ($P$) parallel else sequential}, or
           collapses it when $P$ resolves statically, \Cref{sec:specialization}).
     \item \textbf{Library operators (three core families).} First-class nodes represent:
           (i)~\emph{Reductions} (\texttt{Reduce}: $+$, $\times$, $\min$, $\max$, bitwise/logical, conditional
-          accumulations, \texttt{argmin}/\texttt{argmax});
+          accumulations, \code|argmin|/\code|argmax|);
           (ii)~\emph{Scans} (\texttt{Scan}: prefix scans~\cite{blelloch_scans_1989} and finite-state or affine state
           scans over $\mathbb{R}$ or $\mathrm{GF}(2)$~\cite{kogge_parallel_1973, ladner_parallel_1980,
           fisher_scans_1994, mytkowicz_data-parallel_2014}); and
-          (iii)~\emph{Bulk and library array operators} (dense linear algebra such as \texttt{einsum}, \texttt{symm},
-          \texttt{syrk}/\texttt{syr2k}, inverse, unpivoted lower-upper (LU) factorization; bulk copy, fill, transpose;
-          and library-backed operators such as fast Fourier transforms). Distributed communication collectives (e.g., \texttt{Allreduce})
+          (iii)~\emph{Bulk and library array operators} (dense linear algebra such as \code|einsum|, \code|symm|,
+          \code|syrk|/\code|syr2k|, inverse, unpivoted LU; bulk copy, fill, transpose;
+          and library-backed operators such as FFTs). Distributed communication collectives (e.g., \code|Allreduce|)
           are modeled as side-effecting library nodes carrying both data subsets and ordering edges.
 \end{enumerate}
 The \cpf invariants do not depend on the backing IR. Our implementation realizes them over \dace's Stateful Dataflow multiGraph
@@ -53,7 +53,7 @@ and library nodes.
 
 \begin{table*}[t]
 \centering
-\normalsize
+\small
 \tablegridsetup
 \setlength{\tabcolsep}{5pt}
 \begin{tabularx}{\textwidth}{@{}l|c|c|c|c|c|>{\RaggedRight\arraybackslash}X@{}}
@@ -93,9 +93,9 @@ Rewrites preserve live-out arrays on all \emph{admissible} inputs (error-free in
 nonnegative bounds, and any active guards): unlifted operations match bit-for-bit, while lifted algebraic operators
 admit real-number reassociation (plus distributivity for affine scans) and library rounding (\Cref{ssec:lift}). On
 well-formed programs satisfying these preconditions, floating-point rewrites assume IEEE~754 arithmetic that admits
-infinities but excludes NaNs and signed-zero distinctions (\texttt{nnan} and \texttt{nsz}, without \texttt{ninf}); they permit reassociation and
-multiply-add contraction (\texttt{reassoc} and \texttt{contract}), no-math-\texttt{errno}, and no-trapping-math. The
-\texttt{nnan} premise covers lifting $\min$, $\max$, argmin, and argmax into reductions. Unrestricted
+infinities but excludes NaNs and signed-zero distinctions (\code|nnan| and \code|nsz|, without \code|ninf|); they permit reassociation and
+multiply-add contraction (\code|reassoc| and \code|contract|), no-math-\code|errno|, and no-trapping-math. The
+\code|nnan| premise covers lifting $\min$, $\max$, argmin, and argmax into reductions. Unrestricted
 \texttt{-ffast-math}, \texttt{-ffinite-math-only}, reciprocal approximation, and approximate math functions lie
 outside this model. The \texttt{dace-fortran} front end, developed for this paper, lowers Fortran to \cpf through LLVM
 Flang's HLFIR~\cite{flang_hlfir_2023, brown_flang_2024}. It splits derived-type arrays into structure-of-arrays layouts,
@@ -107,7 +107,7 @@ Each array or loop fact belongs to one of three provenance tiers:
     \item \emph{Proven} statically from producing code at zero runtime cost~\cite{bhosale_automatic_2021};
     \item \emph{Guarded} at entry via $O(1)$ scalar checks (e.g., $\mathit{inc}\neq 0$) or $O(N)$
           hoisted array checks (e.g., nondecreasing \code|row_ptr|~\cite{saltz_runtime_1991}); or
-    \item \emph{Declared} by the caller or language rules (C \texttt{restrict}, Fortran non-aliasing, overflow-free
+    \item \emph{Declared} by the caller or language rules (C \code|restrict|, Fortran non-aliasing, overflow-free
           indexing, lifted reassociation, and caller facts as on line~2 of \Cref{sfig:running-source}).
 \end{enumerate}
 
@@ -121,8 +121,9 @@ A loop $L$ lies in the \acd when three conditions hold:
           only on their arguments); and
     \item no array or scalar written by $L$ is read by any of its bounds, guards, or subscripts.
 \end{enumerate*}
-Uncounted \texttt{while} loops and unlifted early-exit loops lie outside the \acd and remain Sequential Loops. Unlike a
-polyhedral Static Control Part (SCoP), which restricts bounds, guards, and subscripts to affine functions, the \acd
+Stage~1 converts a \code|while| loop with a recognized constant-step counter into a counted loop. Every remaining
+\code|while| loop is explicitly ordered, lies outside the \acd, and remains a Sequential Loop; unlifted early-exit
+loops receive the same treatment. Unlike a polyhedral Static Control Part (SCoP), which restricts bounds, guards, and subscripts to affine functions, the \acd
 admits polynomial and indirect subscripts. For example, loop \code|i| in \Cref{sfig:running-source} lies in the \acd
 despite its indirect bounds \code|row_ptr[i]| because \code|row_ptr| is read-only.
 
@@ -142,7 +143,7 @@ $L$'s iteration order.
 \begin{proof}
 Iterations $i \neq i'$ conflict iff two same-array dynamic accesses (with a write) reach the same index vector. By the
 \acd condition, every bound, $g_a$, and $\Phi_a$ reads only values unmodified by $L$, so each term evaluates identically
-on a fixed input under any order (\extref{lem:acd}).
+on a fixed input under any order\ifsubmission\else~(\Cref{lem:acd})\fi.
 \end{proof}
 
 The lemma makes the conflict query well-formed. Solver completeness is a separate issue: nonlinear integer and array
@@ -163,7 +164,7 @@ After Stage 1--3 completion and dead-code elimination, a program graph is in \cp
 \begin{enumerate*}[label=(\roman*)]
     \item every residual ordering constraint is tagged as a data dependence (read-after-write \raw, or write-after-read/write
           \war/\waw outside array renaming), a
-          structural/control requirement (\texttt{while}, early exit, outer wavefront), or an unresolved constraint run
+          structural/control requirement (\code|while|, early exit, outer wavefront), or an unresolved constraint run
           sequentially;
     \item every loop carries one of four analysis outcomes (\emph{Parallel} with level/reduction/skew evidence,
           \emph{Conditionally Parallel} with guard $P$, \emph{Sequential} with witness or structural cause, or
