@@ -47,7 +47,7 @@
 <path d="M 99.00 70.25 L 99.00 77.10" fill="none" stroke="#1B4F8A" stroke-width="0.65" marker-end="url(#arr-b)"/>
 <path d="M 99.00 84.00 L 99.00 89.50" fill="none" stroke="#1B4F8A" stroke-width="0.65" marker-end="url(#arr-b)"/>
 <text x="99.00" y="115.40" font-family="Inter, sans-serif" font-size="4.3" fill="#1B4F8A" text-anchor="middle" font-weight="bold" xml:space="preserve">Abstract arrays +</text>
-<text x="99.00" y="120.80" font-family="Inter, sans-serif" font-size="4.3" fill="#1B4F8A" text-anchor="middle" font-weight="bold" xml:space="preserve">carried analysis outcomes</text>
+<text x="99.00" y="120.80" font-family="Inter, sans-serif" font-size="4.3" fill="#1B4F8A" text-anchor="middle" font-weight="bold" xml:space="preserve">carried proof outcomes</text>
 <path d="M 133.00 34.0 L 140.00 34.0 L 140.00 22.0 L 146.2 22.0" fill="none" stroke="#B3261E" stroke-width="0.95" marker-end="url(#arr-r)"/>
 <path d="M 133.00 61.0 L 146.2 61.0" fill="none" stroke="#E2725B" stroke-width="0.95" marker-end="url(#arr-g)"/>
 <path d="M 133.00 92.0 L 140.00 92.0 L 140.00 103.0 L 146.2 103.0" fill="none" stroke="#0550AE" stroke-width="1.05" marker-end="url(#arr-a)"/>
@@ -100,4 +100,5 @@
 <text x="210.50" y="103.00" font-family="Inter, sans-serif" font-size="4.6" fill="#1F2328" text-anchor="start" font-weight="bold" xml:space="preserve">Single-file</text>
 <text x="210.50" y="109.80" font-family="Inter, sans-serif" font-size="4.4" fill="#3F3F46" text-anchor="start" xml:space="preserve">+ comments</text>
 <text x="210.50" y="116.40" font-family="Inter, sans-serif" font-size="4.4" fill="#3F3F46" text-anchor="start" xml:space="preserve">+ witnesses</text>
+<g transform="translate(121,64) rotate(-18)"><rect x="-80" y="-13" width="160" height="26" rx="2" fill="#FFFFFF" fill-opacity="0.85" stroke="#D90429" stroke-width="1.6"/><text x="0" y="6.0" font-family="Inter, sans-serif" font-size="16.0" font-weight="bold" fill="#D90429" text-anchor="middle" letter-spacing="1.0">PLACEHOLDER</text></g>
 </svg>

@@ -53,27 +53,27 @@ and library nodes.
 \setlength{\tabcolsep}{5pt}
 \begin{tabularx}{\textwidth}{@{}l|c|c|c|c|c|>{\RaggedRight\arraybackslash}X@{}}
 \toptable
-IR & \shortstack{Array\\shapes} & \shortstack{Indirect\\indexing} & \shortstack{Structured\\loops} & \shortstack{Library\\operators} & \shortstack{Parallel\\C/CUDA/HIP} & Carried proof / legality state \\
+IR & \shortstack{Array\\shapes} & \shortstack{Indirect\\indexing} & \shortstack{Structured\\loops} & \shortstack{Library\\operators} & \shortstack{C/CUDA/HIP\\lowering path} & Carried proof / legality state \\
 \midtable
 LLVM~\cite{lattner_llvm_2004} & erased & raw pointers & implicit (\texttt{LoopInfo}) & intrinsics & no & pass remarks \\
 \rowsep
-MLIR \texttt{affine}~\cite{lattner_mlir_2021} & yes & no & yes & no & via \texttt{emitc} & pass-local analyses \\
+MLIR \texttt{affine}~\cite{lattner_mlir_2021} & yes & no & yes & no & C/C++ via \texttt{EmitC} & pass-local analyses \\
 \rowsep
-MLIR \texttt{scf+linalg}~\cite{lattner_mlir_2021} & yes & in \texttt{linalg.generic} & yes & \texttt{linalg} & via \texttt{emitc} & parallel / reduction iterator tags \\
+\shortstack[l]{MLIR \texttt{scf+memref}\\\texttt{+linalg}~\cite{lattner_mlir_2021}} & yes & via \texttt{memref} & yes & \texttt{linalg} & C/C++ via \texttt{EmitC} & declared iterator semantics \\
 \rowsep
 \shortstack[l]{High-Level Fortran\\IR (HLFIR)~\cite{flang_hlfir_2023}} & yes & yes & yes & Fortran & no & none \\
 \rowsep
 \cpf & yes & yes & yes & yes & yes & outcomes, guards, witnesses, blockers \\
 \bottable
 \end{tabularx}
-\caption{Comparison of intermediate representations for parallel canonicalization and standalone C/CUDA/HIP emission.
-LLVM erases multidimensional shapes and recovers loops implicitly from the control-flow graph via \texttt{LoopInfo};
-MLIR \texttt{affine} excludes indirect indexing; MLIR \texttt{scf+linalg} supports indirect gathers and parallel or
-reduction iterator attributes inside \texttt{linalg.generic}; and LLVM Flang's HLFIR targets Fortran lowering without
-emitting parallel C/CUDA/HIP or retaining analysis results. \cpf retains array shapes, indirect indexing, structured loops,
-and library operators alongside persistent loop outcomes, entry guards, conflict witnesses, and unresolved blockers. The linalg
-iterator tags declare operation semantics; \cpf records outcomes derived from program structure or solver queries under recorded
-premises.}
+\caption{Comparison of intermediate representations for parallel canonicalization and source emission. LLVM erases
+multidimensional shapes and recovers loops implicitly from the control-flow graph via \texttt{LoopInfo}; MLIR \texttt{affine}
+restricts subscripts to affine forms. In MLIR \texttt{scf+memref+linalg}, \texttt{memref} supports indirect accesses, while
+each \texttt{linalg.generic} operand has an affine indexing map; its parallel and reduction iterator tags declare operator
+semantics. \texttt{EmitC} supplies a C/C++ lowering path~\cite{mlir_emitc_docs}. LLVM Flang's HLFIR targets Fortran lowering
+without emitting parallel C/CUDA/HIP or retaining analysis results. \cpf additionally retains the four per-loop analysis
+outcomes, entry guards, conflict witnesses, and unresolved blockers derived from program structure or solver queries under
+recorded premises.}
 \label{tab:ir-compare}
 \end{table*}
 
@@ -93,9 +93,9 @@ infinities but excludes NaNs and signed-zero distinctions (\texttt{nnan} and \te
 multiply-add contraction (\texttt{reassoc} and \texttt{contract}), no-math-\texttt{errno}, and no-trapping-math. The
 \texttt{nnan} premise covers lifting $\min$, $\max$, argmin, and argmax into reductions. Unrestricted
 \texttt{-ffast-math}, \texttt{-ffinite-math-only}, reciprocal approximation, and approximate math functions lie
-outside this model. To test lowering of production Fortran constructs, our \texttt{dace-fortran} front end on LLVM
-Flang's HLFIR~\cite{flang_hlfir_2023, brown_flang_2024} splits derived-type arrays into structure-of-arrays, flattens jagged
-arrays into data plus offsets, and preserves Fortran dummy-argument non-aliasing on three evaluated production kernels
+outside this model. The \texttt{dace-fortran} front end, developed for this paper, lowers Fortran to \cpf through LLVM
+Flang's HLFIR~\cite{flang_hlfir_2023, brown_flang_2024}. It splits derived-type arrays into structure-of-arrays layouts,
+flattens jagged arrays into data and offset arrays, and preserves Fortran dummy-argument non-aliasing
 (\Cref{ssec:eval-apps}).
 
 Each array or loop fact belongs to one of three provenance tiers:

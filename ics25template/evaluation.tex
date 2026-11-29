@@ -148,11 +148,12 @@ and solved-episode $\mathrm{sd}(\ln S)$, $p_{\text{Holm}}$, launch signatures, a
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/compilers}
-\caption{Compiler baselines on MI300A: speed-up of every validated case over 24-core Numba (dots), geometric mean
-(diamond, bold label) with its 95\% log-space CI. Validated cases appear in parentheses. The scientific corpus is pending
+\caption{Compiler baselines on MI300A: boxplots of validated-case speed-ups over 24-core Numba (quartile boxes,
+1.5-IQR whiskers, and outliers), geometric mean (diamond, bold label) with its 95\% log-space CI. Validated cases appear
+in parentheses. The scientific corpus is pending
 (\pending{TODO E1/E2 SciComp}). Triton fails \texttt{tsvc\_2\_s317} pending a fused multiply-add (FMA) re-sweep.}
 \label{fig:compilers}
-\Description{Two side-by-side horizontal dot plots on a shared log speed-up axis, separated by a dashed line: per-case speed-ups and geometric means of CPF and eleven baselines on CPU and GPU for the loop-level corpus, and an empty panel for the pending scientific corpus.}
+\Description{Two side-by-side horizontal boxplots on a shared log speed-up axis, separated by a dashed line: per-case distributions and geometric means of CPF and eleven baselines on CPU and GPU for the loop-level corpus, and an empty panel for the pending scientific corpus.}
 \end{figure*}
 
 \subsection{Compiler-Only Baseline Performance}
@@ -256,12 +257,12 @@ current prototype.
 \subsection{Production Fortran Applicability}
 \label{ssec:eval-apps}
 
-To test \cpf on real production HPC codes, we lower three unmodified Fortran kernels via \texttt{dace-fortran}
-(\Cref{sec:model}): ICON velocity advection~\cite{icon1}, CloudSC~\cite{muller_escape_2019,
+The \texttt{dace-fortran} front end (\Cref{sec:model}) lowers three unmodified production Fortran kernels into \cpf:
+ICON velocity advection~\cite{icon1}, CloudSC~\cite{muller_escape_2019,
 noauthor_ecmwf-ifsdwarf-p-cloudsc_2025}, and the Quantum {ESPRESSO} exchange operator
-(\texttt{vexx})~\cite{giannozzi_qe_2017}. All three lower cleanly into \cpf without source edits, preserving array
-shapes, derived-type structure-of-arrays layouts, and per-loop legality verdicts. These outcomes establish front-end and
-representation coverage. Numerical-equivalence results and end-to-end performance remain pending
+(\texttt{vexx})~\cite{giannozzi_qe_2017}. Their \cpf forms preserve array shapes and derived-type structure-of-arrays
+layouts and record a legality verdict for every loop. These outcomes establish front-end and representation coverage for
+the three kernels. Numerical-equivalence results and end-to-end performance remain pending
 (\pending{E7: numerical validation against production execution, loop dispositions, and CPU/GPU speed-ups over production
 compiler builds}).
 
