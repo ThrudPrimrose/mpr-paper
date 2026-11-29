@@ -117,3 +117,22 @@
     numbersep=4pt,
     xleftmargin=1.4em,
 }
+
+% Inline code in the text, in the colours of the listings: \code|y[i] = s + y[i-1]|. \lstinline reads its argument
+% verbatim, so \code works in running text only; captions, table cells, headings and other macro arguments keep
+% \texttt. The keyword classes and the literate list repeat the kernel style's (language= reinitialises them).
+\lstdefinestyle{codeinline}{
+    language=Python,
+    morekeywords={forall,doall},
+    basicstyle=\ttfamily\color{codetxt},
+    alsoletter={@_},
+    morekeywords=[2]{@scan,@dot,@reduce,scan,exscan,dot,reduce},
+    morekeywords=[3]{A,B,C,a,a_next,acc,b,c,col,d,e,ip,row_ptr,s,seam,snap,sum,val,x,y,z,nl,rhoc,idx,pos,p},
+    literate={0}{{\codedigit{0}}}1 {1}{{\codedigit{1}}}1 {2}{{\codedigit{2}}}1
+             {3}{{\codedigit{3}}}1 {4}{{\codedigit{4}}}1 {5}{{\codedigit{5}}}1
+             {6}{{\codedigit{6}}}1 {7}{{\codedigit{7}}}1 {8}{{\codedigit{8}}}1
+             {9}{{\codedigit{9}}}1,
+    numbers=none,
+    xleftmargin=0pt,
+}
+\newcommand{\code}{\lstinline[style=codeinline]}

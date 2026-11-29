@@ -42,9 +42,9 @@ exploited~\cite{chen_pcebench_2025, davis_parevalrepo_2025}.
 Agent-generated edits require validation because a mistaken dependence assumption can change program
 semantics~\cite{chen_pcebench_2025, taneja_llm-vectorizer_2024, deo_remarks_2026, qian_repoomp_2026}. On imperative
 code, an agent must discover parallel structure, preserve legality, and tune across targets at once.
-\Cref{sfig:running-source} shows all three barriers in a short loop nest. Scalar \texttt{s} creates false (anti- and output)
-dependences across independent rows. The indirect bounds \texttt{row\_ptr[i]} lie outside affine domains. For $i \ge K$,
-\texttt{y[i] = s + y[i-1]} is a true flow recurrence (\Cref{fig:ppg-types}). Before tuning, an agent must determine
+\Cref{sfig:running-source} shows all three barriers in a short loop nest. Scalar \code|s| creates false (anti- and output)
+dependences across independent rows. The indirect bounds \code|row_ptr[i]| lie outside affine domains. For $i \ge K$,
+\code|y[i] = s + y[i-1]| is a true flow recurrence (\Cref{fig:ppg-types}). Before tuning, an agent must determine
 which conflicts come from storage reuse, which recurrences encode parallel operators, and which data dependences impose
 an order. \Cref{sfig:running-cpf} shows the answers for the example.
 
@@ -75,14 +75,14 @@ Model & C & HIP \\
 Kimi-K3.1-Pro & 15/20 & 20/20 \\
 gpt-oss-120b & 12/20 & 19/20 \\
 Mistral-Small-3.2-24B & 0/20 & 18/20 \\
-GLM-5.3 & \multicolumn{2}{c}{\pending{rerun}} \\
-Qwen3.8-27B & \multicolumn{2}{c}{\pending{rerun}} \\
-Qwen3.5-397B-A17B & \multicolumn{2}{c}{\pending{rerun}} \\
+GLM-5.3 & \textcolor{orange!85!black}{0/0} & \textcolor{orange!85!black}{0/0} \\
+Qwen3.8-27B & \textcolor{orange!85!black}{2/2} & \textcolor{orange!85!black}{1/1} \\
+Qwen3.5-397B-A17B & \textcolor{orange!85!black}{0/3} & \textcolor{orange!85!black}{1/1} \\
 Kimi-K2.7 & \multicolumn{2}{c}{\pending{to run}} \\
 \bottable
 \end{tabular}
 \caption{Answers out of 20 that parallelize (a) race-free for any \texttt{nl}, with atomics, a reduction, or a run-time
-duplicate check, when the prompt does not state that \texttt{nl} is injective. We judged each answer by reading its code. \pending{three models: rerun with 64k tokens; Kimi-K2.7 to run}}
+duplicate check, when the prompt does not state that \texttt{nl} is injective. We judged each answer by reading its code. \pending{orange: out of the answers so far; the other requests ran out of their 32k or 64k-token budget or got no answer, rerun at 128k with \url{experiments/E8-blind-facts/run_all.sh} \url{results/E8-blind-facts/swissai-20261128}; Kimi-K2.7 to run}}
 \label{tab:e8-blind}
 \end{subfigure}
 \caption{Augmentation-charge scatter of Quantum {ESPRESSO} (QE)~\cite{giannozzi_qe_2017} and how often models
@@ -96,7 +96,7 @@ models are pending.}
 \end{figure}
 
 Some of these orders depend on the input data. Quantum {ESPRESSO} runs the scatter of \Cref{fig:qe-addus} in parallel
-because its index map \texttt{nl} is injective, a fact the code neither states nor checks. An agent that recognizes
+because its index map \code|nl| is injective, a fact the code neither states nor checks. An agent that recognizes
 the scatter but not its premise writes the same parallel loop for any index map, and a repeated index then loses
 updates. We asked seven open-weight models to optimize this kernel 20 times each, in C and HIP, without stating the
 property (\Cref{tab:e8-blind}). Of the 115 answers read so far, 14 (12\%) parallelized the scatter with no atomics,
@@ -123,7 +123,7 @@ without inductive invariants or speculative rollback. A missing array fact that 
 duplicate entry, becomes an $O(N)$ entry guard hoisted before the loop; other missing facts leave the loop unproven. Over
 \acds, one satisfiability modulo theories (\smt) analysis records \unsat results that establish loop and lifted-operator
 legality under recorded premises, and \sat models of unconditional conflicts as concrete access witnesses that refute
-unrestricted do-all execution. In \Cref{sfig:running-cpf}, scalar expansion removes false dependences on \texttt{s},
+unrestricted do-all execution. In \Cref{sfig:running-cpf}, scalar expansion removes false dependences on \code|s|,
 loop distribution isolates the reduction, index-set splitting at $K$ separates the guarded update, and scan lifting
 replaces the recurrence with a parallel scan (\Cref{sfig:running-runtimes}).
 
