@@ -23,7 +23,8 @@ for t in [0:T]:
     x[:] = y
 \end{lstlisting}
 \caption{Canonical Parallel Form of \Cref{sfig:running-source} after scalar expansion, loop distribution, operator
-lifting (\texttt{@reduce}: associative reduction), and index-set splitting at $K$. Both coding agents and compilers
+lifting (\texttt{@reduce}: associative reduction; \texttt{scan}: the recurrence for $i \ge K$ as a prefix
+sum seeded by \texttt{y[K-1]}), and index-set splitting at $K$. Both coding agents and compilers
 start from this representation.}
 \label{sfig:running-cpf}
 % fig:running is an intentional alias used by the pipeline overview's caption.

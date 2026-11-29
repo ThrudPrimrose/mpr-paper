@@ -113,17 +113,21 @@
 \usepackage{subcaption}
 \captionsetup[subfigure]{justification=raggedright,singlelinecheck=false}
 % Float spacing, set once for the whole paper (user 11-29): caption gaps, the gap between stacked subfigures
-% (\subfigsep, used instead of ad-hoc \vspace), and the gaps between floats and the text around them.
-\captionsetup[subfigure]{skip=2pt,belowskip=0pt}
-\captionsetup[figure]{skip=4pt,belowskip=0pt}
-\newcommand{\subfigsep}{\vspace{3pt}}
-\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
-\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
-\setlength{\floatsep}{6pt plus 2pt minus 2pt}
-\setlength{\dblfloatsep}{6pt plus 2pt minus 2pt}
-\setlength{\intextsep}{6pt plus 2pt minus 2pt}
-% Table captions sit below their tables (user 11-29).
-\captionsetup[table]{position=below,skip=4pt}
+% (\subfigsep, used instead of ad-hoc \vspace), and the gaps between floats and the text around them. \floatgapscale
+% scales every one of them (0.5 = half the base values written below).
+\newcommand{\floatgapscale}{0.5}
+\newcommand{\scaledgap}[1]{\floatgapscale\dimexpr #1\relax}
+\newlength{\subcapgap}\setlength{\subcapgap}{\scaledgap{2pt}}
+\newlength{\capgap}\setlength{\capgap}{\scaledgap{4pt}}
+\captionsetup[subfigure]{skip=\subcapgap,belowskip=0pt}
+\captionsetup[figure]{skip=\capgap,belowskip=0pt}
+\captionsetup[table]{position=below,skip=\capgap}
+\newcommand{\subfigsep}{\vspace{\scaledgap{3pt}}}
+\setlength{\textfloatsep}{\scaledgap{8pt} plus 2pt minus 1pt}
+\setlength{\dbltextfloatsep}{\scaledgap{8pt} plus 2pt minus 1pt}
+\setlength{\floatsep}{\scaledgap{6pt} plus 2pt minus 1pt}
+\setlength{\dblfloatsep}{\scaledgap{6pt} plus 2pt minus 1pt}
+\setlength{\intextsep}{\scaledgap{6pt} plus 2pt minus 1pt}
 \usepackage{cuted}
 \usepackage{graphicx}
 \usepackage[normalem]{ulem}
