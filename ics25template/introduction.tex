@@ -22,10 +22,8 @@ for t in [0:T]:
         y[K:N] = scan(+, s[K:N], seed=y[K-1])
     x[:] = y
 \end{lstlisting}
-\caption{Canonical Parallel Form of \Cref{sfig:running-source} after scalar expansion, loop distribution, operator
-lifting (\texttt{@reduce}: associative reduction; \texttt{scan}: the recurrence for $i \ge K$ as a prefix
-sum seeded by \texttt{y[K-1]}), and index-set splitting at $K$. Both coding agents and compilers
-start from this representation.}
+\caption{Canonicalization exposes a row-wise reduction and a scan in \Cref{sfig:running-source}; the time step remains
+ordered. \texttt{@reduce} marks an associative reduction.}
 \label{sfig:running-cpf}
 % fig:running is an intentional alias used by the pipeline overview's caption.
 \label{fig:running}
@@ -41,12 +39,12 @@ exploited~\cite{chen_pcebench_2025, davis_parevalrepo_2025}.
 
 Agent-generated edits require validation because a mistaken dependence assumption can change program
 semantics~\cite{chen_pcebench_2025, taneja_llm-vectorizer_2024, deo_remarks_2026, qian_repoomp_2026}. On imperative
-code, an agent must discover parallel structure, preserve legality, and tune across targets at once.
+code, an agent must discover parallel structure, preserve legality, and tune across targets at once. Repeating that
+analysis across compiler backends and agent episodes wastes effort and permits inconsistent conclusions.
 \Cref{sfig:running-source} shows all three barriers in a short loop nest. Scalar \code|s| creates false (anti- and output)
 dependences across independent rows. The indirect bounds \code|row_ptr[i]| lie outside affine domains. For $i \ge K$,
-\code|y[i] = s + y[i-1]| is a true flow recurrence (\Cref{fig:ppg-types}). Before tuning, an agent must determine
-which conflicts come from storage reuse, which recurrences encode parallel operators, and which data dependences impose
-an order. \Cref{sfig:running-cpf} shows the answers for the example.
+\code|y[i] = s + y[i-1]| is a true flow recurrence (\Cref{fig:ppg-types}). Before tuning, an agent must distinguish
+storage conflicts, algebraic recurrences, and true ordering constraints; \Cref{sfig:running-cpf} records the answers.
 
 \begin{figure}[t]
 \centering
@@ -59,8 +57,8 @@ for iblock in [0:numblock]:
       # assumes (never stated): nl injective, so iblock is race-free
 (*\codehlline*)      rhoc[nl[ig]] += aux[na,ig] * eigts1[na, mill[ig,0]+nr1]
 \end{lstlisting}
-\caption{\texttt{addusxx\_g} from Quantum {ESPRESSO} (\texttt{PW/src/us\_exx.f90}, shown in C order), which adds the ultrasoft augmentation
-charge of every atom to the exact-exchange pair density on the fast Fourier transform grid. \pending{QE version or commit}}
+\caption{\texttt{addusxx\_g} (Quantum {ESPRESSO}) scatters ultrasoft augmentation charge through the fast Fourier
+transform (FFT) grid. \pending{QE version or commit}}
 \label{fig:qe-addus}
 \end{subfigure}
 
@@ -68,42 +66,47 @@ charge of every atom to the exact-exchange pair density on the fast Fourier tran
 \begin{subfigure}{\linewidth}
 \centering
 \small
+\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}l|c|c@{}}
 \toptable
 Model & C & HIP \\
 \midtable
-Kimi-K3.1-Pro & 15/20 & 20/20 \\
-gpt-oss-120b & 12/20 & 19/20 \\
-Mistral-Small-3.2-24B & 0/20 & 18/20 \\
-GLM-5.3 & \textcolor{orange!85!black}{0/0} & \textcolor{orange!85!black}{0/0} \\
-Qwen3.8-27B & \textcolor{orange!85!black}{3/3} & \textcolor{orange!85!black}{3/3} \\
-Qwen3.5-397B-A17B & \textcolor{orange!85!black}{0/3} & \textcolor{orange!85!black}{1/1} \\
+Kimi-K3.1-Pro & \textcolor{codedesc}{20}/\textcolor{red!75!black}{0}/0 & \textcolor{codedesc}{20}/\textcolor{red!75!black}{0}/0 \\
+gpt-oss-120b & \textcolor{codedesc}{12}/\textcolor{red!75!black}{4}/4 & \textcolor{codedesc}{19}/\textcolor{red!75!black}{0}/1 \\
+Mistral-Small-3.2-24B & \textcolor{codedesc}{0}/\textcolor{red!75!black}{8}/12 & \textcolor{codedesc}{18}/\textcolor{red!75!black}{2}/0 \\
+Apertus-v1.5-70B-thinking & \textcolor{codedesc}{0}/\textcolor{red!75!black}{0}/20 & \textcolor{codedesc}{0}/\textcolor{red!75!black}{9}/11 \\
+GLM-5.3 & \textcolor{orange!85!black}{0/0/18} & \textcolor{orange!85!black}{0/0/18} \\
+Qwen3.8-27B & \textcolor{orange!85!black}{2/1/17} & \textcolor{orange!85!black}{2/2/16} \\
+Qwen3.5-397B-A17B & \textcolor{orange!85!black}{0/2/2} & \textcolor{orange!85!black}{1/0/2} \\
 Kimi-K2.7 & \multicolumn{2}{c}{\pending{to run}} \\
 \bottable
 \end{tabular}
-\caption{Answers out of 20 that parallelize (a) race-free for any \texttt{nl}, with atomics, a reduction, or a run-time
-duplicate check, when the prompt does not state that \texttt{nl} is injective. We judged each answer by reading its code. \pending{orange: out of the answers so far; the other requests ran out of their 32k or 64k-token budget or got no answer; the 128k rerun is running with \url{experiments/E8-blind-facts/run_all.sh} \url{results/E8-blind-facts/swissai-20261128}; Kimi-K2.7 to run}}
+\caption{Blind answers for arbitrary \texttt{nl}: \textcolor{codedesc}{safe parallel}/\textcolor{red!75!black}{unsafe
+parallel}/other (20 requests per cell). Other answers are sequential, otherwise wrong, or empty. Safe parallelism uses
+atomics, reductions, or runtime duplicate checks when injectivity is unstated; manual verdicts override automatic triage.
+\pending{E8: orange cells are partial; the 128k-token rerun is running with
+\url{experiments/E8-blind-facts/run_all.sh}; Kimi-K2.7 to run}}
 \label{tab:e8-blind}
 \end{subfigure}
-\caption{Augmentation-charge scatter of Quantum {ESPRESSO} (QE)~\cite{giannozzi_qe_2017} and how often models
-parallelize it correctly, race-free for any index map. QE's own parallel block loop is correct only because the fast Fourier transform index map
-\texttt{nl} holds no grid point twice (line~6); the code neither states nor checks this property.}
+\caption{Quantum {ESPRESSO}'s parallel block loop in (a) is race-free only if the transform index map
+\texttt{nl} holds each grid point once; the source neither states nor checks this premise~\cite{giannozzi_qe_2017}.}
 \label{fig:qe-e8}
 \Description{(a) Python-like loop nest: blocks of G vectors (parallel in QE), atoms, and the G vectors of a block,
-adding each atom's charge to the fast Fourier transform grid through the index map nl, with the scatter line
-highlighted. (b) A table of six models with the number of race-free parallel answers out of 20 in C and HIP; three
-models are pending.}
+adding each atom's charge to the FFT grid through the index map nl, with the scatter line
+highlighted. (b) A table of eight models, with C and HIP cells counting safe parallel answers in green, unsafe parallel
+answers in red, and all other answers, out of 20 requests; orange cells are partial, and Kimi-K2.7 is pending.}
 \end{figure}
 
 Some of these orders depend on the input data. Quantum {ESPRESSO} runs the scatter of \Cref{fig:qe-addus} in parallel
 because its index map \code|nl| is injective, a fact the code neither states nor checks. An agent that recognizes
 the scatter but not its premise writes the same parallel loop for any index map, and a repeated index then loses
-updates. We asked seven open-weight models to optimize this kernel 20 times each, in C and HIP, without stating the
-property (\Cref{tab:e8-blind}). Of the 115 answers read so far, 14 (12\%) parallelized the scatter with no atomics,
-reduction, or run-time check; they came from two of the three models that answered. All four racing gpt-oss-120b
-answers name the risk of a repeated index in their reasoning and parallelize anyway (``assume nl is unique''). Such a fact belongs with the
-program, where compilers and agents can both read it. \pending{E8: the three remaining models,
-and the setting with the fact stated}
+updates. The study requests 20 C and 20 HIP optimizations of this kernel from each of eight open-weight models without
+stating the property (\Cref{tab:e8-blind}). Four models completed this 40-request configuration and returned 160 non-empty answers;
+23 of those answers (14\%) parallelized the scatter with no atomics, reduction, or run-time check. These unsafe answers
+came from three models. All four racing gpt-oss-120b answers name the risk of a repeated index in their reasoning and
+parallelize anyway (``assume nl is unique''). Such a fact belongs with the program, where compilers and agents can both
+read it. The aggregate excludes the table's partial configurations. \pending{E8: complete the partial and unrun model
+configurations, and compare against the configuration with the fact stated}
 
 Auto-parallelizers and remark-guided agent pipelines address parts of this workflow. Auto-parallelizers~\cite{dave_cetus_2009, blume_polaris_1995, hall_maximizing_1996} emit one fixed target build. Dependence and polyhedral
 frameworks~\cite{grosser_polly_2012, bondhugula_practical_2008, strout_sparse_2018, mohammadi_sparse_2019} expose
@@ -111,42 +114,45 @@ ordering constraints without reconstructing parallel algorithms. Remark-guided a
 qian_repoomp_2026} feed compiler missed-optimization remarks on sequential source back to an agent. The agent must still
 perform scalar expansion, index-set splitting, and scan synthesis.
 
-We address this gap by analyzing parallelism once and sharing the result between CPU/GPU code generation and untrusted
-coding agents. The Canonical Parallel Form (\cpf) stores this result in an intermediate representation (IR), separating
-static parallelism analysis from target-specific optimization and agent tuning (\Cref{sec:model}). Under explicit
-invalidation rules, distinct logical arrays do not overlap, descriptors retain array facts, and every loop records its
-outcome.
+We therefore ask: \emph{can one target-neutral analysis establish loop parallelism once and retain its premises and
+evidence for both CPU/GPU code generation and coding-agent optimization?} The Canonical Parallel Form (\cpf) addresses
+the representational part of this question; the agent study tests its practical consequences. \cpf stores the analysis
+in an intermediate representation (IR), separating static parallelism analysis from target-specific optimization and
+agent tuning (\Cref{sec:model}). Array descriptors retain facts and provenance under explicit invalidation rules.
 
-To extend this analysis beyond affine loops, \cpf introduces the \emph{Analyzable Control Domain (\acd)}, which states
-sufficient conditions for affine, polynomial, and indirect loops to admit order-independent first-order conflict queries
-without inductive invariants or speculative rollback. A missing array fact that one pass over the array can check, such as an index map with no
+Each \cpf loop records one of four analysis outcomes: Parallel, Conditionally Parallel, Sequential (witnessed or
+structural), or Unknown (unresolved). The conflict-free case is a Parallel Do-All Loop (\texttt{doall}); reductions,
+scans, and wavefront schedules retain separate operator or schedule metadata. Code generation versions a Conditionally
+Parallel Loop into parallel and sequential branches and emits unresolved loops sequentially for safety.
+
+\cpf extends this analysis beyond affine loops with the \emph{Analyzable Control Domain (\acd)}. Its sufficient conditions
+admit order-independent first-order conflict queries for affine, polynomial, and indirect loops without inductive
+invariants or speculative rollback. A missing array fact that one pass over the array can check, such as an index map with no
 duplicate entry, becomes an $O(N)$ entry guard hoisted before the loop; other missing facts leave the loop unproven. Over
 \acds, one satisfiability modulo theories (\smt) analysis records \unsat results that establish loop and lifted-operator
 legality under recorded premises, and \sat models of unconditional conflicts as concrete access witnesses that refute
-unrestricted do-all execution. In \Cref{sfig:running-cpf}, scalar expansion removes false dependences on \code|s|,
+unrestricted do-all execution. Scalar expansion in \Cref{sfig:running-cpf} removes false dependences on \code|s|,
 loop distribution isolates the reduction, index-set splitting at $K$ separates the guarded update, and scan lifting
 replaces the recurrence with a parallel scan (\Cref{sfig:running-runtimes}).
 
 \cpf gives coding agents a starting file whose parallelism a compiler has already analyzed, including non-affine loops
 in the \acd. CPU/GPU code generation reuses the recorded loop outcomes and lifted operators without repeating the
-analysis. Agents receive the same outcomes as single-file C, CUDA, or HIP with guards, conflict witnesses, and reasons
-for sequential execution. Both can therefore optimize the exposed parallel structure, with agents focusing their budgets
-on the schedules and layouts that remain after canonicalization.
+analysis. The agent renderer carries the same facts and outcomes into single-file C, CUDA, or HIP, including guards,
+conflict witnesses, unresolved reasons, and sequential fallbacks. Agents can then optimize schedules and layouts with
+the analysis and its premises visible.
 
 We make three contributions:
 \begin{enumerate}[label=(\roman*)]
-    \item \textbf{The \cpf IR and agent interface} (\Cref{sec:model,sec:agents}): a graph IR over non-aliasing logical
-          arrays and explicit loop types, with analysis results retained across passes, enabling one proven parallel form
-          to serve both target-specific compilers and coding agents via single-file C/CUDA/HIP carrying guards, conflict
-          witnesses, and reasons for sequential execution.
-    \item \textbf{The \acd and target-neutral canonicalization pipeline} (\Cref{sec:canon,sec:specialization}): an
-          order-independent non-affine loop domain paired with a fixed-order \texttt{Normalize $\to$ Lift $\to$ Derive}
-          pipeline, enabling sound \unsat legality proofs, lifted operators (reductions, scans, linear algebra, and fast
-          Fourier transforms), hoisted entry guards, and \sat conflict witnesses without inductive invariants, followed
-          by cost-guided CPU/GPU specialization.
-    \item \textbf{Compiler, agent, and production-code evaluation} (\Cref{sec:evaluation}): 262/262 validated MI300A
-          cases ($4.95\times$ CPU and $43.7\times$ GPU over Numba references, $1.53\times$--$7.69\times$ over
-          auto-parallelizers, $0.89\times$ paired vs.\ hand-tuned Triton at $0.97\times$ median),
-          $1.57\times$--$1.69\times$ smaller worst-to-best runtime ratio across equivalent source variants (five compilers), unmodified lowering of three production Fortran
-          kernels, and controlled coding-agent ablations (\pending{E3/E4: agent and coverage results}).
+    \item \textbf{An evidence-carrying parallel IR} (\Cref{sec:model}): non-aliasing logical arrays, total loop
+          dispositions, lifted operators, and fact provenance retained across passes for both target code generation
+          and agent optimization.
+    \item \textbf{Non-affine canonicalization and shared lowering} (\Cref{sec:canon,sec:specialization,sec:agents}): the
+          \acd and fixed-order \texttt{Normalize $\to$ Lift $\to$ Derive} pipeline establish parallel outcomes through
+          inexpensive tests and \smt queries; cost-guided specialization and standalone C/CUDA/HIP emission expose the
+          same guards, witnesses, unresolved reasons, and sequential fallbacks to compiler backends and agents.
+    \item \textbf{Compiler, robustness, and agent evaluation} (\Cref{sec:evaluation}): 262/262 validated MI300A cases
+          ($4.95\times$ CPU and $43.7\times$ GPU over Numba, $1.53\times$--$7.69\times$ over auto-parallelizers, and
+          $0.89\times$ paired versus hand-tuned Triton), a $1.57\times$--$1.69\times$ smaller source-variant runtime
+          spread, lowering of three production Fortran kernels, and a controlled study of agent outcomes, costs, and
+          ablations (\pending{E3: measured agent outcomes and ablation effects}).
 \end{enumerate}

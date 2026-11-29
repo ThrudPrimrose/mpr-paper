@@ -2,15 +2,18 @@
 \section{Program Model and Invariants}
 \label{sec:model}
 
-\cpf records parallelism analysis in a hierarchical dataflow graph over logical arrays, the \emph{program graph}. Array facts and per-loop
-analysis outcomes stay attached across passes and lowering. Every loop carries one of four analysis outcomes:
-\emph{Parallel}, \emph{Conditionally Parallel}, \emph{Sequential}, or \emph{Unknown} (unresolved, run sequentially).
+\cpf records parallelism analysis in a hierarchical dataflow graph over logical arrays, the \emph{program graph}. It keeps
+analysis outcomes, algebraic operators, legal schedules, and target lowerings separate. Every loop carries one of four
+analysis outcomes: \emph{Parallel}, \emph{Conditionally Parallel}, \emph{Sequential} (with a witness or structural
+cause), or \emph{Unknown} (unresolved, with a sequential fallback). Reductions and scans are operators, wavefronts are
+schedules, and target serialization for profitability leaves a Parallel outcome intact. Array facts and analysis
+outcomes remain attached across passes and lowering under the invalidation rules below.
 
 \paragraph{Core IR components.}
 \cpf builds on four constructs (\Cref{fig:ppg-types}):
 \begin{enumerate}[label=(\roman*)]
     \item \textbf{Logical arrays with attached facts.} Arrays retain multidimensional symbolic shapes, and distinct
-          logical arrays do not overlap (admitted under the source's non-aliasing premise, C \texttt{restrict} or
+          logical arrays do not overlap (admitted under the source's non-aliasing premise, C \code|restrict| or
           Fortran argument rules). Two pointers into one buffer, \code|foo(&A[i], &A[2*i])|, stay two subsets
           \code|A[i]| and \code|A[2*i]| of one array, whose overlap the analysis decides. Each descriptor carries
           known scalar or array facts (bounds \code|0 <= col[k] < N|, nondecreasing \code|row_ptr|, injective
@@ -35,13 +38,13 @@ analysis outcomes stay attached across passes and lowering. Every loop carries o
           collapses it when $P$ resolves statically, \Cref{sec:specialization}).
     \item \textbf{Library operators (three core families).} First-class nodes represent:
           (i)~\emph{Reductions} (\texttt{Reduce}: $+$, $\times$, $\min$, $\max$, bitwise/logical, conditional
-          accumulations, \texttt{argmin}/\texttt{argmax});
+          accumulations, \code|argmin|/\code|argmax|);
           (ii)~\emph{Scans} (\texttt{Scan}: prefix scans~\cite{blelloch_scans_1989} and finite-state or affine state
           scans over $\mathbb{R}$ or $\mathrm{GF}(2)$~\cite{kogge_parallel_1973, ladner_parallel_1980,
           fisher_scans_1994, mytkowicz_data-parallel_2014}); and
-          (iii)~\emph{Bulk and library array operators} (dense linear algebra such as \texttt{einsum}, \texttt{symm},
-          \texttt{syrk}/\texttt{syr2k}, inverse, unpivoted lower-upper (LU) factorization; bulk copy, fill, transpose;
-          and library-backed operators such as fast Fourier transforms). Distributed communication collectives (e.g., \texttt{Allreduce})
+          (iii)~\emph{Bulk and library array operators} (dense linear algebra such as \code|einsum|, \code|symm|,
+          \code|syrk|/\code|syr2k|, inverse, unpivoted lower--upper (LU) decomposition; bulk copy, fill, transpose;
+          and library-backed operators such as FFT). Distributed communication collectives (e.g., \code|Allreduce|)
           are modeled as side-effecting library nodes carrying both data subsets and ordering edges.
 \end{enumerate}
 The \cpf invariants do not depend on the backing IR. Our implementation realizes them over \dace's Stateful Dataflow multiGraph
@@ -50,32 +53,31 @@ and library nodes.
 
 \begin{table*}[t]
 \centering
-\normalsize
+\small
 \tablegridsetup
 \setlength{\tabcolsep}{5pt}
 \begin{tabularx}{\textwidth}{@{}l|c|c|c|c|c|>{\RaggedRight\arraybackslash}X@{}}
 \toptable
-IR & \shortstack{Array\\shapes} & \shortstack{Indirect\\indexing} & \shortstack{Structured\\loops} & \shortstack{Library\\operators} & \shortstack{C/CUDA/HIP\\lowering path} & Carried proof / legality state \\
+IR & \shortstack{Array\\shapes} & \shortstack{Indirect\\indexing} & \shortstack{Structured\\loops} & \shortstack{Library\\operators} & \shortstack{C/CUDA/HIP\\lowering path} & Carried structure / legality state \\
 \midtable
-LLVM~\cite{lattner_llvm_2004} & erased & raw pointers & implicit (\texttt{LoopInfo}) & intrinsics & no & pass remarks \\
+LLVM~\cite{lattner_llvm_2004} & \featabsent & \featpart\ raw ptr. & \featpart\ \texttt{LoopInfo} & \featpart\ intrinsics & \featabsent & pass remarks \\
 \rowsep
-MLIR \texttt{affine}~\cite{lattner_mlir_2021} & yes & no & yes & no & C/C++ via \texttt{EmitC} & pass-local analyses \\
+MLIR \texttt{affine}~\cite{lattner_mlir_2021} & \featfull & \featabsent & \featfull & \featabsent & \featpart\ C/C++ & pass-local analyses \\
 \rowsep
-\shortstack[l]{MLIR \texttt{scf+memref}\\\texttt{+linalg}~\cite{lattner_mlir_2021}} & yes & via \texttt{memref} & yes & \texttt{linalg} & C/C++ via \texttt{EmitC} & declared iterator semantics \\
+\shortstack[l]{MLIR \texttt{scf+memref}\\\texttt{+linalg}~\cite{lattner_mlir_2021}} & \featfull & \featpart\ \texttt{memref} & \featfull & \texttt{linalg} & \featpart\ C/C++ & declared iterator semantics \\
 \rowsep
-\shortstack[l]{High-Level Fortran\\IR (HLFIR)~\cite{flang_hlfir_2023}} & yes & yes & yes & Fortran & no & none \\
+\shortstack[l]{High-Level Fortran\\IR (HLFIR)~\cite{flang_hlfir_2023}} & \featfull & \featfull & \featfull & \featpart\ Fortran & \featabsent & none \\
 \rowsep
-\cpf & yes & yes & yes & yes & yes & outcomes, guards, witnesses, blockers \\
+\dace \sdfg~\cite{ben-nun_stateful_2020} & \featfull & \featfull & \featfull & \featfull & \featfull & \featpart\ dataflow + map metadata \\
+\rowsep
+\cpf & \featfull & \featfull & \featfull & \featfull & \featfull & outcomes, guards, witnesses, blockers \\
 \bottable
 \end{tabularx}
-\caption{Comparison of intermediate representations for parallel canonicalization and source emission. LLVM erases
-multidimensional shapes and recovers loops implicitly from the control-flow graph via \texttt{LoopInfo}; MLIR \texttt{affine}
-restricts subscripts to affine forms. In MLIR \texttt{scf+memref+linalg}, \texttt{memref} supports indirect accesses, while
-each \texttt{linalg.generic} operand has an affine indexing map; its parallel and reduction iterator tags declare operator
-semantics. \texttt{EmitC} supplies a C/C++ lowering path~\cite{mlir_emitc_docs}. LLVM Flang's HLFIR targets Fortran lowering
-without emitting parallel C/CUDA/HIP or retaining analysis results. \cpf additionally retains the four per-loop analysis
-outcomes, entry guards, conflict witnesses, and unresolved blockers derived from program structure or solver queries under
-recorded premises.}
+\caption{Scoped IR features (\featfull{} available, \featpart{} partial, \featabsent{} outside the core path). LLVM
+assumes scalar/pointer lowering without extra front-end metadata. \texttt{memref} supports indirect accesses, but
+\texttt{linalg.generic} uses affine indexing maps and declares parallel/reduction iterators. \texttt{EmitC} lowers
+supported MLIR to C/C++~\cite{mlir_emitc_docs}. \dace retains dataflow/map metadata; \cpf adds outcomes, guards,
+witnesses, and unresolved blockers under recorded premises.}
 \label{tab:ir-compare}
 \end{table*}
 
@@ -91,9 +93,9 @@ Rewrites preserve live-out arrays on all \emph{admissible} inputs (error-free in
 nonnegative bounds, and any active guards): unlifted operations match bit-for-bit, while lifted algebraic operators
 admit real-number reassociation (plus distributivity for affine scans) and library rounding (\Cref{ssec:lift}). On
 well-formed programs satisfying these preconditions, floating-point rewrites assume IEEE~754 arithmetic that admits
-infinities but excludes NaNs and signed-zero distinctions (\texttt{nnan} and \texttt{nsz}, without \texttt{ninf}); they permit reassociation and
-multiply-add contraction (\texttt{reassoc} and \texttt{contract}), no-math-\texttt{errno}, and no-trapping-math. The
-\texttt{nnan} premise covers lifting $\min$, $\max$, argmin, and argmax into reductions. Unrestricted
+infinities but excludes NaNs and signed-zero distinctions (\code|nnan| and \code|nsz|, without \code|ninf|); they permit reassociation and
+multiply-add contraction (\code|reassoc| and \code|contract|), no-math-\code|errno|, and no-trapping-math. The
+\code|nnan| premise covers lifting $\min$, $\max$, argmin, and argmax into reductions. Unrestricted
 \texttt{-ffast-math}, \texttt{-ffinite-math-only}, reciprocal approximation, and approximate math functions lie
 outside this model. The \texttt{dace-fortran} front end, developed for this paper, lowers Fortran to \cpf through LLVM
 Flang's HLFIR~\cite{flang_hlfir_2023, brown_flang_2024}. It splits derived-type arrays into structure-of-arrays layouts,
@@ -105,7 +107,7 @@ Each array or loop fact belongs to one of three provenance tiers:
     \item \emph{Proven} statically from producing code at zero runtime cost~\cite{bhosale_automatic_2021};
     \item \emph{Guarded} at entry via $O(1)$ scalar checks (e.g., $\mathit{inc}\neq 0$) or $O(N)$
           hoisted array checks (e.g., nondecreasing \code|row_ptr|~\cite{saltz_runtime_1991}); or
-    \item \emph{Declared} by the caller or language rules (C \texttt{restrict}, Fortran non-aliasing, overflow-free
+    \item \emph{Declared} by the caller or language rules (C \code|restrict|, Fortran non-aliasing, overflow-free
           indexing, lifted reassociation, and caller facts as on line~2 of \Cref{sfig:running-source}).
 \end{enumerate}
 
@@ -119,8 +121,9 @@ A loop $L$ lies in the \acd when three conditions hold:
           only on their arguments); and
     \item no array or scalar written by $L$ is read by any of its bounds, guards, or subscripts.
 \end{enumerate*}
-Uncounted \texttt{while} loops and unlifted early-exit loops lie outside the \acd and remain Sequential Loops. Unlike a
-polyhedral Static Control Part (SCoP), which restricts bounds, guards, and subscripts to affine functions, the \acd
+Stage~1 converts a \texttt{while} loop with a recognized constant-step counter into a counted loop. Every remaining
+\texttt{while} loop is explicitly ordered, lies outside the \acd, and remains a Sequential Loop; unlifted early-exit
+loops receive the same treatment. Unlike a polyhedral Static Control Part (SCoP), which restricts bounds, guards, and subscripts to affine functions, the \acd
 admits polynomial and indirect subscripts. For example, loop \code|i| in \Cref{sfig:running-source} lies in the \acd
 despite its indirect bounds \code|row_ptr[i]| because \code|row_ptr| is read-only.
 
@@ -140,7 +143,7 @@ $L$'s iteration order.
 \begin{proof}
 Iterations $i \neq i'$ conflict iff two same-array dynamic accesses (with a write) reach the same index vector. By the
 \acd condition, every bound, $g_a$, and $\Phi_a$ reads only values unmodified by $L$, so each term evaluates identically
-on a fixed input under any order (\extref{lem:acd}).
+on a fixed input under any order\ifsubmission\else~(\Cref{lem:acd})\fi.
 \end{proof}
 
 The lemma makes the conflict query well-formed. Solver completeness is a separate issue: nonlinear integer and array
