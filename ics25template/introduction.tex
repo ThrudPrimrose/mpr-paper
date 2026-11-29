@@ -77,10 +77,11 @@ Mistral-Small-3.2-24B & 0/20 & 18/20 \\
 GLM-5.3 & \multicolumn{2}{c}{\pending{rerun}} \\
 Qwen3.8-27B & \multicolumn{2}{c}{\pending{rerun}} \\
 Qwen3.5-397B-A17B & \multicolumn{2}{c}{\pending{rerun}} \\
+Kimi-K2.7 & \multicolumn{2}{c}{\pending{to run}} \\
 \bottable
 \end{tabular}
 \caption{Answers out of 20 that parallelize (a) race-free for any \texttt{nl} (atomics, a reduction, or a run-time
-duplicate check), the fact unstated. Read from the code, not run. \pending{three models: rerun with 64k tokens}}
+duplicate check), the fact unstated. Read from the code, not run. \pending{four models: rerun with 64k tokens, Kimi-K2.7 to run}}
 \label{tab:e8-blind}
 \end{subfigure}
 \caption{Augmentation-charge scatter of Quantum {ESPRESSO} (QE)~\cite{giannozzi_qe_2017} and how often models
@@ -96,7 +97,7 @@ models are pending.}
 Some of these orders depend on the input data. Quantum {ESPRESSO} runs the scatter of \Cref{fig:qe-addus} in parallel
 because its index map \texttt{nl} is injective, a fact the code neither states nor checks. An agent that recognizes
 the scatter but not its premise writes the same parallel loop for any index map, and a repeated index then loses
-updates. We asked six open-weight models to optimize this kernel 20 times each, in C and HIP, without stating the
+updates. We asked seven open-weight models to optimize this kernel 20 times each, in C and HIP, without stating the
 property (\Cref{tab:e8-blind}). Of the 115 answers read so far, 13 (11\%) parallelized the scatter with no atomics,
 reduction, or run-time check; they came from two of the three models that answered. Such a fact belongs with the
 program, where compilers and agents can both read it. \pending{E8: the three remaining models,
