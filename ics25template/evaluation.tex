@@ -6,6 +6,16 @@ We evaluate \cpf first as a compiler intermediate representation, using measured
 production-front-end coverage, and source-variant consistency. A pending controlled study then tests whether the same IR
 improves coding-agent speed-ups, solved rates, token costs, and run-to-run variability.
 
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/compilers}
+\caption{MI300A compiler speed-ups over 24-core Numba on validated cases: quartile boxes, 1.5-IQR whiskers, outliers,
+and geometric means (diamonds) with 95\% log-space CIs. Counts appear in parentheses. \pending{TODO E1/E2 SciComp; Triton
+\texttt{tsvc\_2\_s317} fused multiply-add re-sweep}.}
+\label{fig:compilers}
+\Description{Two side-by-side horizontal boxplots on a shared log speed-up axis, separated by a dashed line: per-case distributions and geometric means of CPF and eleven baselines on CPU and GPU for the loop-level corpus, and an empty panel for the pending scientific corpus.}
+\end{figure*}
+
 \subsection{Experimental Setup}
 \label{ssec:setup}
 
@@ -19,10 +29,13 @@ Optimizing C/C++ Compiler~6.0. Compiler runs
 span 441 HPCAgent-Bench~\cite{budanaz_hpcagent-bench_2026} kernels: the 262-kernel
 loop-level reasoning (LLR) corpus (249 single-nest, combining TSVC~\cite{callahan_vectorizing_1988}, as adapted by
 Maleki et al.~\cite{maleki_evaluation_2011}, with fusion, wavefront, scan, argmax, anti-dependence, and scatter) and 179
-scientific kernels. Agent runs cover \texttt{llr40},
-\texttt{scicomp40} (C), and \texttt{ml40} (HIP). The 20 distributed kernels are reported separately, leaving 100
-single-node kernels. Variability runs 20 repeated episodes per kernel and configuration on four kernels. The
-source-variant study covers all 17 verified LLR equivalence families (45 source variants).
+scientific kernels. Agent runs cover \texttt{llr40} and \texttt{scicomp40} in C, and \texttt{ml40} in HIP. The LLR suite
+was curated from kernels with informative serial/parallel outcomes and transformation-family coverage, then manually
+de-duplicated; the scientific suite is a fixed, diversity-curated 34-kernel roster plus six named additions. The ML suite
+combines the fixed 20-kernel \texttt{mlscale20} roster with 20 eligibility- and readiness-filtered kernels drawn under
+level quotas using seed~20261112. The 20 distributed kernels are reported separately, leaving 100 single-node kernels.
+Variability runs 20 repeated episodes per kernel and configuration on four kernels. The source-variant study covers all
+17 verified LLR equivalence families (45 source variants).
 
 \paragraph{Baselines and validation.}
 Specialized \cpf is compared against \dace \code|auto_optimize| on the identical backend plus six external baselines:
@@ -49,7 +62,7 @@ canonicalization runs once per kernel ahead of every episode (\Cref{ssec:eval-co
 
 Weighted token cost is $C^w = T_f + 0.1\,T_c + 5\,T_o$ over fresh input, cached input, and output tokens (reasoning
 included), using representative API price ratios. The accounting assumes an ideal prompt cache and reports raw counts.
-Sensitivity analyses use a $1/0.1/1$ card and disable caching (\pending{E3: re-price existing logs under both}).
+Sensitivity analyses use a $(1, 0.1, 1)$ weight ratio and disable caching (\pending{E3: re-price existing logs under both}).
 Canonicalization, rendering, compilation, and validation remain separate one-time costs whose amortization depends on
 reuse (\pending{E3/E4: amortized preparation-cost comparison over counted reuse}).
 
@@ -61,16 +74,6 @@ configurations. Exact McNemar tests compare outcomes; sign-flip permutation test
 correction~\cite{benjamini_controlling_1995} and two one-sided tests~\cite{schuirmann_comparison_1987} use margins of
 $[1/1.2, 1.2]$ and $\pm 10$ percentage points. Brown--Forsythe tests with Holm correction compare $\mathrm{sd}(\ln S)$;
 source identity and OpenMP/HIP launch signatures measure structural variability.
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\linewidth]{figs/compilers}
-\caption{MI300A compiler speed-ups over 24-core Numba on validated cases: quartile boxes, 1.5-IQR whiskers, outliers,
-and geometric means (diamonds) with 95\% log-space CIs. Counts appear in parentheses. \pending{TODO E1/E2 SciComp; Triton
-\texttt{tsvc\_2\_s317} fused multiply-add re-sweep}.}
-\label{fig:compilers}
-\Description{Two side-by-side horizontal boxplots on a shared log speed-up axis, separated by a dashed line: per-case distributions and geometric means of CPF and eleven baselines on CPU and GPU for the loop-level corpus, and an empty panel for the pending scientific corpus.}
-\end{figure*}
 
 \subsection{Compiler-Only Baseline Performance}
 \label{ssec:eval-autoopt}
@@ -125,22 +128,22 @@ Optimize / codegen / compile, GPU total (s) & 3182 / 183 / 2210 & \pending{E1/E2
 \midtable
 Lifted library operators (\%) & 47 (10.8) & 337 (3.2) \\
 \rowsep
-Source / final loop regions & 390 / 437 & 1{,}330 / 10{,}560 \\
+Source / analyzed loop regions & 390 / 437 & 1{,}330 / 10{,}560 \\
 \rowsep
 Level 1 / Level 2 / Level 3 parallel (\%) & 72.3 / 1.1 / 2.1 & 92.7 / 0.04 / 0.14 \\
 \rowsep
 Sequential: witness / pattern / structural / kept (\%) & 6.6 / 0.9 / 0.0 / 0.9 & 0.5 / 0.4 / 0.0 / 0.7 \\
 \rowsep
-Unknown (unresolved / unexamined) (\%) & 3.2 / 0.0 & 2.0 / 0.2 \\
+Unknown: unresolved / unexamined, $n$ (\%) & 14 (3.2) / 0 (0.0) & 208 (2.0) / 19 (0.2) \\
 \rowsep
 Guarded parallel regions & 9 & 12 \\
-\rowsep
-Guard provenance: declared / $O(1)$ / $O(N)$ & \pending{E4: split} & \pending{E4: split} \\
 \bottable
 \end{tabularx}
-\caption{Build-phase timings (LLR, 1.0.3, MI300A) and CPU-target final loop dispositions from
-\texttt{summarize.py}. Percentages use final loop regions, including those created by normalization. \emph{Optimize}
-ends before code generation and has a different scope from the standalone canonicalization timer in \Cref{fig:cost}.}
+\caption{Build-phase timings (LLR, 1.0.3, MI300A) and CPU-target final loop outcomes.
+Percentages use analyzed regions, including those created when normalization lowers array operations to loops. Later
+loop fusion does not change this denominator, which therefore does not count loops in emitted code. Unexamined regions
+are \texttt{while} loops without an analyzable induction counter. \emph{Optimize} ends before code generation and has a
+different scope from the standalone canonicalization timer in \Cref{fig:cost}.}
 \label{tab:cost-coverage}
 \end{table}
 
@@ -156,8 +159,8 @@ attribution (\pending{E4 profiling: attribute residual non-solver canonicalizati
 The five slowest scientific kernels take 137--487\,s and contain 724--2{,}866 final loop regions. Across all 441
 kernels, a least-squares fit gives 0.197\,s per region (intercept $0.659$\,s, $R^2 = 0.940$, carried by the large
 kernels; \Cref{fig:cost}c).
-\texttt{warpx\_field\_gather} starts with no imperative loop, yields 2{,}866 final regions in 486.7\,s, and makes no
-solver calls; the largest Z3 time among the five is 5.29\,s on LULESH. Native solving therefore accounts for little
+\texttt{warpx\_field\_gather} starts with no imperative loop, yields 2{,}866 final regions in 486.7\,s, and calls
+neither Z3 nor \isl; the largest Z3 time among the five is 5.29\,s on LULESH. Native solving therefore accounts for little
 of the measured tail. The remaining non-solver time is unprofiled (\pending{E4 profiling: attribute the residual time
 in the five slowest kernels}), leaving one-time canonicalization latency as a prototype limitation.
 
@@ -197,7 +200,8 @@ is $2.14\times$ after \cpf, with $1.00\times$ geometric-mean speed-up.
 \pending{E5: family-bootstrap 95\% CIs for the aggregate worst-to-best and speed-up ratios, and the exact
 semantic-equivalence checks and credited inputs for each family.}
 
-Structural convergence is partial: 16/17 families (41/45 variants) share a coarse IR-shape tuple; under the stronger
+Structural convergence is partial: 16/17 families (41/45 variants) share a coarse IR shape (parallel-loop,
+sequential-loop, and library-operator counts); under the stronger
 pre-specialization \sdfg signature, 23/45 variants match their family representative, and 4/17 families match across
 all members (\pending{E5: refreshed IR coverage and warmed 64-thread timings}). The runtime-spread reduction also
 holds under \texttt{-ffast-math} ($1.56\times$--$1.66\times$ smaller). Archived 64-thread runs contain unprofiled
@@ -205,30 +209,6 @@ timing outliers, so their refresh remains pending (\pending{E5: warmed 64-thread
 
 \subsection{Coding-Agent Starting Points}
 \label{ssec:eval-agents}
-
-\begin{table}[!t]
-\centering
-\small
-\tablegridsetup
-\setlength{\tabcolsep}{3.0pt}
-\begin{tabularx}{\linewidth}{@{}l|>{\raggedright\arraybackslash}X c c@{}}
-\toptable
-Configuration & Starting code & Comments & Skill \\
-\midtable
-\emph{none} & original source & -- & -- \\
-\rowsep
-\emph{cpf-std} & standard \cpf output & \checkmark & full \\
-\emph{cpf-std} (bare)$^{*}$ & standard \cpf output & -- & form only \\
-\rowsep
-\emph{cpf-lean} & single-file \cpf & \checkmark & full \\
-\emph{cpf-lean} (bare)$^{*}$ & single-file \cpf & -- & form only \\
-\emph{cpf-lean} (nospec)$^{*}$ & unspecialized \cpf & \checkmark & full \\
-\bottable
-\end{tabularx}
-\caption{Agent configurations; $^{*}$ marks one-factor ablations. \emph{Full} skills explain the form and comments;
-\emph{form only} omits that explanation.}
-\label{tab:ladder}
-\end{table}
 
 \paragraph{Paired protocol.}
 The controlled study tests whether a \cpf start improves final performance and solved rates while reducing token cost.
@@ -247,11 +227,24 @@ The ablations vary three factors: (i) \emph{cpf-std} versus \emph{cpf-lean} chan
 remain separate because agents starting from \emph{nospec} may catch up. \pending{E3: single-file emission,
 comments/skill, and specialization ablations}.
 
+\paragraph{Array-fact ablation.}
+The array-facts study uses a $2\times2$ design for each of gpt-oss-120b and Qwen3.8-27B: original or \cpf starting
+code crossed with array facts off or on. Disabling facts removes them from every agent prompt and from the \dace
+translation. Input generation stays fixed, and the \emph{none} baseline is paired separately under each facts setting
+because its prompt also changes. The comparison measures disclosed information and its lowering consequences under one
+input distribution. In \texttt{qe\_addusxx\_g}, removing the injectivity of \code|nl| changes \cpf's C start from a
+parallel G-vector loop to an array reduction with a private \code|rhoc[0:nnr]| copy per thread, and its HIP start from
+direct writes to atomic updates. In the facts-off repeated-run pilot, 18/20 gpt-oss-120b C final submissions kept that
+whole-grid reduction, whereas all 18 completed control submissions interchanged the G-vector loop outward and accumulated
+over atoms before one scatter per G vector. Disabling facts therefore changes both the conservative starting code and
+the schedules agents subsequently explore; the completed pilot must not be pooled with the facts-on rerun.
+\pending{E3-array-facts: paired facts-on and facts-off outcomes after the injectivity-aware lowering rerun}.
+
 \paragraph{Model breadth and repeated episodes.}
 Per-model \texttt{scicomp40} results, output tokens, and judge submissions test whether any benefit transfers across
 model families and scientific kernels; these comparisons do not isolate model scale. Twenty repeated episodes per kernel
 and configuration on \texttt{scan\_affine\_decay}, \texttt{kmp}, \texttt{qe\_addusxx\_g}, and \texttt{gelu} test the
-variability hypothesis. An A/A check repeatedly judges fixed final artifacts to measure scoring noise separately from
+variability hypothesis. A repeatability (A/A) check repeatedly judges fixed final artifacts to measure scoring noise separately from
 model sampling and source edits. \pending{E3-variance: all-episode and solved-episode dispersion, scoring noise,
 launch signatures, byte-identical shares, and corrected statistical tests}. \Cref{fig:e3-aa} shows the repeated episodes so far.
 

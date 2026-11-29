@@ -55,18 +55,18 @@ and library nodes.
 \centering
 \small
 \tablegridsetup
-\setlength{\tabcolsep}{5pt}
+\setlength{\tabcolsep}{3.5pt}
 \begin{tabularx}{\textwidth}{@{}l|c|c|c|c|c|>{\RaggedRight\arraybackslash}X@{}}
 \toptable
-IR & \shortstack{Array\\shapes} & \shortstack{Indirect\\indexing} & \shortstack{Structured\\loops} & \shortstack{Library\\operators} & \shortstack{C/CUDA/HIP\\lowering path} & Carried structure / legality state \\
+IR & \shortstack{Array\\shapes} & \shortstack{Indirect\\indexing} & \shortstack{Structured\\loops} & \shortstack{Library\\operators} & \shortstack{C/CUDA/HIP\\source lowering} & Carried structure / legality state \\
 \midtable
-LLVM~\cite{lattner_llvm_2004} & \featabsent & \featpart\ raw ptr. & \featpart\ \texttt{LoopInfo} & \featpart\ intrinsics & \featabsent & pass remarks \\
+LLVM~\cite{lattner_llvm_2004,llvm_langref_2026} & \featabsent & \featpart\ raw pointers & \featpart\ \texttt{LoopInfo} & \featpart\ intrinsics & \featabsent & \featpart\ assumptions; metadata \\
 \rowsep
 MLIR \texttt{affine}~\cite{lattner_mlir_2021} & \featfull & \featabsent & \featfull & \featabsent & \featpart\ C/C++ & pass-local analyses \\
 \rowsep
 \shortstack[l]{MLIR \texttt{scf+memref}\\\texttt{+linalg}~\cite{lattner_mlir_2021}} & \featfull & \featpart\ \texttt{memref} & \featfull & \texttt{linalg} & \featpart\ C/C++ & declared iterator semantics \\
 \rowsep
-\shortstack[l]{High-Level Fortran\\IR (HLFIR)~\cite{flang_hlfir_2023}} & \featfull & \featfull & \featfull & \featpart\ Fortran & \featabsent & none \\
+\shortstack[l]{Flang HLFIR/FIR\\\cite{flang_hlfir_2023,flang_fir_docs}} & \featfull & \featfull & \featfull & \featpart\ Fortran & \featabsent & \featpart\ attributes; FIR flags \\
 \rowsep
 \dace \sdfg~\cite{ben-nun_stateful_2020} & \featfull & \featfull & \featfull & \featfull & \featfull & \featpart\ dataflow + map metadata \\
 \rowsep
@@ -74,10 +74,15 @@ MLIR \texttt{affine}~\cite{lattner_mlir_2021} & \featfull & \featabsent & \featf
 \bottable
 \end{tabularx}
 \caption{Scoped IR features (\featfull{} available, \featpart{} partial, \featabsent{} outside the core path). LLVM
-assumes scalar/pointer lowering without extra front-end metadata. \texttt{memref} supports indirect accesses, but
-\texttt{linalg.generic} uses affine indexing maps and declares parallel/reduction iterators. \texttt{EmitC} lowers
-supported MLIR to C/C++~\cite{mlir_emitc_docs}. \dace retains dataflow/map metadata; \cpf adds outcomes, guards,
-witnesses, and unresolved blockers under recorded premises.}
+assumes scalar/pointer lowering; its assumptions and alias/access-group metadata carry semantic
+premises~\cite{llvm_langref_2026}, whereas \cpf records per-loop analysis outcomes and conflict witnesses. \texttt{memref} supports indirect accesses, but
+\texttt{linalg.generic} uses affine indexing maps and declares parallel/reduction iterators. HLFIR retains high-level
+Fortran expressions and variables; FIR separately carries unordered-loop and \texttt{do\_concurrent} locality/reduction
+state. Flang's OpenMP (\texttt{omp}) and OpenACC (\texttt{acc}) operations belong to separate MLIR dialects, including
+their directive and data-management semantics~\cite{flang_fir_docs,flang_do_concurrent_docs,flang_openacc_docs}.
+\texttt{EmitC} documents C/C++ emission for supported operations; direct CUDA/HIP source emission lies outside that
+path~\cite{mlir_emitc_docs}. \dace retains dataflow/map metadata; \cpf adds outcomes, guards, witnesses, and unresolved
+blockers under recorded premises.}
 \label{tab:ir-compare}
 \end{table*}
 
@@ -174,4 +179,15 @@ After Stage 1--3 completion and dead-code elimination, a program graph is in \cp
 \cpf fixes this target-neutral state without claiming confluence. Thread/block mapping and legal coarsening preserve
 outcomes. Loop fusion, layout changes, or index edits require rechecking. The comments delivered to an agent report
 canonicalization's evidence for the starting file. The numerical judge separately checks each submitted program's
-outputs as-is; it does not recheck the loop annotations.
+outputs as-is; it does not recheck the loop annotations. \Cref{sec:canon} describes the three-stage pipeline that
+reaches this form.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figs/cpf-pipeline}
+\caption{Target-neutral Stages 1--3 establish \cpf on one step of \Cref{fig:running} before CPU/GPU specialization or
+agent lowering (\texttt{row(i)}, \texttt{v}, \texttt{c} abbreviate \texttt{[row\_ptr[i]:row\_ptr[i+1]]}, \texttt{val},
+\texttt{col}).}
+\label{fig:pipeline}
+\Description{Diagram of the canonicalization and specialization pipeline from source to CPF and CPU/GPU code.}
+\end{figure*}

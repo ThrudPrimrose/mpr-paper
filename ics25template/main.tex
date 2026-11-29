@@ -258,7 +258,7 @@
 % Symbols carry table meaning independently of color; bold green marks a better value in a stated direction.
 \newcommand{\featfull}{\textcolor{codedesc}{\ding{51}}}
 \newcommand{\featpart}{\textcolor{srcdata}{$\circ$}}
-\newcommand{\featabsent}{\textcolor{cpfmuted}{\ding{55}}}
+\newcommand{\featabsent}{\textcolor{red!75!black}{\ding{55}}}
 \newcommand{\tabbest}[1]{\textcolor{codedesc}{\textbf{#1}}}
 %%
 %% end of the preamble, start of the body of the document source.
@@ -311,7 +311,7 @@
 \begin{abstract}
 Coding agents can optimize numerical kernels, but inferring legality from diverse source spellings and unstated premises
 repeats analysis and risks incorrect parallelization. We present the Canonical Parallel Form (\cpf), a target-neutral
-intermediate representation that records per-loop outcomes, array facts and provenance, lifted operators, run-time guards,
+intermediate representation that records per-loop outcomes, array facts and provenance, lifted operators, runtime guards,
 and conflict witnesses for code generation and agent optimization. Three deterministic stages normalize loop and storage
 spellings, recover library operators, and derive parallelism. The Analyzable Control Domain admits order-independent
 satisfiability modulo theories queries for affine, polynomial, and indirect loops whose control and indices are independent

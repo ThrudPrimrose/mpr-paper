@@ -4,12 +4,6 @@
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codec]
-// Complete pipeline for Fig. 1a: source -> CPF -> CPU C.
-// Summary of the loop comments below.
-//   parallel: i (independent), k (+ reduction),
-//     i2/i3 (independent); scan_sum (+ scan)
-//   sequential: t (dependence on y[0:N])
-// cpf: all loops classified
 // sequential -- proven dependence on y[0:N]: an
 //   iteration reads what an earlier one wrote
 //   (witness N=1, T=2, K=1, t=0, t=1); x (x = y)
@@ -35,8 +29,7 @@ for (int64_t t = 0; t < T; t += 1) {
   // parallel -- scan: each output combines all
   //   earlier inputs (two per-thread passes)
   if (K < N)
-    scan_sum(&s[K], &y[K], N - K,
-             /*seed*/ y[K - 1]);
+    scan_sum(&s[K], &y[K], N - K, y[K - 1]);
   // parallel -- independent
   #pragma omp parallel for
   for (int64_t i3 = 0; i3 < N; i3 += 1)
@@ -76,10 +69,28 @@ outcomes; fusion, layout, and index edits require rechecking. Final submissions 
 \cpf configuration uses a verified starting file and its skill document. \emph{Bare} removes the comments and legend,
 and \emph{nospec} exposes the canonical form before target specialization.
 
-\paragraph{Limitations and threats to validity.} Canonicalization uses a fixed sequence of rewrites that is not
-confluent, with six ordered 2D skews and a 50M-unit Z3 resource cap. Time tiling is outside this sequence.
-Reassociation/distributivity, overflow-free indexing,
-and non-aliasing remain trusted premises. Full builds take 11--19\,s median. Canonicalization spends 95\%--99\% of its
-time outside native Z3/\isl, which have a combined median below 1\,ms. The variability protocol covers four kernels,
-and source-variant comparisons use coarse IR shapes to assess structural consistency. The agent ablations vary \cpf delivery and annotations; starting
-from third-party auto-parallelizer output remains untested.
+\begin{table}[!t]
+\centering
+\small
+\tablegridsetup
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabularx}{\linewidth}{@{}l|>{\raggedright\arraybackslash}X c c@{}}
+\toptable
+Configuration & Starting code & Comments & Skill \\
+\midtable
+\emph{none} & original source & -- & -- \\
+\emph{none} (no facts)$^{*}$ & original source without array facts & -- & -- \\
+\rowsep
+\emph{cpf-std} & standard \cpf output & \checkmark & full \\
+\emph{cpf-std} (bare)$^{*}$ & standard \cpf output & -- & form only \\
+\rowsep
+\emph{cpf-lean} & single-file \cpf & \checkmark & full \\
+\emph{cpf-lean} (bare)$^{*}$ & single-file \cpf & -- & form only \\
+\emph{cpf-lean} (nospec)$^{*}$ & unspecialized \cpf & \checkmark & full \\
+\emph{cpf-lean} (no facts)$^{*}$ & single-file \cpf without array facts & \checkmark & full \\
+\bottable
+\end{tabularx}
+\caption{Agent configurations; $^{*}$ marks one-factor ablations. \emph{Full} skills explain the form and comments;
+\emph{form only} omits that explanation.}
+\label{tab:ladder}
+\end{table}

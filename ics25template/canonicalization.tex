@@ -2,16 +2,6 @@
 \section{Canonicalization}
 \label{sec:canon}
 
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=\textwidth]{figs/cpf-pipeline}
-\caption{Target-neutral Stages 1--3 establish \cpf on one step of \Cref{fig:running} before CPU/GPU specialization or
-agent lowering (\texttt{row(i)}, \texttt{v}, \texttt{c} abbreviate \texttt{[row\_ptr[i]:row\_ptr[i+1]]}, \texttt{val},
-\texttt{col}).}
-\label{fig:pipeline}
-\Description{Diagram of the canonicalization and specialization pipeline from source to CPF and CPU/GPU code.}
-\end{figure*}
-
 Three target-neutral canonicalization stages establish Conditions~(i)--(iii) of \cpf before any hardware mapping
 (\Cref{fig:pipeline}): normalization removes false (storage) dependences, semantic lifting replaces algebraic
 recurrences with library operators, and parallelism derivation classifies remaining loops and selectively fuses legal
@@ -178,42 +168,52 @@ Remaining polynomial, indirect, and guarded \acd loops escalate to Z3~\cite{de_m
 integer arithmetic with read-only arrays and pure functions under a deterministic 50M-unit internal resource limit
 (\texttt{rlimit}). Polynomial guards (\code|i*i < N|) and symbolic-stride writes (\code|a[i*inc]| in
 TSVC~\cite{maleki_evaluation_2011} \texttt{s171}, \Cref{fig:s171}) lie outside affine analysis yet clear directly under
-entry guards or index-set splitting. The guard costs one test per call: the guarded \texttt{s171} runs $5.2\times$ faster than
-sequential C on 24 cores and $54\times$ on the GPU (\Cref{fig:s171}). The early-break kernel in \Cref{fig:s171} stops at
-the first \code|a[i] > K| and captures its index and value. Lifting it to find-first (\Cref{ssec:lift}) replaces the
-exit with a parallel minimum-index reduction followed by one capture, so it pays off once the first hit lies late. With the hit at 1\% of $N$, the sequential loop is
-fastest on the CPU ($0.08\times$). At 50\%, the search is $3.5\times$ faster on the CPU and $51\times$ on the GPU.
+entry guards or index-set splitting. The guard costs one test per call: the guarded \texttt{s171} runs $5.4\times$ faster than
+sequential C on 24 cores and $55\times$ on the GPU (\Cref{sfig:s171-versioned}). The early-break kernel in
+\Cref{sfig:early-break} stops at the first \code|a[i] > K| and captures its index and value. Lifting it to find-first
+(\Cref{ssec:lift}) replaces the exit with a parallel minimum-index reduction followed by one capture, so it pays off once
+the first hit lies late. With the hit at 1\% of $N$, the sequential loop is fastest on the CPU ($0.11\times$). At 50\%,
+the search is $5.2\times$ faster on the CPU and $74\times$ on the GPU.
 
-\begin{figure}[t]
-\begin{lstlisting}[style=codekernel]
-(*\codedesc{\# TSVC s171: for i in [0:N]: a[i*inc] += b[i]}*)
-# parallel -- guard inc != 0, one test per call:
-#   no iteration writes what another reads
+\begin{figure*}[t]
+\centering
+\begin{subfigure}[t]{0.46\textwidth}
+\centering
+\begin{lstlisting}[style=codekernel,numbers=none,xleftmargin=0pt]
+# parallel -- guard inc != 0: distinct writes
 if inc != 0:
     doall i in [0:N]:
         a[i*inc] += b[i]
-# parallel -- inc == 0: every i adds into a[0],
-#   an associative + reduction
+# parallel -- inc == 0: associative + reduction
 else:
     a[0] += reduce(+, b[0:N])
 \end{lstlisting}
-\begin{lstlisting}[style=codekernel]
-# Early-break input: first a[i] > K
+\includegraphics[width=\linewidth]{figs/microbench-s171}
+\caption{Versioned \cpf for TSVC \texttt{s171}: $\mathit{inc}\neq0$ selects parallel updates; $\mathit{inc}=0$ reduces
+into \texttt{a[0]}.}
+\label{sfig:s171-versioned}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.52\textwidth}
+\centering
+\begin{lstlisting}[style=codekernel,numbers=none,xleftmargin=0pt]
+(*\codedesc{\# Input: capture the first a[i] > K}*)
 first, value = -1, -1
 for i in [0:N]:
     if a[i] > K:
         first, value = i, a[i]
         break
-# CPF: parallel min-index reduction + one capture
+(*\codedesc{\# CPF: parallel min-index reduction + one capture}*)
 \end{lstlisting}
-\includegraphics[width=\linewidth]{figs/microbench-guards}
-\caption{Loop versioning guards TSVC \texttt{s171} with $\mathit{inc}\neq0$; its fallback is a $+$ reduction. The second
-code block gives the early-break input. The plot times both versioned branches and find-first with a planted or absent
-hit ($N=64$M, one MI300A, medians of 20 runs, 95\% confidence intervals). Labels and dashed lines compare against
-sequential C.}
+\includegraphics[width=\linewidth]{figs/microbench-early-break}
+\caption{The early-break input becomes find-first: a parallel minimum-index reduction followed by one capture.}
+\label{sfig:early-break}
+\end{subfigure}
+\caption{Loop versioning and find-first on one MI300A ($N=64$M, medians of 20 runs, 95\% confidence intervals). Labels
+and dashed lines compare against sequential C.}
 \label{fig:s171}
-\Description{Pseudocode of a conditionally parallel loop and an early-break loop that captures the first index and value above a threshold, followed by bar charts of guarded-loop and early-exit runtimes on CPU and GPU.}
-\end{figure}
+\Description{Two separate examples, each with pseudocode and a runtime plot. Left, TSVC s171 is versioned on inc and measured for nonzero and zero strides. Right, an early-break input that captures the first value above a threshold is lowered to find-first and measured with the first hit at several positions or absent.}
+\end{figure*}
 
 \paragraph{Outcomes, witnesses, and supporting rewrites.}
 Every loop remaining after Stage~2 exits Stage~3 with one of the four analysis outcomes of \Cref{sec:model}
@@ -224,7 +224,8 @@ fallback, or an outer wavefront diagonal. Neither verdict rules out another para
 exits \emph{Unknown} on one of three triggers: (i)~outside the \acd, (ii)~Z3 exhausting its 50M \texttt{rlimit}, or
 (iii)~a \sat conflict query where no unconditional witness, entry guard, or index-set splitting succeeds. On the running example,
 step $t$ receives witness $(N{=}1, T{=}2, K{=}1, t{=}0,1)$, whereas \code|a[i] = a[i-k]| depends on free parameter $k$
-and gets no unconditional witness.
+and gets no unconditional witness. Three supporting rewrites expand what these levels prove: loop versioning, array
+renaming, and index-set splitting.
 
 \paragraph{Loop versioning and premises.}
 Some loops are parallel only when an input property holds. In \Cref{fig:s171}, \code|inc != 0| makes every iteration

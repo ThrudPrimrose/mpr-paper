@@ -11,11 +11,20 @@ Pluto~\cite{moses_polygeist_2021}; Tiramisu separates algorithms, schedules, and
 lowering~\cite{baghdadi_tiramisu_2019}. Parallel IRs~\cite{pdg, sarkar_parallel_1994, schardl_tapir_2017,
 su_parallel-semantics_2026}, MLIR dialects~\cite{lattner_mlir_2021, chelini_progressive_2021}, HLFIR~\cite{
 flang_hlfir_2023, brown_flang_2024}, and \sdfg{}s~\cite{ben-nun_stateful_2020, ziogas_datacentric_python_2021}
-preserve structured loops or arrays. \cpf retains target/schedule separation while recording non-affine array facts and
-per-loop outcomes in one IR shared by target specialization and agent-editable C/CUDA/HIP. Proof-carrying
+preserve structured loops or arrays. LLVM also carries semantic assumptions through \code|llvm.assume| and alias
+metadata. Its access groups and \code|llvm.loop.parallel_accesses| can establish the absence of loop-carried memory
+dependences when their coverage requirements hold~\cite{llvm_langref_2026}. TensorIR blocks carry iterator domains and
+constraints in their signatures and support constrained schedule transformations~\cite{feng_tensorir_2023}. Liu et al.\
+verify series of source-to-source scheduling rewrites for tensor programs in a pure functional array
+language~\cite{liu_verified_2022}. \cpf records non-affine array facts and per-loop analysis outcomes, with its own
+conflict witnesses, guards, and blockers, in one IR shared by target specialization and agent-editable C/CUDA/HIP.
+Proof-carrying
 code~\cite{necula_proof-carrying_1997}, certifying compilers~\cite{necula_certifying_1998}, and translation
 validation~\cite{pnueli_translation_1998, necula_translation_2000} motivate retained evidence; \cpf records analysis
-results rather than independently checkable proof certificates.
+results instead of independently checkable proof certificates. OpenMP~6.1 defines \emph{canonical loop nest form} for
+loop-nest-associated constructs and \emph{canonical loop sequence form} for loop-sequence-associated
+constructs~\cite{openmp_arb_2026}. These forms specify loop structure for construct association; \cpf records
+whole-program analysis outcomes and their evidence.
 
 \paragraph{Operator lifting and non-affine dependence analysis.}
 Privatization~\cite{tu_automatic_1994}, array Static Single Assignment~\cite{knobe_array_1998}, constraint
@@ -39,5 +48,9 @@ and spend millions of tokens~\cite{bai_tokens_2026, dai_cudaagent_2026, erol_cos
 Compiler-guided agents supply graph predictions~\cite{mahmud_autoparllm_2025}, hotspot dependences~\cite{
 qian_repoomp_2026}, LLVM facts~\cite{qin_tritonpilot_2026}, or compiler remarks~\cite{deo_remarks_2026,
 ma_deterministic_2026}; ComPilot checks agent-proposed schedules during optimization~\cite{merouani_agentic_2025}.
-\cpf performs normalization and parallelism analysis before agent interaction, then exposes guards, witnesses, and
-blockers in C/CUDA/HIP while retaining the same results for target specialization.
+Separate tasks include learned LLVM option selection~\cite{cummins_large_2023,cummins_llmcompiler_2025}, learned OpenMP
+generation evaluated by directive metrics~\cite{bhattacharjee_ompilot_2025}, iterative OpenMP/CUDA translation with
+compiler/output feedback~\cite{dearing_lassi_2024}, and iterative Fortran-to-Kokkos translation and testing~\cite{
+gupta_kokkos_2026}. Compilation and output comparison in these systems validate individual runs without proving general
+loop legality. \cpf performs normalization and parallelism analysis before agent interaction, then exposes guards, witnesses, and blockers
+in C/CUDA/HIP while retaining the same results for target specialization.

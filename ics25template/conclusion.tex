@@ -14,3 +14,11 @@ test agent speed-ups, token costs, and variability, and measure scientific and p
 floating-point semantics (\pending{E1--E3, E5, E7, matched-FP: measured outcomes}). The same recorded operators,
 outcomes, guards, and witnesses feed target code generation and agent optimization, so each consumer starts from
 established parallel structure.
+
+\paragraph{Limitations and threats to validity.} Canonicalization uses a fixed sequence of rewrites that is not
+confluent, with six ordered 2D skews and a 50M-unit Z3 resource cap. Time tiling is outside this sequence.
+Reassociation/distributivity, overflow-free indexing, and non-aliasing remain trusted premises. Full builds take
+11--19\,s median. Canonicalization spends 95\%--99\% of its time outside native Z3/\isl, which have a combined median
+below 1\,ms. The variability protocol covers four kernels, and source-variant comparisons use coarse IR shapes to assess
+structural consistency. The agent ablations vary \cpf delivery and annotations; starting from third-party
+auto-parallelizer output remains untested.
