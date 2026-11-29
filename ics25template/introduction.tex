@@ -49,6 +49,7 @@ an order. \Cref{sfig:running-cpf} answers these questions for the example.
 
 \begin{figure}[t]
 \centering
+\begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel,xleftmargin=1.7em,mathescape=false]
 (*\codedesc{\# QE: !\$omp do over the blocks of G vectors}*)
 for iblock in [0:numblock]:
@@ -57,15 +58,13 @@ for iblock in [0:numblock]:
       # unstated: nl injective (needed for race-free iblock)
 (*\codehlline*)      rhoc[nl[ig]] += aux[na,ig] * eigts1[na, mill[ig,0]+nr1]
 \end{lstlisting}
-\caption{Augmentation-charge scatter of \texttt{addusxx\_g} in Quantum {ESPRESSO} (QE)~\cite{giannozzi_qe_2017},
-\texttt{PW/src/us\_exx.f90}, in C order with QE's loops and strides. The parallel loop over blocks of G vectors is free of races
-only because the fast Fourier transform index map \texttt{nl} holds no grid point twice (highlighted line~6); the code neither states nor
-checks this property. \pending{QE version or commit for the reproduced source}.}
+\caption{\texttt{addusxx\_g}, \texttt{PW/src/us\_exx.f90}, in C order. \pending{QE version or commit}}
 \label{fig:qe-addus}
-\Description{Python-like loop nest: blocks of G vectors (parallel in QE), atoms, and the G vectors of a block, adding
-each atom's charge to the fast Fourier transform grid through the index map nl, with the scatter line highlighted.}
+\end{subfigure}
 
-\vspace{0.6em}
+\vspace{0.4em}
+\begin{subfigure}{\linewidth}
+\centering
 \small
 \begin{tabular}{@{}l|c|c@{}}
 \toptable
@@ -79,11 +78,18 @@ Qwen3.8-27B & \multicolumn{2}{c}{\pending{rerun}} \\
 Qwen3.5-397B-A17B & \multicolumn{2}{c}{\pending{rerun}} \\
 \bottable
 \end{tabular}
-\vspace{2pt}
-\captionof{table}{Blind optimization of this scatter without the injectivity fact: answers out of 20 that
-parallelize it race-free for any \texttt{nl} (atomics, a reduction, or a run-time duplicate check). Read from the code,
-not run. \pending{three models: rerun with 64k tokens}}
+\caption{Answers out of 20 that parallelize (a) race-free for any \texttt{nl} (atomics, a reduction, or a run-time
+duplicate check), the fact unstated. Read from the code, not run. \pending{three models: rerun with 64k tokens}}
 \label{tab:e8-blind}
+\end{subfigure}
+\caption{Augmentation-charge scatter of Quantum {ESPRESSO} (QE)~\cite{giannozzi_qe_2017} and how often models
+parallelize it safely. The parallel block loop is race-free only because the fast Fourier transform index map
+\texttt{nl} holds no grid point twice (line~6); the code neither states nor checks this property.}
+\label{fig:qe-e8}
+\Description{(a) Python-like loop nest: blocks of G vectors (parallel in QE), atoms, and the G vectors of a block,
+adding each atom's charge to the fast Fourier transform grid through the index map nl, with the scatter line
+highlighted. (b) A table of six models with the number of race-free parallel answers out of 20 in C and HIP; three
+models are pending.}
 \end{figure}
 
 Some of these orders depend on the input data. Quantum {ESPRESSO} runs the scatter of \Cref{fig:qe-addus} in parallel
