@@ -93,8 +93,9 @@ primitives. \emph{Find-first} locates the first iteration satisfying an exit con
 predicate reads no loop-written state into a min-index reduction plus a bounded loop over the prefix before the hit. A
 conflict-free prefix becomes a Parallel Loop (specialized with short-circuiting chunked cancellation); otherwise, the
 bounded loop stays sequential. \emph{Stream compaction} selects elements satisfying a condition while preserving their
-order. It replaces a loop that appends these elements through a monotonically increasing write cursor with a parallel
-predicate mask, an exclusive prefix \texttt{Scan}, and a parallel scatter. Algebraic
+order. It replaces a loop that appends these elements through a monotonically increasing write cursor
+(\texttt{if p[i]: b[n] = a[i]; n += 1}) with a parallel predicate mask, an exclusive prefix \texttt{Scan}
+(\texttt{pos = exscan(+, p)}), and a parallel scatter (\texttt{doall i: if p[i]: b[pos[i]] = a[i]}). Algebraic
 reassociation exposes parallelism in reductions and scans whose raw loops carry \raw dependences. Each rule verifies
 accumulator isolation, non-aliasing outputs, and operator equivalence (preserving \texttt{argmin}/\texttt{argmax}
 tie-breaking).
@@ -102,7 +103,8 @@ tie-breaking).
 Four mechanisms generalize lifting beyond rigid syntax. First, scan, rank-$k$, and \texttt{symm} rules evaluate one
 iteration symbolically and check zero difference from the operator definition, catching algebraically reordered
 spellings such as \texttt{C[i,j] += A[j,k] * (alpha * A[i,k])}. Second, scalar recurrences lift to parallel state scans
-via associative function composition~\cite{fisher_scans_1994, mytkowicz_data-parallel_2014} when the solver proves a
+via associative function composition~\cite{fisher_scans_1994, mytkowicz_data-parallel_2014}, as
+\texttt{y[i] = s[i] + y[i-1]} becomes \texttt{y[K:N] = scan(+, s[K:N], seed=y[K-1])} in \Cref{sfig:running-cpf}, when the solver proves a
 finite state space or affine steps over reals (using associativity and distributivity) or $\mathrm{GF}(2)$ (decay
 recurrences, cyclic redundancy checks). Third, whole-nest control-flow rules match find-first (before loop distribution so
 exit guards stay attached), stream compaction, and unpivoted LU across elimination spellings. Fourth, scan rules re-run
