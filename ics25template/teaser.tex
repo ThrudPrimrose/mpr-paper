@@ -42,7 +42,8 @@ for t in [0:T]:
 \end{subfigure}
 \caption{Running example, its guarded update in five views, and its runtime. The program graph exposes
 abstract-array subsets, and \cpf splits line~8 at $\min(K, N)$ into a \texttt{doall} and a sequential recurrence
-(a scan in \Cref{sfig:running-cpf}). Green comments describe code, purple ones state legality facts;
+(a scan in \Cref{sfig:running-cpf}). In all listings, green comments describe code, purple comments state what
+\cpf proved or assumes and open with \texttt{parallel}, \texttt{sequential}, or \texttt{assumes}, and
 \texttt{[a:b]} is half-open.}
 \label{fig:teaser}
 \Description{Three stacked panels: (a) input source code with shaded line 8 and a curved arrow pointing down to (b) five representations of the distributed guarded update (pseudocode, CFG, PDG, program graph, and Canonical Parallel Form), and (c) a bar chart of the example's runtime without CPF (Numba, GCC) and as CPF on the CPU and GPU. Only the Numba bar is measured; GCC is pending and the hatched CPF bars are estimates.}

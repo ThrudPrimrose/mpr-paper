@@ -39,7 +39,7 @@ faster than sequential C, the faster of the two baselines.
 \centering
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
-(*\codedesc{\# f pure: reads only its arguments, writes nothing}*)
+# assumes: f pure (reads only its arguments, writes nothing)
 for i in [0:N-K]:
     A[i] = f(A[i], A[i+K])
 \end{lstlisting}
@@ -51,6 +51,7 @@ for i in [0:N-K]:
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
 snap[K:N] = A[K:N]
+# parallel -- reads the copy snap, never A[i+K]
 doall i in [0:N-K]:
     A[i] = f(A[i], snap[i+K])
 \end{lstlisting}
@@ -61,7 +62,7 @@ doall i in [0:N-K]:
 \subfigsep
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
-(*\codedesc{\# guard: N-K > K*(T+1)}*)
+# parallel -- guard N-K > K*(T+1)
 (*\codedesc{\# s(c) = min(K + c*C, N-K) for c in [0..T]}*)
 (*\codedesc{\# save K boundary cells at every s(c)}*)
 doall c in [0:T+1]:

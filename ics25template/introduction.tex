@@ -56,7 +56,7 @@ an order. \Cref{sfig:running-cpf} shows the answers for the example.
 for iblock in [0:numblock]:
   for na in [0:nat]:
     for ig in [iblock*bs : min(ngms, (iblock+1)*bs)]:
-      # unstated: nl injective (needed for race-free iblock)
+      # assumes (never stated): nl injective, so iblock is race-free
 (*\codehlline*)      rhoc[nl[ig]] += aux[na,ig] * eigts1[na, mill[ig,0]+nr1]
 \end{lstlisting}
 \caption{\texttt{addusxx\_g}, \texttt{PW/src/us\_exx.f90}, in C order. \pending{QE version or commit}}
