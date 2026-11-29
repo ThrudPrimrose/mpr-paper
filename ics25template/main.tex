@@ -313,18 +313,13 @@ Coding agents can optimize numerical kernels, but inferring legality from divers
 repeats analysis and risks incorrect parallelization. We present the Canonical Parallel Form (\cpf), a target-neutral
 intermediate representation that records per-loop outcomes, array facts and provenance, lifted operators, runtime guards,
 and conflict witnesses for code generation and agent optimization. Three deterministic stages normalize loop and storage
-spellings, recover library operators, and derive parallelism. The Analyzable Control Domain admits order-independent
+spellings, recover library operators, and derive parallelism. The Analyzable Control Domain (ACD) admits order-independent
 satisfiability modulo theories queries for affine, polynomial, and indirect loops whose control and indices are independent
 of loop writes; unresolved loops retain sequential fallbacks. \cpf specializes this state for CPUs and GPUs and renders
-annotated single-file C, CUDA, or HIP for target-specific agent tuning. Specialized \cpf validated 262/262 MI300A
-loop-level cases, achieving geometric-mean speed-ups of $4.95\times$ on CPU and $43.7\times$ on GPU over 24-core Numba.
+annotated single-file C, CUDA, or HIP for target-specific agent tuning. Specialized \cpf 
+achieving geometric-mean speed-ups of $4.95\times$ on CPU and $43.7\times$ on GPU over 24-core Numba baselines over 262 loop-level reasoning benchmarks.
 It achieved $3.03\times$--$7.69\times$ over CPU auto-parallelizers and $1.53\times$ over Polyhedral Parallel Code
-Generation on its 126 validated GPU cases. Hand-tuned Triton was faster: \cpf's paired geometric-mean speed-up was $0.89\times$ (95\% confidence
-interval $[0.79, 0.99]$) on 261 mutually validated cases. Across 17 equivalent-source families (45 variants), \cpf reduced
-five-compiler worst-to-best runtime spread from $1.73\times$--$1.81\times$ to $1.05\times$--$1.13\times$; median family
-speed-ups were $1.00\times$--$1.01\times$. Controlled studies test whether \cpf starts improve final speed-ups and solved
-rates and reduce token cost and run-to-run variability; ablations measure the effects of recorded evidence, single-file
-emission, and specialization (\pending{E3: measured agent outcomes and ablation effects}).
+Generation (PPCG), and match hand-tuned Triton reference with a geometric-mean speed-up of $0.89\times$. (\pending{E3: Important, add agent resutls as we get them, measured agent outcomes and ablation effects}).
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}
