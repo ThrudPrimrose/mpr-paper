@@ -296,13 +296,44 @@ times smaller \cpf makes it (\emph{Smaller}), and Src./\cpf speed-up.}
 
 \begin{figure}[!t]
 \centering
+\begin{subfigure}[b]{0.66\linewidth}
+\begin{lstlisting}[style=codekernel,numbers=none,xleftmargin=0pt,basicstyle=\ttfamily\scriptsize\color{codetxt}]
+(*\codedesc{\# \ding{72} row walk: 4-level tile, j innermost}*)
+for i1 in range(1, N-1, 13):
+  (*\codedesc{\# ... 7 more tile loops: 13, 7, 19, 3}*)
+    for i in range(i4, min(i4+3, ...)):
+      for j in range(j4, min(j4+3, ...)):
+        B[i,j] = 0.2*(A[i,j] + A[i,j-1] + ...)
+(*\codedesc{\# \ding{54} column walk: 64-wide tile, i innermost}*)
+for ii in range(1, N-1, 64):
+  for jj in range(1, N-1, 64):
+    for j in range(jj, min(jj+64, N-1)):
+      for i in range(ii, min(ii+64, N-1)):
+        B[i,j] = 0.2*(A[i,j] + A[i,j-1] + ...)
+\end{lstlisting}
+\caption{The two variants of \texttt{jacobi2d\_\allowbreak sweep\_\allowbreak copy} (time loop and copy-back omitted).}
+\label{sfig:e5-variants}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.31\linewidth}
+\centering
+\includegraphics[width=\linewidth]{figs/e5-spellings-strip}
+\caption{Runtime of each variant.}
+\label{sfig:e5-strip}
+\end{subfigure}
+\subfigsep
+\begin{subfigure}{\linewidth}
 \includegraphics[width=\linewidth]{figs/e5-spellings}
+\caption{Worst-to-best ratio per family.}
+\label{sfig:e5-ratio}
+\end{subfigure}
 \caption{Worst-to-best runtime ratio of equivalent variants (slowest over fastest; $1\times$: all equally fast; 1 thread,
-no-fast-math \texttt{-O3}, Epyc~7742) for source and \cpf: the six families whose source ratio exceeds $1.2\times$ and
-the 17-family geometric mean.
-Bars show five-compiler geometric mean, markers each compiler, and labels \cpf speed-up over source.}
+no-fast-math \texttt{-O3}, Epyc~7742) for source and \cpf. In (b), the source variants of (a) run $41\times$ apart
+(\ding{72} 4.4\,ms, \ding{54} 180\,ms) and their \cpf forms $1.03\times$ apart (0.63\,ms, 0.65\,ms); that pair of ratios
+is the first family in (c). (c) shows the six families whose source ratio exceeds $1.2\times$ and the 17-family
+geometric mean. Bars and the points of (b) show five-compiler geometric means, markers each compiler, and labels \cpf
+speed-up over source.}
 \label{fig:e5-spellings}
-\Description{Log-scale bar chart of source versus CPF worst-to-best runtime ratio of equivalent variants for six kernel families and the 17-family geometric mean, with one marker per compiler on each bar and bold CPF speed-up labels.}
+\Description{Three panels. (a) Two Python loop nests of the Jacobi 2D family: a 4-level tile with j innermost, marked by a star, and a 64-wide tile with i innermost, marked by a cross. (b) A log-scale runtime strip: as source, the star runs at 4.4 ms and the cross at 180 ms, a 41x ratio; as CPF, both run near 0.64 ms, a 1.03x ratio. (c) Log-scale bar chart of source versus CPF worst-to-best runtime ratio for six kernel families and the 17-family geometric mean, with one marker per compiler on each bar and bold CPF speed-up labels.}
 \end{figure}
 
 Normalization and lifting make equivalent source variants alike in structure and runtime
