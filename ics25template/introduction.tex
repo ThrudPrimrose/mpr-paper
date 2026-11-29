@@ -42,8 +42,32 @@ each atom's charge to the fast Fourier transform grid through the index map nl, 
 Some of these orders depend on the input data. Quantum {ESPRESSO} runs the scatter of \Cref{fig:qe-addus} in parallel
 because its index map \texttt{nl} is injective, a fact the code neither states nor checks. An agent that recognizes
 the scatter but not its premise writes the same parallel loop for any index map, and a repeated index then loses
-updates. \pending{E8 blind data-facts study, experiments/E8-blind-facts: X\% of N answers from Y models parallelized
-this loop without atomics or a reduction although no stated fact made it legal; with the fact stated, Z\%.}
+updates. We asked six open-weight models to optimize this kernel 20 times each, in C and HIP, without stating the
+property (\Cref{tab:e8-blind}). Of the 115 answers read so far, 13 (11\%) from two of the three models with answers
+parallelized the scatter without atomics, a reduction, or a run-time check. \pending{E8: the three remaining models,
+and the setting with the fact stated}
+
+\begin{table}[t]
+\centering
+\caption{Blind optimization of the \Cref{fig:qe-addus} scatter without the injectivity fact: answers out of 20
+repetitions that parallelize it free of races for any \texttt{nl} (an atomic update, a reduction, or a run-time
+duplicate check with a sequential fallback). Sequential and missing answers count as not parallelized. Read from the
+code, not run. \pending{GLM-5.3 and Qwen3.8 spent the whole 32k-token budget reasoning; rerun with 64k tokens}}
+\label{tab:e8-blind}
+\small
+\begin{tabular}{@{}l|c|c@{}}
+\toptable
+Model & C & HIP \\
+\midtable
+Kimi-K3.1-Pro & 15/20 & 20/20 \\
+gpt-oss-120b & 13/20 & 19/20 \\
+Mistral-Small-3.2-24B & 0/20 & 18/20 \\
+GLM-5.3 & \multicolumn{2}{c}{\pending{rerun}} \\
+Qwen3.8-27B & \multicolumn{2}{c}{\pending{rerun}} \\
+Qwen3.5-397B-A17B & \multicolumn{2}{c}{\pending{rerun}} \\
+\bottable
+\end{tabular}
+\end{table}
 
 Auto-parallelizers and remark-guided agent pipelines address parts of this workflow. Auto-parallelizers~\cite{dave_cetus_2009, blume_polaris_1995, hall_maximizing_1996} emit one fixed target build. Dependence and polyhedral
 frameworks~\cite{grosser_polly_2012, bondhugula_practical_2008, strout_sparse_2018, mohammadi_sparse_2019} expose
