@@ -18,7 +18,7 @@ for t in [0:T]:
 \label{sfig:running-source}
 \end{subfigure}
 
-\vspace{0.55em}
+\subfigsep
 \begin{subfigure}{\linewidth}
 \centering
 \tikz[remember picture,baseline]{\node[inner sep=0pt,anchor=south west] (ppgimg)
@@ -32,7 +32,7 @@ for t in [0:T]:
   -- ++(-0.26cm,0)
   |- ([xshift=0.25em,yshift=-0.88cm]ppgimg.north west);
 \end{tikzpicture}
-\vspace{0.55em}
+\subfigsep
 \begin{subfigure}{\linewidth}
 \centering
 \IfFileExists{figs/running-example-runtimes.pdf}{\includegraphics[width=\linewidth]{figs/running-example-runtimes.pdf}}{%

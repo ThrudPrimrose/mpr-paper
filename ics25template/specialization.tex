@@ -47,7 +47,7 @@ for i in [0:N-K]:
 \label{sfig:spec-input}
 \end{subfigure}
 
-\vspace{0.35em}
+\subfigsep
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
 snap[K:N] = A[K:N]
@@ -58,7 +58,7 @@ doall i in [0:N-K]:
 \label{sfig:spec-snap}
 \end{subfigure}
 
-\vspace{0.35em}
+\subfigsep
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
 (*\codedesc{\# guard: N-K > K*(T+1)}*)
@@ -77,7 +77,7 @@ doall c in [0:T]:
 \caption{CPU lowering with a prologue and parallel chunks, saving $K(T+1)$ boundary values in \texttt{seam}.}
 \label{sfig:spec-cpu}
 \end{subfigure}
-\vspace{0.35em}
+\subfigsep
 \begin{subfigure}{\linewidth}
 \centering
 \includegraphics[width=\linewidth]{figs/microbench-antidep-affine-k8}

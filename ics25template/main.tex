@@ -112,9 +112,16 @@
 \usepackage{caption}
 \usepackage{subcaption}
 \captionsetup[subfigure]{justification=raggedright,singlelinecheck=false}
-% Tighter caption gaps: the default skips stack below a last subfigure caption.
-\captionsetup[subfigure]{skip=2pt}
-\captionsetup[figure]{skip=4pt}
+% Float spacing, set once for the whole paper (user 11-29): caption gaps, the gap between stacked subfigures
+% (\subfigsep, used instead of ad-hoc \vspace), and the gaps between floats and the text around them.
+\captionsetup[subfigure]{skip=2pt,belowskip=0pt}
+\captionsetup[figure]{skip=4pt,belowskip=0pt}
+\newcommand{\subfigsep}{\vspace{3pt}}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
 % Table captions sit below their tables (user 11-29).
 \captionsetup[table]{position=below,skip=4pt}
 \usepackage{cuted}
