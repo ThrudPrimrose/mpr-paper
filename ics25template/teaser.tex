@@ -40,7 +40,7 @@ the array subsets they access.}
 \IfFileExists{figs/running-example-runtimes.pdf}{\includegraphics[width=\linewidth,trim=0 0 0 2pt,clip]{figs/running-example-runtimes.pdf}}{%
 \pending{runtimes: experiments/paper-samples/fused-paper-fig1.sbatch, plot\_running\_example.py}}
 
-\caption{Runtime of (a) at $N = 8 \cdot 10^6$ rows, 16 nonzeros per row, $T = 4$, $1 \le K \le 64$, without \cpf (grey) and as \cpf on the CPU and GPU. \pending{GCC results pending}}
+\caption{Runtime of (a) at $N = 8 \cdot 10^6$ rows, 16 nonzeros per row, $T = 4$, $1 \le K \le 64$, without \cpf (grey) and as \cpf on the CPU and GPU. \pending{hatched CPF bars: estimated from the forms' verified speed-ups over GCC -O3; timed CPF columns to run}}
 \label{sfig:running-runtimes}
 \end{subfigure}
 \caption{The running example (a); its guarded update (line~8) as pseudocode, control-flow graph, program dependence
@@ -49,5 +49,5 @@ recurrence, which it lifts to a parallel scan (\Cref{sfig:running-cpf}). In all 
 \cpf proved or assumes and open with \texttt{parallel}, \texttt{sequential}, or \texttt{assumes}, and
 \texttt{[a:b]} is half-open.}
 \label{fig:teaser}
-\Description{Three stacked panels: (a) input source code with shaded line 8 and a curved arrow pointing down to (b) five representations of the guarded update after loop distribution (pseudocode, control-flow graph, program dependence graph, program graph, and Canonical Parallel Form), and (c) a bar chart of the example's runtime without CPF (Numba, GCC) and as CPF on the CPU and GPU. Only the Numba bar is measured; GCC is pending and the hatched CPF bars are estimates.}
+\Description{Three stacked panels: (a) input source code with shaded line 8 and a curved arrow pointing down to (b) five representations of the guarded update after loop distribution (pseudocode, control-flow graph, program dependence graph, program graph, and Canonical Parallel Form), and (c) a bar chart of the example's runtime without CPF (Numba, GCC) and as CPF on the CPU and GPU. The Numba (generated and hand-tuned) and GCC bars are measured; the hatched CPF bars are estimates.}
 \end{figure}

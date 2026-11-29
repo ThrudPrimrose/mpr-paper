@@ -145,6 +145,18 @@ model sampling and changes to generated source can both affect their spread. \pe
 kernel-selection rationale; measure scoring noise by repeatedly judging fixed final artifacts; report solved counts, all-episode
 and solved-episode $\mathrm{sd}(\ln S)$, $p_{\text{Holm}}$, launch signatures, and byte-identical shares.}
 
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/e3-aa}
+\caption{A/A study on \texttt{gem} and \texttt{qe\_addusxx\_g} (MI300A): episode scores without \cpf (grey) and the
+verified speed-up of the \cpf form an episode starts from (yellow). Numbers above the axis count episodes.
+\pending{partial: grey points are earlier HPCAgent-Bench episodes on older benchmark versions; yellow marks the
+expected \cpf start, 20 episodes per kernel, language, model, and arm pending (job 768454,
+\url{experiments/E3-agents/aa-study.sbatch}); no interval until then}}
+\label{fig:e3-aa}
+\Description{Two panels, C on 24 MI300A cores and HIP on the MI300A GPU, each with gem and qe\_addusxx\_g for gpt-oss-120b and Qwen3.8-27B on a log speed-up axis: one or two grey points for earlier no-CPF episodes of gem, none for qe\_addusxx\_g, and a yellow star per cell at the verified speed-up of the CPF start form.}
+\end{figure}
+
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/compilers}
