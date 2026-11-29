@@ -37,52 +37,6 @@ three-tag comment legend without hardware tuning recipes, keeping per-turn conte
 the verified starting file: scheduling edits that preserve iteration spaces and accesses retain those outcomes, whereas
 fusion, layout, or index edits require rechecking. Final submissions are validated numerically as-is.
 
-\begin{figure}[t]
-\begin{lstlisting}[style=codec]
-// Summary of the loop comments below.
-//   parallel: i, k, i2, i3 (reduction into
-//     acc (+); scan)
-//   sequential: t, carried on x[0:N] (via y)
-// cpf: all loops classified
-// sequential -- proven dependence on x[0:N]: an
-//   iteration reads what an earlier one wrote
-//   (witness N=1, T=2, K=1, t=0, t=1); x (x = y)
-//   carries the values to the next iteration
-for (int64_t t = 0; t < T; t += 1) {
-  // parallel -- independent: no iteration writes
-  //   what another reads or writes
-  #pragma omp parallel for
-  for (int64_t i = 0; i < N; i += 1) {
-    double acc = 0.0;
-    // parallel -- reduction: + into acc; the
-    //   other accesses are independent
-    #pragma omp simd reduction(+:acc)
-    for (int64_t k = row_ptr[i]; k < row_ptr[i+1];
-         k += 1)
-      acc += val[k] * x[col[k]];
-    s[i] = acc;
-  }
-  // parallel -- independent
-  #pragma omp parallel for simd
-  for (int64_t i2 = 0; i2 < min(K, N); i2 += 1)
-    y[i2] = s[i2];
-  // parallel -- scan: each output combines all
-  //   earlier inputs (two per-thread passes)
-  if (K < N)
-    scan_sum(&s[K], &y[K], N - K,
-             /*seed*/ y[K - 1]);
-  // parallel -- independent
-  #pragma omp parallel for simd
-  for (int64_t i3 = 0; i3 < N; i3 += 1)
-    x[i3] = y[i3];
-}
-\end{lstlisting}
-\caption{Emitted CPU \cpf for \Cref{fig:running} with shortened names, lowered \texttt{scan\_sum}, and per-loop legality
-comments above each pragma.}
-\label{fig:rendered}
-\Description{C source of a loop nest with a comment above each loop that states its tag.}
-\end{figure}
-
 \paragraph{Agent configurations and ablations.}
 \Cref{tab:ladder} lists the configurations. Baseline \emph{none} starts from the original source and loads no \cpf
 skill. Every \cpf configuration starts from a verified starting file and loads a skill document explaining it, in one of

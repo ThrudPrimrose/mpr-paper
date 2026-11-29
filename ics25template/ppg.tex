@@ -101,7 +101,7 @@ flattens jagged arrays into data and offset arrays, and preserves Fortran dummy-
 Each array or loop fact belongs to one of three provenance tiers:
 \begin{enumerate}[label=(\roman*)]
     \item \emph{Proven} statically from producing code at zero runtime cost~\cite{bhosale_automatic_2021};
-    \item \emph{Guarded} at entry via $O(1)$ scalar checks (e.g., $\mathit{inc}\neq 0$, \Cref{fig:s171}) or $O(N)$
+    \item \emph{Guarded} at entry via $O(1)$ scalar checks (e.g., $\mathit{inc}\neq 0$) or $O(N)$
           hoisted array checks (e.g., nondecreasing \texttt{row\_ptr}~\cite{saltz_runtime_1991}); or
     \item \emph{Declared} by the caller or language rules (C \texttt{restrict}, Fortran non-aliasing, overflow-free
           indexing, lifted reassociation, and caller facts as on line~2 of \Cref{sfig:running-source}).

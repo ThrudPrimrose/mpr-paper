@@ -45,7 +45,7 @@ code, an agent must discover parallel structure, preserve legality, and tune acr
 dependences across independent rows. The indirect bounds \texttt{row\_ptr[i]} lie outside affine domains. For $i \ge K$,
 \texttt{y[i] = s + y[i-1]} is a true flow recurrence (\Cref{fig:ppg-types}). Before tuning, an agent must determine
 which conflicts come from storage reuse, which recurrences encode parallel operators, and which data dependences impose
-an order.
+an order. \Cref{sfig:running-cpf} answers these questions for the example.
 
 \begin{figure}[t]
 \centering
@@ -66,10 +66,6 @@ checks this property. \pending{QE version or commit for the reproduced source}.}
 each atom's charge to the fast Fourier transform grid through the index map nl, with the scatter line highlighted.}
 
 \vspace{0.6em}
-\captionof{table}{Blind optimization of this scatter without the injectivity fact: answers out of 20 that
-parallelize it race-free for any \texttt{nl} (atomics, a reduction, or a run-time duplicate check). Read from the code,
-not run. \pending{three models: rerun with 64k tokens}}
-\label{tab:e8-blind}
 \small
 \begin{tabular}{@{}l|c|c@{}}
 \toptable
@@ -83,6 +79,11 @@ Qwen3.8-27B & \multicolumn{2}{c}{\pending{rerun}} \\
 Qwen3.5-397B-A17B & \multicolumn{2}{c}{\pending{rerun}} \\
 \bottable
 \end{tabular}
+\vspace{2pt}
+\captionof{table}{Blind optimization of this scatter without the injectivity fact: answers out of 20 that
+parallelize it race-free for any \texttt{nl} (atomics, a reduction, or a run-time duplicate check). Read from the code,
+not run. \pending{three models: rerun with 64k tokens}}
+\label{tab:e8-blind}
 \end{figure}
 
 Some of these orders depend on the input data. Quantum {ESPRESSO} runs the scatter of \Cref{fig:qe-addus} in parallel
