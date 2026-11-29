@@ -72,7 +72,7 @@ for iblock in [0:numblock]:
 Model & C & HIP \\
 \midtable
 Kimi-K3.1-Pro & 15/20 & 20/20 \\
-gpt-oss-120b & 13/20 & 19/20 \\
+gpt-oss-120b & 12/20 & 19/20 \\
 Mistral-Small-3.2-24B & 0/20 & 18/20 \\
 GLM-5.3 & \multicolumn{2}{c}{\pending{rerun}} \\
 Qwen3.8-27B & \multicolumn{2}{c}{\pending{rerun}} \\
@@ -98,7 +98,7 @@ Some of these orders depend on the input data. Quantum {ESPRESSO} runs the scatt
 because its index map \texttt{nl} is injective, a fact the code neither states nor checks. An agent that recognizes
 the scatter but not its premise writes the same parallel loop for any index map, and a repeated index then loses
 updates. We asked seven open-weight models to optimize this kernel 20 times each, in C and HIP, without stating the
-property (\Cref{tab:e8-blind}). Of the 115 answers read so far, 13 (11\%) parallelized the scatter with no atomics,
+property (\Cref{tab:e8-blind}). Of the 115 answers read so far, 14 (12\%) parallelized the scatter with no atomics,
 reduction, or run-time check; they came from two of the three models that answered. Such a fact belongs with the
 program, where compilers and agents can both read it. \pending{E8: the three remaining models,
 and the setting with the fact stated}
