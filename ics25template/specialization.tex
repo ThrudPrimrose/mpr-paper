@@ -81,14 +81,14 @@ doall c in [0:T]:
 \begin{subfigure}{\linewidth}
 \centering
 \includegraphics[width=\linewidth]{figs/microbench-antidep-affine-k8}
-\caption{Runtime of both lowerings on CPU (24 cores) and GPU of one MI300A ($N = 64$M, $K = 8$, affine $f$): median of
-20 runs with 95\% confidence intervals (CIs). Labels show speed-up over the faster baseline; the dashed line marks its
-median.}
+\caption{Runtimes on one MI300A ($N=64$M, $K=8$, affine $f$; medians of 20 runs, 95\% confidence intervals (CIs)).
+Labels give speed-up over
+the faster baseline; the dashed line marks its median.}
 \label{sfig:spec-perf}
 \end{subfigure}
-\caption{Target specialization of one anti-dependence ($1 \le K \le N$) for GPU~(b) vs.\ CPU~(c) and measured runtimes
-(d): outer chunks run in parallel while iterations within each chunk run in order. Both lowerings are exact for any pure
-$f$: every read of \texttt{A[i+K]} sees the value before the loop, so $f$ needs no associativity or commutativity.}
+\caption{Both lowerings preserve each pre-loop \texttt{A[i+K]} value for any pure $f$ ($1\le K\le N$), without
+reassociation. GPU copies all read-ahead values (b); CPU runs a parallel prologue and outer chunks with ordered iterations
+inside each chunk (c). Runtimes appear in (d).}
 \label{fig:specialize-antidep}
 \Description{Pseudocode of an anti-dependence as input, with a full copy of read-ahead values for GPU lowering, and with a CPU prologue plus parallel chunks, followed by a bar chart of CPU and GPU runtimes against Numba and sequential C.}
 \end{figure}

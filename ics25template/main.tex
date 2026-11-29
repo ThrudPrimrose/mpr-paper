@@ -255,6 +255,11 @@
 \newcommand{\bottable}{\arrayrulecolor{black}\bottomrule\arrayrulecolor{black}}
 \newcommand{\rowsep}{\arrayrulecolor{cpfrule}\hline}
 \newcommand{\tablegridsetup}{\setlength{\aboverulesep}{0pt}\setlength{\belowrulesep}{0pt}\renewcommand{\arraystretch}{1.18}\arrayrulecolor{cpfrule}}
+% Symbols carry table meaning independently of color; bold green marks a better value in a stated direction.
+\newcommand{\featfull}{\textcolor{codedesc}{\ding{51}}}
+\newcommand{\featpart}{\textcolor{srcdata}{$\circ$}}
+\newcommand{\featabsent}{\textcolor{cpfmuted}{\ding{55}}}
+\newcommand{\tabbest}[1]{\textcolor{codedesc}{\textbf{#1}}}
 %%
 %% end of the preamble, start of the body of the document source.
 \begin{document}
@@ -313,10 +318,10 @@ Analyzable Control Domain, a class of loops whose bounds, guards, and subscripts
 modify. It admits order-independent first-order conflict queries for affine, polynomial, and indirect loops,
 without inductive invariants or speculative rollback. Three target-neutral
 stages normalize source variants, lift algebraic loops into library operators, and analyze residual loops. Array
-and loop metadata store satisfiability modulo theories outcomes: \unsat establishes legality under
-recorded premises, and \sat witnesses unconditional do-all conflicts. Missing facts become
-hoisted entry guards. Compilers specialize the same IR per target, while agents start from single-file C, CUDA, or HIP
-with proven parallelism. Specialized \cpf validates 262/262 MI300A loop-level cases, reaching
+and loop metadata record satisfiability modulo theories outcomes: \unsat establishes legality under
+recorded premises, and \sat witnesses unconditional do-all conflicts. Checkable missing facts become
+hoisted entry guards; unresolved loops retain sequential fallbacks. Compilers specialize the IR per target; agents
+receive annotated single-file C, CUDA, or HIP. Specialized \cpf validates 262/262 MI300A loop-level cases, reaching
 $4.95\times$ CPU and $43.7\times$ GPU over 24-core Numba, $3.03\times$--$7.69\times$ over CPU
 auto-parallelizers, and $1.53\times$ over Polyhedral Parallel Code Generation on GPU ($2.08\times$ validated
 coverage). \cpf's paired geometric-mean speed-up over hand-tuned Triton is $0.89\times$ (95\% confidence interval

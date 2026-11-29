@@ -14,10 +14,8 @@ across equivalent source variants (\Cref{ssec:eval-spellings}).
 \begin{figure*}[t]
 \centering
 \figslot{figs/e3-agents}{\linewidth}{4.0cm}
-\caption{Efficacy of a \cpf start (\emph{cpf-std} and \emph{cpf-lean} vs.\ \emph{none}) on \texttt{llr40} across four
-models: solved counts, task-score ratios (with unedited \cpf starting score and final/start ratio), mutually solved
-speed-up, and weighted-token cost at \texttt{(1,0.1,5)} (95\% CIs). \pending{TODO E3: drawn from
-1.0.5 run records}}
+\caption{\cpf starts vs.\ \emph{none} on \texttt{llr40}: solved counts, task scores, mutually solved speed-up, and
+weighted-token cost \texttt{(1,0.1,5)} (95\% CIs). \pending{TODO E3: drawn from 1.0.5 run records}}
 \label{fig:agents}
 \Description{Forest plot of cpf-std and cpf-lean over none ratios per model, for solved counts, score, speed-up, and weighted-token cost.}
 \end{figure*}
@@ -130,10 +128,8 @@ mainly saves reasoning and edit-compile cycles.
 \begin{figure}[t]
 \centering
 \figslot{figs/e3-ladder}{\linewidth}{3.2cm}
-\caption{Ablations on \texttt{llr40} (gpt-oss-120b, Qwen3.8-27B): output format (\emph{cpf-std} vs.\
-\emph{cpf-lean}), comments and their skill explanation (each form with and without comments), and target specialization
-(\emph{cpf-lean} vs.\ \emph{nospec}), with unedited \cpf and \emph{none} for reference.
-\pending{TODO E3: drawn from 1.0.5 run records}}
+\caption{Output-format, comment/skill, and specialization ablations on \texttt{llr40} (gpt-oss-120b, Qwen3.8-27B), with
+unedited \cpf and \emph{none} for reference. \pending{TODO E3: drawn from 1.0.5 run records}}
 \label{fig:ladder-eval}
 \Description{Small multiples of solved count, build-failure rate, score, cost, and unchanged share across cpf-std and cpf-lean configurations.}
 \end{figure}
@@ -148,10 +144,9 @@ and solved-episode $\mathrm{sd}(\ln S)$, $p_{\text{Holm}}$, launch signatures, a
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/compilers}
-\caption{Compiler baselines on MI300A: boxplots of validated-case speed-ups over 24-core Numba (quartile boxes,
-1.5-IQR whiskers, and outliers), geometric mean (diamond, bold label) with its 95\% log-space CI. Validated cases appear
-in parentheses. The scientific corpus is pending
-(\pending{TODO E1/E2 SciComp}). Triton fails \texttt{tsvc\_2\_s317} pending a fused multiply-add (FMA) re-sweep.}
+\caption{MI300A compiler speed-ups over 24-core Numba on validated cases: quartile boxes, 1.5-IQR whiskers, outliers,
+and geometric means (diamonds) with 95\% log-space CIs. Counts appear in parentheses. \pending{TODO E1/E2 SciComp; Triton
+\texttt{tsvc\_2\_s317} fused multiply-add re-sweep}.}
 \label{fig:compilers}
 \Description{Two side-by-side horizontal boxplots on a shared log speed-up axis, separated by a dashed line: per-case distributions and geometric means of CPF and eleven baselines on CPU and GPU for the loop-level corpus, and an empty panel for the pending scientific corpus.}
 \end{figure*}
@@ -187,10 +182,9 @@ auto-parallel GCC, and Polly, while Numba \texttt{fastmath} crashes on two cases
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/e4-cost}
-\caption{Build and canonicalization cost on MI300A (labels: median seconds). (a) Build time per LLR kernel and system,
-source to binary. (b) \cpf canonicalization time per kernel, run as 24 concurrent four-core processes; Z3 and \isl take
-2.8\% (LLR) and 0.9\% (scientific) of it. (c) Canonicalization time against the loop regions left after
-canonicalization, with a least-squares fit.}
+\caption{Build (a) and canonicalization (b,c) costs on MI300A (median seconds). (b) uses 24 concurrent four-core
+processes; Z3/\isl take 2.8\% (LLR) and 0.9\% (scientific) of canonicalization time. (c) fits time against final loop
+regions.}
 \label{fig:cost}
 \Description{Left, box plots of build seconds per LLR kernel for GCC, GCC auto-parallel, Polly, Pluto, Numba, DaCe auto-optimize and CPF on the CPU and PPCG, Triton, DaCe auto-optimize and CPF on the GPU. Middle, box plots of canonicalization seconds for LLR and SciComp. Right, a log-log scatter of canonicalization seconds against final loop regions, rising with region count, with WarpX gather, LULESH and CloudSC at the top right.}
 \end{figure}
@@ -221,11 +215,9 @@ Unknown (outside \acd / Z3 budget / other) (\%) & \pending{E4} & \pending{E4} \\
 Parallel via declared fact / $O(1)$ guard / $O(N)$ guard (\%) & \pending{E4} & \pending{E4} \\
 \bottable
 \end{tabularx}
-\caption{Build cost from the benchmark's build-phase timers (LLR, 1.0.3, MI300A) and the distribution of loop outcomes
-(\pending{TODO E4}). Percentages use the loop regions remaining after canonicalization as their denominator, including
-loops created when normalization converts array operations into loops. \emph{Optimize} times every step before code
-generation. Its scope differs from the standalone canonicalization timer in \Cref{fig:cost}, so their values cannot be
-compared directly.}
+\caption{Build-phase timings (LLR, 1.0.3, MI300A) and loop outcomes (\pending{TODO E4}). Percentages use final loop
+regions, including those created by normalization. \emph{Optimize} ends before code generation and has a different scope
+from the standalone canonicalization timer in \Cref{fig:cost}.}
 \label{tab:cost-coverage}
 \end{table}
 
@@ -275,22 +267,23 @@ compiler builds}).
 \toptable
 Compiler & Src.\ ($\downarrow$) & \cpf ($\downarrow$) & Smaller ($\uparrow$) & Speed-up ($\uparrow$) \\
 \midtable
-GCC 16.2 & $1.73\times$ & $1.08\times$ & $1.60\times$ & $1.50\times$ \\
+GCC 16.2 & $1.73\times$ & \tabbest{$1.08\times$} & $1.60\times$ & $1.50\times$ \\
 \rowsep
-Clang 22.1.8 & $1.81\times$ & $1.10\times$ & $1.65\times$ & $1.51\times$ \\
+Clang 22.1.8 & $1.81\times$ & \tabbest{$1.10\times$} & $1.65\times$ & $1.51\times$ \\
 \rowsep
-Intel 2026.1 & $1.77\times$ & $1.08\times$ & $1.64\times$ & $1.53\times$ \\
+Intel 2026.1 & $1.77\times$ & \tabbest{$1.08\times$} & $1.64\times$ & $1.53\times$ \\
 \rowsep
-NVIDIA 26.9 & $1.78\times$ & $1.05\times$ & $1.69\times$ & $1.52\times$ \\
+NVIDIA 26.9 & $1.78\times$ & \tabbest{$1.05\times$} & $1.69\times$ & $1.52\times$ \\
 \rowsep
-AMD 6.0 & $1.79\times$ & $1.13\times$ & $1.57\times$ & $1.59\times$ \\
+AMD 6.0 & $1.79\times$ & \tabbest{$1.13\times$} & $1.57\times$ & $1.59\times$ \\
 \midtable
 \multicolumn{5}{@{}l@{}}{\small Coarse IR shape: 16/17 (41/45); SDFG sig.: 23/45 rep., 4/17 whole-fam.} \\
 \bottable
 \end{tabularx}
-\caption{Equivalent source variants across 17 families (45 variants, 1 thread, no-fast-math \texttt{-O3}, Epyc~7742):
-geometric mean of each family's worst-to-best runtime ratio (slowest variant over fastest; \emph{Src.}, \cpf), how many
-times smaller \cpf makes it (\emph{Smaller}), and Src./\cpf speed-up.}
+\caption{Equivalent variants (17 families, 45 variants, 1 thread, no-fast-math \texttt{-O3}, Epyc~7742). Let $D_f,C_f$
+be a family's source/\cpf worst-to-best runtime ratios and $U_f$ its geometric mean of per-variant source/\cpf runtime
+ratios. Cells aggregate unrounded values over all families; \emph{Smaller} is $\mathrm{GM}_f(D_f/C_f)$ and
+\emph{Speed-up} is $\mathrm{GM}_f(U_f)$. Bold green marks the lower worst-to-best ratio.}
 \label{tab:spellings}
 \end{table}
 
@@ -326,25 +319,25 @@ for ii in range(1, N-1, 64):
 \caption{Worst-to-best ratio per family.}
 \label{sfig:e5-ratio}
 \end{subfigure}
-\caption{Worst-to-best runtime ratio of equivalent variants (slowest over fastest; $1\times$: all equally fast; 1 thread,
-no-fast-math \texttt{-O3}, Epyc~7742) for source and \cpf. In (b), the source variants of (a) run $41\times$ apart
-(\ding{72} 4.4\,ms, \ding{54} 180\,ms) and their \cpf forms $1.03\times$ apart (0.63\,ms, 0.65\,ms); that pair of ratios
-is the first family in (c). (c) shows the six families whose source ratio exceeds $1.2\times$ and the 17-family
-geometric mean. Bars and the points of (b) show five-compiler geometric means, markers each compiler, and labels \cpf
-speed-up over source.}
+\caption{Worst-to-best runtime ratios of source and \cpf variants (1 thread, no-fast-math \texttt{-O3}, Epyc~7742).
+The variants in (a) differ by $40.62\times$ as source and $1.028\times$ as \cpf (b); (c) includes that family, the five
+others above $1.2\times$, and the 17-family geometric mean. Points in (b) and bars in (c) are five-compiler geometric
+means; markers identify compilers and labels give \cpf speed-up.}
 \label{fig:e5-spellings}
 \Description{Three panels. (a) Two Python loop nests of the Jacobi 2D family: a 4-level tile with j innermost, marked by a star, and a 64-wide tile with i innermost, marked by a cross. (b) A log-scale runtime strip: as source, the star runs at 4.4 ms and the cross at 180 ms, a 41x ratio; as CPF, both run near 0.64 ms, a 1.03x ratio. (c) Log-scale bar chart of source versus CPF worst-to-best runtime ratio for six kernel families and the 17-family geometric mean, with one marker per compiler on each bar and bold CPF speed-up labels.}
 \end{figure}
 
-Normalization and lifting make equivalent source variants alike in structure and runtime
-(\Cref{tab:spellings,fig:e5-spellings}). Across 17 verified LLR families (45 variants), 16/17 families (41/45 variants,
-excluding \texttt{shift\_add}) match on coarse IR shape (parallel, sequential, and library-operator counts).
-On pre-specialization name-normalized \sdfg signatures, 23/45 variants match their family's
-first sorted representative (including representatives), and 4/17 families share one signature across all members
-(\pending{E5: refreshed IR coverage and warmed 64-thread timings}). At 1 thread with no-fast-math \texttt{-O3} downstream flags (under \cpf's lifting reassociation
-rules), \cpf shrinks the geometric-mean worst-to-best ratio by $1.57\times$--$1.69\times$ (from $1.73\times$--$1.81\times$
-to $1.05\times$--$1.13\times$) with $1.50\times$--$1.59\times$ aggregate geometric-mean speed-up. Median speed-ups range
-from $1.00\times$ to $1.01\times$. Headline aggregates include all 17 families. Excluding
+Normalization and lifting reduce structural and runtime differences among equivalent source variants
+(\Cref{tab:spellings,fig:e5-spellings}). The coarse IR-shape tuple counts data-parallel scopes and loop regions and records the set of library-node types. Across 17 verified LLR families (45 variants), 16/17 families (41/45 variants,
+excluding \texttt{shift\_add}) agree on this tuple. Separately, the pre-specialization \sdfg signature hashes graph
+structure, access subsets, library-node types, and loop bounds after name/symbol normalization. Under this stronger
+relation, 23/45 variants match their family's first sorted representative (including representatives), and 4/17 families
+share one signature across all members (\pending{E5: refreshed IR coverage and warmed 64-thread timings}).
+At 1 thread with no-fast-math \texttt{-O3} downstream flags (under \cpf's lifting reassociation
+rules), geometric means of the per-family worst-to-best ratios fall from $1.73\times$--$1.81\times$ for source to
+$1.05\times$--$1.13\times$ for \cpf. The geometric mean of the per-family reductions $D_f/C_f$ is
+$1.57\times$--$1.69\times$. The geometric mean of family speed-ups $U_f$ is $1.50\times$--$1.59\times$; median family
+speed-ups range from $1.00\times$ to $1.01\times$. Headline aggregates include all 17 families. Excluding
 \texttt{jacobi2d\_\allowbreak sweep\_\allowbreak copy} as a stated sensitivity analysis, aggregate geometric-mean speed-ups range
 from $1.22\times$ to $1.29\times$. \pending{E5: family-bootstrap 95\% CIs for the aggregate worst-to-best and speed-up ratios, and the exact
 semantic-equivalence checks and credited inputs for each family.}

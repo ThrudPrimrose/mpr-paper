@@ -52,10 +52,8 @@ for i in [1:N]:
 \caption{After loop distribution and loop interchange.}
 \label{sfig:norm-after}
 \end{subfigure}
-\caption{Stage~1 normalization of an over-fused, imperfectly nested loop (cf.\ Pluto's fusion
-trade-offs~\cite{bondhugula_practical_2008}). Separating statements into distinct perfectly nested loops enables
-unit-stride loop interchange, scan lifting (\Cref{ssec:lift}), and independent parallelism derivation
-(\Cref{ssec:derive}).}
+\caption{Stage~1 distributes an imperfect nest to enable unit-stride interchange, scan lifting, and independent
+derivation (cf.\ Pluto's fusion trade-offs~\cite{bondhugula_practical_2008}).}
 \label{fig:norm-perfect}
 \Description{Two side-by-side code panels: left shows an over-fused imperfectly nested loop with a strided 2D array update and a 1D recurrence on y; right shows two separate perfectly nested loops after loop distribution and loop interchange, with unit-stride i innermost in the 2D loop and the recurrence isolated.}
 \end{figure}
@@ -172,10 +170,9 @@ no array stay unskewed.
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/wavefront-seidel}
-\caption{Stage~3 and Stage~4 on \texttt{seidel-2d}. Left: Stage~3 derives a line wavefront from the $(i, j)$
-dependences and hyperplane $2i + j = d$. Right: Stage~4 specializes the unimodular skew $w = j + i$ to
-$64 \times 64$ tiles, whose nonnegative tile dependences permit parallel tiles along each ordered diagonal
-$d = t_i + t_w$.}
+\caption{Stage~3 derives a \texttt{seidel-2d} line wavefront with parallel points on ordered diagonals $2i+j=d$.
+Stage~4 applies the skew $w=j+i$ and runs independent $64\times64$ tiles in parallel on each ordered tile diagonal
+$d=t_i+t_w$.}
 \label{fig:wavefront}
 \Description{Two-panel geometry diagram of seidel-2d. The left panel, labeled Stage 3: Line Wavefront, shows the 2D (i,j) grid with four dependence arrows and diagonal hyperplane 2i+j. The right panel, labeled Stage 4: 64 by 64 Tiles, shows the skewed (i,w=j+i) tile grid shaded by parallel diagonal d=ti+tw.}
 \end{figure}
@@ -204,11 +201,9 @@ else:
     a[0] += reduce(+, b[0:N])
 \end{lstlisting}
 \includegraphics[width=\linewidth]{figs/microbench-guards}
-\caption{Loop versioning of a Conditionally Parallel Loop for TSVC \texttt{s171}: guard $\mathit{inc} \neq 0$ dispatches
-the Parallel Loop, and the \texttt{else} branch runs a $+$ reduction into \texttt{a[0]}. The lower panel reports runtimes on one MI300A for
-both branches of \texttt{s171} and an early-exit loop lifted to find-first, whose first hit is planted at 1\%, 50\%, or 90\% of $N$, or
-absent. Measurements use $N = 64$M, medians of 20 runs, and 95\% confidence intervals. Labels give speed-up over
-sequential C; dashed lines mark its median.}
+\caption{Loop versioning guards TSVC \texttt{s171} with $\mathit{inc}\neq0$; its fallback is a $+$ reduction. The lower
+panel times both branches and find-first with a planted or absent hit ($N=64$M, one MI300A, medians of 20 runs, 95\%
+confidence intervals). Labels and dashed lines compare against sequential C.}
 \label{fig:s171}
 \Description{Pseudocode of a conditionally parallel loop lowered to a parallel branch and a reduction branch, and bar charts of guarded-loop and early-exit runtimes on CPU and GPU.}
 \end{figure}

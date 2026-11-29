@@ -18,35 +18,25 @@ C/CUDA/HIP with per-loop legality comments, letting untrusted coding agents tune
 
 \paragraph{Standalone code emission for agents.}
 We reuse \dace's Python, NumPy, and C front ends~\cite{ziogas_datacentric_python_2021, calotoiu_lifting_2022} and
-C/CUDA/HIP code generators in a standalone mode. Each generated unit exposes a stable C entry point, compiles with stock
-C/CUDA/HIP toolchains without \texttt{libdace} or external BLAS libraries, and passes a held-out numerical judge before
-agent use. This automated compile-and-check verifier uses no large language model (LLM). To reduce syntactic clutter and
-multi-file boilerplate, our single-file output (\emph{cpf-lean}) compacts generated names, removes unused helpers, and
-emits kernels, launches, and workspace management in one self-contained file while preserving entry signatures. The
-standard output (\emph{cpf-std}) retains separate host and device units. The judge rejects
-out-of-bounds writes in either form.
+C/CUDA/HIP generators to emit units with stable C entry points. Stock target toolchains build them without
+\texttt{libdace} or external BLAS libraries. A held-out numerical judge, using no large language model, must accept each
+starting file and rejects out-of-bounds writes. \emph{cpf-lean} compacts names, removes unused helpers, and places
+kernels, launches, and workspace management in one file; \emph{cpf-std} retains separate host and device units.
 
 \paragraph{Per-loop legality comments.}
-Proven parallelism is encoded structurally in the emitted OpenMP pragmas, CUDA/HIP kernels, entry guards, and lifted library
-operators. Above each pragma, \cpf adds one concise comment (\Cref{fig:rendered}). Once Conditionally Parallel Loops
-lower via loop versioning, the four outcomes of \Cref{tab:outcomes} map onto three comment tags: \emph{parallel}
-(qualified with its operator or schedule), \emph{sequential} (with a conflict witness or structural cause to deter data
-races on ordered loops), and \emph{unknown} (naming the blocking access with a conservative sequential fallback). A
-brief file header summarizes these tags. The agent skill is an in-context instruction document that supplies the
-three-tag comment legend without hardware tuning recipes, keeping per-turn context compact. Emitted comments describe
-the verified starting file: scheduling edits that preserve iteration spaces and accesses retain those outcomes, whereas
-fusion, layout, or index edits require rechecking. Final submissions are validated numerically as-is.
+OpenMP pragmas, CUDA/HIP kernels, entry guards, and lifted operators encode the lowering; one comment above each pragma
+records its evidence (\Cref{fig:rendered}). After versioning, the outcomes map onto three tags: \emph{parallel} (with any
+operator or schedule), \emph{sequential} (with a conflict witness or structural cause), and \emph{unknown} (with the
+blocking access and sequential fallback). A file header and in-context skill document explain these tags without tuning
+recipes. Comments describe the verified start: schedule-only edits preserving iteration spaces and accesses retain the
+outcomes; fusion, layout, and index edits require rechecking. Final submissions are validated numerically as-is.
 
 \paragraph{Agent configurations and ablations.}
-\Cref{tab:ladder} lists the configurations. Baseline \emph{none} starts from the original source and loads no \cpf
-skill. Every \cpf configuration starts from a verified starting file and loads a skill document explaining it, in one of
-two formats: \emph{cpf-std}, the standard compiler output (host and device units over the \dace runtime with state
-wrappers and boilerplate), and \emph{cpf-lean}, the single-file lowering above (one file, no boilerplate, state, or
-accessor helpers). Two ablations each vary one factor from their parent. \emph{Bare} removes the legality comments
-and, with them, the skill's legend of proofs and witnesses; the skill keeps its account of the form. \emph{Nospec}
-emits \emph{cpf-lean} without target specialization, so the agent starts from the parallel form before the general
-target heuristics of \Cref{sec:specialization} apply. We attach no remarks to raw sequential source: with dependences
-still entangled, truthful remarks could only report blocked loops.
+\Cref{tab:ladder} lists the configurations. Baseline \emph{none} uses the original source without a \cpf skill; every
+\cpf configuration uses a verified starting file and its skill document. \emph{Bare} removes the comments and their
+legend from either output format. \emph{Nospec} removes target specialization from \emph{cpf-lean}, exposing the
+canonical form before the heuristics of \Cref{sec:specialization}. Raw sequential source receives no remarks: its
+entangled dependences leave only blocked loops to report.
 
 \begin{table}[t]
 \centering
@@ -67,7 +57,7 @@ Configuration & Starting code & Comments & Skill \\
 \emph{cpf-lean} (nospec)$^{*}$ & unspecialized \cpf & \checkmark & full \\
 \bottable
 \end{tabularx}
-\caption{Agent configurations ($^{*}$ablations). Each ablation differs from its parent in one factor. A \emph{full} skill
-explains the form and the proofs and witnesses its comments carry; \emph{form only} drops that legend.}
+\caption{Agent configurations ($^{*}$one-factor ablations). \emph{Full} skills explain the form and its comment legend;
+\emph{form only} drops the legend.}
 \label{tab:ladder}
 \end{table}
