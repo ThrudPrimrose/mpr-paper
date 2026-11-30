@@ -41,16 +41,23 @@ Agent-generated edits require validation because a mistaken dependence assumptio
 semantics~\cite{chen_pcebench_2025, taneja_llm-vectorizer_2024, deo_remarks_2026, qian_repoomp_2026}. On imperative
 code, an agent must discover parallel structure, preserve legality, and tune across targets at once. Repeating that
 analysis across compiler backends and agent episodes wastes effort and permits inconsistent conclusions.
+\shriramedit{
 \Cref{sfig:running-source} shows all three barriers in a short loop nest. Scalar \code|s| creates false (anti- and output)
 dependences across independent rows. The indirect bounds \code|row_ptr[i]| lie outside affine domains. For $i \ge K$,
-\code|y[i] = s + y[i-1]| forms a recurrence through a loop-carried flow dependence (\Cref{fig:ppg-types}). Before tuning, an agent must distinguish
-storage conflicts, algebraic recurrences, and true ordering constraints; \Cref{sfig:running-cpf} records the answers.
+\code|y[i] = s + y[i-1]| forms a recurrence through a loop-carried flow dependence (\Cref{fig:ppg-types}).}
+{
+\Cref{sfig:running-source} shows all three barriers in a short loop nest: scalar \code|s| creates false (anti- and output)
+dependences across independent rows, the indirect bounds \code|row_ptr[i]| lie outside affine domains, and for $i \ge K$,
+\code|y[i] = s + y[i-1]| forms a recurrence through a loop-carried flow dependence (\Cref{fig:ppg-types}).
+}
+Before tuning, an agent must distinguish
+storage conflicts, algebraic recurrences, and true ordering constraints \shriramedit{; \Cref{sfig:running-cpf} records the answers.}{in a structure such as that shown in \Cref{sfig:running-cpf}.}
 
 
-Some of these orders depend on the input data. Quantum {ESPRESSO} runs the scatter of \Cref{fig:qe-addus} in parallel
+Some of these orders depend on the input data. Quantum {ESPRESSO} \shriram{needs citation for QE} runs the scatter of \Cref{fig:qe-addus} in parallel
 because its index map \code|nl| is injective, a fact the code neither states nor checks. An agent that recognizes
 the scatter but not its premise writes the same parallel loop for any index map, and a repeated index then loses
-updates. The study requests 20 C and 20 HIP optimizations of this kernel from each of eight open-weight models without
+updates. \shriramedit{The study requests}{To quantify this problem, we request} 20 C and 20 HIP optimizations of this kernel from each of eight open-weight models without
 stating the property (\Cref{sfig:e8-blind}). \pending{Update text when table is done} Four models completed this 40-request configuration and returned 160 non-empty answers;
 23 of those answers (14\%) parallelized the scatter with no atomics, reduction, or runtime check. These unsafe answers
 came from three models. All four racing gpt-oss-120b answers name the risk of a repeated index in their reasoning and
@@ -117,6 +124,7 @@ ordering constraints without reconstructing parallel algorithms. Remark-guided a
 qian_repoomp_2026} feed compiler missed-optimization remarks on sequential source back to an agent. The agent must still
 perform scalar expansion, index-set splitting, and scan synthesis.
 
+\shriram{We're setting up a nice broad example and then abruptly transitioning into a narrower problem statement simply talking about retaining the evidence -- we should also explicitly establish what is the evidence we want to retain (establishing parallelism and proving, etc). We should sound like "responsible division of responsibilities between compilers and agents" and not "persistent guide comments for agents". The statement about "it is essential to separate parallelism discovery from parallelism exploitation" should probably be restored here for that.}
 We therefore ask: \emph{can one target-neutral analysis establish loop parallelism once and retain its premises and
 evidence for both CPU/GPU code generation and coding-agent optimization?} The Canonical Parallel Form (\cpf) addresses
 the representational part of this question; the agent study tests its practical consequences. \cpf stores the analysis
@@ -147,7 +155,7 @@ analysis. The agent code generator carries the same facts and outcomes into sing
 conflict witnesses, unresolved reasons, and sequential fallbacks. Agents can then optimize schedules and layouts with
 the analysis and its premises visible.
 
-We make three contributions:
+\shriramedit{We}{In summary, we} make three contributions:
 \begin{enumerate}[label=(\roman*)]
     \item \textbf{An evidence-carrying parallel IR} (\Cref{sec:model}): non-aliasing logical arrays, per-loop
           analysis outcomes, lifted operators, and fact provenance retained across passes for both target code generation
