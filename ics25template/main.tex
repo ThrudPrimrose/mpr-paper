@@ -312,20 +312,20 @@
 \renewcommand{\shortauthors}{Y. K. Budanaz, P. Mazumder, A. Calotoiu, T. Hoefler}
 
 \begin{abstract}
-Coding agents can optimize numerical kernels, but inferring legality from source variants and unstated premises
-repeats analysis and risks incorrect parallelization. We present the Canonical Parallel Form (\cpf), a target-neutral
-intermediate representation that records per-loop outcomes, array facts and their provenance (how each fact was established),
-lifted operators, runtime guards,
-and conflict witnesses for code generation and agent optimization. Three deterministic stages normalize loop and storage
-spellings, recover library operators, and derive parallelism. The Analyzable Control Domain (\acd) admits
-order-independent conflict queries for affine, polynomial, and indirect loops whose control and indices are independent
-of loop writes; unresolved loops retain sequential fallbacks. \cpf specializes this state for CPUs and GPUs and renders
-annotated single-file C, CUDA, or HIP for target-specific agent tuning. Specialized \cpf passed numerical validation
-across 262 MI300A loop-level reasoning kernels, achieving geometric-mean speed-ups of $4.95\times$ on CPU and
-$43.7\times$ on GPU over 24-core Numba. It achieved $3.03\times$--$7.69\times$ over CPU auto-parallelizers and
-$1.53\times$ over Polyhedral Parallel Code Generation on its 126 validated GPU cases. Hand-tuned Triton was faster:
-\cpf's paired geometric-mean speed-up was $0.76\times$ (95\% confidence interval $[0.66, 0.89]$) on 261 mutually
-validated cases. \pending{E3: Important, add agent results as we get them.}
+Sequential-first intermediate representations (IRs) inhibit optimization in the multi- and manycore era. Compilers and
+coding agents must repeatedly recover parallelism from coupled induction variables, pointer aliasing, manual loop
+tiling, and unstated assumptions, wasting effort and risking silent data races. We propose the Canonical Parallel Form
+(\cpf), a target-neutral, parallel-first IR over non-aliasing logical arrays and high-level operators. \cpf attaches
+per-loop outcomes, recorded assumptions, runtime guards, and conflict witnesses for both compilers and agents. Building
+on established compiler analyses, a deterministic pipeline (\texttt{Normalize $\to$ Lift $\to$ Derive}) maps sequential
+code into \cpf. Its Analyzable Control Domain (\acd) enables order-independent Satisfiability Modulo Theories (\smt)
+conflict queries over affine, polynomial, and indirect loops whose control and subscripts read only unmodified state,
+leaving unresolved loops sequential. Across equivalent source variants, five production C compilers compiling \cpf-simplified code sharply narrow runtime
+spread and outperform direct compilation. A \dace backend consuming \cpf validates all 262 loop-level cases on CPU and
+GPU, outperforming CPU auto-parallelizers and polyhedral GPU compilation while approaching hand-tuned Triton. On Quantum
+{ESPRESSO}'s \texttt{addusxx\_g} scatter, blind prompts cause silent races, and prose assumptions still leave most
+answers over-guarded, sequential, or invalid. We evaluate stock C compilers, CPU/GPU specialization, Fortran lowering,
+and controlled coding-agent runs.
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}

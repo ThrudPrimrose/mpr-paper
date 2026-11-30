@@ -1,40 +1,34 @@
 % Copyright 2026 ETH Zurich and the CPF authors.
-\section{Specialization and Code Generation}
+\section{Consuming \cpf in Compilers}
 \label{sec:specialization}
 
-Specialization selects hardware-specific schedules (not partial evaluation to fixed inputs) from target-neutral \cpf
-(\Cref{sec:model,sec:canon}). Target cost heuristics guide four operations: fusing adjacent Parallel Loops, coarsening
-excess parallelism, selecting library-operator implementations, and mapping work onto CPU threads and Single
-Instruction, Multiple Data (SIMD) lanes or GPU blocks. Specialization reuses carried \cpf loop outcomes and coarsens downward to fit the
-hardware. Any rewrite creating a new composite scope (such as loop fusion) verifies legality for that new scope. Code
-generation emits the guard of every Conditionally Parallel Loop via loop versioning,
-\texttt{if ($P$) parallel else sequential} (collapsing to one loop when $P$ resolves statically).
+One target-neutral \cpf graph (\Cref{sec:model,sec:canon}) serves two compiler consumers: five stock C compilers
+compiling simplified C with OpenMP (\Cref{ssec:eval-spellings}), and a \dace specialization backend that maps \cpf onto
+multicore CPUs and GPUs separately (\Cref{ssec:eval-compilers}). Hardware specialization selects target-specific
+schedules (rather than partial evaluation to fixed input sizes) through cost-guided fusion of adjacent Parallel Loops,
+loop coarsening, operator lowering, and thread, Single Instruction, Multiple Data (SIMD), or GPU-block mapping.
+Specialization reuses carried \cpf loop outcomes verbatim, and any transformation that creates a new fused loop
+re-verifies legality on that fused loop. Code generation lowers every Conditionally Parallel Loop via loop versioning
+(\texttt{if ($P$) parallel else sequential}), collapsing the branch statically whenever $P$ resolves at compile time,
+while wavefront loops tile along their recorded skew into ordered tile diagonals (\extref{app:outcome}).
 
-\paragraph{Wavefront tiling.}
-Stage~4 tiles a wavefront only from a recorded unimodular skew whose dependences are nonnegative in $(i, w)$. For any
-positive integer extents $B_i, B_w \ge 1$, it forms rectangular tiles
-$(t_i, t_w) = (\lfloor i/B_i \rfloor, \lfloor w/B_w \rfloor)$ and executes ordered tile diagonals $d = t_i + t_w$.
-Tiles on one diagonal are independent, and lexicographic $(i, w)$ order inside each tile preserves internal dependences.
-For \texttt{seidel-2d}, $B_i = B_w = 1$ recovers the element-level wavefront, while $B_i = B_w = 64$ coarsens both
-skewed axes to the $64 \times 64$ tiles in \Cref{fig:wavefront}.
+\paragraph{Owner-computes mapping for injective scatters}
+When a Parallel Loop accumulates into distinct write locations, specialization eliminates atomic updates through an
+owner-computes mapping. Whenever an output write is indexed either by affine coordinates or through an injective index
+map (such as \code|nl| in \Cref{fig:qe-addus}), specialization assigns parallel threads to the loops whose indices
+uniquely identify each output element and accumulates the remaining reduction loops in thread-private registers. On
+Quantum {ESPRESSO}'s \texttt{addusxx\_g} GPU scatter, attaching \code|nl| injectivity allows specialization to emit an
+atomic-free kernel with one owner thread per output element.
 
-\paragraph{CPU and GPU lowerings.}
-A read-ahead anti-dependence (\Cref{sfig:spec-input}) illustrates how one canonical form lowers differently for each
-target (\Cref{fig:specialize-antidep}). An iteration reads \code|A[i+K]| before a later iteration overwrites that
-element. Canonicalization therefore copies \code|A[K:N]| into a temporary array, \code|snap|, so all iterations can
-run in parallel (\Cref{sfig:spec-snap}). GPU specialization retains this full copy to provide enough independent work
-for thousands of threads.
-
-When $N-K>K(T+1)$, CPU specialization instead saves only the values needed across chunk boundaries. It emits a parallel
-prologue $[0, K)$ and $T$ parallel outer chunks. Chunk index $c$ selects the range $[\operatorname{start}(c), \operatorname{start}(c+1))$,
-where $\operatorname{start}(c) = \min(K + cW, N - K)$ and $W = \max(K, \lceil (N - 2K)/T \rceil) \ge K$ is the target
-chunk width. A first Parallel Do-All Loop saves $K$ boundary values at every $\operatorname{start}(c)$ into \code|buffer|,
-an array of $K(T+1)$ cells independent of $N$. After a barrier, the prologue updates $[0, K)$ in parallel using
-\code|buffer[0]|. The outer chunks also run in parallel, but iterations within each chunk execute sequentially in place.
-Cross-boundary reads use \code|buffer[c+1]| (\Cref{sfig:spec-cpu}\ifsubmission\else, \Cref{app:chunks}\fi). On one MI300A at $N = 64$M and $K = 8$, each
-target is fastest with its own lowering (\Cref{sfig:spec-perf}): CPU chunks run $6.0\times$ and the GPU copy $21.2\times$
-faster than sequential C, the faster of the two baselines. Otherwise, specialization skips chunking while the loop
-retains its Parallel outcome.
+\paragraph{Target-divergent lowering of one canonical form}
+A loop-carried anti-dependence (\Cref{sfig:spec-input}) illustrates how one canonical \cpf graph lowers differently for
+CPUs and GPUs (\Cref{fig:specialize-antidep}). Canonicalization copies \code|A[K:N]| into a temporary array \code|snap|
+so all iterations become independent (\Cref{sfig:spec-snap}). GPU specialization retains this full copy to expose enough
+parallel work for thousands of threads. On CPUs, whenever $N-K > K(T+1)$, specialization instead saves only $K(T+1)$
+boundary elements in \code|buffer| (independent of $N$), executes a parallel prologue over $[0, K)$ and $T$ parallel
+outer chunks in place, and reads cross-chunk values from \code|buffer[c+1]| (\Cref{sfig:spec-cpu}\ifsubmission\else,
+\Cref{app:chunks}\fi). On one MI300A ($N=64$M, $K=8$), each device wins with its own lowering (\Cref{sfig:spec-perf}):
+CPU chunks run $6.0\times$ faster and the GPU full copy runs $21.2\times$ faster than sequential C.
 
 \begin{figure}[t]
 \centering
@@ -56,7 +50,7 @@ snap[K:N] = A[K:N]
 doall i in [0:N-K]:
   A[i] = f(A[i], snap[i+K])
 \end{lstlisting}
-\caption{GPU lowering with a full copy of the read-ahead values ($N - K$ elements).}
+\caption{GPU lowering with a full copy of the values read ahead ($N - K$ elements).}
 \label{sfig:spec-snap}
 \end{subfigure}
 
@@ -69,7 +63,7 @@ doall i in [0:N-K]:
 (*\codedesc{\# save K original cells at each chunk start}*)
 doall c in [0:T+1]:
   buffer[c] = A[start(c) : start(c)+K]
-(*\codedesc{\# prologue [0:K) in parallel; chunks parallel, inner seq.}*)
+(*\codedesc{\# prologue [0:K) in parallel, chunks parallel, inner seq.}*)
 doall i in [0:K]:
   A[i] = f(A[i], buffer[0][i])
 doall c in [0:T]:
@@ -84,38 +78,36 @@ doall c in [0:T]:
 \begin{subfigure}{\linewidth}
 \centering
 \includegraphics[width=\linewidth]{figs/microbench-antidep-affine-k8}
-\caption{Runtimes for the affine update on one MI300A ($N=64$M, $K=8$; medians of 20 runs, 95\% confidence intervals (CIs)).
-Labels give speed-up over
-the faster baseline; the dashed line marks its median.}
+\caption{Runtimes for the affine update on one MI300A ($N=64$M, $K=8$, medians of 20 runs, 95\% confidence intervals
+(CIs)). Labels give speed-up over the faster baseline, and the dashed line marks its median.}
 \label{sfig:spec-perf}
 \end{subfigure}
-\caption{Snapshot and selected chunked lowerings preserve each pre-loop \texttt{A[i+K]} value for any pure $f$
-($1\le K\le N$), without reassociation. GPU copies all read-ahead values (b); CPU runs a parallel prologue and outer
-chunks with ordered iterations inside each chunk (c). Runtimes appear in (d).}
+\caption{Array-copy and chunked lowerings preserve each pre-loop \texttt{A[i+K]} value for any pure $f$ ($1\le K\le N$)
+without reassociation. GPU specialization copies all read-ahead elements (b), while CPU specialization runs a parallel
+prologue and outer chunks with ordered iterations inside each chunk (c). Measured runtimes appear in (d).}
 \label{fig:specialize-antidep}
 \Description{Pseudocode of an anti-dependence as input, with a full copy of read-ahead values for GPU lowering, and with a CPU prologue plus parallel chunks, followed by a bar chart of CPU and GPU runtimes against Numba and sequential C.}
 \end{figure}
 
-\paragraph{CPU and GPU specialization.}
-On CPUs, target cost heuristics map Parallel Loops onto OpenMP threads and SIMD lanes. Loops whose trip count falls
-below a target-specific overhead threshold (short constant bounds or caller-hinted small extents) serialize while
-keeping parallelism proven (distinct from \emph{Unknown}). Symbolic extents count as large. Outer Parallel Loops
-collapse into one OpenMP team until every core holds multiple iterations, and the innermost contiguous parallel loop
-receives OpenMP \code|simd| (\Cref{fig:rendered}). Data-dependent trip counts use \code|guided| scheduling, while
-associative scatter reductions (\code|A[idx[i], ...] op= ...|) privatize touched rows per thread via an index
-pre-scan before deterministic merging. Sequential loops enclosing parallel scopes strip-mine when tileable or share one
-reused OpenMP team across trips (keeping per-loop teams around library nodes like \code|scan_sum|,
-\Cref{fig:rendered}).
+\paragraph{CPU and GPU specialization}
+On CPUs, target cost heuristics map Parallel Loops onto OpenMP threads and SIMD vector lanes while respecting carried
+outcomes. Short loops below an overhead threshold serialize for profitability without erasing their proven
+\emph{Parallel} outcome (distinct from \emph{Unknown}), whereas symbolic extents are treated as large. Outer Parallel
+Loops collapse across cores and innermost contiguous parallel loops receive OpenMP \code|simd| (\Cref{fig:rendered}),
+with \code|guided| scheduling for data-dependent trip counts, thread-private row privatization for associative scatter
+reductions, and OpenMP team reuse across enclosing sequential loops.
 
 On GPUs, specialization fuses producer-consumer chains into registers, batches loops of small calls or copies, and
-lowers Parallel Loops to device kernels. It maps nested parallel loops onto block threads along the contiguous axis,
-using at least half an AMD wave ($\ge 32$ lanes on 64-wide AMD waves, analogous to NVIDIA warps). Inner reductions use
-one block per outer iteration. Data-placement analysis keeps arrays device-resident, and lifted operators bind to
-block reductions, scans, or vendor BLAS. The default schedule parameters belong to the measured compiler configuration
-(\pending{E1/E2 configuration record: numerical CPU trip-count threshold, team-fill target, and default GPU tile/block sizes}).
+lowers Parallel Loops into device kernels. Nested parallel loops map onto threads within a thread block along the
+contiguous axis (using at least 32 lanes on 64-wide AMD wavefronts, analogous to NVIDIA warps), while inner reductions
+assign one thread block per outer iteration. Data-placement analysis keeps arrays device-resident, and lifted library
+operators lower to block reductions, parallel scans, or vendor BLAS routines (\pending{E1/E2 configuration record:
+numerical CPU trip-count threshold, team-fill target, and default GPU tile/block sizes}).
 
-\paragraph{Code generation for further target tuning.}
-Static lowering expands each library-node instance into target code once and emits compilable C/C++ or CUDA/HIP units. Unlike polyhedral compilers
-that emit deeply skewed floor/ceil bounds, \cpf emits flat 0-based \code|int64_t| loops and simple kernel launches
-(\Cref{fig:rendered}), leaving runtime-dependent tuning (cache/time tiling, custom block shapes, cross-nest fusion, and
-irregular load balancing) accessible to coding agents (\Cref{sec:agents}).
+\paragraph{Stock-compiler lowering and target code generation}
+Static lowering expands each lifted operator once and emits flat, 0-based \mbox{\code|int64_t|} loops with non-aliasing
+\code|restrict| pointers and clean kernel launches (\Cref{fig:rendered}), avoiding the deeply nested floor and ceiling
+bounds typical of polyhedral code generators. Stock C compilers compile this simplified representation directly to
+recover consistent SIMD and OpenMP performance across equivalent source variants (\Cref{ssec:eval-spellings}). At the
+same time, runtime-dependent optimizations such as cache blocking, time tiling, custom GPU block shapes, cross-nest
+fusion, and irregular load balancing remain cleanly exposed for coding agents (\Cref{sec:agents}).

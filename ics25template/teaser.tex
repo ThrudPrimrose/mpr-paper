@@ -23,8 +23,8 @@ for t in [0:T]:
 \centering
 \tikz[remember picture,baseline]{\node[inner sep=0pt,anchor=south west] (ppgimg)
 {\includegraphics[width=\linewidth]{figs/ppg-types.pdf}};}
-\caption{Shaded line~8 after scalar expansion (\texttt{s}$\to$\texttt{s[i]}), loop distribution, and scan lifting;
-program graph edges carry the array subsets they access.}
+\caption{Shaded line~8 after scalar expansion (\texttt{s}$\to$\texttt{s[i]}), loop distribution, and scan lifting.
+Program graph edges carry the array subsets they access.}
 \label{fig:ppg-types}
 \end{subfigure}
 \begin{tikzpicture}[remember picture,overlay]
@@ -41,13 +41,13 @@ program graph edges carry the array subsets they access.}
 \pending{runtimes for CPU/GPU re-running}}
 
 \caption{Runtime of (a) at $N=8\cdot10^6$ rows, 16 nonzeros per row, $T=4$, $1\le K\le64$, without \cpf (grey) and as
-\cpf on the CPU and GPU. \pending{hatched CPF bars: estimated from the forms' verified speed-ups over GCC -O3; timed
-CPF columns to run}}
+\cpf on the CPU and GPU. \pending{hatched CPF bars: estimated from verified speed-ups over GCC -O3, timed CPF columns
+to run}}
 \label{sfig:running-runtimes}
 \end{subfigure}
-\caption{Line~8 moves through dependence graphs, the program graph, and \cpf (b). Splitting at $\min(K,N)$ and scan
-lifting expose parallelism while time steps remain ordered; (c) gives runtimes. Green comments describe code, purple
-comments record \cpf evidence.}
+\caption{Line~8 moves through dependence graphs, the program graph, and \cpf (b). Index-set splitting at $\min(K,N)$ and
+scan lifting expose parallelism while time steps remain ordered, and (c) gives runtimes. Green comments describe code,
+while purple comments record \cpf evidence.}
 \label{fig:teaser}
-\Description{Three stacked panels: (a) input source code with shaded line 8 and a curved arrow pointing down to (b) five representations of the guarded update after loop distribution (pseudocode, control-flow graph, program dependence graph, program graph, and Canonical Parallel Form), and (c) a bar chart of the example's runtime without CPF (Numba, GCC) and as CPF on the CPU and GPU. The Numba (generated and hand-tuned) and GCC bars are measured; the hatched CPF bars are estimates.}
+\Description{Three stacked panels: (a) input source code with shaded line 8 and a curved arrow pointing down to (b) five representations of the guarded update after loop distribution (pseudocode, control-flow graph, program dependence graph, program graph, and Canonical Parallel Form), and (c) a bar chart of the example's runtime without CPF (Numba, GCC) and as CPF on the CPU and GPU. The Numba (generated and hand-tuned) and GCC bars are measured, and the hatched CPF bars are estimates.}
 \end{figure}
