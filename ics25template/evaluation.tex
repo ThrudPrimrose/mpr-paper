@@ -24,8 +24,8 @@ CPU and combined CPU/GPU runs use \clusterA nodes with AMD MI300A processors (24
 Discrete-GPU agent and 1.0.5+ sweeps use \clusterB nodes with AMD MI250X GPUs in pinned containers (GCC~16.2, Clang~22.1/Polly,
 ROCm~7.2.0, Python~3.12.3, Numba~0.68.0, Triton~3.6.0, Z3~5.1.0, islpy~2026.2.2, and \dace-extended~1.0.3 for recorded
 baselines). \pending{1.0.5 commit, Pluto, PPCG, Claude Code, vLLM, and model checkpoints}. Source-variant consistency runs on dual-socket
-AMD Epyc~7742 (AVX2) with GCC~16.2, Clang~22.1, Intel oneAPI C/C++ Compiler~2026.1, NVIDIA HPC C Compiler~26.9, and AMD
-Optimizing C/C++ Compiler~6.0. Compiler runs
+AMD Epyc~7742 (AVX2) with GCC~16.2, Clang~22.1, Intel oneAPI C/C++ Compiler (ICX)~2026.1, NVIDIA HPC C Compiler
+(NVHPC)~26.9, and AMD Optimizing C/C++ Compiler (AOCC)~6.0. Compiler runs
 span 441 HPCAgent-Bench~\cite{budanaz_hpcagent-bench_2026} kernels: the 262-kernel
 loop-level reasoning (LLR) corpus (249 single-nest, combining TSVC~\cite{callahan_vectorizing_1988}, as adapted by
 Maleki et al.~\cite{maleki_evaluation_2011}, with fusion, wavefront, scan, argmax, anti-dependence, and scatter) and 179
@@ -36,8 +36,8 @@ combines the fixed 20-kernel \texttt{mlscale20} roster with a seeded random draw
 readiness-filtered kernels under level quotas (seed~20261112). The 20 distributed kernels are reported separately,
 leaving 100 single-node kernels. Variability runs 20 repeated episodes per kernel and configuration on four kernels,
 favoring episode depth over full-corpus repetition. The source-variant study covers all 17 verified LLR equivalence
-families (45 source variants). It assesses structural consistency using coarse IR shapes, with stronger
-pre-specialization \sdfg signatures reported separately.
+families, containing 45 distinct source spellings represented by 45 benchmark kernels. It assesses structural
+consistency using coarse IR shapes, with stronger pre-specialization \sdfg signatures reported separately.
 
 \paragraph{Baselines and validation.}
 Specialized \cpf is compared against \dace \code|auto_optimize| on the identical backend plus six external baselines:
@@ -183,9 +183,10 @@ compiler builds}).
 \centering
 \includegraphics[width=\linewidth]{figs/e5-spellings}
 \caption{\cpf reduces runtime sensitivity to equivalent source spellings (1 thread, no-fast-math \texttt{-O3},
-EPYC~7742). Open and filled points distinguish source and \cpf; colors and marker shapes distinguish compilers.
-Each point is one compiler's geometric mean over a group's families, and vertical ticks summarize them geometrically.
-Top labels give geometric-mean \cpf speed-ups.}
+EPYC~7742). Jacobi2D combines three families (eight spellings), Heat3D is one family, and the final group covers all
+17 families (45 spellings). Each point is one compiler's geometric mean over a group's families; open and filled points
+distinguish source and \cpf, and vertical ticks summarize the compilers geometrically. Top labels give geometric-mean
+\cpf speed-ups.}
 \label{fig:e5-spellings}
 \Description{Source and CPF worst-to-best runtime ratio clusters for Jacobi2D, Heat3D, and all 17 families. Five open,
 compiler-colored source markers near 10 for Jacobi2D fall to five filled markers near 1 for CPF. Heat3D source markers
@@ -193,7 +194,7 @@ from 1.17 to 1.36 fall to CPF markers near 1. Across all families, source marker
 from 1.05 to 1.13. CPF speed-up labels are 6.14, 2.75, and 1.53 times, respectively.}
 \end{figure}
 
-Across 17 verified LLR families (45 variants), \cpf reduces runtime sensitivity to source spelling: slow variants
+Across 17 verified LLR families (45 distinct source spellings), \cpf reduces runtime sensitivity to source spelling: slow variants
 accelerate, and fast variants remain near their source runtimes (\Cref{fig:e5-spellings}). At 1 thread with
 no-fast-math \texttt{-O3}, geometric means of the per-family worst-to-best ratios fall from
 $1.73\times$--$1.81\times$ for source to $1.05\times$--$1.13\times$ for \cpf. Geometric-mean family speed-ups range
@@ -204,9 +205,24 @@ is $2.14\times$ after \cpf, with $1.00\times$ geometric-mean speed-up.
 \pending{E5: family-bootstrap 95\% CIs for the aggregate worst-to-best and speed-up ratios, and the exact
 semantic-equivalence checks and credited inputs for each family.}
 
-Structural convergence is partial: 16/17 families (41/45 variants) share a coarse IR shape (parallel-loop,
+Two Jacobi2D spellings show what convergence means. In \texttt{jacobi2d\_\allowbreak sweep\_\allowbreak copy},
+\texttt{jacobi\_\allowbreak 2d\_\allowbreak tile\_\allowbreak swapped\_\allowbreak dims} interchanges the tile-loop
+order, leaving a source inner loop whose consecutive accesses stride by $N$. Canonicalization removes that tile-loop
+spelling and restores contiguous innermost traversal before OpenMP/SIMD lowering; measured medians fall from
+140--195\,ms across the five compilers to 0.61--0.68\,ms. The four-level tiled spelling
+\texttt{jacobi\_\allowbreak 2d\_\allowbreak tile\_\allowbreak 4lvl\_\allowbreak silly} reaches the same \cpf loop order.
+These are two of eight spellings distributed across three Jacobi2D families, not eight versions of one family.
+
+A separate single-spelling example isolates compiler-dependent recovery. For
+\texttt{sum/tsvc\_\allowbreak 2\_\allowbreak vsumr}, NVHPC is the only compiler whose source performance already
+matches \cpf (0.741\,ms versus 0.748\,ms after \cpf), because it vectorizes the scalar source reduction.
+GCC, Clang, Intel ICX, and AOCC gain $2.29\times$--$2.48\times$ from \cpf's explicit SIMD reduction. The full
+\texttt{sum} family still accelerates by $1.64\times$--$2.00\times$ on every compiler; the single-spelling contrast is
+not a family-level exception.
+
+Structural convergence is partial: 16/17 families (41/45 spellings) share a coarse IR shape (parallel-loop,
 sequential-loop, and library-operator counts); under the stronger
-pre-specialization \sdfg signature, 23/45 variants match their family representative, and 4/17 families match across
+pre-specialization \sdfg signature, 23/45 spellings match their family representative, and 4/17 families match across
 all members (\pending{E5: refreshed IR coverage and warmed 64-thread timings}). The runtime-spread reduction also
 holds under \texttt{-ffast-math} ($1.56\times$--$1.66\times$ smaller). Archived 64-thread runs contain unprofiled
 timing outliers, so their refresh remains pending (\pending{E5: warmed 64-thread timings}).

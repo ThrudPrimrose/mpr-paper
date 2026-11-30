@@ -54,8 +54,9 @@ Before tuning, an agent must distinguish
 storage conflicts, algebraic recurrences, and true ordering constraints \shriramedit{; \Cref{sfig:running-cpf} records the answers.}{in a structure such as that shown in \Cref{sfig:running-cpf}.}
 
 
-Some of these orders depend on the input data. Quantum {ESPRESSO} \shriram{needs citation for QE} runs the scatter of \Cref{fig:qe-addus} in parallel
-because its index map \code|nl| is injective, a fact the code neither states nor checks. An agent that recognizes
+Some of these orders depend on the input data. Quantum {ESPRESSO}~\cite{giannozzi_qe_2017} runs the scatter of
+\Cref{fig:qe-addus} in parallel because its index map \code|nl| is injective, a fact the code neither states nor
+checks. An agent that recognizes
 the scatter but not its premise writes the same parallel loop for any index map, and a repeated index then loses
 updates. \shriramedit{The study requests}{To quantify this problem, we request} 20 C and 20 HIP optimizations of this kernel from each of eight open-weight models without
 stating the property (\Cref{sfig:e8-blind}). \pending{Update text when table is done} Four models completed this 40-request configuration and returned 160 non-empty answers;
@@ -124,13 +125,15 @@ ordering constraints without reconstructing parallel algorithms. Remark-guided a
 qian_repoomp_2026} feed compiler missed-optimization remarks on sequential source back to an agent. The agent must still
 perform scalar expansion, index-set splitting, and scan synthesis.
 
-\shriram{We're setting up a nice broad example and then abruptly transitioning into a narrower problem statement simply talking about retaining the evidence -- we should also explicitly establish what is the evidence we want to retain (establishing parallelism and proving, etc). We should sound like "responsible division of responsibilities between compilers and agents" and not "persistent guide comments for agents". The statement about "it is essential to separate parallelism discovery from parallelism exploitation" should probably be restored here for that.}
-We therefore ask: \emph{can one target-neutral analysis establish loop parallelism once and retain its premises and
-evidence for both CPU/GPU code generation and coding-agent optimization?} The Canonical Parallel Form (\cpf) addresses
-the representational part of this question; the agent study tests its practical consequences. \cpf stores the analysis
-in an intermediate representation (IR), separating static parallelism analysis from target-specific optimization and
-agent tuning (\Cref{sec:model}). Array descriptors retain facts with their provenance (how each was established) under
-explicit invalidation rules.
+Separating parallelism discovery from parallelism exploitation assigns the compiler and its consumers different
+responsibilities. The compiler establishes loop classifications and lifted operators and retains the evidence for their
+legality: input premises, conflict witnesses, and unresolved reasons. CPU/GPU backends and coding agents can then
+exploit this evidence through target-specific mappings, schedules, and layouts without repeating discovery. We
+therefore ask: \emph{can one target-neutral analysis
+support this division of responsibilities for both code generation and agent optimization?} The Canonical Parallel
+Form (\cpf) addresses the representational part of this question; the agent study tests its practical consequences.
+\cpf stores the analysis in an intermediate representation (IR) under explicit invalidation rules
+(\Cref{sec:model}). Array descriptors retain facts with their provenance (how each was established).
 
 Each \cpf loop records one of four analysis outcomes: Parallel, Conditionally Parallel, Sequential (witnessed or
 structural), or Unknown (unresolved). The conflict-free case is a Parallel Do-All Loop (\texttt{doall}); reductions,
