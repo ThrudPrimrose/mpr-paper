@@ -16,9 +16,11 @@ while wavefront loops tile along their recorded skew into ordered tile diagonals
 When a Parallel Loop accumulates into distinct write locations, specialization eliminates atomic updates through an
 owner-computes mapping. Whenever an output write is indexed either by affine coordinates or through an injective index
 map (such as \code|nl| in \Cref{fig:qe-addus}), specialization assigns parallel threads to the loops whose indices
-uniquely identify each output element and accumulates the remaining reduction loops in thread-private registers. On
-Quantum {ESPRESSO}'s \texttt{addusxx\_g} GPU scatter, attaching \code|nl| injectivity allows specialization to emit an
-atomic-free kernel with one owner thread per output element.
+uniquely identify each output element and accumulates the remaining reduction loops in thread-private registers. In
+Quantum {ESPRESSO}'s \texttt{addusxx\_g}, injective \code|nl| rules out scatter conflicts across G vectors only; the
+atom and species loops still add into each entry. Specialization therefore runs one owner thread per G vector and sums
+the atoms and species in that thread, which needs no atomic update.
+\pending{verify on the rerendered form (dace-extended owner-computes fix) before submission}
 
 \paragraph{Target-divergent lowering of one canonical form}
 A loop-carried anti-dependence (\Cref{sfig:spec-input}) illustrates how one canonical \cpf graph lowers differently for

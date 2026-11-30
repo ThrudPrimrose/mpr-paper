@@ -273,7 +273,8 @@ In \texttt{qe\_addusxx\_g}, omitting \code|nl| injectivity forces \cpf's C start
 array reduction (\code|rhoc[0:nnr]|) and its HIP starting code into atomic updates. In the pilot without attached
 assumptions (\Cref{fig:e3-aa}), 18 of 20 GPT-OSS-120B C submissions anchored on that full-grid reduction, whereas all 18
 completed \emph{none} submissions interchanged the G-vector loop outermost before scattering. Once \code|nl| injectivity
-is attached, the owner-computes mapping of \Cref{sec:specialization} eliminates atomic updates upfront.
+is attached, no scatter conflict remains across G vectors, and the owner-computes mapping of \Cref{sec:specialization}
+parallelizes over G vectors alone, with no atomic update. \pending{confirm on the rerendered forms of the A/A rerun}
 \pending{E3-array-facts: paired facts-on vs.\ facts-off rerun.}
 
 \paragraph{Repeated episodes (A/A) and protocol lessons}

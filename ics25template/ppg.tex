@@ -48,8 +48,8 @@ Unknown & Outside \acd, Z3 limit reached, or no unconditional witness & Trigger 
           argument rules). Two pointers into the same buffer, such as \code|foo(&A[i], &A[2*i])|, remain two subsets
           \code|A[i]| and \code|A[2*i]| of one logical array so dependence analysis decides their overlap directly. Each
           array descriptor records scalar or array properties, such as bounds (\code|0 <= col[k] < N|), nondecreasing
-          offsets (\code|row_ptr|), or injective index maps (\code|nl| in \Cref{fig:qe-addus}, ensuring each \code|ig|
-          writes a distinct entry of \code|rhoc|). Keeping multidimensional arrays whole avoids
+          offsets (\code|row_ptr|), or injective index maps (\code|nl| in \Cref{fig:qe-addus}: distinct \code|ig| write distinct entries of
+          \code|rhoc|, so the scatter has no conflict across \code|ig|, while each entry still sums over atoms). Keeping multidimensional arrays whole avoids
           delinearization~\cite{maslov_delinearization_1992, grosser_delinearization_2015} and pointer-provenance
           recovery~\cite{lee_reconciling_2018, weber_relaxing_2025} during code generation (\Cref{tab:ir-compare}).
     \item \textbf{Statements and subset edges.} A \emph{statement} pairs a computation with its accessed array subsets,

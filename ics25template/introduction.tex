@@ -51,8 +51,9 @@ operators such as general matrix multiplication (GEMM), reductions, or prefix sc
 compilers and coding agents to analyze and optimize.
 
 Parallelism legality can also depend on properties of the input data that never appear in the source code. Quantum
-{ESPRESSO}~\cite{giannozzi_qe_2017} executes the scatter loop of \Cref{fig:qe-addus} in parallel because its index map
-\code|nl| is injective (no two indices map to the same grid entry), a fact the code neither states nor checks. An agent
+{ESPRESSO}~\cite{giannozzi_qe_2017} executes the scatter loop of \Cref{fig:qe-addus} in parallel over blocks of G vectors because
+the scatter has no conflict across G vectors: \code|nl| is injective, so no two G vectors map to the same grid entry,
+and each thread sums the atoms into its own entries. The code neither states nor checks this premise. An agent
 that recognizes the scatter pattern without knowing this premise writes an unguarded parallel loop that silently drops
 updates whenever an index repeats. To quantify this risk, we request 20 C (CPU) and 20 HIP (GPU) optimizations of this
 kernel from open-weight models both without and with the injectivity assumption stated in the prompt
@@ -75,7 +76,7 @@ Kimi-K2.7 (72/80 collected)}
 for iblock in [0:numblock]:
   for na in [0:nat]:
     for ig in [iblock*bs : min(ngms, (iblock+1)*bs)]:
-      # assumes (unstated): nl injective, so iblock is race-free
+      # assumes (unstated): nl injective, no scatter conflict across ig
 (*\codehlline*)      rhoc[nl[ig]] += aux[na,ig] * eigts1[na, mill[ig,0]+nr1]
 \end{lstlisting}
 \caption{\texttt{addusxx\_g} (Quantum {ESPRESSO}) scatters ultrasoft augmentation charge onto the fast Fourier transform
