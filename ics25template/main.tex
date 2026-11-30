@@ -89,6 +89,7 @@
 \settopmatter{printfolios=true,printacmref=true}
 %\pagestyle{plain}
 
+\usepackage{float}
 \usepackage[inline]{enumitem}
 \setlist[itemize]{leftmargin=*, labelsep=0.5em}
 \setlist[enumerate]{leftmargin=*, labelsep=0.5em}
@@ -257,7 +258,7 @@
 \newcommand{\tablegridsetup}{\setlength{\aboverulesep}{0pt}\setlength{\belowrulesep}{0pt}\renewcommand{\arraystretch}{1.18}\arrayrulecolor{cpfrule}}
 % Symbols carry table meaning independently of color; bold green marks a better value in a stated direction.
 \newcommand{\featfull}{\textcolor{codedesc}{\ding{51}}}
-\newcommand{\featpart}{\textcolor{orange!85!black}{\ding{108}}}
+\newcommand{\featpart}{\textcolor{orange!85!black}{\raisebox{0.12ex}{\boldmath$\circ$}}}
 \newcommand{\featabsent}{\textcolor{red!75!black}{\ding{55}}}
 \newcommand{\tabbest}[1]{\textcolor{codedesc}{\textbf{#1}}}
 %%

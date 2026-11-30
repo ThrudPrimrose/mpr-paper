@@ -30,6 +30,16 @@ level three assigns the terminal outcome.}
 \label{tab:levels}
 \end{table}
 
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figs/cpf-pipeline}
+\caption{Target-neutral Stages 1--3 establish \cpf on one step of \Cref{fig:running} before CPU/GPU specialization or
+agent lowering (\texttt{row(i)}, \texttt{v}, \texttt{c} abbreviate \texttt{[row\_ptr[i]:row\_ptr[i+1]]}, \texttt{val},
+\texttt{col}).}
+\label{fig:pipeline}
+\Description{Diagram of the canonicalization and specialization pipeline from source to CPF and CPU/GPU code.}
+\end{figure*}
+
 \subsection{Normalize Statements}
 \label{ssec:normalize}
 
@@ -54,51 +64,7 @@ scope and records a fresh outcome, while Stage~4 retains further fusion for targ
 break \war/\waw reuse, and loop distribution separates the guarded \code|y[i]| update from the \code|i|/\code|k|
 sparse dot product so each resulting nest can be lifted and proven independently.
 
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=\textwidth]{figs/cpf-pipeline}
-\caption{Target-neutral Stages 1--3 establish \cpf on one step of \Cref{fig:running} before CPU/GPU specialization or
-agent lowering (\texttt{row(i)}, \texttt{v}, \texttt{c} abbreviate \texttt{[row\_ptr[i]:row\_ptr[i+1]]}, \texttt{val},
-\texttt{col}).}
-\label{fig:pipeline}
-\Description{Diagram of the canonicalization and specialization pipeline from source to CPF and CPU/GPU code.}
-\end{figure*}
-
-\subsection{Lift Semantics}
-\label{ssec:lift}
-
-Semantic lifting replaces loops implementing high-level operators with library nodes from \Cref{sec:model}: \emph{Reductions}, \emph{Scans}, and \emph{Bulk and library array operators}. The bulk operators
-covered here are \code|einsum|, \code|symm|, rank-$k$ updates \code|syrk|/\code|syr2k|, inverse, unpivoted LU,
-copy, fill, transpose, and FFT. Two composite control-flow rewrites lower sequential control flow directly into these
-primitives. \emph{Find-first} locates the first iteration satisfying an exit condition. It lifts a \texttt{break} loop whose exit
-predicate reads no loop-written state into a min-index reduction plus a bounded loop over the prefix before the hit. A
-conflict-free prefix becomes a Parallel Loop; otherwise, the bounded loop stays sequential. \emph{Stream compaction} selects elements satisfying a condition while preserving their
-order. It replaces a loop that appends these elements through a monotonically increasing write cursor
-(\code|if p[i]: b[n] = a[i]; n += 1|) with a parallel predicate mask, an exclusive scan
-\code|pos = exscan(+, p)| whose output at \code|i| counts selected elements before \code|i|, and a parallel scatter
-(\code|doall i: if p[i]: b[pos[i]] = a[i]|). Algebraic
-reassociation exposes parallelism in reductions and scans whose raw loops carry \raw dependences. Each rule verifies
-accumulator isolation, non-aliasing outputs, and operator equivalence (preserving \code|argmin|/\code|argmax|
-tie-breaking).
-
-Four mechanisms generalize lifting beyond rigid syntax. First, scan, rank-$k$, and \code|symm| rules evaluate one
-iteration symbolically and check zero difference from the operator definition, catching algebraically reordered
-spellings such as \code|C[i,j] += A[j,k] * (alpha * A[i,k])|. Second, scalar recurrences lift to parallel state scans
-via associative function composition~\cite{fisher_scans_1994, mytkowicz_data-parallel_2014} when the solver proves a
-finite state space or affine steps over reals (using associativity and distributivity) or $\mathrm{GF}(2)$ (decay
-recurrences, cyclic redundancy checks). In \Cref{sfig:running-cpf}, \code|y[i] = s[i] + y[i-1]| becomes
-\code|y[K:N] = scan(+, s[K:N], seed=y[K-1])|. Third, whole-nest control-flow rules match find-first, stream compaction,
-and unpivoted LU across elimination spellings. Fourth, scan rules recognize recurrences exposed by index-set splitting
-(\Cref{ssec:derive}). Every rule checks three whole-loop
-side conditions: exact bounds without unlifted early exits, matching accumulator or seed initialization, and isolated
-output/recurrence state with loop-invariant parameters.
-
-\begin{proposition}\label[proposition]{prop:lifting}
-When a lifting rule's algebraic and whole-loop side conditions hold, replacing the loop with its library operator
-preserves observable outputs under the equivalence of \Cref{sec:model} (\extref{app:lifting}).
-\end{proposition}
-
-\begin{figure}[t]
+\begin{figure}[H]
 \centering
 \begin{subfigure}[t]{0.48\linewidth}
 \begin{minipage}[t][7.6\baselineskip][t]{\linewidth}
@@ -134,6 +100,40 @@ derivation (cf.\ Pluto's fusion trade-offs~\cite{bondhugula_practical_2008}).}
 \Description{Two side-by-side code panels: left shows an over-fused imperfectly nested loop with a strided 2D array update and a 1D recurrence on y; right shows two separate perfectly nested loops after loop distribution and loop interchange, with unit-stride i innermost in the 2D loop and the recurrence isolated.}
 \end{figure}
 
+\subsection{Lift Semantics}
+\label{ssec:lift}
+
+Semantic lifting replaces loops implementing high-level operators with library nodes from \Cref{sec:model}: \emph{Reductions}, \emph{Scans}, and \emph{Bulk and library array operators}. The bulk operators
+covered here are \code|einsum|, \code|symm|, rank-$k$ updates \code|syrk|/\code|syr2k|, inverse, unpivoted LU,
+copy, fill, transpose, and FFT. Two composite control-flow rewrites lower sequential control flow directly into these
+primitives. \emph{Find-first} locates the first iteration satisfying an exit condition. It lifts a \texttt{break} loop whose exit
+predicate reads no loop-written state into a min-index reduction plus a bounded loop over the prefix before the hit. A
+conflict-free prefix becomes a Parallel Loop; otherwise, the bounded loop stays sequential. \emph{Stream compaction} selects elements satisfying a condition while preserving their
+order. It replaces a loop that appends these elements through a monotonically increasing write cursor
+(\code|if p[i]: b[n] = a[i]; n += 1|) with a parallel predicate mask, an exclusive scan
+\code|pos = exscan(+, p)| whose output at \code|i| counts selected elements before \code|i|, and a parallel scatter
+(\code|doall i: if p[i]: b[pos[i]] = a[i]|). Algebraic
+reassociation exposes parallelism in reductions and scans whose raw loops carry \raw dependences. Each rule verifies
+accumulator isolation, non-aliasing outputs, and operator equivalence (preserving \code|argmin|/\code|argmax|
+tie-breaking).
+
+Four mechanisms generalize lifting beyond rigid syntax. First, scan, rank-$k$, and \code|symm| rules evaluate one
+iteration symbolically and check zero difference from the operator definition, catching algebraically reordered
+spellings such as \code|C[i,j] += A[j,k] * (alpha * A[i,k])|. Second, scalar recurrences lift to parallel state scans
+via associative function composition~\cite{fisher_scans_1994, mytkowicz_data-parallel_2014} when the solver proves a
+finite state space or affine steps over reals (using associativity and distributivity) or $\mathrm{GF}(2)$ (decay
+recurrences, cyclic redundancy checks). In \Cref{sfig:running-cpf}, \code|y[i] = s[i] + y[i-1]| becomes
+\code|y[K:N] = scan(+, s[K:N], seed=y[K-1])|. Third, whole-nest control-flow rules match find-first, stream compaction,
+and unpivoted LU across elimination spellings. Fourth, scan rules recognize recurrences exposed by index-set splitting
+(\Cref{ssec:derive}). Every rule checks three whole-loop
+side conditions: exact bounds without unlifted early exits, matching accumulator or seed initialization, and isolated
+output/recurrence state with loop-invariant parameters.
+
+\begin{proposition}\label[proposition]{prop:lifting}
+When a lifting rule's algebraic and whole-loop side conditions hold, replacing the loop with its library operator
+preserves observable outputs under the equivalence of \Cref{sec:model} (\extref{app:lifting}).
+\end{proposition}
+
 \subsection{Derive Parallelism}
 \label{ssec:derive}
 
@@ -158,7 +158,21 @@ $w=j+i$ satisfy both conditions. \Cref{fig:wavefront} shows the resulting wavefr
 loops indexing no array stay unskewed.
 \pending{Decide whether the remaining wavefront example and figure earn their space.}
 
-\begin{figure}[t]
+\paragraph{Level three: \smt queries over \acds.}
+Remaining polynomial, indirect, and guarded \acd loops escalate to Z3~\cite{de_moura_z3_2008}, which checks nonlinear
+integer arithmetic with read-only arrays and pure functions under a deterministic 50M-unit internal resource limit
+(\texttt{rlimit}). Polynomial guards (\code|i*i < N|) and symbolic-stride writes (\code|a[i*inc]| in
+TSVC~\cite{maleki_evaluation_2011} \texttt{s171}, \Cref{fig:s171}) lie outside affine analysis yet clear directly under
+entry guards or index-set splitting. The guard costs one test per call: the guarded \texttt{s171} runs $5.4\times$ faster than
+sequential C on 24 cores and $55\times$ on the GPU (\Cref{sfig:s171-versioned}). The early-break kernel in
+\Cref{sfig:early-break} stops at the first \code|a[i] > K| and captures its index and value. Lifting it to find-first
+(\Cref{ssec:lift}) replaces the exit with a parallel minimum-index reduction followed by one capture, so it pays off once
+the first hit lies late. With the hit at 1\% of $N$, the sequential loop is fastest on the CPU ($0.11\times$). At 50\%,
+the search is $5.2\times$ faster on the CPU and $74\times$ on the GPU.
+
+% Start the wavefront on the next column so the full-width pipeline stays alone.
+\newpage
+\begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{figs/wavefront-seidel}
 \caption{Stage~3 derives a \texttt{seidel-2d} line wavefront with parallel points on ordered diagonals $2i+j=d$.
@@ -168,12 +182,12 @@ $d=t_i+t_w$.}
 \Description{Two-panel geometry diagram of seidel-2d. The left panel, labeled Stage 3: Line Wavefront, shows the 2D (i,j) grid with four dependence arrows and diagonal hyperplane 2i+j. The right panel, labeled Stage 4: 64 by 64 Tiles, shows the skewed (i,w=j+i) tile grid shaded by parallel diagonal d=ti+tw.}
 \end{figure}
 
-% Queue the double-column example before its discussion so it appears on the same or following page.
+% Keep the double-column example after the wavefront to retain figure numbering.
 \begin{figure*}[t]
 \centering
 \begin{subfigure}[t]{0.46\textwidth}
 \centering
-\begin{minipage}[t][9\baselineskip][t]{0.35\linewidth}
+\begin{minipage}[t][6\baselineskip][t]{0.35\linewidth}
 \begin{lstlisting}[style=codekernel,numbers=none,xleftmargin=0pt]
 (*\codedesc{\# Input: TSVC s171}*)
 for i in [0:N]:
@@ -181,15 +195,13 @@ for i in [0:N]:
 \end{lstlisting}
 \end{minipage}
 \hfill
-\begin{minipage}[t][9\baselineskip][t]{0.63\linewidth}
+\begin{minipage}[t][6\baselineskip][t]{0.63\linewidth}
 \begin{lstlisting}[style=codekernel,numbers=none,xleftmargin=0pt]
-(*\codedesc{\# CPF: version on inc}*)
 # parallel -- distinct writes
 if inc != 0:
   doall i in [0:N]:
     a[i*inc] += b[i]
-# parallel -- + reduction
-else:
+else: (*\codedesc{\# parallel -- + reduction}*)
   a[0] += reduce(+, b[0:N])
 \end{lstlisting}
 \end{minipage}
@@ -201,7 +213,7 @@ into \texttt{a[0]}.}
 \hfill
 \begin{subfigure}[t]{0.52\textwidth}
 \centering
-\begin{minipage}[t][9\baselineskip][t]{0.47\linewidth}
+\begin{minipage}[t][6\baselineskip][t]{0.47\linewidth}
 \begin{lstlisting}[style=codekernel,numbers=none,xleftmargin=0pt]
 (*\codedesc{\# Input: early break}*)
 first, value = -1, -1
@@ -212,7 +224,7 @@ for i in [0:N]:
 \end{lstlisting}
 \end{minipage}
 \hfill
-\begin{minipage}[t][9\baselineskip][t]{0.51\linewidth}
+\begin{minipage}[t][6\baselineskip][t]{0.51\linewidth}
 \begin{lstlisting}[style=codekernel,numbers=none,xleftmargin=0pt]
 (*\codedesc{\# CPF: find-first + capture}*)
 first, value = -1, -1
@@ -231,18 +243,6 @@ and dashed lines compare against sequential C.}
 \label{fig:s171}
 \Description{Two examples each place baseline and CPF pseudocode side by side above a runtime plot. Left, TSVC s171 is versioned on inc and measured for nonzero and zero strides. Right, an early-break input that captures the first value above a threshold is lowered to find-first and measured with the first hit at several positions or absent.}
 \end{figure*}
-
-\paragraph{Level three: \smt queries over \acds.}
-Remaining polynomial, indirect, and guarded \acd loops escalate to Z3~\cite{de_moura_z3_2008}, which checks nonlinear
-integer arithmetic with read-only arrays and pure functions under a deterministic 50M-unit internal resource limit
-(\texttt{rlimit}). Polynomial guards (\code|i*i < N|) and symbolic-stride writes (\code|a[i*inc]| in
-TSVC~\cite{maleki_evaluation_2011} \texttt{s171}, \Cref{fig:s171}) lie outside affine analysis yet clear directly under
-entry guards or index-set splitting. The guard costs one test per call: the guarded \texttt{s171} runs $5.4\times$ faster than
-sequential C on 24 cores and $55\times$ on the GPU (\Cref{sfig:s171-versioned}). The early-break kernel in
-\Cref{sfig:early-break} stops at the first \code|a[i] > K| and captures its index and value. Lifting it to find-first
-(\Cref{ssec:lift}) replaces the exit with a parallel minimum-index reduction followed by one capture, so it pays off once
-the first hit lies late. With the hit at 1\% of $N$, the sequential loop is fastest on the CPU ($0.11\times$). At 50\%,
-the search is $5.2\times$ faster on the CPU and $74\times$ on the GPU.
 
 \paragraph{Outcomes, witnesses, and supporting rewrites.}
 Every loop remaining after Stage~2 exits Stage~3 with one of the four analysis outcomes of \Cref{sec:model}

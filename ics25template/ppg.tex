@@ -31,41 +31,42 @@ Unknown & Outside \acd, Z3 \texttt{rlimit}, or unwitnessed \sat & Trigger and bl
 \label{tab:outcomes}
 \end{table}
 
-\begin{table*}[t]
+\begin{table}[!t]
 \centering
 \small
 \tablegridsetup
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabularx}{\textwidth}{@{}l|c|c|c|c|c|>{\RaggedRight\arraybackslash}X@{}}
+\setlength{\tabcolsep}{2pt}
+\begin{tabularx}{\linewidth}{@{}>{\RaggedRight\arraybackslash}p{0.24\linewidth}|>{\RaggedRight\arraybackslash}p{0.11\linewidth}|>{\RaggedRight\arraybackslash}p{0.17\linewidth}|>{\RaggedRight\arraybackslash}p{0.16\linewidth}|>{\RaggedRight\arraybackslash}X@{}}
 \toptable
-IR & \shortstack{Array\\shapes} & \shortstack{Indirect\\indexing} & \shortstack{Structured\\loops} & \shortstack{Library\\operators} & \shortstack{Source / GPU\\lowering path} & Carried structure / legality state \\
+IR & Array shapes & Indirect indexing & Structured loops & Carried semantics / analysis state \\
 \midtable
-LLVM~\cite{lattner_llvm_2004,llvm_langref_2026} & \featabsent & \featpart\ raw pointers & \featpart\ \texttt{LoopInfo} & \featpart\ intrinsics & \featpart\ NVPTX/AMDGPU & \featpart\ assumptions; metadata \\
+LLVM~\cite{lattner_llvm_2004,llvm_langref_2026} & \featabsent & \featfull\ computed pointers & \featpart\ recovered loops & \featpart\ assumptions; metadata \\
 \rowsep
-MLIR \texttt{affine}~\cite{lattner_mlir_2021} & \featfull & \featabsent & \featfull & \featabsent & \featpart\ \shortstack{C/C++;\\NVPTX/AMDGPU} & pass-local analyses \\
+MLIR \texttt{affine}~\cite{lattner_mlir_2021} & \featfull & \featabsent & \featfull & \featpart\ parallel/reduction semantics \\
 \rowsep
-\shortstack[l]{MLIR \texttt{scf+memref}\\\texttt{+linalg}~\cite{lattner_mlir_2021}} & \featfull & \featpart\ \texttt{memref} & \featfull & \texttt{linalg} & \featpart\ \shortstack{C/C++;\\NVPTX/AMDGPU} & declared iterator semantics \\
+\shortstack[l]{MLIR \texttt{scf+memref}\\\texttt{+linalg}~\cite{lattner_mlir_2021}} & \featfull & \featfull\ \texttt{memref} & \featfull & \featpart\ declared iterator semantics \\
 \rowsep
-\shortstack[l]{Flang HLFIR/FIR\\\cite{flang_hlfir_2023,flang_fir_docs}} & \featfull & \featfull & \featfull & \featpart\ Fortran & \featabsent & \featpart\ attributes; FIR flags \\
+\shortstack[l]{Flang HLFIR/FIR\\\cite{flang_hlfir_2023,flang_fir_docs}} & \featfull & \featfull & \featfull & \featpart\ attributes; FIR flags \\
 \rowsep
-Halide~\cite{ragan-kelley_halide_2013} & \featfull & \featpart\ gathers & \featpart\ schedule-derived & \featabsent & \featpart\ C/CUDA & \featpart\ declared schedules \\
+Halide~\cite{ragan-kelley_halide_2013} & \featfull & \featfull\ index expressions & \featfull\ lowered \texttt{For} & \featpart\ declared schedules \\
 \rowsep
-Triton~\cite{tillet_triton_2019} & \featfull & \featpart\ mask-guarded & \featfull & \featpart\ \texttt{tl.dot} & \featpart\ PTX & \featpart\ mask hints \\
+Triton~\cite{tillet_triton_2019} & \featfull & \featfull\ pointer tensors & \featfull & \featpart\ \texttt{tl.range} loop attributes \\
 \rowsep
-\shortstack[l]{TensorIR (TVM)~\\\cite{feng_tensorir_2023}} & \featfull & \featpart\ buffer loads & \featfull & \featpart\ dense ops & \featpart\ CUDA C & \featpart\ declared annotations \\
+\shortstack[l]{TensorIR (TVM)~\\\cite{feng_tensorir_2023}} & \featfull & \featfull\ buffer indices & \featfull & \featpart\ declared annotations \\
 \rowsep
-\dace \sdfg~\cite{ben-nun_stateful_2020} & \featfull & \featfull & \featfull & \featfull & \featfull\ C/CUDA/HIP & \featpart\ dataflow + map metadata \\
+\dace \sdfg~\cite{ben-nun_stateful_2020} & \featfull & \featfull & \featfull & \featpart\ dataflow + map metadata \\
 \rowsep
-\cpf & \featfull & \featfull & \featfull & \featfull & \featfull\ C/CUDA/HIP & outcomes, guards, witnesses, blockers \\
+\cpf & \featfull & \featfull & \featfull & \featfull\ outcomes, guards, witnesses, blockers \\
 \bottable
 \end{tabularx}
-\caption{Scoped IR features (\featfull{} available, \featpart{} partial, \featabsent{} outside the core path). Source
-entries name standalone emitted source; NVPTX/AMDGPU targets emit PTX/AMDGCN assembly or binaries, not CUDA/HIP
-source~\cite{llvm_langref_2026,mlir_gpu_docs}. MLIR \texttt{EmitC} supports C/C++ emission~\cite{mlir_emitc_docs};
-\dace and \cpf emit standalone C/CUDA/HIP. Halide/TensorIR schedules and Triton masks convey programmer-provided
-structure, whereas \cpf records analysis outcomes and evidence under explicit premises.}
+\caption{Scoped IR features (\featfull{} available, \featpart{} partial, \featabsent{} outside the core path). Marks
+cover representation in the named IR, not whether a later analysis succeeds: symbolic multidimensional array shapes,
+arbitrary data-dependent subscripts, explicit loop structure, and carried semantics or analysis state. LLVM recovers
+loops from its CFG; Halide's lowered IR contains explicit \texttt{For} nodes. In the last column, \featpart{} marks
+declared semantics or metadata, whereas \cpf additionally carries derived outcomes and evidence under explicit premises
+(\featfull).}
 \label{tab:ir-compare}
-\end{table*}
+\end{table}
 
 \paragraph{Core IR components.}
 \cpf builds on four constructs (\Cref{fig:ppg-types}):
