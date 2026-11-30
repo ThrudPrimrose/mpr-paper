@@ -179,18 +179,19 @@ compiler builds}).
 \subsection{Consistency Across Equivalent Source Variants}
 \label{ssec:eval-spellings}
 
-\begin{figure*}[!t]
+\begin{figure}[!t]
 \centering
 \includegraphics[width=\linewidth]{figs/e5-spellings}
 \caption{\cpf reduces runtime sensitivity to equivalent source spellings (1 thread, no-fast-math \texttt{-O3},
-EPYC~7742). Each point is one compiler's geometric mean over a group's families; marker shapes and fixed offsets
-distinguish compilers, and vertical ticks summarize them geometrically. Top labels give geometric-mean \cpf speed-ups.}
+EPYC~7742). Open and filled points distinguish source and \cpf; colors and marker shapes distinguish compilers.
+Each point is one compiler's geometric mean over a group's families, and vertical ticks summarize them geometrically.
+Top labels give geometric-mean \cpf speed-ups.}
 \label{fig:e5-spellings}
-\Description{Source and CPF worst-to-best runtime ratio clusters for Jacobi2D, Heat3D, and all 17 families. Five gray
-source markers near 10 for Jacobi2D fall to five blue CPF markers near 1. Gray Heat3D markers from 1.17 to 1.36 fall
-to blue markers near 1. Across all families, gray markers from 1.73 to 1.81 fall to blue markers from 1.05 to 1.13.
-CPF speed-up labels are 6.14, 2.75, and 1.53 times, respectively.}
-\end{figure*}
+\Description{Source and CPF worst-to-best runtime ratio clusters for Jacobi2D, Heat3D, and all 17 families. Five open,
+compiler-colored source markers near 10 for Jacobi2D fall to five filled markers near 1 for CPF. Heat3D source markers
+from 1.17 to 1.36 fall to CPF markers near 1. Across all families, source markers from 1.73 to 1.81 fall to CPF markers
+from 1.05 to 1.13. CPF speed-up labels are 6.14, 2.75, and 1.53 times, respectively.}
+\end{figure}
 
 Across 17 verified LLR families (45 variants), \cpf reduces runtime sensitivity to source spelling: slow variants
 accelerate, and fast variants remain near their source runtimes (\Cref{fig:e5-spellings}). At 1 thread with
