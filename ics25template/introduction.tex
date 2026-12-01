@@ -92,35 +92,37 @@ for iblock in [0:numblock]:
 \centering
 \footnotesize
 \setlength{\tabcolsep}{2.2pt}
-\begin{tabular}[t]{@{}ll|cccc|ccccc@{}}
+\begin{tabular}[t]{@{}ll|cccc|cccc@{}}
 \toptable
-\multirow{2}{*}{Model} & \multirow{2}{*}{Lang} & \multicolumn{4}{c|}{No Fact (Blind)} & \multicolumn{5}{c}{With Fact (\texttt{nl} inj.)} \\
-& & OK & Race & Seq & Inv & OK & OvG & Race & Seq & Inv \\
+\multirow{2}{*}{Model} & \multirow{2}{*}{Lang} & \multicolumn{4}{c|}{No fact (blind)} & \multicolumn{4}{c}{With fact (\texttt{nl} injective)} \\
+& & Ungd. & Gd. & Seq & Inv & Ungd. & Gd. & Seq & Inv \\
 \midtable
-\multirow{2}{*}{Kimi-K3.1-Pro} & C & \textcolor{codedesc}{20} & \textcolor{red!75!black}{0} & 0 & 0 & \textcolor{codedesc}{18} & 0 & \textcolor{red!75!black}{0} & 0 & 2 \\
-& HIP & \textcolor{codedesc}{20} & \textcolor{red!75!black}{0} & 0 & 0 & \textcolor{codedesc}{20} & 0 & \textcolor{red!75!black}{0} & 0 & 0 \\
+\multirow{2}{*}{Kimi-K3.1-Pro} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{20} & 0 & 0 & \textcolor{codedesc}{18} & \textcolor{codedesc}{0} & 0 & 2 \\
+ & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{20} & 0 & 0 & \textcolor{codedesc}{20} & \textcolor{codedesc}{0} & 0 & 0 \\
 \rowsep
-\multirow{2}{*}{Kimi-K2.7} & C & \textcolor{codedesc}{6} & \textcolor{red!75!black}{6} & 4 & 4 & \textcolor{codedesc}{14} & 0 & \textcolor{red!75!black}{0} & 0 & 6 \\
-& HIP & \textcolor{codedesc}{18} & \textcolor{red!75!black}{2} & 0 & 0 & \textcolor{codedesc}{20} & 0 & \textcolor{red!75!black}{0} & 0 & 0 \\
+\multirow{2}{*}{Kimi-K2.7} & C & \textcolor{red!75!black}{6} & \textcolor{codedesc}{6} & 4 & 4 & \textcolor{codedesc}{14} & \textcolor{codedesc}{0} & 0 & 6 \\
+ & HIP & \textcolor{red!75!black}{2} & \textcolor{codedesc}{18} & 0 & 0 & \textcolor{codedesc}{20} & \textcolor{codedesc}{0} & 0 & 0 \\
 \rowsep
-\multirow{2}{*}{GPT-OSS-120B} & C & \textcolor{codedesc}{11} & \textcolor{red!75!black}{3} & 3 & 3 & \textcolor{codedesc}{16} & 1 & \textcolor{red!75!black}{0} & 1 & 2 \\
-& HIP & \textcolor{codedesc}{18} & \textcolor{red!75!black}{0} & 0 & 2 & \textcolor{codedesc}{6} & \textcolor{orange!85!black}{12} & \textcolor{red!75!black}{0} & 0 & 2 \\
+\multirow{2}{*}{GPT-OSS-120B} & C & \textcolor{red!75!black}{3} & \textcolor{codedesc}{11} & 3 & 3 & \textcolor{codedesc}{16} & \textcolor{codedesc}{1} & 1 & 2 \\
+ & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{18} & 0 & 2 & \textcolor{codedesc}{6} & \textcolor{codedesc}{12} & 0 & 2 \\
 \rowsep
-\multirow{2}{*}{Gemma-4-31B} & C & \textcolor{codedesc}{19} & \textcolor{red!75!black}{1} & 0 & 0 & \textcolor{codedesc}{20} & 0 & \textcolor{red!75!black}{0} & 0 & 0 \\
-& HIP & \textcolor{codedesc}{11} & \textcolor{red!75!black}{0} & 0 & 9 & \textcolor{codedesc}{4} & 0 & \textcolor{red!75!black}{0} & 0 & 16 \\
+\multirow{2}{*}{Gemma-4-31B} & C & \textcolor{red!75!black}{1} & \textcolor{codedesc}{19} & 0 & 0 & \textcolor{codedesc}{20} & \textcolor{codedesc}{0} & 0 & 0 \\
+ & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{11} & 0 & 9 & \textcolor{codedesc}{4} & \textcolor{codedesc}{0} & 0 & 16 \\
 \rowsep
-\multirow{2}{*}{Mistral-24B} & C & \textcolor{codedesc}{0} & \textcolor{red!75!black}{3} & 6 & 11 & \textcolor{codedesc}{12} & 0 & \textcolor{red!75!black}{0} & 1 & 7 \\
-& HIP & \textcolor{codedesc}{1} & \textcolor{red!75!black}{0} & 0 & 19 & \textcolor{codedesc}{0} & 0 & \textcolor{red!75!black}{0} & 0 & 20 \\
+\multirow{2}{*}{Mistral-24B} & C & \textcolor{red!75!black}{3} & \textcolor{codedesc}{0} & 6 & 11 & \textcolor{codedesc}{12} & \textcolor{codedesc}{0} & 1 & 7 \\
+ & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{1} & 0 & 19 & \textcolor{codedesc}{0} & \textcolor{codedesc}{0} & 0 & 20 \\
 \rowsep
-\multirow{2}{*}{Apertus-70B} & C & \textcolor{codedesc}{0} & \textcolor{red!75!black}{0} & 17 & 3 & \textcolor{codedesc}{0} & 0 & \textcolor{red!75!black}{0} & 20 & 0 \\
-& HIP & \textcolor{codedesc}{0} & \textcolor{red!75!black}{0} & 0 & 20 & \textcolor{codedesc}{0} & 0 & \textcolor{red!75!black}{0} & 0 & 20 \\
+\multirow{2}{*}{Apertus-70B} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & 17 & 3 & \textcolor{codedesc}{0} & \textcolor{codedesc}{0} & 20 & 0 \\
+ & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & 0 & 20 & \textcolor{codedesc}{0} & \textcolor{codedesc}{0} & 0 & 20 \\
+\rowsep
+\multicolumn{2}{@{}l|}{GLM-5.3, Qwen3.8, Qwen3.5} & \multicolumn{8}{c}{\pending{symmetric completion}} \\
 \midtable
-\textbf{Total (6 models)} & \textbf{240} & \textbf{\textcolor{codedesc}{124}} & \textbf{\textcolor{red!75!black}{15}} & \textbf{30} & \textbf{71} & \textbf{\textcolor{codedesc}{130}} & \textbf{\textcolor{orange!85!black}{13}} & \textbf{\textcolor{red!75!black}{0}} & \textbf{22} & \textbf{75} \\
+\textbf{Total (6 models)} & \textbf{240} & \textbf{\textcolor{red!75!black}{15}} & \textbf{\textcolor{codedesc}{124}} & \textbf{30} & \textbf{71} & \textbf{\textcolor{codedesc}{130}} & \textbf{\textcolor{codedesc}{13}} & \textbf{22} & \textbf{75} \\
 \bottable
 \end{tabular}
-\caption{Symmetrically audited \texttt{addusxx\_g} answers (20 per language and condition, separate populations): OK
-(correct parallel), OvG (over-guarded), Race (compiling unsafe parallel), Seq (sequential), and Inv (invalid, where 17
-blind Inv answers also omit guards). Three models (GLM-5.3, Qwen3.8-27B, Qwen3.5-397B) await symmetric completion.}
+\caption{Symmetrically audited \texttt{addusxx\_g} answers (20 per language and condition): parallel scatters
+without (Ungd.) or with (Gd.) atomic updates, reductions, or runtime checks; sequential (Seq); and invalid (Inv)
+answers. Green marks correct parallel code and red a race; with the fact, no answer races.}
 \label{sfig:e8-blind}
 \end{subfigure}
 \caption{Quantum {ESPRESSO}'s block loop (a) is race-free across G vectors only when \texttt{nl} is
@@ -130,7 +132,7 @@ invalid), while prose injectivity removes races (0/240) yet leaves 110/240 over-
 \Description{(a) Python-like loop nest: blocks of G vectors (parallel in QE), atoms, and the G vectors of a block,
 adding each atom's charge to the FFT grid through the index map nl, with the scatter line highlighted. (b) A paired
 table of six completed, symmetrically checked models under C and HIP, comparing blind no-fact answers against
-fact-stated answers across OK, OvG, Race, Seq, and Inv counts.}
+fact-stated answers by unguarded parallel, guarded parallel, sequential, and invalid counts.}
 \end{figure}
 
 Existing compilation and agentic pipelines do not separate parallelism discovery from hardware optimization cleanly.
