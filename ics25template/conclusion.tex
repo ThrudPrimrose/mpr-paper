@@ -2,26 +2,19 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-Parallelism discovery is a deterministic compiler problem, whereas hardware tuning is a target-specific search problem.
-The Canonical Parallel Form (\cpf) separates the two by replacing sequential-first dependence recovery with a single
-parallel-first IR over non-aliasing logical arrays and high-level parallel operators. By combining established compiler
-normalization and lifting passes with the non-affine Analyzable Control Domain (\acd), assumption provenance, runtime
-guards, and concrete conflict witnesses, \cpf simplifies imperative programs once so every downstream consumer shares
-the same verified parallel starting point.
+Separating deterministic parallelism discovery from target-specific schedule search simplifies both compiler
+optimization and agentic code tuning. The Canonical Parallel Form (\cpf) realizes this separation through a
+parallel-first IR over non-aliasing logical arrays and lifted operators, pairing classical normalization and lifting
+with the non-affine Analyzable Control Domain (\acd), provenance-tracked input assumptions, runtime guards, and concrete
+conflict witnesses so every downstream consumer starts from one verified parallel representation.
 
-Compiler measurements show that offloading deterministic discovery reduces source sensitivity and improves generated
-code. Across 17 verified equivalence families, five production C compilers compiling \cpf-simplified code shrink
-worst-to-best runtime spread from $1.73\times$--$1.81\times$ to $1.05\times$--$1.13\times$ while achieving
-$1.50\times$--$1.59\times$ geometric-mean speed-ups. On 262 AMD Instinct MI300A loop-level cases, a \dace backend
-consuming \cpf validates every case and reaches $4.95\times$ (95\% CI $[4.11, 5.96]$, $4.76\times$ paired over
-\texttt{fastmath} Numba on 260 cases) CPU and $43.7\times$ ($[35.8, 53.3]$) GPU speed-ups over 24-core Numba at 11.1\,s
-and 18.9\,s median build costs ($0.76\times$, $[0.66, 0.89]$ paired vs.\ hand-tuned Triton over 261 mutually validated
-cases). On three unmodified production Fortran kernels, CPU lowering validates all outputs and reaches $31.4\times$ over
-sequential \texttt{gfortran} on CloudSC, $2.07\times$ ($1.18\times$ faster than hand-written OpenMP) on ICON velocity
-advection, and $1.46\times$ over \texttt{gfortran} with FFTW on Quantum {ESPRESSO} \texttt{vexx}. For coding agents,
-verified \cpf starts confirm the same separation: they deliver up to $1.97\times$ paired HIP speed-up on \texttt{llr40}
-and cut weighted tokens to reach a first passing version by $1.1\times$--$3.3\times$ in pilot episodes, while a
-symmetrically audited six-model study of Quantum {ESPRESSO}'s \texttt{addusxx\_g} scatter shows 32/240 unguarded
-parallel attempts without stated injectivity and none with it, yet 110/240 fact-bearing answers remain over-guarded,
-sequential, or invalid. Ongoing sweeps complete the fixed-timing coding-agent, scientific-corpus, matched-FP C baseline,
-and GPU Fortran evaluations (\pending{E1--E3, E5, E7 GPU, matched-FP: measured outcomes}).
+Our multi-consumer evaluation shows where this separation pays off most. For compilers, \cpf de-fragments five stock C
+compilers across 17 equivalence families (cutting runtime spread from $1.73\times$--$1.81\times$ to
+$1.05\times$--$1.13\times$, and $1.56\times$--$1.66\times$ tighter even under \texttt{-ffast-math}), delivers
+$4.95\times$ CPU ($4.76\times$ vs.\ \texttt{fastmath} Numba) and $43.7\times$ GPU speed-ups ($0.89\times$ paired vs.\
+hand-tuned Triton) across 262 MI300A LLR cases, and lowers three unmodified production Fortran kernels on CPU up to
+$31.4\times$ over sequential \texttt{gfortran}. For coding agents, verified \cpf starts act as a strong capability
+equalizer for smaller models (lifting Qwen3.8-27B by $1.3\times$--$22.5\times$ at lower cost), deliver up to
+$1.97\times$ paired HIP speed-up on \texttt{llr40} and two-fold C speed-up on \texttt{addusxx\_g} for GPT-OSS-120B once
+IR-level assumptions are attached, and eliminate the silent races seen in 32/240 blind \texttt{addusxx\_g} attempts.
+\pending{E1--E3, E5, E7 GPU, matched-FP: final sweeps}

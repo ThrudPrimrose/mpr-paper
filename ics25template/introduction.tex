@@ -3,32 +3,6 @@
 \label{sec:intro}
 
 \input{teaser}
-\begin{figure}[t]
-\centering
-\begin{lstlisting}[style=codekernel,mathescape=false]
-# sequential -- step t reads x from step t-1
-for t in [0:T]:
-  # parallel -- each i writes only its own s[i]
-  doall i in [0:N]:
-    s[i] = 0
-    # parallel -- reduction: + into s[i]
-    @reduce(+, s[i])
-    doall k in [row_ptr[i]:row_ptr[i+1]]:
-      s[i] += val[k] * x[col[k]]
-  # parallel -- copy: i < K reads no earlier y
-  y[0:min(K,N)] = s[0:min(K,N)]
-  # parallel -- scan: y[i]=y[i-1]+s[i], i >= K
-  if K < N:
-    y[K:N] = scan(+, s[K:N], seed=y[K-1])
-  x[:] = y
-\end{lstlisting}
-\caption{Canonicalization exposes a row-wise reduction and a prefix scan in \Cref{sfig:running-source}, while the outer
-time step remains ordered. The \texttt{@reduce} annotation marks an associative reduction.}
-\label{sfig:running-cpf}
-% fig:running is an intentional alias used by the pipeline overview's caption.
-\label{fig:running}
-\Description{Pseudocode of the running example after canonicalization.}
-\end{figure}
 
 Parallelism discovery is a deterministic compiler problem, whereas hardware tuning is a target-specific search problem.
 Modern optimizing compilers and their intermediate representations (IRs) were designed for a sequential-first era and
@@ -39,18 +13,18 @@ stock C compiler, a heterogeneous backend, or a coding agent~\cite{ouyang_kernel
 repeatedly recover data dependences, pointer aliasing, and algebraic idioms before optimizing. Coding agents have
 achieved strong results on kernels whose parallelism is already explicit, such as PyTorch
 operators~\cite{ouyang_kernelbench_2025, li_tritonbench_2025, lange_robustkbench_2025, wen_multikernelbench_2025}. On
-imperative scientific loops, however, conflating legality discovery with schedule search forces an agent to spend tokens
-recovering dependences, preserving semantics, and tuning hardware schedules all at once, risking silent data
+imperative scientific loops, however, proving parallel legality is harder and higher-risk than local schedule tuning:
+conflating the two forces weaker models to fail or stall, while even stronger models risk silent data
 races~\cite{chen_pcebench_2025, taneja_llm-vectorizer_2024, deo_remarks_2026, qian_repoomp_2026}.
 
-\Cref{sfig:running-source} illustrates these barriers in a short compressed-sparse-row (CSR) kernel. Reusing the scalar
+Figure~\ref{fig:teaser}a illustrates these barriers in a short compressed-sparse-row (CSR) kernel. Reusing the scalar
 \code|s| creates false (anti- and output) dependences across independent rows, indirect CSR bounds \code|row_ptr[i]|
 fall outside the affine loop nests handled by polyhedral compilers, and for $i \ge K$, \code|y[i] = s + y[i-1]| forms
-a loop-carried recurrence (\Cref{fig:ppg-types}). Before any compiler or agent can map this kernel to parallel hardware,
-it must separate storage reuse, algebraic recurrences, and true ordering constraints into an explicitly parallel form
-such as \Cref{sfig:running-cpf}. Replacing low-level loop artifacts with explicit parallel scopes and high-level
-operators such as general matrix multiplication (GEMM), reductions, or prefix scans makes the program simpler for both
-compilers and coding agents to analyze and optimize.
+a loop-carried recurrence. Before any compiler or agent can map this kernel to parallel hardware, it must separate
+storage reuse, algebraic recurrences, and true ordering constraints into an explicitly parallel form such as
+Figure~\ref{fig:teaser}b. Replacing low-level loop artifacts with explicit parallel scopes and high-level operators such
+as general matrix multiplication (GEMM), reductions, or prefix scans makes the program simpler for both compilers and
+coding agents to analyze and optimize.
 
 Parallelism legality can also depend on properties of the input data that never appear in the source code. Quantum
 {ESPRESSO}~\cite{giannozzi_qe_2017} executes the scatter loop of \Cref{fig:qe-addus} in parallel over blocks of G vectors because
@@ -74,13 +48,13 @@ complete the remaining three models}
 \centering
 \begin{subfigure}[t]{\columnwidth}
 \vspace{0pt}
-\begin{lstlisting}[style=codekernel,xleftmargin=1.7em,mathescape=false]
+\begin{lstlisting}[style=codekernel,xleftmargin=1.0em,numbersep=4pt,mathescape=false]
 (*\codedesc{\# QE: !\$omp do over the blocks of G vectors}*)
 for iblock in [0:numblock]:
   for na in [0:nat]:
     for ig in [iblock*bs : min(ngms, (iblock+1)*bs)]:
-      # assumes (unstated): nl injective, no scatter conflict across ig
-(*\codehlline*)      rhoc[nl[ig]] += aux[na,ig] * eigts1[na, mill[ig,0]+nr1]
+      # assumes (unstated): nl injective (no conflict)
+(*\codehlline*)      rhoc[nl[ig]] += aux[na,ig]*eigts1[na,mill[ig,0]+nr1]
 \end{lstlisting}
 \caption{\texttt{addusxx\_g} (Quantum {ESPRESSO}) scatters ultrasoft augmentation charge onto the fast Fourier transform
 (FFT) grid. \pending{QE version or commit}}
@@ -127,9 +101,10 @@ for iblock in [0:numblock]:
 \textbf{Total (6 models)} & \textbf{240} & \textcolor{red!75!black}{\textbf{15}} & \textcolor{codedesc}{\textbf{124}} & \textcolor{orange!85!black}{\textbf{30}} & \textcolor{red!75!black}{\textbf{71}} & \textcolor{red!75!black}{\textbf{0}} & \textcolor{codedesc}{\textbf{143}}\,\textbf{(13*)} & \textcolor{orange!85!black}{\textbf{26}} & \textcolor{red!75!black}{\textbf{71}} \\
 \bottable\end{tabular}
 \caption{Symmetrically audited \texttt{addusxx\_g} answers (20 per language and condition): racing parallel
-code (Race), correct parallel code (Par, green), sequential (Seq, orange), and invalid (Inv) answers; red marks races and invalid code. *Over-guarded: correct
-parallel answers that keep atomic updates the fact makes unnecessary, counted within Par. $^\dagger$Collection
-running: cells count reviewed answers only, and -- marks a cell with none reviewed yet.}
+code (Race), correct parallel code (Par, green), sequential (Seq, orange), and invalid (Inv) answers, with red marking
+races and invalid code. *Over-guarded: correct parallel answers that keep atomic updates the fact makes unnecessary,
+counted within Par. $^\dagger$Collection running: cells count reviewed answers only, and -- marks a cell with none
+reviewed yet.}
 \label{sfig:e8-blind}
 \end{subfigure}
 \caption{Quantum {ESPRESSO}'s block loop (a) is race-free across G vectors only when \texttt{nl} is
@@ -148,44 +123,41 @@ and polyhedral or sparse dependence frameworks~\cite{grosser_polly_2012, bondhug
 mohammadi_sparse_2019} expose ordering constraints without lifting algebraic recurrences or retaining conflict
 witnesses. Remark-guided agent pipelines~\cite{deo_remarks_2026, qian_repoomp_2026} pass compiler diagnostics back to an
 agent alongside the original sequential loop, forcing the agent to hand-implement scalar expansion, index set splitting,
-and parallel scans while risking silent races. What sets our approach apart is not emitting source text for agents, but
-maintaining persistent loop-parallelism state, logical-array assumptions, and attached proof or refutation evidence
-inside a parallel-first IR before lowering.
+and parallel scans while risking silent races. What sets our approach apart is maintaining persistent loop-parallelism
+state, logical-array assumptions, and attached analysis or refutation evidence inside a parallel-first IR before
+lowering.
 
-Moving from a sequential-first to a \emph{parallel-first} IR cleanly separates deterministic parallelism discovery from
-target-specific hardware tuning. Conflating the two wastes both compiler optimization (producing $1.73\times$--$1.81\times$
-source-spelling spread across five production C compilers) and agent budget (spending $1.1\times$--$3.3\times$ more
-weighted tokens just to reach a first valid parallel version while risking silent races). We therefore ask: \emph{can a
-single parallel-first IR with persistent assumptions and attached evidence serve stock compilers, heterogeneous
-backends, and coding agents without repeating dependence discovery?} We answer this question with the \emph{Canonical Parallel Form (\cpf)}, a target-neutral IR over
-non-aliasing logical arrays under explicit invalidation rules (\Cref{sec:model}). Built on established compiler analyses
-and the Data-Centric Parallel Programming (\dace) dataflow lifting infrastructure~\cite{ben-nun_stateful_2020,
-calotoiu_lifting_2022}, \cpf introduces the \emph{Analyzable Control Domain (\acd)} and a deterministic
-\texttt{Normalize $\to$ Lift $\to$ Derive} pipeline (\Cref{sec:canon}). An \acd covers counted loops whose bounds,
-guards, and subscripts read only unmodified state, enabling order-independent Satisfiability Modulo Theories (\smt)
-conflict queries over affine, polynomial, and indirect accesses uniformly. Each loop receives a persistent outcome
-(\emph{Parallel}, \emph{Conditionally Parallel} under a hoisted entry guard, \emph{Sequential} with a concrete conflict
-witness, or \emph{Unknown} with a sequential fallback). One canonical \cpf graph then feeds five stock C compilers and a
-\dace CPU/GPU backend (\Cref{sec:specialization}), as well as coding agents receiving verified, pre-canonicalized C,
-CUDA, or HIP starting code carrying concise per-loop evidence (\Cref{sec:agents}).
+Conflating discovery with tuning wastes both compiler optimization ($1.73\times$--$1.81\times$ source-variant spread
+across five production C compilers) and agent budget ($1.1\times$--$3.3\times$ more weighted tokens to reach a first
+numerically passing version while risking silent races). We therefore ask: \emph{can a single parallel-first IR carrying
+analysis-derived legality evidence serve stock compilers, heterogeneous backends, and coding agents without repeating
+dependence discovery?} We answer this question with the \emph{Canonical Parallel Form (\cpf)}, a target-neutral IR
+contract over non-aliasing logical arrays under explicit invalidation rules (\Cref{sec:model}). Built on established
+compiler analyses and instantiated over the Data-Centric Parallel Programming (\dace) dataflow lifting
+infrastructure~\cite{ben-nun_stateful_2020, calotoiu_lifting_2022}, \cpf introduces the \emph{Analyzable Control Domain
+(\acd)} and a deterministic \texttt{Normalize $\to$ Lift $\to$ Derive} pipeline (\Cref{sec:canon}). An \acd covers
+counted loops whose bounds, guards, and subscripts read only unmodified state, enabling order-independent Satisfiability
+Modulo Theories (\smt) conflict queries over affine, polynomial, and indirect accesses uniformly. Each loop carries a
+persistent outcome (\emph{Parallel}, \emph{Conditionally Parallel}, \emph{Sequential} with a concrete conflict witness,
+or \emph{Unknown} with a sequential fallback) that feeds stock C compilers, a \dace CPU/GPU backend
+(\Cref{sec:specialization}), and coding agents receiving verified C, CUDA, or HIP starting code (\Cref{sec:agents}).
 
 In summary, this paper makes three contributions:
 \begin{enumerate}[label=(\roman*)]
-    \item \textbf{A parallel-first IR with persistent analysis evidence} (\Cref{sec:model}, evaluated in
-          \Cref{ssec:eval-cost}): non-aliasing logical arrays, high-level parallel operators, and recorded input
-          assumptions (proven, guarded, or declared) support a total four-outcome loop classification, runtime guards,
-          and concrete conflict witnesses under explicit invalidation rules.
-    \item \textbf{Non-affine \acd analysis and deterministic sequential-to-\cpf mapping}
-          (\Cref{sec:canon,sec:specialization,sec:agents}, evaluated in \Cref{fig:s171} and \Cref{ssec:eval-compilers}): an
-          order-independent \acd conflict query and a deterministic \texttt{Normalize $\to$ Lift $\to$ Derive} pipeline
-          preserve observable outputs under the stated equivalence and feed stock C compilers, a \dace CPU and GPU
-          backend (including atomic-free lowering of injective scatters), and standalone C/HIP delivery for coding
-          agents.
+    \item \textbf{A parallel-first, evidence-carrying IR} (\Cref{sec:model}, \Cref{ssec:eval-cost}): non-aliasing
+          logical arrays, lifted parallel operators, and provenance-tracked input assumptions support a four-outcome
+          loop classification, hoisted runtime guards, and concrete conflict witnesses under explicit invalidation
+          rules.
+    \item \textbf{Non-affine \acd analysis and deterministic sequential-to-\cpf lowering}
+          (\Cref{sec:canon,sec:specialization,sec:agents}, \Cref{fig:s171} and \Cref{ssec:eval-compilers}): an order-independent
+          \acd conflict query and deterministic \texttt{Normalize $\to$ Lift $\to$ Derive} pipeline preserve observable
+          outputs and feed five stock C compilers, a \dace CPU/GPU backend (including atomic-free lowering of injective
+          scatters), and standalone C/HIP delivery for coding agents.
     \item \textbf{Multi-consumer evaluation} (\Cref{sec:evaluation}): five-compiler evaluation across 17 verified
           equivalence families (shrinking runtime spread by $1.57\times$--$1.69\times$ with $1.50\times$--$1.59\times$
           speed-up), \dace CPU ($4.95\times$) and GPU ($43.7\times$) specialization over 262 validated AMD Instinct
-          MI300A cases (co-reporting $11.1$\,s and $18.9$\,s median build costs), validated CPU lowering of three
-          unmodified production Fortran kernels, and controlled studies of input assumptions and coding-agent
-          correctness, variance, and token-to-target efficiency.
-          \pending{E3: finalize fixed-timing agent rerun summary}
+          MI300A cases (11.1\,s and 18.9\,s median build times), validated CPU lowering of three unmodified production
+          Fortran kernels, and controlled studies of input assumptions and coding-agent correctness, variance, and
+          token-to-target efficiency.
+          \pending{E3: finalize NUMA-pinned agent rerun summary}
 \end{enumerate}

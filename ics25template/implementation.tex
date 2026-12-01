@@ -12,53 +12,44 @@ out-of-bounds memory writes before an agent begins tuning.
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codec]
-// sequential -- proven dependence on y[0:N]: an
-//   iteration reads what an earlier one wrote
-//   (witness N=1, T=2, K=1, t=0, t=1); x (x = y)
-//   carries the values to the next iteration
+// sequential (witness: N=1, T=2, K=1, t=0,1 on x/y)
 for (int64_t t = 0; t < T; t += 1) {
-  // parallel -- independent: no iteration writes
-  //   what another reads or writes
+  // parallel (ACD: independent rows s[i])
   #pragma omp parallel for
   for (int64_t i = 0; i < N; i += 1) {
     double acc = 0.0;
-    // parallel -- reduction: + into acc; the
-    //   other accesses are independent
+    // parallel (lifted + reduction into acc)
     #pragma omp simd reduction(+:acc)
     for (int64_t k = row_ptr[i]; k < row_ptr[i+1];
          k += 1)
       acc += val[k] * x[col[k]];
     s[i] = acc;
   }
-  // parallel -- independent
+  // parallel (L1: independent copy)
   #pragma omp parallel for simd
   for (int64_t i2 = 0; i2 < min(K, N); i2 += 1)
     y[i2] = s[i2];
-  // parallel -- scan: each output combines all
-  //   earlier inputs (two per-thread passes)
-  if (K < N)
+  // parallel (lifted prefix scan, K >= 1)
+  if (K >= 1 && K < N)
     scan_sum(&s[K], &y[K], N - K, y[K - 1]);
-  // parallel -- independent
+  // parallel (L1: independent copy)
   #pragma omp parallel for
   for (int64_t i3 = 0; i3 < N; i3 += 1)
     x[i3] = y[i3];
 }
 \end{lstlisting}
-\caption{Agent-ready CPU C lowered from \Cref{sfig:running-source}: scalar expansion, \texttt{scan\_sum} lifting,
-OpenMP pragmas, and concise per-loop legality evidence.}
+\caption{Simplified agent-ready CPU C (\emph{cpf-lean}) lowered from Figure~\ref{fig:teaser}a: scalar expansion,
+\texttt{scan\_sum} lifting, OpenMP pragmas, and one-line per-loop legality tags.}
 \label{fig:rendered}
-\Description{C source for the running example after the complete canonicalization and CPU-specialization pipeline, with a comment above each loop that states its outcome and evidence.}
+\Description{C source for the running example after the complete canonicalization and CPU-specialization pipeline, with a concise one-line legality comment above each loop.}
 \end{figure}
 
 \paragraph{Delivery format and per-loop evidence}
 After loop versioning, per-loop comments map outcomes onto three concise tags: \emph{parallel} (with reduction operator
 or wavefront skew), \emph{sequential} (with conflict witness or structural cause), and \emph{unknown} (with unresolved
-access and sequential fallback). Because an early ablation showed that verbose inline legends inflated context without
-improving speed-up (\Cref{ssec:eval-agents}), our compact \emph{cpf-lean} format places kernels, launches, and
-workspace management in one compacted file with one-line per-loop tags and an optional on-demand skill document, while
-\emph{cpf-std} keeps two files with inline legends, \emph{bare} omits comments and skill docs, and \emph{none} provides
-original source. Comments state legality invariants of the verified starting file rather than fixed schedules, leaving
-interchange, cache blocking, fusion, and library calls open to the agent while the numerical judge checks every
-submission directly. Canonicalization runs a fixed, non-confluent pass sequence (six 2D candidate skews, 50M-step Z3
-limit, no outer time tiling) in \dace's Python stack, with native Z3 and \isl solving accounting for under 3\% of
-latency (\Cref{ssec:eval-cost}).
+access and sequential fallback). Guided by an early comment ablation (\Cref{ssec:eval-agents}), our compact
+\emph{cpf-lean} format places kernels, launches, and workspace management in one standalone file with one-line per-loop
+tags and an optional on-demand skill document, whereas \emph{cpf-std} splits two files with verbose inline legends,
+\emph{bare} (or \emph{lean-bare}) omits comments and skill docs, and \emph{none} provides original source. Comments
+state legality invariants of the verified starting file rather than fixed schedules, leaving interchange, cache
+blocking, fusion, and library calls open to the agent while the numerical judge validates every submission directly.

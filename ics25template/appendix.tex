@@ -25,8 +25,8 @@ conjunction of branch conditions around $a$. $L$ lies in the \acd when $\mathit{
 $D_a$, $\Phi_a$, and $g_a$ are terms of $\mathcal{A}$ reading no array or scalar written by $L$.
 
 \begin{lemma}\label[lemma]{lem:acd}
-For $L$ in the \acd, ``two distinct iterations $i \neq i'$ conflict'' is a first-order formula of $\mathcal{A}$, and on
-any fixed admissible input its truth does not depend on the order in which the iterations run.
+For a side-effect-free loop $L$ in the \acd, ``two distinct iterations $i \neq i'$ conflict'' is a first-order formula
+of $\mathcal{A}$, and on any fixed admissible input its truth does not depend on the order in which the iterations run.
 \end{lemma}
 
 \begin{proof}
@@ -66,7 +66,7 @@ instead of an independent \texttt{doall}, and the wavefront case of \Cref{prop:o
 outcome for points on each diagonal.
 \end{proof}
 
-\subsection{Proof of \Cref{prop:outcome}}
+\subsection{Proof of \texorpdfstring{\Cref{prop:outcome}}{Proposition 2}}
 \label{app:outcome}
 
 \begin{proof}
@@ -147,7 +147,7 @@ outputs by \Cref{prop:lifting}. The outcomes and loop fusion preserve outputs by
 applies only when the fused loop's conflict query is \unsat.
 \end{proof}
 
-\subsection{Proof of \Cref{prop:lifting}}
+\subsection{Proof of \texorpdfstring{\Cref{prop:lifting}}{Proposition 1}}
 \label{app:lifting}
 
 \begin{proof}
@@ -169,8 +169,8 @@ compositions stay within a finite table of end states or an affine map over $\ma
 summaries (per-block state-transition functions) compose in order.
 \emph{Bulk and library array operators.} The symbolic check proves that every stored element equals the operator's
 definition over values no iteration changes, so loop and operator compute the same function.
-\emph{Composite rewrites.} For \emph{find-first}, the exit predicate reads nothing the loop writes, so the first hit is
-the minimum firing index over fixed values. If the prefix iterations are conflict-free, the bounded Parallel Loop writes
+\emph{Composite rewrites.} For \emph{find-first}, the exit predicate reads nothing the loop writes and is
+side-effect-free and memory-safe over $[0, N)$, so the first hit is the minimum firing index over fixed values. If the prefix iterations are conflict-free, the bounded Parallel Loop writes
 exactly the elements the sequential prefix writes, and otherwise the bounded loop retains its sequential schedule. The
 min-index reduction reproduces the sequential exit value. For \emph{stream compaction}, by induction the cursor at
 iteration $i$ equals its initial value plus the step times the exclusive prefix sum of earlier taken predicates, so each
