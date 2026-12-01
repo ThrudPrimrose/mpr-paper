@@ -61,14 +61,14 @@ updates whenever an index repeats. To quantify this risk, we request 20 C (CPU) 
 kernel from open-weight models both without and with the injectivity assumption stated in the prompt
 (\Cref{sfig:e8-blind}). Six models have completed and undergone symmetric compilation and structural checks across both
 configurations, yielding 240 blind answers and 240 answers with the assumption stated, analyzed as separate populations.
-Without the assumption, 17 of 240 valid-compiling answers parallelized the scatter without atomic updates, reductions,
-or runtime checks, and 15 of the 67 invalid answers also omitted scatter guards (32/240 unguarded parallel attempts in
+Without the assumption, 15 of 240 valid-compiling answers parallelized the scatter without atomic updates, reductions,
+or runtime checks, and 17 of the 71 invalid answers also omitted scatter guards (32/240 unguarded parallel attempts in
 total). Stating injectivity in prose eliminated unsafe parallel scatters (0/240), yet still left 13/240 over-guarded
 answers (including 12/20 GPT-OSS-120B HIP answers keeping unnecessary atomic updates), 22/240 sequential answers, and
-75/240 invalid submissions that fail compilation or semantics (compared with 67/240 blind invalid submissions). Input
+75/240 invalid submissions that fail compilation or semantics (compared with 71/240 blind invalid submissions). Input
 assumptions therefore belong inside a compiler IR that records the premise and lowers a verified parallel starting
-program before an agent begins tuning. \pending{E8: run hipcc dynamic verification on all HIP submissions and complete
-the remaining three models}
+program before an agent begins tuning. \pending{E8: run GPU dynamic verification on compiling HIP submissions and
+complete the remaining three models}
 
 \begin{figure*}[t]
 \centering
@@ -103,7 +103,7 @@ for iblock in [0:numblock]:
 & HIP & \textcolor{codedesc}{18} & \textcolor{red!75!black}{2} & 0 & 0 & \textcolor{codedesc}{20} & 0 & \textcolor{red!75!black}{0} & 0 & 0 \\
 \rowsep
 \multirow{2}{*}{GPT-OSS-120B} & C & \textcolor{codedesc}{11} & \textcolor{red!75!black}{3} & 3 & 3 & \textcolor{codedesc}{16} & 1 & \textcolor{red!75!black}{0} & 1 & 2 \\
-& HIP & \textcolor{codedesc}{19} & \textcolor{red!75!black}{0} & 0 & 1 & \textcolor{codedesc}{6} & \textcolor{orange!85!black}{12} & \textcolor{red!75!black}{0} & 0 & 2 \\
+& HIP & \textcolor{codedesc}{18} & \textcolor{red!75!black}{0} & 0 & 2 & \textcolor{codedesc}{6} & \textcolor{orange!85!black}{12} & \textcolor{red!75!black}{0} & 0 & 2 \\
 \rowsep
 \multirow{2}{*}{Gemma-4-31B} & C & \textcolor{codedesc}{19} & \textcolor{red!75!black}{1} & 0 & 0 & \textcolor{codedesc}{20} & 0 & \textcolor{red!75!black}{0} & 0 & 0 \\
 & HIP & \textcolor{codedesc}{11} & \textcolor{red!75!black}{0} & 0 & 9 & \textcolor{codedesc}{4} & 0 & \textcolor{red!75!black}{0} & 0 & 16 \\
@@ -111,19 +111,19 @@ for iblock in [0:numblock]:
 \multirow{2}{*}{Mistral-24B} & C & \textcolor{codedesc}{0} & \textcolor{red!75!black}{3} & 6 & 11 & \textcolor{codedesc}{12} & 0 & \textcolor{red!75!black}{0} & 1 & 7 \\
 & HIP & \textcolor{codedesc}{1} & \textcolor{red!75!black}{0} & 0 & 19 & \textcolor{codedesc}{0} & 0 & \textcolor{red!75!black}{0} & 0 & 20 \\
 \rowsep
-\multirow{2}{*}{Apertus-70B} & C & \textcolor{codedesc}{0} & \textcolor{red!75!black}{0} & 18 & 2 & \textcolor{codedesc}{0} & 0 & \textcolor{red!75!black}{0} & 20 & 0 \\
-& HIP & \textcolor{codedesc}{0} & \textcolor{red!75!black}{2} & 0 & 18 & \textcolor{codedesc}{0} & 0 & \textcolor{red!75!black}{0} & 0 & 20 \\
+\multirow{2}{*}{Apertus-70B} & C & \textcolor{codedesc}{0} & \textcolor{red!75!black}{0} & 17 & 3 & \textcolor{codedesc}{0} & 0 & \textcolor{red!75!black}{0} & 20 & 0 \\
+& HIP & \textcolor{codedesc}{0} & \textcolor{red!75!black}{0} & 0 & 20 & \textcolor{codedesc}{0} & 0 & \textcolor{red!75!black}{0} & 0 & 20 \\
 \midtable
-\textbf{Total (6 models)} & \textbf{240} & \textbf{\textcolor{codedesc}{125}} & \textbf{\textcolor{red!75!black}{17}} & \textbf{31} & \textbf{67} & \textbf{\textcolor{codedesc}{130}} & \textbf{\textcolor{orange!85!black}{13}} & \textbf{\textcolor{red!75!black}{0}} & \textbf{22} & \textbf{75} \\
+\textbf{Total (6 models)} & \textbf{240} & \textbf{\textcolor{codedesc}{124}} & \textbf{\textcolor{red!75!black}{15}} & \textbf{30} & \textbf{71} & \textbf{\textcolor{codedesc}{130}} & \textbf{\textcolor{orange!85!black}{13}} & \textbf{\textcolor{red!75!black}{0}} & \textbf{22} & \textbf{75} \\
 \bottable
 \end{tabular}
 \caption{Symmetrically audited \texttt{addusxx\_g} answers (20 per language and condition, separate populations): OK
-(correct parallel), OvG (over-guarded), Race (compiling unsafe parallel), Seq (sequential), and Inv (invalid, where 15
+(correct parallel), OvG (over-guarded), Race (compiling unsafe parallel), Seq (sequential), and Inv (invalid, where 17
 blind Inv answers also omit guards). Three models (GLM-5.3, Qwen3.8-27B, Qwen3.5-397B) await symmetric completion.}
 \label{sfig:e8-blind}
 \end{subfigure}
 \caption{Quantum {ESPRESSO}'s block loop (a) is race-free across G vectors only when \texttt{nl} is
-injective~\cite{giannozzi_qe_2017}. Under symmetric checks (b), 32/240 blind attempts omit guards (17 compiling, 15
+injective~\cite{giannozzi_qe_2017}. Under symmetric checks (b), 32/240 blind attempts omit guards (15 compiling, 17
 invalid), while prose injectivity removes races (0/240) yet leaves 110/240 over-guarded, sequential, or invalid.}
 \label{fig:qe-e8}
 \Description{(a) Python-like loop nest: blocks of G vectors (parallel in QE), atoms, and the G vectors of a block,
