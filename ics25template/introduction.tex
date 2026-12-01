@@ -70,9 +70,9 @@ assumptions therefore belong inside a compiler IR that records the premise and l
 program before an agent begins tuning. \pending{E8: run GPU dynamic verification on compiling HIP submissions and
 complete the remaining three models}
 
-\begin{figure*}[t]
+\begin{figure}[t]
 \centering
-\begin{subfigure}[t]{0.45\textwidth}
+\begin{subfigure}[t]{\columnwidth}
 \vspace{0pt}
 \begin{lstlisting}[style=codekernel,xleftmargin=1.7em,mathescape=false]
 (*\codedesc{\# QE: !\$omp do over the blocks of G vectors}*)
@@ -85,12 +85,13 @@ for iblock in [0:numblock]:
 \caption{\texttt{addusxx\_g} (Quantum {ESPRESSO}) scatters ultrasoft augmentation charge onto the fast Fourier transform
 (FFT) grid. \pending{QE version or commit}}
 \label{fig:qe-addus}
-\end{subfigure}\hfill
-\begin{subfigure}[t]{0.53\textwidth}
+\end{subfigure}
+\par\medskip
+\begin{subfigure}[t]{\columnwidth}
 \vspace{0pt}
 \centering
-\small
-\setlength{\tabcolsep}{3.0pt}
+\footnotesize
+\setlength{\tabcolsep}{2.2pt}
 \begin{tabular}[t]{@{}ll|cccc|ccccc@{}}
 \toptable
 \multirow{2}{*}{Model} & \multirow{2}{*}{Lang} & \multicolumn{4}{c|}{No Fact (Blind)} & \multicolumn{5}{c}{With Fact (\texttt{nl} inj.)} \\
@@ -130,7 +131,7 @@ invalid), while prose injectivity removes races (0/240) yet leaves 110/240 over-
 adding each atom's charge to the FFT grid through the index map nl, with the scatter line highlighted. (b) A paired
 table of six completed, symmetrically checked models under C and HIP, comparing blind no-fact answers against
 fact-stated answers across OK, OvG, Race, Seq, and Inv counts.}
-\end{figure*}
+\end{figure}
 
 Existing compilation and agentic pipelines do not separate parallelism discovery from hardware optimization cleanly.
 Auto-parallelizers~\cite{dave_cetus_2009, blume_polaris_1995, hall_maximizing_1996} emit a single fixed target build,
