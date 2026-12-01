@@ -2,10 +2,10 @@
 \section{Mapping Sequential IRs to \cpf}
 \label{sec:canon}
 
-Three deterministic, target-neutral canonicalization stages project sequential IRs into \cpf before any hardware
-mapping (\Cref{fig:pipeline}): \emph{Normalize} removes manual schedule artifacts and false storage dependences,
-\emph{Lift} replaces algebraic recurrences with high-level library operators, and \emph{Derive} classifies loops through
-a three-level \acd analysis (\Cref{tab:levels}). The individual normalization and affine passes build on established
+Canonicalization projects sequential IRs into \cpf through three deterministic, target-neutral stages before any
+hardware mapping (\Cref{fig:pipeline}). \emph{Normalize} removes manual schedule artifacts and false storage
+dependences, \emph{Lift} replaces algebraic recurrences with high-level library operators, and \emph{Derive} classifies
+loops through a three-level \acd analysis (\Cref{tab:levels}). The individual normalization and affine passes build on established
 compiler theory~\cite{padua_advanced_1986, wolfe_optimizing_1990, tu_automatic_1994, griebl_splitting_2000,
 lamport_parallel_1974}. Our contribution is orchestrating them deterministically alongside the non-affine \acd and
 persistent evidence so downstream consumers never repeat dependence recovery. Every rewrite preserves observable outputs
@@ -23,7 +23,7 @@ Level & Loops examined & Analysis & Result \\
 \midtable
 1. Subscript & Affine index expressions & Syntactic, greatest-common-divisor (GCD), and linear dependence tests & Parallel Do-All when conflict-free \\
 \rowsep
-2. Affine & Sequential 2D affine nests & Exact \isl dependences and six candidate skews & Line wavefront when a candidate is legal \\
+2. Affine & Sequential 2D affine nests & Exact \isl dependences and six candidate skews & Diagonal wavefront when a candidate is legal \\
 \rowsep
 3. \smt & Remaining polynomial, indirect, or guarded \acd loops & Z3 nonlinear integer and array query (50M-step limit) & Parallel, Conditionally Parallel, Sequential, or Unknown \\
 \bottable
@@ -46,14 +46,12 @@ or agent lowering (\texttt{row(i)}, \texttt{v}, and \texttt{c} abbreviate \textt
 \subsection{Normalize Statements}
 \label{ssec:normalize}
 
-Normalization removes sequential implementation artifacts and isolates independent statements into perfectly nested
-loops before semantic lifting and dependence analysis, avoiding over-fused imperfect nests that block loop interchange or
-operator lifting~\cite{bondhugula_practical_2008}. \Cref{tab:norm-passes} summarizes the fixed pass sequence, which
-reuses classical compiler transformations to eliminate coupled induction variables, false storage reuse, and fixed tile
-sizes or unroll factors. On \Cref{sfig:running-source}, scalar expansion replaces \code|s| with \code|s[i]| to break
-\war and \waw reuse, and loop distribution separates the guarded \code|y[i]| update from the CSR dot product so each
-nest lifts and verifies independently. Adjacent loops may be selectively re-fused during derivation only after
-re-verifying legality on the fused loop, whereas target-specific fusion is deferred to \Cref{sec:specialization}.
+Normalization removes sequential artifacts and isolates independent statements into perfectly nested loops before
+lifting and dependence analysis, avoiding imperfect nests that block interchange or operator
+lifting~\cite{bondhugula_practical_2008}. \Cref{tab:norm-passes} lists the deterministic sequence of classical rewrites
+used in this stage. On \Cref{sfig:running-source}, scalar expansion replaces \code|s| with \code|s[i]| and loop
+distribution separates the guarded \code|y[i]| update from the CSR dot product so each nest lifts and verifies
+independently. Target-specific loop fusion is deferred to \Cref{sec:specialization}.
 
 \begin{table}[t]
 \centering
@@ -64,51 +62,21 @@ re-verifying legality on the fused loop, whereas target-specific fusion is defer
 \toptable
 Pass (classical basis) & Complexity removed for \cpf \\
 \midtable
-Loop rerolling, untiling, and stride normalization & Removes fixed unroll factors, manual tile loops, and negative-step headers while preserving iteration order. \\
+Loop rerolling, loop coalescing, and loop normalization & Undoes fixed unroll factors, manual loop tiling, and non-unit or negative strides while preserving iteration order. \\
 \rowsep
-Induction-variable substitution, loop-invariant code motion, and statement splitting & Eliminates coupled induction variables so loop bounds and subscripts stay inside the \acd. \\
+Induction-variable substitution and loop-invariant code motion & Eliminates auxiliary induction variables and hoists loop-invariant expressions so bounds and subscripts stay inside the \acd. \\
 \rowsep
 Scalar expansion and array renaming~\cite{tu_automatic_1994, schaad_inductive_2026} & Removes false \war/\waw storage reuse (including array copies for loop-carried anti-dependences) without altering values. \\
 \rowsep
 Loop distribution and interchange~\cite{wolfe_optimizing_1990, padua_advanced_1986} & Isolates recurrences into separate perfect nests and moves unit-stride loops innermost when legal. \\
 \rowsep
-Index-set splitting~\cite{griebl_splitting_2000} & Splits monotone guards (such as \code|i*i < N| at $K{=}\lceil\sqrt{N}\rceil$) so independent and recurrent ranges classify separately. \\
+Index set splitting~\cite{griebl_splitting_2000} & Splits monotone guards (such as \code|i*i < N| at $K{=}\lceil\sqrt{N}\rceil$) so independent and recurrent ranges classify separately. \\
 \bottable
 \end{tabularx}
 \caption{Classical normalization and supporting rewrites composed deterministically to simplify sequential loops before
 lifting and \acd derivation.}
 \label{tab:norm-passes}
 \end{table}
-
-\subsection{Lift Semantics}
-\label{ssec:lift}
-
-Semantic lifting replaces imperative loop nests with the first-class library operators of \Cref{sec:model}:
-\emph{Reductions}, \emph{Scans}, and \emph{Bulk and linear-algebra array operators} (\code|einsum|, \code|symm|,
-\code|syrk|, \code|syr2k|, matrix inverse, unpivoted LU decomposition, copy, fill, transpose, and FFT). Replacing a
-complex loop nest with a single GEMM, reduction, or prefix-scan node simplifies the IR for downstream consumers while
-exposing algebraic parallelism across \raw recurrences. Two composite control-flow rewrites also convert sequential
-control into data-parallel primitives: \emph{find-first} lowers an early-\texttt{break} loop (whose exit condition reads
-no loop-written state) into a parallel minimum-index reduction followed by a bounded prefix loop, and \emph{stream
-compaction} lowers a filtered write with a shared counter (\code|if p[i]: b[n] = a[i]; n += 1|) into a predicate mask,
-an exclusive prefix scan \code|pos = exscan(+, p)|, and a parallel scatter.
-
-To recognize algebraically equivalent formulations beyond rigid syntax templates, lifting verifies single-iteration
-symbolic equivalence against each operator definition. It composes associative state transitions~\cite{fisher_scans_1994,
-mytkowicz_data-parallel_2014} for finite-state and affine scans over $\mathbb{R}$ or $\mathrm{GF}(2)$, matches
-whole-nest control idioms across Gaussian elimination variants, and re-runs scan lifting on sub-ranges exposed by
-index-set splitting (turning \code|y[i] = s[i] + y[i-1]| in \Cref{sfig:running-cpf} into
-\code|scan(+, s[K:N], seed=y[K-1])|). Every lifting rule verifies exact loop bounds, matching initialization, loop
-invariance of parameters, and that neither the accumulator nor the output is read or modified elsewhere in the loop
-(preserving \code|argmin| and \code|argmax| tie-breaking).
-
-\begin{proposition}\label[proposition]{prop:lifting}
-When a lifting rule's algebraic and whole-loop side conditions hold, replacing the loop with its library operator
-preserves observable outputs under the equivalence of \Cref{sec:model} (\extref{app:lifting}).
-\end{proposition}
-
-\subsection{Derive Parallelism}
-\label{ssec:derive}
 
 \begin{figure*}[t]
 \centering
@@ -133,8 +101,7 @@ else: (*\codedesc{\# parallel -- + reduction}*)
 \end{lstlisting}
 \end{minipage}
 \includegraphics[height=31mm]{figs/microbench-s171}
-\caption{Versioned \cpf for TSVC \texttt{s171}: $\mathit{inc}\neq0$ selects parallel updates, while $\mathit{inc}=0$
-reduces into \texttt{a[0]}.}
+\caption{Versioned \cpf for TSVC \texttt{s171} ($\mathit{inc}\neq0$ parallel vs.\ $\mathit{inc}=0$ reduction).}
 \label{sfig:s171-versioned}
 \end{subfigure}
 \hfill
@@ -162,50 +129,63 @@ if first >= 0:
 \end{lstlisting}
 \end{minipage}
 \includegraphics[height=31mm]{figs/microbench-early-break}
-\caption{The early-break input lowers to find-first: a parallel minimum-index reduction followed by one scalar capture.}
+\caption{Early-break input lowered to parallel \texttt{find\_first} plus scalar capture.}
 \label{sfig:early-break}
 \end{subfigure}
-\caption{Non-affine loop versioning and find-first on one MI300A ($N=64$M, medians of 20 runs, 95\% confidence
-intervals). Labels and dashed lines compare against sequential C.}
+\caption{Non-affine loop versioning and find-first on one MI300A ($N=64$M, medians of 20 runs, 95\% CIs, speed-up vs.\
+sequential C).}
 \label{fig:s171}
 \Description{Two examples each place baseline and CPF pseudocode side by side above a runtime plot. Left, TSVC s171 is versioned on inc and measured for nonzero and zero strides. Right, an early-break input that captures the first value above a threshold is lowered to find-first and measured with the first hit at several positions or absent.}
 \end{figure*}
 
-Remaining loops enter the cost-ordered three-level derivation pipeline over \acds (\Cref{tab:levels}), allowing
-inexpensive affine tests to clear routine loops so Z3 inspects only unresolved pairs and non-affine nests.
+\subsection{Lift Semantics}
+\label{ssec:lift}
 
-\paragraph{Level one: subscript tests}
-Fast syntactic, greatest-common-divisor (GCD), and linear dependence tests~\cite{banerjee_dependence_1988} clear routine
-affine access pairs without invoking an external solver. In \Cref{sfig:running-cpf}, for example, these tests immediately
-prove the outer CSR row loop parallel from its sole write \code|s[i]|.
+Semantic lifting replaces imperative loops with the first-class reductions, scans, and bulk or linear-algebra operators
+of \Cref{sec:model} (\code|einsum|, \code|symm|, \code|syrk|, \code|syr2k|, matrix inverse, unpivoted LU, copy, fill,
+transpose, and FFT), exposing algebraic parallelism across \raw recurrences. Two composite rewrites also lift sequential
+control into data-parallel primitives: \emph{find-first} turns an early-\texttt{break} loop (whose exit predicate reads
+no loop-written state) into a parallel minimum-index reduction plus a bounded prefix loop (\Cref{sfig:early-break}), and
+\emph{stream compaction} lowers a filtered counter write into a predicate mask, an exclusive prefix scan, and a parallel
+scatter. To handle equivalent source formulations beyond syntax templates, lifting checks single-iteration symbolic equivalence
+against each operator definition (including associative state-machine and affine scans~\cite{fisher_scans_1994,
+mytkowicz_data-parallel_2014}, Gaussian elimination idioms, and sub-ranges exposed by index set splitting) and verifies
+exact bounds, initialization, parameter invariance, and accumulator exclusivity (preserving \code|argmin|/\code|argmax|
+tie-breaking).
 
-\paragraph{Level two: exact affine wavefronts}
-For sequential 2D affine nests without an axis-aligned parallel loop, \cpf applies standard exact dependence analysis
-in the Integer Set Library (\isl)~\cite{verdoolaege_isl_2010} over six bounded wavefront
-hyperplanes~\cite{lamport_parallel_1974, wolf_loop_1991} and records a legal tiling skew when rectangular tiling applies
-(\extref{app:outcome}).
+\begin{proposition}\label[proposition]{prop:lifting}
+When a lifting rule's algebraic and whole-loop side conditions hold, replacing the loop with its library operator
+preserves observable outputs under the equivalence of \Cref{sec:model} (\extref{app:lifting}).
+\end{proposition}
+
+\subsection{Derive Parallelism}
+\label{ssec:derive}
+
+Remaining loops enter the three-level derivation pipeline over \acds (\Cref{tab:levels}) so inexpensive affine tests
+clear routine loops before invoking Z3. Level one runs classical syntactic, greatest-common-divisor (GCD), and linear
+dependence tests~\cite{banerjee_dependence_1988} (immediately clearing the outer CSR loop of \Cref{sfig:running-cpf}).
+Level two runs exact affine dependence analysis in the Integer Set Library (\isl)~\cite{verdoolaege_isl_2010} over six
+bounded 2D wavefront skews~\cite{lamport_parallel_1974, wolf_loop_1991} and records a legal tiling skew when rectangular
+tiling applies (\extref{app:outcome}).
 
 \paragraph{Level three: \smt queries over \acds}
-Remaining polynomial, indirect, and guarded \acd loops escalate to the Z3 \smt solver over nonlinear integer arithmetic
-with read-only arrays and pure functions under a deterministic resource limit (\texttt{rlimit}) of 50 million steps.
-Proven, declared, and hoisted $O(1)$ or $O(N)$ entry guards (such as $\mathit{inc}\neq 0$, injective \code|nl|, or
-nondecreasing \code|row_ptr|) enter Z3 as premises. Polynomial guards (\code|i*i < N|) and symbolic-stride writes
-(\code|a[i*inc]| in Test Suite for Vectorizing Compilers (TSVC)~\cite{callahan_vectorizing_1988, maleki_evaluation_2011}
-kernel \texttt{s171}, \Cref{sfig:s171-versioned}) lie outside affine SCoPs yet resolve directly via loop versioning or
-index-set splitting. On an AMD Instinct MI300A ($N=64$M), the one-test entry guard lets \texttt{s171} run $5.4\times$
-faster than sequential C on 24 CPU cores and $55\times$ faster on GPU, while find-first on the early-break kernel
-(\Cref{sfig:early-break}) runs $5.2\times$ faster on CPU and $74\times$ faster on GPU when the first hit occurs at 50\%
-(trading off against sequential early exit at 1\%, which runs at $0.11\times$ on CPU).
+Remaining polynomial, indirect, and guarded \acd loops escalate to Z3 under a deterministic 50M-step resource limit
+(\texttt{rlimit}), with proven, declared, and hoisted $O(1)$ or $O(N)$ entry guards ($\mathit{inc}\neq 0$, injective
+\code|nl|, nondecreasing \code|row_ptr|) supplied as premises. Polynomial guards (\code|i*i < N|) and symbolic-stride
+writes (\code|a[i*inc]| in Test Suite for Vectorizing Compilers (TSVC)~\cite{callahan_vectorizing_1988,
+maleki_evaluation_2011} \texttt{s171}, \Cref{sfig:s171-versioned}) resolve directly via loop versioning or index set
+splitting. On one AMD Instinct MI300A ($N=64$M), the one-test guard accelerates \texttt{s171} by $5.4\times$ on 24 CPU
+cores and $55\times$ on GPU over sequential C, while find-first on the early-break kernel (\Cref{sfig:early-break})
+reaches $5.2\times$ (CPU) and $74\times$ (GPU) at a 50\% hit rate (trading off against a 1\% early exit at $0.11\times$
+on CPU).
 
 \paragraph{Assigning outcomes and concrete witnesses}
-Stage~3 assigns every loop its terminal outcome from \Cref{tab:outcomes} together with supporting evidence. An
-unconditional \sat model yields a concrete \emph{conflict witness} (input sizes and two conflicting iterations) refuting
-unrestricted do-all execution, such as $(N{=}1, T{=}2, K{=}1, t{=}0,1)$ on the outer time loop of
-\Cref{sfig:running-cpf}. By contrast, a recurrence such as \code|a[i] = a[i-k]| depends on free parameter $k$ and
-therefore receives no unconditional witness. Structurally sequential loops record their ordering cause (explicit
-side-effect order, unlifted early exit, guard fallback, or outer wavefront), while loops outside the \acd (including
-unconverted \texttt{while} loops), queries exceeding the 50M-step limit, or satisfiable queries without an unconditional
-witness exit as \emph{Unknown} with their unresolved access and a sequential fallback.
+Stage~3 assigns every loop its terminal outcome (\Cref{tab:outcomes}) and evidence. An unconditional \sat model yields a
+concrete \emph{conflict witness} refuting unrestricted do-all execution, such as $(N{=}1, T{=}2, K{=}1, t{=}0,1)$ on the
+outer time loop of \Cref{sfig:running-cpf}, whereas parameter-dependent recurrences (\code|a[i] = a[i-k]|) receive no
+unconditional witness. Structurally sequential loops record their cause (side-effect order, unlifted early exit, guard
+fallback, or outer wavefront), while non-\acd loops, 50M-step timeouts, or \sat queries without an unconditional witness
+exit as \emph{Unknown} with their unresolved access and sequential fallback.
 
 \begin{proposition}\label[proposition]{prop:outcome}
 For any loop $L$ in the \acd and admissible input $I$, a \emph{Parallel} (independent \texttt{doall}, associative

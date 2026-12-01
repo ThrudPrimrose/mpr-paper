@@ -2,21 +2,13 @@
 \section{The Canonical Parallel Form}
 \label{sec:model}
 
-\cpf defines a target-neutral, parallel-first representation over non-aliasing logical arrays (the \emph{program graph})
-that keeps analysis outcomes, algebraic operators, legal schedules, and hardware lowerings strictly separate. Every loop
-carries one of four outcomes (\Cref{tab:outcomes}): \emph{Parallel}, \emph{Conditionally Parallel}, \emph{Sequential}
-(backed by a concrete conflict witness or structural cause), or \emph{Unknown} (unresolved, with a sequential fallback).
-Reductions and scans appear as first-class operators, diagonal wavefronts are recorded as legal schedules, and
-serializing a small loop for profitability leaves its \emph{Parallel} outcome intact. Recorded input assumptions and
-loop outcomes persist across passes and lowering under explicit invalidation rules.
-
-\paragraph{Why parallel-first is simpler}
-Expressing a program in \cpf simplifies reasoning, compilation, and tuning along four concrete axes. First, canonical
-loop headers eliminate coupled induction variables and non-unit strides. Second, distinct logical arrays do not alias,
-and overlapping slices into one buffer stay explicit subsets of a single array. Third, removing manual loop tiling and
-unrolling allows a single GEMM, reduction, or prefix-scan operator to replace a complex imperative loop nest. Fourth,
-input assumptions, runtime guards, and conflict witnesses travel with the IR so downstream consumers do not repeat
-dependence analysis.
+\cpf defines a target-neutral, parallel-first IR over non-aliasing logical arrays (the \emph{program graph}) that forms
+the contract separating deterministic parallelism discovery from target-specific schedule search, keeping analysis
+outcomes, algebraic operators, legal schedules, and hardware lowerings separate. Expressing a program in \cpf simplifies
+compilation and agent tuning along four axes: canonical loop headers remove auxiliary induction variables and non-unit
+strides, non-aliasing logical arrays keep overlapping slices explicit, lifted operators replace complex imperative nests,
+and persistent outcomes, input assumptions, guards, and conflict witnesses travel with the IR (\Cref{tab:outcomes}).
+Serializing a small loop for profitability leaves its \emph{Parallel} outcome intact.
 
 \begin{table}[t]
 \centering
@@ -112,18 +104,19 @@ Triton~\cite{tillet_triton_2019} & \featfull & \featfull\ pointer tensors & \fea
 \cpf & \featfull & \featfull & \featfull & \featfull\ outcomes, guards, witnesses, unresolved accesses \\
 \bottable
 \end{tabularx}
-\caption{Scoped IR capabilities (\featfull{} available, \featpart{} partial, \featabsent{} outside the core path). Marks
-reflect what each IR can represent rather than whether a later pass succeeds: symbolic multidimensional array shapes,
-data-dependent subscripts, explicit loop structure, and carried semantics or analysis state. LLVM recovers loops from
-its control-flow graph (CFG), and Halide's lowered IR contains explicit \texttt{For} nodes. In the last column,
-\featpart{} marks declared semantics or metadata, whereas \cpf also carries derived loop outcomes and supporting
-evidence under explicit premises (\featfull).}
+\caption{Scoped IR capabilities (\featfull{} available, \featpart{} partial, \featabsent{} outside core path). In the
+last column, \featpart{} denotes declared semantics or metadata, whereas \cpf (\featfull) also carries derived loop
+outcomes, guards, conflict witnesses, and unresolved accesses.}
 \label{tab:ir-compare}
 \end{table}
 
-\paragraph{IR preconditions and assumption provenance}
-\cpf analyses rely on four structural preconditions: dense scalar arrays without structs or embedded pointers,
-non-aliasing array arguments, structured loops and branches, and fixed symbolic array shapes per call.
+\paragraph{IR preconditions, Fortran front end, and assumption provenance}
+Four structural preconditions scope \cpf analyses: dense scalar arrays without structs or embedded pointers,
+non-aliasing array arguments, structured loops and branches, and fixed symbolic array shapes per call. To
+confirm that production scientific codes are not blocked by these rules, we built a \texttt{dace-fortran} front end over
+LLVM Flang's High-Level Fortran IR (HLFIR)~\cite{flang_hlfir_2023, brown_flang_2024} that lowers derived-type arrays of
+structures into structures of arrays, pads jagged arrays to maximum extents, and raises unstructured control flow into
+structured loops and branches (\Cref{ssec:eval-apps}).
 \emph{Observable outputs} consist of live-out arrays together with the ordered external-event trace induced by ordering
 edges. Every transformation preserves both components on every \emph{admissible} input, defined as an error-free input
 that satisfies the preconditions, has nonnegative loop bounds, and passes all active entry guards. Unlifted operations
@@ -188,7 +181,7 @@ implies disjoint row intervals ($i < i' \implies \texttt{row\_ptr}[i+1] \le \tex
 map \code|idx| ensures distinct iterations target distinct entries ($i \neq i' \implies \texttt{idx}[i] \neq
 \texttt{idx}[i']$). On a satisfiable (\sat) result, \cpf extracts a concrete \emph{conflict witness} refuting
 unrestricted do-all execution whenever the conflicting accesses are unconditional over loop indices and sizes. Otherwise,
-it attempts loop versioning or index-set splitting (\Cref{ssec:derive}), and maps nonlinear queries that exceed the
+it attempts loop versioning or index set splitting (\Cref{ssec:derive}), and maps nonlinear queries that exceed the
 solver resource limit or remain unresolved to \emph{Unknown} with their unresolved access and sequential fallback.
 Entry guards supply runtime premises to this static query without speculative execution or rollback.
 
@@ -207,7 +200,7 @@ graph is in \cpf when three invariants hold:
 \end{enumerate}
 
 Because \cpf is a mutable IR, it defines explicit invalidation rules for downstream transformations without claiming
-rewrite confluence. Thread or block mapping and legal loop coarsening preserve all attached outcomes, whereas loop
+rewrite confluence. Thread or block mapping and legal strip-mining preserve all attached outcomes, whereas loop
 fusion, data-layout changes, and subscript edits require re-verifying the affected scope. The comments emitted for
 coding agents report canonicalization's evidence for the verified starting file, while the external numerical judge
 checks each submitted program's outputs directly without trusting edited comments. \Cref{sec:canon} describes the

@@ -2,8 +2,8 @@
 \section{Proofs}
 \label{app:proofs}
 
-The propositions of \Cref{sec:canon} rest on a central property of the \acd: every loop query reduces to a first-order
-formula whose truth on any fixed admissible input is independent of execution order. The proofs assume the model of
+Every \acd loop query is a first-order formula whose truth on any fixed admissible input is independent of execution
+order. The proofs assume the model of
 \Cref{sec:model} (non-aliasing logical arrays, structured loops and branches, overflow-free index arithmetic, and
 admissible inputs) and sound \unsat answers and models from Z3~\cite{de_moura_z3_2008}.
 \Cref{lem:levels,lem:renaming,lem:split} restate classical results for this model. \Cref{prop:outcome,prop:lifting} are
@@ -17,9 +17,9 @@ functions. For input symbols $\sigma$, let $L$ iterate $i$ through the ordered s
 $D_L(\sigma)=\langle \mathit{first}(\sigma)+j\,\mathit{step}(\sigma):0\le j<n(\sigma)\rangle$, where
 $\mathit{first}(\sigma)$ is the initial header value, $\mathit{step}(\sigma)\ne0$, and $n(\sigma)$ is the symbolic trip
 count. For a unit positive step and bounds $[\mathit{lo},\mathit{hi})$, this is
-$i=\mathit{lo},\mathit{lo}+1,\dots,\mathit{hi}-1$; a negative step enumerates indices in decreasing order. Here $\sigma$
+$i=\mathit{lo},\mathit{lo}+1,\dots,\mathit{hi}-1$, whereas a negative step enumerates indices in decreasing order. Here $\sigma$
 collects parameters, enclosing iteration variables, and the contents of arrays unmodified by $L$. Each access
-$a$ in the body has a kind (read or write), an logical array $X_a$, an inner-iterator domain $D_a(i, \sigma)$, a
+$a$ in the body has a kind (read or write), a logical array $X_a$, an inner-iterator domain $D_a(i, \sigma)$, a
 multidimensional index vector $\Phi_a(i, \mathbf{j}, \sigma)$, and a path predicate $g_a(i, \mathbf{j}, \sigma)$, the
 conjunction of branch conditions around $a$. $L$ lies in the \acd when $\mathit{first}$, $\mathit{step}$, $n$, and every
 $D_a$, $\Phi_a$, and $g_a$ are terms of $\mathcal{A}$ reading no array or scalar written by $L$.
@@ -62,7 +62,7 @@ the loop's start and step proves the two subscripts disjoint~\cite{banerjee_depe
 certificate (a linear constraint on $i-i'$ that, combined with subscript equality, forces $i=i'$) shows equality holds
 only for equal iterations. Each makes the pair's disjunct of $C_L$ false for $i \ne i'$. Level three passes the
 remaining pairs to the solver and marks the loop parallel only when every pair is \unsat. Level two derives a wavefront
-instead of an independent \texttt{doall}; the wavefront case of \Cref{prop:outcome}'s proof establishes the Parallel
+instead of an independent \texttt{doall}, and the wavefront case of \Cref{prop:outcome}'s proof establishes the Parallel
 outcome for points on each diagonal.
 \end{proof}
 
@@ -85,7 +85,7 @@ the predicate as a premise is \unsat and the parallel case applies. Otherwise, t
 \emph{Sequential.} A model of the witness query gives sizes and iterations $i \ne i'$ whose accesses reach one
 element, one of them a write. Those accesses run on every iteration and their subscripts depend only on iteration
 variables and sizes, so whenever both iterations run, both accesses reach that element, refuting unrestricted do-all
-legality. The two matched patterns (constant-offset and scalar-carried) admit only accesses and assignments outside
+legality. The two matched patterns (constant-offset array and loop-carried scalar dependences) admit only accesses and assignments outside
 every branch: a write and a read whose subscripts differ by a constant in $i$ reach one element in iterations separated
 by that constant, and a symbol assigned on every iteration is read by the next one.
 \emph{Unknown.} When a loop lies outside the \acd or no outcome is decided within budget, it remains a Sequential Loop,
@@ -112,12 +112,12 @@ taken before $L$ preserves the outputs.
 
 \begin{proof}
 The sequential read of iteration $i$ sees the value held before $L$, which the copy holds. For a read-ahead
-$\psi(i) = i + K$ against the writes $X[i']$, the hypothesis holds when $K \ge 0$. The emitted guard requires $K \ge 1$;
-$K=0$ is the same-iteration case, which needs no renaming. Scalar expansion is the case of a scalar written before it
+$\psi(i) = i + K$ against the writes $X[i']$, the hypothesis holds when $K \ge 0$. The emitted guard requires $K \ge 1$,
+since $K=0$ is the same-iteration case and needs no renaming. Scalar expansion is the case of a scalar written before it
 is read in every iteration.
 \end{proof}
 
-\begin{lemma}[Index-set splitting]\label[lemma]{lem:split}
+\begin{lemma}[Index set splitting]\label[lemma]{lem:split}
 Running $D \cap (-\infty, K)$ and then $D \cap [K, \infty)$ preserves the outputs, and a monotone guard that has one
 truth value at both ends of a piece can be replaced by that value in the piece.
 \end{lemma}
@@ -138,10 +138,10 @@ On every admissible input, canonicalization preserves the observable outputs und
 Every rewrite preserves live-out arrays and the ordered external-event trace. Explicit ordering edges keep
 side-effecting statements in their original order, with every directly enclosing loop Sequential, so no rewrite exchanges
 external events. The remaining obligations concern arrays. Normalization replaces terms by equal terms, rerolls or
-untiles loops while keeping the same ordered iteration sequence, and rewrites negative-stride headers as positive-stride
+coalesces manually tiled loops while keeping the same ordered iteration sequence, and normalizes negative-stride headers to positive-stride
 headers over that sequence.
 Loop interchange requires dependence vectors to stay lexicographically positive and parallelism to be preserved. Array
-renaming and index-set splitting preserve outputs by \Cref{lem:renaming,lem:split}. Loop distribution preserves outputs
+renaming and index set splitting preserve outputs by \Cref{lem:renaming,lem:split}. Loop distribution preserves outputs
 because its statement graph keeps every pair its tests cannot separate~\cite{wolfe_optimizing_1990}. Lifting preserves
 outputs by \Cref{prop:lifting}. The outcomes and loop fusion preserve outputs by \Cref{prop:outcome}, since loop fusion
 applies only when the fused loop's conflict query is \unsat.
@@ -162,7 +162,7 @@ for a non-strict update (last hit).
 \emph{Scan.} When the output array $y$ does not alias the recurrence input $\delta$ and each stored element satisfies
 $y_m = y_{m-1} \oplus \delta_m$ symbolically, the loop computes the prefix fold realized by a parallel prefix
 scan~\cite{ladner_parallel_1980, blelloch_scans_1989}. A carry distance $d$ (the recurrence reads $y_{m-d}$) splits the
-indices into $d$ residue classes, each such a recurrence. For a \emph{state scan},
+indices into $d$ residue classes, each such a recurrence. For a \emph{finite-state scan},
 $s_n = (f_{d_{n-1}} \circ \dots \circ f_{d_0})(s_0)$ and composition is
 associative~\cite{kogge_parallel_1973, fisher_scans_1994, mytkowicz_data-parallel_2014}. The solver proves that
 compositions stay within a finite table of end states or an affine map over $\mathbb{R}$ or $\mathrm{GF}(2)$, so block
@@ -171,7 +171,7 @@ summaries (per-block state-transition functions) compose in order.
 definition over values no iteration changes, so loop and operator compute the same function.
 \emph{Composite rewrites.} For \emph{find-first}, the exit predicate reads nothing the loop writes, so the first hit is
 the minimum firing index over fixed values. If the prefix iterations are conflict-free, the bounded Parallel Loop writes
-exactly the elements the sequential prefix writes; otherwise, the bounded loop retains its sequential schedule. The
+exactly the elements the sequential prefix writes, and otherwise the bounded loop retains its sequential schedule. The
 min-index reduction reproduces the sequential exit value. For \emph{stream compaction}, by induction the cursor at
 iteration $i$ equals its initial value plus the step times the exclusive prefix sum of earlier taken predicates, so each
 taken iteration writes its exact sequential slot and distinct taken iterations write disjoint slots.
@@ -195,7 +195,7 @@ equal those of \Cref{sfig:spec-input}.
 
 \begin{proof}
 The guard gives $N-K>K(T+1)\ge2K$ and keeps every saved buffer row within $A$, so $\operatorname{start}(0)=K$. The chunk
-width gives $TW\ge N-2K$, hence $\operatorname{start}(T)=N-K$; every intermediate boundary lies in $[K,N-K]$ by
+width gives $TW\ge N-2K$, hence $\operatorname{start}(T)=N-K$, and every intermediate boundary lies in $[K,N-K]$ by
 construction. In the sequential loop, iteration $i$ reads $A[i+K]$ before iteration $i+K>i$ writes it, so it sees the
 value held before the loop. In the prologue $[0,K)$, $i+K\in[K,2K)$ is the range saved in $\texttt{buffer}[0]$, so every
 read comes from that copy. Inside chunk $c$, if $i+K<\operatorname{start}(c+1)$, iteration $i+K$ lies later in the

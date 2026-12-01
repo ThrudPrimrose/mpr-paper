@@ -2,21 +2,13 @@
 \section{Consuming \cpf in Coding Agents}
 \label{sec:agents}
 
-We implement canonicalization, hardware specialization, and standalone single-file code generation on top of
-\dace~\cite{ben-nun_stateful_2020}. One \cpf graph lowers either to compiled CPU and GPU libraries or to standalone C,
-CUDA, or HIP source files carrying per-loop legality comments so untrusted coding agents can tune verified parallelism
-directly (\Cref{fig:rendered}). For Fortran codes, our \texttt{dace-fortran} front end ingests LLVM Flang's High-Level
-Fortran IR (HLFIR)~\cite{flang_hlfir_2023, brown_flang_2024}, converts arrays of structures into structures of arrays,
-pads jagged arrays to their maximum extent, and raises unstructured control flow into structured loops and branches.
-
-\paragraph{Standalone code emission for agents}
-To give coding agents self-contained files that build with stock toolchains, we reuse \dace's Python, NumPy, and C front
-ends~\cite{ziogas_datacentric_python_2021, calotoiu_lifting_2022} together with its C, CUDA, and HIP emitters to produce
-units with stable C entry points. These emitted files require neither \texttt{libdace} nor external BLAS libraries. A
-held-out numerical judge (using no large language model) must accept every starting file before an agent sees it and
-rejects out-of-bounds memory writes. The \emph{cpf-lean} format compacts identifier names, removes unused helpers, and
-places kernels, launches, and workspace management in a single file, whereas \emph{cpf-std} keeps separate host and
-device source files.
+To offload deterministic dependence discovery so untrusted coding agents can spend their search budget on target-specific
+hardware schedules rather than legality recovery, the same \cpf graph lowers into standalone, numerically verified C,
+CUDA, or HIP source files carrying concise per-loop legality tags (\Cref{fig:rendered}). We reuse \dace's Python, NumPy,
+and C front ends~\cite{ziogas_datacentric_python_2021, calotoiu_lifting_2022} and its C/CUDA/HIP emitters to generate
+self-contained units with stable C entry points that build with stock toolchains without \texttt{libdace} or external
+BLAS dependencies. A held-out numerical judge (with no language model) validates every starting file and rejects
+out-of-bounds memory writes before an agent begins tuning.
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codec]
@@ -52,36 +44,21 @@ for (int64_t t = 0; t < T; t += 1) {
     x[i3] = y[i3];
 }
 \end{lstlisting}
-\caption{The complete pipeline lowers \Cref{sfig:running-source} into agent-ready CPU C. Scalar expansion exposes row
-independence (\texttt{s[i]}), semantic lifting emits \texttt{scan\_sum}, derivation preserves the ordered outer loop and
-classifies each inner loop, and specialization inserts OpenMP pragmas while per-loop comments retain the legality
-evidence.}
+\caption{Agent-ready CPU C lowered from \Cref{sfig:running-source}: scalar expansion, \texttt{scan\_sum} lifting,
+OpenMP pragmas, and concise per-loop legality evidence.}
 \label{fig:rendered}
 \Description{C source for the running example after the complete canonicalization and CPU-specialization pipeline, with a comment above each loop that states its outcome and evidence.}
 \end{figure}
 
-\paragraph{Concise per-loop legality tags}
-OpenMP pragmas, CUDA or HIP kernels, entry guards, and lifted operators encode the verified lowering, while a short
-comment above each loop records its analysis evidence (\Cref{fig:rendered}). After loop versioning, outcomes map onto
-three tags: \emph{parallel} (with any reduction operator or wavefront schedule), \emph{sequential} (with a conflict
-witness or structural cause), and \emph{unknown} (with the unresolved access and sequential fallback). Because an early
-ablation showed that verbose inline header legends inflated per-turn context without improving speed-up
-(\Cref{ssec:eval-agents}), \emph{cpf-lean} keeps per-loop comments brief and places the tag reference in an optional
-on-demand skill document. Comments state legality invariants of the verified starting file rather than prescribed
-schedules, leaving loop interchange, cache blocking, fusion, and library calls open to the agent while the numerical
-judge validates final submissions as-is.
-
-\paragraph{Agent configurations and ablations}
-Our evaluation compares four starting configurations under identical judges and budgets: \emph{none} provides the
-original source without a \cpf skill document, \emph{bare} provides the verified \cpf starting code with neither inline
-legality comments nor a skill document, \emph{cpf-std} provides two-file \cpf output with comments, an inline legend,
-and the skill document, and \emph{cpf-lean} provides standalone single-file \cpf output with concise per-loop tags and
-the optional skill document. Each experiment evaluates against its own matched \emph{none} baseline, and
-\Cref{ssec:eval-agents} defines additional ablation modifiers alongside their hypotheses.
-
-\paragraph{Implementation limits}
-Canonicalization executes a fixed, non-confluent pass sequence with six ordered 2D candidate skews and a 50M-step Z3
-resource limit, mapping loops that exhaust this limit to \emph{Unknown}. Time tiling across outer time-step loops lies
-outside this target-neutral sequence. Graph construction and rewriting run in \dace's Python stack, whereas Z3 and \isl
-execute inside native solver libraries. Consequently, Python graph rewriting dominates canonicalization latency while
-native solving accounts for only a small fraction of runtime, as measured in \Cref{ssec:eval-cost}.
+\paragraph{Delivery format and per-loop evidence}
+After loop versioning, per-loop comments map outcomes onto three concise tags: \emph{parallel} (with reduction operator
+or wavefront skew), \emph{sequential} (with conflict witness or structural cause), and \emph{unknown} (with unresolved
+access and sequential fallback). Because an early ablation showed that verbose inline legends inflated context without
+improving speed-up (\Cref{ssec:eval-agents}), our compact \emph{cpf-lean} format places kernels, launches, and
+workspace management in one compacted file with one-line per-loop tags and an optional on-demand skill document, while
+\emph{cpf-std} keeps two files with inline legends, \emph{bare} omits comments and skill docs, and \emph{none} provides
+original source. Comments state legality invariants of the verified starting file rather than fixed schedules, leaving
+interchange, cache blocking, fusion, and library calls open to the agent while the numerical judge checks every
+submission directly. Canonicalization runs a fixed, non-confluent pass sequence (six 2D candidate skews, 50M-step Z3
+limit, no outer time tiling) in \dace's Python stack, with native Z3 and \isl solving accounting for under 3\% of
+latency (\Cref{ssec:eval-cost}).

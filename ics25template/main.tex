@@ -312,20 +312,24 @@
 \renewcommand{\shortauthors}{Y. K. Budanaz, P. Mazumder, A. Calotoiu, T. Hoefler}
 
 \begin{abstract}
-Sequential-first intermediate representations (IRs) inhibit optimization in the multi- and manycore era. Compilers and
-coding agents must repeatedly recover parallelism from coupled induction variables, pointer aliasing, manual loop
-tiling, and unstated assumptions, wasting effort and risking silent data races. We propose the Canonical Parallel Form
-(\cpf), a target-neutral, parallel-first IR over non-aliasing logical arrays and high-level operators. \cpf attaches
-per-loop outcomes, recorded assumptions, runtime guards, and conflict witnesses for both compilers and agents. Building
-on established compiler analyses, a deterministic pipeline (\texttt{Normalize $\to$ Lift $\to$ Derive}) maps sequential
-code into \cpf. Its Analyzable Control Domain (\acd) enables order-independent Satisfiability Modulo Theories (\smt)
-conflict queries over affine, polynomial, and indirect loops whose control and subscripts read only unmodified state,
-leaving unresolved loops sequential. Across equivalent source variants, five production C compilers compiling \cpf-simplified code sharply narrow runtime
-spread and outperform direct compilation. A \dace backend consuming \cpf validates all 262 loop-level cases on CPU and
-GPU, outperforming CPU auto-parallelizers and polyhedral GPU compilation while approaching hand-tuned Triton. On Quantum
-{ESPRESSO}'s \texttt{addusxx\_g} scatter, blind prompts cause silent races, and prose assumptions still leave most
-answers over-guarded, sequential, or invalid. We evaluate stock C compilers, CPU/GPU specialization, Fortran lowering,
-and controlled coding-agent runs.
+Parallelism discovery is a deterministic compiler problem, whereas hardware tuning is a target-specific search problem.
+Conflating them in sequential-first intermediate representations (IRs) wastes compiler passes and coding-agent tokens
+while risking silent races, because every consumer must repeatedly recover parallelism from auxiliary induction
+variables, pointer aliasing, manual tiling, and unstated input assumptions. We propose the Canonical Parallel Form
+(\cpf), a target-neutral, parallel-first IR over non-aliasing logical arrays and high-level operators that persistently
+carries per-loop outcomes, recorded assumptions, runtime guards, and conflict witnesses. A deterministic pipeline
+(\texttt{Normalize $\to$ Lift $\to$ Derive}) projects sequential code into \cpf, using the Analyzable Control Domain to
+decide order-independent satisfiability modulo theories conflict queries over affine, polynomial, and indirect loops
+while keeping unresolved loops sequential. Across 262 validated AMD Instinct MI300A loop-level cases, \cpf parallelizes
+219 CPU and 215 GPU kernels end-to-end, and a \dace backend reaches $4.95\times$ CPU ($4.76\times$ paired over
+\texttt{fastmath} Numba on 260 cases) and $43.7\times$ GPU geometric-mean speed-ups over 24-core Numba (11.1\,s and
+18.9\,s median build times, $0.76\times$ paired vs.\ Triton on 261 cases). Across 17 equivalence families, five stock C
+compilers cut runtime spread from $1.73\times$--$1.81\times$ to $1.05\times$--$1.13\times$ with
+$1.50\times$--$1.59\times$ speed-ups. On three unmodified production Fortran kernels, validated CPU lowering reaches
+$31.4\times$ over sequential \texttt{gfortran} (CloudSC) and beats hand-written OpenMP by $1.18\times$ (ICON). For
+coding agents, verified \cpf starts yield up to $1.97\times$ paired HIP speed-up on \texttt{llr40} and cut weighted
+tokens to reach a first passing version by $1.1\times$--$3.3\times$ in pilot episodes, while a six-model
+\texttt{addusxx\_g} study shows 32/240 blind unguarded scatters and 110/240 flawed answers under prose assumptions.
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}

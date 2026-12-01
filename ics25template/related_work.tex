@@ -2,35 +2,35 @@
 \section{Related Work}
 \label{sec:related}
 
-\paragraph{Auto-parallelizers, canonicalization, and parallel IRs}
-Prior parallelizing compilers and IRs either target one fixed backend or store declared metadata without derived
-non-affine evidence. Source-to-source auto-parallelizers~\cite{blume_polaris_1995, hall_maximizing_1996,
-dave_cetus_2009} and interactive tools~\cite{kennedy_parascope_1991, liao_suifexplorer_1999} build on classical
-\texttt{doall} and \texttt{doacross} theory, wavefront hyperplanes, and index-set splitting~\cite{ftnautovec,
-lamport_parallel_1974, wolf_loop_1991, feautrier_affine_1992b, lim_maximizing_1997, griebl_splitting_2000}. Polygeist
-raises C to polyhedral MLIR and schedules it with Pluto~\cite{moses_polygeist_2021}, while Tiramisu separates
-algorithms, schedules, and target lowering~\cite{baghdadi_tiramisu_2019}. Parallel IRs~\cite{pdg, sarkar_parallel_1994,
-schardl_tapir_2017, su_parallel-semantics_2026}, MLIR dialects~\cite{lattner_mlir_2021, chelini_progressive_2021},
-HLFIR~\cite{flang_hlfir_2023, brown_flang_2024}, and \sdfg{}s~\cite{ben-nun_stateful_2020,
-ziogas_datacentric_python_2021} preserve structured loops or logical arrays. Closest in infrastructure is
-C-\dace~\cite{calotoiu_lifting_2022}, which lifts C semantics into \sdfg{}s for dataflow optimization. \cpf builds on
-\dace and C-\dace's lifting front end, but addresses a distinct problem: defining a target-neutral, parallel-first
-canonical IR with assumption provenance, non-affine \acd conflict queries, concrete conflict witnesses, and runtime
-guards consumed jointly by stock C compilers, heterogeneous backends, and coding agents. LLVM carries semantic
-assumptions through \code|llvm.assume|, alias metadata, access groups, and \code|llvm.loop.parallel_accesses| when
-coverage requirements hold~\cite{llvm_langref_2026}. TensorIR blocks record iterator domains and constraints for
-constrained schedule rewrites~\cite{feng_tensorir_2023}, and Liu et al.\ verify source-to-source schedule rewrites for
-pure functional array programs~\cite{liu_verified_2022}. \cpf records non-affine array assumptions and derived loop
+\paragraph{Auto-parallelizers and canonicalization}
+Source-to-source auto-parallelizers~\cite{blume_polaris_1995, hall_maximizing_1996, dave_cetus_2009} and interactive
+tools~\cite{kennedy_parascope_1991, liao_suifexplorer_1999} establish the classical foundation for parallelism
+recovery: \texttt{doall} and \texttt{doacross} theory, wavefront hyperplanes, and index set
+splitting~\cite{ftnautovec, lamport_parallel_1974, wolf_loop_1991, feautrier_affine_1992b, lim_maximizing_1997,
+griebl_splitting_2000}. Polygeist raises C to polyhedral MLIR and schedules it with
+Pluto~\cite{moses_polygeist_2021}, while Tiramisu separates algorithms, schedules, and target
+lowering~\cite{baghdadi_tiramisu_2019}. OpenMP~6.1 defines \emph{canonical loop nest form} and \emph{canonical loop
+sequence form}~\cite{openmp_arb_2026} to govern directive association. \cpf composes the classical analyses into a
+target-neutral parallel state shared by stock C compilers, hardware specialization, and agent-editable source.
+
+\paragraph{Parallel IRs and analysis evidence}
+Parallel IRs~\cite{pdg, sarkar_parallel_1994, schardl_tapir_2017, su_parallel-semantics_2026}, MLIR
+dialects~\cite{lattner_mlir_2021, chelini_progressive_2021}, HLFIR~\cite{flang_hlfir_2023, brown_flang_2024}, and
+\sdfg{}s~\cite{ben-nun_stateful_2020, ziogas_datacentric_python_2021} preserve structured loops or logical arrays.
+Closest in infrastructure is C-\dace~\cite{calotoiu_lifting_2022}, which lifts C semantics into \sdfg{}s for dataflow
+optimization. LLVM carries semantic assumptions through \code|llvm.assume|, alias metadata, access groups, and
+\code|llvm.loop.parallel_accesses| when coverage requirements hold~\cite{llvm_langref_2026}. TensorIR blocks record
+iterator domains and constraints for constrained schedule rewrites~\cite{feng_tensorir_2023}, and Liu et al.\ verify
+source-to-source schedule rewrites for pure functional array programs~\cite{liu_verified_2022}. Proof-carrying
+code~\cite{necula_proof-carrying_1997}, certifying compilers~\cite{necula_certifying_1998}, and translation
+validation~\cite{pnueli_translation_1998, necula_translation_2000} establish complementary ways to retain or check
+evidence. \cpf builds on \dace and C-\dace's lifting front end to record non-affine array assumptions and derived loop
 outcomes, together with conflict witnesses, guards, and unresolved accesses, in one IR shared by hardware specialization
-and agent-editable C, CUDA, or HIP. Proof-carrying code~\cite{necula_proof-carrying_1997}, certifying
-compilers~\cite{necula_certifying_1998}, and translation validation~\cite{pnueli_translation_1998,
-necula_translation_2000} motivate retaining evidence, though \cpf records analysis outcomes and witnesses rather than
-independently checkable proof certificates. OpenMP~6.1 defines \emph{canonical loop nest form} and \emph{canonical loop
-sequence form}~\cite{openmp_arb_2026} to govern directive association, whereas \cpf records whole-program parallelism
-outcomes and supporting evidence.
+and agent-editable C, CUDA, or HIP. Unlike independent proof objects, \cpf's evidence relies on the compiler's analysis
+context.
 
 \paragraph{Operator lifting and non-affine dependence analysis}
-A large body of work recovers high-level operators or analyzes non-affine subscripts in isolation.
+Established lifters recover high-level operators, while complementary dependence methods analyze non-affine subscripts.
 Privatization~\cite{tu_automatic_1994}, array Static Single Assignment~\cite{knobe_array_1998}, constraint-based
 lifters~\cite{ginsbach_reductions_2017, ginsbach_idl_2018, carvalho_kernelfarer_2021}, and associative or state-machine
 scans~\cite{kogge_parallel_1973, ladner_parallel_1980, fisher_scans_1994, mytkowicz_data-parallel_2014,
@@ -46,8 +46,8 @@ fixed CPU OpenMP builds~\cite{bhosale_automatic_2021, bhosale_recurrence_2024}, 
 assumptions with semantic lifting, stock-compiler ingestion, and CPU/GPU lowering.
 
 \paragraph{Coding agents for performance optimization}
-Recent benchmarks show that language models struggle on imperative parallel kernels and incur high variance and token
-costs~\cite{ouyang_kernelbench_2025, wang_kernelbenchx_2026, nichols_can_2024, chen_pcebench_2025,
+Benchmarks of language-model kernel optimization measure correctness, performance, variance, and token
+cost~\cite{ouyang_kernelbench_2025, wang_kernelbenchx_2026, nichols_can_2024, chen_pcebench_2025,
 davis_parevalrepo_2025, rabanser_reliability_2026, bai_tokens_2026, dai_cudaagent_2026, erol_costofpass_2026,
 lumer_cache_2026}. Compiler-guided agent systems supply graph predictions~\cite{mahmud_autoparllm_2025}, hotspot
 dependences~\cite{qian_repoomp_2026}, LLVM facts~\cite{qin_tritonpilot_2026}, or compiler
@@ -55,7 +55,7 @@ remarks~\cite{deo_remarks_2026, ma_deterministic_2026}, while ComPilot checks ag
 optimization~\cite{merouani_agentic_2025}. Related lines of work study learned LLVM option
 selection~\cite{cummins_large_2023, cummins_llmcompiler_2025}, learned OpenMP generation~\cite{bhattacharjee_ompilot_2025},
 iterative OpenMP/CUDA translation~\cite{dearing_lassi_2024}, and iterative Fortran-to-Kokkos
-translation~\cite{gupta_kokkos_2026}. Testing compiled outputs in these loops validates individual test inputs without
-proving general loop legality. \cpf performs normalization, semantic lifting, and parallelism analysis before agent
-interaction, then delivers verified C, CUDA, or HIP carrying guards, witnesses, and unresolved accesses while reusing
-the exact same IR for compiler specialization.
+translation~\cite{gupta_kokkos_2026}. Numerical testing validates only the executed inputs, whereas general loop legality
+requires a separate analysis. \cpf performs normalization, semantic lifting, and parallelism analysis before agent interaction,
+then delivers verified C, CUDA, or HIP carrying guards, witnesses, and unresolved accesses while reusing the exact same
+IR for compiler specialization.

@@ -2,11 +2,11 @@
 \section{Consuming \cpf in Compilers}
 \label{sec:specialization}
 
-One target-neutral \cpf graph (\Cref{sec:model,sec:canon}) serves two compiler consumers: five stock C compilers
-compiling simplified C with OpenMP (\Cref{ssec:eval-spellings}), and a \dace specialization backend that maps \cpf onto
-multicore CPUs and GPUs separately (\Cref{ssec:eval-compilers}). Hardware specialization selects target-specific
+One target-neutral \cpf graph serves two compiler consumers (\Cref{sec:model,sec:canon}). Five stock C compilers compile
+simplified C with OpenMP (\Cref{ssec:eval-spellings}), while a \dace specialization backend maps \cpf onto multicore
+CPUs and GPUs separately (\Cref{ssec:eval-compilers}). Hardware specialization selects target-specific
 schedules (rather than partial evaluation to fixed input sizes) through cost-guided fusion of adjacent Parallel Loops,
-loop coarsening, operator lowering, and thread, Single Instruction, Multiple Data (SIMD), or GPU-block mapping.
+strip-mining, operator lowering, and thread, Single Instruction, Multiple Data (SIMD), or GPU-block mapping.
 Specialization reuses carried \cpf loop outcomes verbatim, and any transformation that creates a new fused loop
 re-verifies legality on that fused loop. Code generation lowers every Conditionally Parallel Loop via loop versioning
 (\texttt{if ($P$) parallel else sequential}), collapsing the branch statically whenever $P$ resolves at compile time,
@@ -17,7 +17,7 @@ When a Parallel Loop accumulates into distinct write locations, specialization e
 owner-computes mapping. Whenever an output write is indexed either by affine coordinates or through an injective index
 map (such as \code|nl| in \Cref{fig:qe-addus}), specialization assigns parallel threads to the loops whose indices
 uniquely identify each output element and accumulates the remaining reduction loops in thread-private registers. In
-Quantum {ESPRESSO}'s \texttt{addusxx\_g}, injective \code|nl| rules out scatter conflicts across G vectors only; the
+Quantum {ESPRESSO}'s \texttt{addusxx\_g}, injective \code|nl| rules out scatter conflicts across G vectors only, while the
 atom and species loops still add into each entry. Specialization therefore runs one owner thread per G vector and sums
 the atoms and species in that thread, which needs no atomic update.
 \pending{verify on the rerendered form (dace-extended owner-computes fix) before submission}
@@ -80,13 +80,11 @@ doall c in [0:T]:
 \begin{subfigure}{\linewidth}
 \centering
 \includegraphics[width=\linewidth]{figs/microbench-antidep-affine-k8}
-\caption{Runtimes for the affine update on one MI300A ($N=64$M, $K=8$, medians of 20 runs, 95\% confidence intervals
-(CIs)). Labels give speed-up over the faster baseline, and the dashed line marks its median.}
+\caption{MI300A runtimes ($N=64$M, $K=8$, medians of 20 runs, 95\% CIs, speed-up vs.\ faster baseline).}
 \label{sfig:spec-perf}
 \end{subfigure}
-\caption{Array-copy and chunked lowerings preserve each pre-loop \texttt{A[i+K]} value for any pure $f$ ($1\le K\le N$)
-without reassociation. GPU specialization copies all read-ahead elements (b), while CPU specialization runs a parallel
-prologue and outer chunks with ordered iterations inside each chunk (c). Measured runtimes appear in (d).}
+\caption{Target-divergent lowering of a loop-carried anti-dependence ($1\le K\le N$): full copy for GPU (b), bounded
+prologue and chunks for CPU (c), and measured MI300A runtimes (d).}
 \label{fig:specialize-antidep}
 \Description{Pseudocode of an anti-dependence as input, with a full copy of read-ahead values for GPU lowering, and with a CPU prologue plus parallel chunks, followed by a bar chart of CPU and GPU runtimes against Numba and sequential C.}
 \end{figure}
@@ -96,7 +94,7 @@ On CPUs, target cost heuristics map Parallel Loops onto OpenMP threads and SIMD 
 outcomes. Short loops below an overhead threshold serialize for profitability without erasing their proven
 \emph{Parallel} outcome (distinct from \emph{Unknown}), whereas symbolic extents are treated as large. Outer Parallel
 Loops collapse across cores and innermost contiguous parallel loops receive OpenMP \code|simd| (\Cref{fig:rendered}),
-with \code|guided| scheduling for data-dependent trip counts, thread-private row privatization for associative scatter
+with \code|guided| scheduling for data-dependent trip counts, array privatization for associative scatter
 reductions, and OpenMP team reuse across enclosing sequential loops.
 
 On GPUs, specialization fuses producer-consumer chains into registers, batches loops of small calls or copies, and
@@ -107,7 +105,7 @@ operators lower to block reductions, parallel scans, or vendor BLAS routines (\p
 numerical CPU trip-count threshold, team-fill target, and default GPU tile/block sizes}).
 
 \paragraph{Stock-compiler lowering and target code generation}
-Static lowering expands each lifted operator once and emits flat, 0-based \mbox{\code|int64_t|} loops with non-aliasing
+Static lowering expands each lifted operator once. It emits flat, 0-based \mbox{\code|int64_t|} loops with non-aliasing
 \code|restrict| pointers and clean kernel launches (\Cref{fig:rendered}), avoiding the deeply nested floor and ceiling
 bounds typical of polyhedral code generators. Stock C compilers compile this simplified representation directly to
 recover consistent SIMD and OpenMP performance across equivalent source variants (\Cref{ssec:eval-spellings}). At the

@@ -2,20 +2,26 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-The Canonical Parallel Form (\cpf) replaces sequential-first dependence recovery with a single parallel-first IR over
-non-aliasing logical arrays and high-level parallel operators. By combining established compiler normalization and
-lifting passes with the non-affine Analyzable Control Domain (\acd), assumption provenance, runtime guards, and concrete
-conflict witnesses, \cpf simplifies imperative programs once so every downstream consumer starts from verified
-parallelism.
+Parallelism discovery is a deterministic compiler problem, whereas hardware tuning is a target-specific search problem.
+The Canonical Parallel Form (\cpf) separates the two by replacing sequential-first dependence recovery with a single
+parallel-first IR over non-aliasing logical arrays and high-level parallel operators. By combining established compiler
+normalization and lifting passes with the non-affine Analyzable Control Domain (\acd), assumption provenance, runtime
+guards, and concrete conflict witnesses, \cpf simplifies imperative programs once so every downstream consumer shares
+the same verified parallel starting point.
 
-Our evaluation demonstrates that this simpler representation benefits both compilers and coding agents. Across 17
-verified equivalence families, five production C compilers compiling \cpf-simplified code shrink worst-to-best runtime
-spread from $1.73\times$--$1.81\times$ to $1.05\times$--$1.13\times$ while achieving $1.50\times$--$1.59\times$
-geometric-mean speed-ups. On 262 AMD Instinct MI300A loop-level cases, a \dace backend consuming \cpf validates every
-case and reaches $4.95\times$ CPU and $43.7\times$ GPU speed-ups over 24-core Numba (outperforming CPU auto-parallelizers
-by $3.03\times$--$7.69\times$ and PPCG by $1.53\times$ on its 126 affine GPU cases, while reaching $0.76\times$ paired
-against hand-tuned Triton) at median build costs of 11.1\,s on CPU and 18.9\,s on GPU. On Quantum {ESPRESSO}'s
-\texttt{addusxx\_g} scatter, blind prompts trigger silent races in 14\% of reviewed answers, while prose assumptions
-still leave 55\% over-guarded, sequential, or invalid, underscoring the need for IR-carried assumptions and verified
-C/HIP delivery for coding agents. Ongoing sweeps complete the fixed-timing coding-agent, scientific-corpus, and
-production Fortran evaluations (\pending{E1--E3, E5, E7, matched-FP: measured outcomes}).
+Compiler measurements show that offloading deterministic discovery reduces source sensitivity and improves generated
+code. Across 17 verified equivalence families, five production C compilers compiling \cpf-simplified code shrink
+worst-to-best runtime spread from $1.73\times$--$1.81\times$ to $1.05\times$--$1.13\times$ while achieving
+$1.50\times$--$1.59\times$ geometric-mean speed-ups. On 262 AMD Instinct MI300A loop-level cases, a \dace backend
+consuming \cpf validates every case and reaches $4.95\times$ (95\% CI $[4.11, 5.96]$, $4.76\times$ paired over
+\texttt{fastmath} Numba on 260 cases) CPU and $43.7\times$ ($[35.8, 53.3]$) GPU speed-ups over 24-core Numba at 11.1\,s
+and 18.9\,s median build costs ($0.76\times$, $[0.66, 0.89]$ paired vs.\ hand-tuned Triton over 261 mutually validated
+cases). On three unmodified production Fortran kernels, CPU lowering validates all outputs and reaches $31.4\times$ over
+sequential \texttt{gfortran} on CloudSC, $2.07\times$ ($1.18\times$ faster than hand-written OpenMP) on ICON velocity
+advection, and $1.46\times$ over \texttt{gfortran} with FFTW on Quantum {ESPRESSO} \texttt{vexx}. For coding agents,
+verified \cpf starts confirm the same separation: they deliver up to $1.97\times$ paired HIP speed-up on \texttt{llr40}
+and cut weighted tokens to reach a first passing version by $1.1\times$--$3.3\times$ in pilot episodes, while a
+symmetrically audited six-model study of Quantum {ESPRESSO}'s \texttt{addusxx\_g} scatter shows 32/240 unguarded
+parallel attempts without stated injectivity and none with it, yet 110/240 fact-bearing answers remain over-guarded,
+sequential, or invalid. Ongoing sweeps complete the fixed-timing coding-agent, scientific-corpus, matched-FP C baseline,
+and GPU Fortran evaluations (\pending{E1--E3, E5, E7 GPU, matched-FP: measured outcomes}).
