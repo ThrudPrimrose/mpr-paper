@@ -103,8 +103,8 @@ for iblock in [0:numblock]:
 \multirow{2}{*}{Kimi-K2.7} & C & \textcolor{red!75!black}{6} & \textcolor{codedesc}{6} & 4 & 4 & \textcolor{red!75!black}{0} & \textcolor{codedesc}{14} & 0 & 6 \\
  & HIP & \textcolor{red!75!black}{2} & \textcolor{codedesc}{18} & 0 & 0 & \textcolor{red!75!black}{0} & \textcolor{codedesc}{20} & 0 & 0 \\
 \rowsep
-\multirow{2}{*}{GPT-OSS-120B} & C & \textcolor{red!75!black}{3} & \textcolor{codedesc}{11} & 3 & 3 & \textcolor{red!75!black}{0} & \textcolor{codedesc}{17}\,(1) & 1 & 2 \\
- & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{18} & 0 & 2 & \textcolor{red!75!black}{0} & \textcolor{codedesc}{18}\,(12) & 0 & 2 \\
+\multirow{2}{*}{GPT-OSS-120B} & C & \textcolor{red!75!black}{3} & \textcolor{codedesc}{11} & 3 & 3 & \textcolor{red!75!black}{0} & \textcolor{codedesc}{17}\,(1*) & 1 & 2 \\
+ & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{18} & 0 & 2 & \textcolor{red!75!black}{0} & \textcolor{codedesc}{18}\,(12*) & 0 & 2 \\
 \rowsep
 \multirow{2}{*}{Gemma-4-31B} & C & \textcolor{red!75!black}{1} & \textcolor{codedesc}{19} & 0 & 0 & \textcolor{red!75!black}{0} & \textcolor{codedesc}{20} & 0 & 0 \\
  & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{11} & 0 & 9 & \textcolor{red!75!black}{0} & \textcolor{codedesc}{4} & 0 & 16 \\
@@ -117,12 +117,12 @@ for iblock in [0:numblock]:
 \rowsep
 \multicolumn{2}{@{}l|}{GLM-5.3, Qwen3.8, Qwen3.5} & \multicolumn{8}{c}{\pending{symmetric completion}} \\
 \midtable
-\textbf{Total (6 models)} & \textbf{240} & \textbf{\textcolor{red!75!black}{15}} & \textbf{\textcolor{codedesc}{124}} & \textbf{30} & \textbf{71} & \textbf{\textcolor{red!75!black}{0}} & \textbf{\textcolor{codedesc}{143}}\,\textbf{(13)} & \textbf{22} & \textbf{75} \\
+\textbf{Total (6 models)} & \textbf{240} & \textbf{\textcolor{red!75!black}{15}} & \textbf{\textcolor{codedesc}{124}} & \textbf{30} & \textbf{71} & \textbf{\textcolor{red!75!black}{0}} & \textbf{\textcolor{codedesc}{143}}\,\textbf{(13*)} & \textbf{22} & \textbf{75} \\
 \bottable
 \end{tabular}
 \caption{Symmetrically audited \texttt{addusxx\_g} answers (20 per language and condition): racing parallel
-code (Race), correct parallel code (Par; over-guarded answers, which keep unneeded atomic updates, in parentheses),
-sequential (Seq), and invalid (Inv) answers.}
+code (Race), correct parallel code (Par), sequential (Seq), and invalid (Inv) answers. *Over-guarded: correct
+parallel answers that keep atomic updates the fact makes unnecessary, counted within Par.}
 \label{sfig:e8-blind}
 \end{subfigure}
 \caption{Quantum {ESPRESSO}'s block loop (a) is race-free across G vectors only when \texttt{nl} is
