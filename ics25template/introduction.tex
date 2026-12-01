@@ -64,8 +64,8 @@ configurations, yielding 240 blind answers and 240 answers with the assumption s
 Without the assumption, 15 of 240 valid-compiling answers parallelized the scatter without atomic updates, reductions,
 or runtime checks, and 17 of the 71 invalid answers also omitted scatter guards (32/240 unguarded parallel attempts in
 total). Stating injectivity in prose eliminated unsafe parallel scatters (0/240), yet still left 13/240 over-guarded
-answers (including 12/20 GPT-OSS-120B HIP answers keeping unnecessary atomic updates), 22/240 sequential answers, and
-75/240 invalid submissions that fail compilation or semantics (compared with 71/240 blind invalid submissions). Input
+answers (including 12/20 GPT-OSS-120B HIP answers keeping unnecessary atomic updates), 26/240 sequential answers, and
+71/240 invalid submissions that fail compilation or semantics, as many as without the assumption. Input
 assumptions therefore belong inside a compiler IR that records the premise and lowers a verified parallel starting
 program before an agent begins tuning. \pending{E8: run GPU dynamic verification on compiling HIP submissions and
 complete the remaining three models}
@@ -109,19 +109,27 @@ for iblock in [0:numblock]:
 \multirow{2}{*}{Gemma-4-31B} & C & \textcolor{red!75!black}{1} & \textcolor{codedesc}{19} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{20} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{0} \\
  & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{11} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{9} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{4} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{16} \\
 \rowsep
-\multirow{2}{*}{Mistral-24B} & C & \textcolor{red!75!black}{3} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{6} & \textcolor{red!75!black}{11} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{12} & \textcolor{orange!85!black}{1} & \textcolor{red!75!black}{7} \\
+\multirow{2}{*}{Mistral-24B} & C & \textcolor{red!75!black}{3} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{6} & \textcolor{red!75!black}{11} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{12} & \textcolor{orange!85!black}{2} & \textcolor{red!75!black}{6} \\
  & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{1} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{19} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{20} \\
 \rowsep
 \multirow{2}{*}{Apertus-70B} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{17} & \textcolor{red!75!black}{3} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{20} & \textcolor{red!75!black}{0} \\
- & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{20} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{20} \\
+ & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{20} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{3} & \textcolor{red!75!black}{17} \\
 \rowsep
-\multicolumn{2}{@{}l|}{GLM-5.3, Qwen3.8, Qwen3.5} & \multicolumn{8}{c}{\pending{symmetric completion}} \\
+\multirow{2}{*}{GLM-5.3$^\dagger$} & C & -- & -- & -- & -- & \textcolor{red!75!black}{0} & \textcolor{codedesc}{2} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{1} \\
+ & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{16} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{1} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{6} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{1} \\
+\rowsep
+\multirow{2}{*}{Qwen3.8-27B-FP8$^\dagger$} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{2} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{6} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{4} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{4} \\
+ & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{2} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{6} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{5}\,(3*) & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{3} \\
+\rowsep
+\multirow{2}{*}{Qwen3.5-397B-A17B$^\dagger$} & C & \textcolor{red!75!black}{9} & \textcolor{codedesc}{2} & \textcolor{orange!85!black}{4} & \textcolor{red!75!black}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{5} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{0} \\
+ & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{11} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{3} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{6}\,(1*) & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{8} \\
 \midtable
-\textbf{Total (6 models)} & \textbf{240} & \textbf{\textcolor{red!75!black}{15}} & \textbf{\textcolor{codedesc}{124}} & \textbf{\textcolor{orange!85!black}{30}} & \textbf{\textcolor{red!75!black}{71}} & \textbf{\textcolor{red!75!black}{0}} & \textbf{\textcolor{codedesc}{143}}\,\textbf{(13*)} & \textbf{\textcolor{orange!85!black}{22}} & \textbf{\textcolor{red!75!black}{75}} \\
+\textbf{Total (6 models)} & \textbf{240} & \textcolor{red!75!black}{\textbf{15}} & \textcolor{codedesc}{\textbf{124}} & \textcolor{orange!85!black}{\textbf{30}} & \textcolor{red!75!black}{\textbf{71}} & \textcolor{red!75!black}{\textbf{0}} & \textcolor{codedesc}{\textbf{143}}\,\textbf{(13*)} & \textcolor{orange!85!black}{\textbf{26}} & \textcolor{red!75!black}{\textbf{71}} \\
 \bottable\end{tabular}
 \caption{Symmetrically audited \texttt{addusxx\_g} answers (20 per language and condition): racing parallel
 code (Race), correct parallel code (Par, green), sequential (Seq, orange), and invalid (Inv) answers; red marks races and invalid code. *Over-guarded: correct
-parallel answers that keep atomic updates the fact makes unnecessary, counted within Par.}
+parallel answers that keep atomic updates the fact makes unnecessary, counted within Par. $^\dagger$Collection
+running: cells count reviewed answers only, and -- marks a cell with none reviewed yet.}
 \label{sfig:e8-blind}
 \end{subfigure}
 \caption{Quantum {ESPRESSO}'s block loop (a) is race-free across G vectors only when \texttt{nl} is
