@@ -9,7 +9,7 @@ from $1.73\times$--$1.81\times$ to $1.05\times$--$1.13\times$ ($1.57\times$--$1.
 $1.50\times$--$1.59\times$ faster, $1.56\times$--$1.66\times$ under \texttt{-ffast-math}), achieves $4.95\times$ CPU
 and $43.7\times$ GPU speed-ups ($0.89\times$ paired vs.\ Triton) on 262 MI300A LLR cases, and lowers three production
 Fortran CPU kernels up to $31.4\times$ over \texttt{gfortran} ($0.86\times$--$1.18\times$ vs.\ hand-written OpenMP).
-For agents, compiler-consumed \cpf IR evidence (more than inline comments) cuts tokens-to-target up to $5.5\times$,
-lifts Qwen3.8-27B $1.3\times$--$22.5\times$ at lower spend, turns GPT-OSS-120B's extra tuning turns/tokens into
-$1.97\times$ HIP (\texttt{llr40}) and $1.97\times$ C (\texttt{addusxx\_g}) gains, and eliminates 15/240 compiling
-(32/240 unguarded attempts) from blind prompting. Fortran GPU offload and cross-vendor agent studies remain future work.
+For agents, compiler-consumed \cpf IR (more than comments) cuts tokens-to-target up to $5.5\times$, lifts Qwen3.8-27B
+$1.3\times$--$22.5\times$ at lower spend, turns GPT-OSS-120B's extra tuning into $1.97\times$ HIP (\texttt{llr40}) and
+$1.97\times$ C (\texttt{addusxx\_g}) gains, and eliminates 15/240 compiling silent races (32/240 unguarded attempts) from
+blind prompting. Fortran GPU offload and cross-vendor agent studies are future work.

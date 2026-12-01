@@ -68,7 +68,7 @@ Scalar expansion and renaming~\cite{tu_automatic_1994, schaad_inductive_2026} & 
 \rowsep
 Distribution and interchange~\cite{wolfe_optimizing_1990, padua_advanced_1986} & Isolates recurrences into perfect nests and moves unit-stride loops innermost when legal. \\
 \rowsep
-Index set splitting~\cite{griebl_splitting_2000} & Splits monotone guards (\code|i*i < N| at integer ceiling $K{=}\lceil\sqrt{N}\rceil$, exact via \texttt{isqrt}) so sub-ranges classify separately. \\
+Index set splitting~\cite{griebl_splitting_2000} & Splits monotone guards (\code|i*i < N| at integer ceiling $K{=}\lceil\sqrt{N}\rceil$, exact via \texttt{isqrt}) in Stage~3, re-lifting sub-ranges. \\
 \bottable
 \end{tabularx}
 \caption{Classical normalizations composed deterministically before lifting and \acd derivation.}
@@ -172,8 +172,8 @@ legal tiling skew when rectangular tiling applies (a full polyhedral scheduler c
 \paragraph{Level three: \smt queries over \acds}
 Remaining polynomial, indirect, and guarded \acd loops escalate to Z3 under a deterministic 50M-step limit
 (\texttt{rlimit}), encoded over mathematical integers and integer-indexed Z3 arrays (relying on declared overflow-free
-indexing, with C99/Fortran truncated \code|/|, \code|%| modeled via sign-aware truncation-toward-zero constraints or
-returning \emph{Unknown} when signs are unconstrained) and quantifier-free pairwise instantiations of monotonicity and
+indexing, with C99/Fortran truncated \code|/|, \code|%| modeled via exact sign-aware truncation-toward-zero constraints)
+and quantifier-free pairwise instantiations of monotonicity and
 injectivity. Premises come from static facts, caller-declared invariants (injective \code|nl|, or an $O(N{+}M)$ bitset
 check over codomain size $M$ when guarded), and hoisted $O(1)$ scalar or $O(N)$ linear entry guards ($\mathit{inc}\neq
 0$, nondecreasing \code|row_ptr|). Polynomial guards (\code|i*i < N|) and symbolic-stride writes (\code|a[i*inc]| in
@@ -184,13 +184,13 @@ one-test guard accelerates \texttt{s171} by $5.4\times$ (CPU) and $55\times$ (GP
 early exit).
 
 \paragraph{Assigning outcomes and concrete witnesses}
-Stage~3 assigns each loop its terminal outcome (\Cref{tab:outcomes}) and evidence. A \sat model over purely interpreted
-arithmetic, loop indices, bounds, and live-in read-only arrays yields a concrete \emph{conflict witness} refuting
-unrestricted in-place \texttt{doall} execution, such as $(N{=}1, T{=}2, K{=}1, t{=}0,1)$ on Figure~\ref{fig:teaser}b's
-outer time loop, whereas parameter-dependent recurrences (\code|a[i] = a[i-k]|) attempt guard synthesis or exit as
-\emph{Unknown}. Structurally sequential loops record their cause (side effects, early exit, fallback, or outer
-wavefront), while non-\acd loops, uninterpreted-function conflicts, and timeouts exit as \emph{Unknown} with their
-unresolved access and sequential fallback.
+Stage~3 assigns each loop its terminal outcome (\Cref{tab:outcomes}) and evidence. A \sat model over plain integer
+subscripts and bounds (with interpreted guards and live-in read-only or universally quantified arrays) yields a concrete
+\emph{conflict witness} refuting unrestricted in-place \texttt{doall} execution, such as $(N{=}1, T{=}2, K{=}1, t{=}0,1)$
+on Figure~\ref{fig:teaser}b's outer time loop, whereas parameter-dependent recurrences (\code|a[i] = a[i-k]|) attempt
+guard synthesis or exit as \emph{Unknown}. Structurally sequential loops record their cause (side effects, early exit,
+fallback, or outer wavefront), while non-\acd loops, indirect-subscript or uninterpreted-function conflicts, and timeouts
+exit as \emph{Unknown} with their unresolved access and sequential fallback.
 
 \begin{proposition}\label[proposition]{prop:outcome}
 For any side-effect-free loop $L$ in the \acd and admissible input $I$, a \emph{Parallel} (independent \texttt{doall},

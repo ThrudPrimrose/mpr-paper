@@ -88,8 +88,8 @@ charge onto the fast Fourier transform (FFT) grid.}
 \bottable\end{tabular}
 \caption{Symmetrically audited \texttt{addusxx\_g} answers (20 per language and condition across 6 open-weight models):
 racing parallel code (Race), correct parallel code (Par, green), sequential (Seq, orange), and invalid (Inv) answers,
-with red marking races and invalid code. *Over-guarded: correct parallel answers that keep atomic updates the fact
-makes unnecessary, counted within Par.}
+with red marking races and invalid code. *Over-guarded: correct parallel answers that keep atomic updates or array
+reductions the fact makes unnecessary, counted within Par.}
 \label{sfig:e8-blind}
 \end{subfigure}
 \caption{Quantum {ESPRESSO}'s block loop (a) is race-free across G vectors only when \texttt{nl} is
