@@ -5,16 +5,13 @@
 \input{teaser}
 
 Parallelism discovery is a deterministic compiler problem, whereas hardware tuning is a target-specific search problem.
-Modern optimizing compilers and their intermediate representations (IRs) were designed for a sequential-first era and
-conflate the two. Scientific codes are still written largely as imperative loops with scalar reuse, auxiliary induction
-variables, pointer arithmetic, manual loop tiling, and implicit parallelism~\cite{chen_pcebench_2025,
-davis_parevalrepo_2025}. In the multi- and manycore era, sequential-first IRs force every downstream consumer, whether a
-stock C compiler, a heterogeneous backend, or a coding agent~\cite{ouyang_kernelbench_2025, merouani_agentic_2025}, to
-repeatedly recover data dependences, pointer aliasing, and algebraic idioms before optimizing. Coding agents have
-achieved strong results on kernels whose parallelism is already explicit, such as PyTorch
-operators~\cite{ouyang_kernelbench_2025, li_tritonbench_2025, lange_robustkbench_2025, wen_multikernelbench_2025}. On
-imperative scientific loops, however, proving parallel legality is harder and higher-risk than local schedule tuning:
-conflating the two forces weaker models to fail or stall, while even stronger models risk silent data
+Sequential-first intermediate representations (IRs) conflate the two: imperative scientific loops carry scalar reuse,
+auxiliary induction variables, manual tiling, and implicit parallelism~\cite{chen_pcebench_2025,
+davis_parevalrepo_2025}, forcing stock compilers, heterogeneous backends, and coding
+agents~\cite{ouyang_kernelbench_2025, merouani_agentic_2025} to repeatedly recover dependences, aliasing, and algebraic
+idioms before tuning. While agents excel on already-parallel PyTorch operators~\cite{ouyang_kernelbench_2025,
+li_tritonbench_2025, lange_robustkbench_2025, wen_multikernelbench_2025}, proving legality on imperative scientific
+loops is harder and higher-risk: conflating discovery with tuning stalls weaker models and risks silent data
 races~\cite{chen_pcebench_2025, taneja_llm-vectorizer_2024, deo_remarks_2026, qian_repoomp_2026}.
 
 Figure~\ref{fig:teaser}a illustrates these barriers in a short compressed-sparse-row (CSR) kernel. Reusing the scalar
@@ -22,27 +19,25 @@ Figure~\ref{fig:teaser}a illustrates these barriers in a short compressed-sparse
 fall outside the affine loop nests handled by polyhedral compilers, and for $i \ge K$, \code|y[i] = s + y[i-1]| forms
 a loop-carried recurrence. Before any compiler or agent can map this kernel to parallel hardware, it must separate
 storage reuse, algebraic recurrences, and true ordering constraints into an explicitly parallel form such as
-Figure~\ref{fig:teaser}b. Replacing low-level loop artifacts with explicit parallel scopes and high-level operators such
-as general matrix multiplication (GEMM), reductions, or prefix scans makes the program simpler for both compilers and
-coding agents to analyze and optimize.
+Figure~\ref{fig:teaser}b (deferring cross-nest fusion of \code|s| into \code|y| to specialization or agent tuning).
+Replacing low-level loop artifacts with explicit parallel scopes and high-level operators such as general matrix
+multiplication (GEMM), reductions, or prefix scans makes the program simpler for both compilers and coding agents to
+analyze and optimize.
 
-Parallelism legality can also depend on properties of the input data that never appear in the source code. Quantum
-{ESPRESSO}~\cite{giannozzi_qe_2017} executes the scatter loop of \Cref{fig:qe-addus} in parallel over blocks of G vectors because
-the scatter has no conflict across G vectors: \code|nl| is injective, so no two G vectors map to the same grid entry,
-and each thread sums the atoms into its own entries. The code neither states nor checks this premise. An agent
-that recognizes the scatter pattern without knowing this premise writes an unguarded parallel loop that silently drops
-updates whenever an index repeats. To quantify this risk, we request 20 C (CPU) and 20 HIP (GPU) optimizations of this
-kernel from open-weight models both without and with the injectivity assumption stated in the prompt
-(\Cref{sfig:e8-blind}). Six models have completed and undergone symmetric compilation and structural checks across both
-configurations, yielding 240 blind answers and 240 answers with the assumption stated, analyzed as separate populations.
-Without the assumption, 15 of 240 valid-compiling answers parallelized the scatter without atomic updates, reductions,
-or runtime checks, and 17 of the 71 invalid answers also omitted scatter guards (32/240 unguarded parallel attempts in
-total). Stating injectivity in prose eliminated unsafe parallel scatters (0/240), yet still left 13/240 over-guarded
-answers (including 12/20 GPT-OSS-120B HIP answers keeping unnecessary atomic updates), 26/240 sequential answers, and
-71/240 invalid submissions that fail compilation or semantics, as many as without the assumption. Input
-assumptions therefore belong inside a compiler IR that records the premise and lowers a verified parallel starting
-program before an agent begins tuning. \pending{E8: run GPU dynamic verification on compiling HIP submissions and
-complete the remaining three models}
+Parallelism legality also depends on input properties absent from source code. Quantum
+{ESPRESSO}~\cite{giannozzi_qe_2017} parallelizes the scatter loop of \Cref{fig:qe-addus} across G-vector blocks because
+\code|nl| is injective (distinct G vectors map to distinct grid entries, so each thread sums atoms into its own cells),
+a premise neither stated nor checked in code. An agent unaware of this premise risks writing an unguarded parallel loop
+that drops updates when indices repeat. We requested 20 single-turn C and 20 HIP optimizations per model without and
+with injectivity stated in the prompt (\Cref{sfig:e8-blind}, distinct from the multi-turn harness of
+\Cref{sec:agents,ssec:eval-agents}). Six models completed symmetric compile and AST/structural checks separating invalid from parallel/sequential code across
+both populations (240 blind, 240 with fact). Blindly, all 124 \emph{Par} answers guarded the scatter (103 atomic/sync,
+19 runtime uniqueness checks, 2 privatized/ordered), whereas 15/240 compiling and 17/71 invalid answers parallelized it
+unguarded (32/240 unguarded attempts). Under \emph{With fact}, injectivity makes G-vector scatters legal (\emph{Par}),
+\emph{Race}=0 confirms zero unguarded \code|na| races, and all 130 non-starred \emph{Par} answers switched to
+atomic-free owner-computes, yet 13/240 stayed over-guarded (12/20 GPT-OSS-120B HIP atomics, 1 C array reduction),
+26/240 sequential, and 71/240 invalid (110/240 total). Input assumptions therefore belong inside a compiler IR that
+lowers verified parallel code before agent tuning (\pending{E8: GPU dynamic check on compiling HIP answers}).
 
 \begin{figure}[t]
 \centering
@@ -56,8 +51,8 @@ for iblock in [0:numblock]:
       # assumes (unstated): nl injective (no conflict)
 (*\codehlline*)      rhoc[nl[ig]] += aux[na,ig]*eigts1[na,mill[ig,0]+nr1]
 \end{lstlisting}
-\caption{\texttt{addusxx\_g} (Quantum {ESPRESSO}) scatters ultrasoft augmentation charge onto the fast Fourier transform
-(FFT) grid. \pending{QE version or commit}}
+\caption{\texttt{addusxx\_g} (Quantum {ESPRESSO}~7.6, \texttt{PW/src/us\_exx.f90}) scatters ultrasoft augmentation
+charge onto the fast Fourier transform (FFT) grid.}
 \label{fig:qe-addus}
 \end{subfigure}
 \par\medskip
@@ -88,28 +83,19 @@ for iblock in [0:numblock]:
 \rowsep
 \multirow{2}{*}{Apertus-70B} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{17} & \textcolor{red!75!black}{3} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{20} & \textcolor{red!75!black}{0} \\
  & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{20} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{3} & \textcolor{red!75!black}{17} \\
-\rowsep
-\multirow{2}{*}{GLM-5.3$^\dagger$} & C & -- & -- & -- & -- & \textcolor{red!75!black}{0} & \textcolor{codedesc}{2} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{1} \\
- & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{16} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{1} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{6} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{1} \\
-\rowsep
-\multirow{2}{*}{Qwen3.8-27B-FP8$^\dagger$} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{2} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{6} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{4} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{4} \\
- & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{2} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{6} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{5}\,(3*) & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{3} \\
-\rowsep
-\multirow{2}{*}{Qwen3.5-397B-A17B$^\dagger$} & C & \textcolor{red!75!black}{9} & \textcolor{codedesc}{2} & \textcolor{orange!85!black}{4} & \textcolor{red!75!black}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{5} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{0} \\
- & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{11} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{3} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{6}\,(1*) & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{8} \\
 \midtable
 \textbf{Total (6 models)} & \textbf{240} & \textcolor{red!75!black}{\textbf{15}} & \textcolor{codedesc}{\textbf{124}} & \textcolor{orange!85!black}{\textbf{30}} & \textcolor{red!75!black}{\textbf{71}} & \textcolor{red!75!black}{\textbf{0}} & \textcolor{codedesc}{\textbf{143}}\,\textbf{(13*)} & \textcolor{orange!85!black}{\textbf{26}} & \textcolor{red!75!black}{\textbf{71}} \\
 \bottable\end{tabular}
-\caption{Symmetrically audited \texttt{addusxx\_g} answers (20 per language and condition): racing parallel
-code (Race), correct parallel code (Par, green), sequential (Seq, orange), and invalid (Inv) answers, with red marking
-races and invalid code. *Over-guarded: correct parallel answers that keep atomic updates the fact makes unnecessary,
-counted within Par. $^\dagger$Collection running: cells count reviewed answers only, and -- marks a cell with none
-reviewed yet.}
+\caption{Symmetrically audited \texttt{addusxx\_g} answers (20 per language and condition across 6 open-weight models):
+racing parallel code (Race), correct parallel code (Par, green), sequential (Seq, orange), and invalid (Inv) answers,
+with red marking races and invalid code. *Over-guarded: correct parallel answers that keep atomic updates the fact
+makes unnecessary, counted within Par.}
 \label{sfig:e8-blind}
 \end{subfigure}
 \caption{Quantum {ESPRESSO}'s block loop (a) is race-free across G vectors only when \texttt{nl} is
 injective~\cite{giannozzi_qe_2017}. Under symmetric checks (b), 32/240 blind attempts omit guards (15 compiling, 17
-invalid), while prose injectivity removes races (0/240) yet leaves 110/240 over-guarded, sequential, or invalid.}
+invalid), while prose injectivity makes G-vector scatters legal (0/240 races) yet leaves 110/240 over-guarded,
+sequential, or invalid.}
 \label{fig:qe-e8}
 \Description{(a) Python-like loop nest: blocks of G vectors (parallel in QE), atoms, and the G vectors of a block,
 adding each atom's charge to the FFT grid through the index map nl, with the scatter line highlighted. (b) A paired
@@ -143,21 +129,17 @@ or \emph{Unknown} with a sequential fallback) that feeds stock C compilers, a \d
 (\Cref{sec:specialization}), and coding agents receiving verified C, CUDA, or HIP starting code (\Cref{sec:agents}).
 
 In summary, this paper makes three contributions:
-\begin{enumerate}[label=(\roman*)]
+\begin{enumerate}[label=(\roman*),topsep=1pt,itemsep=1pt]
     \item \textbf{A parallel-first, evidence-carrying IR} (\Cref{sec:model}, \Cref{ssec:eval-cost}): non-aliasing
-          logical arrays, lifted parallel operators, and provenance-tracked input assumptions support a four-outcome
-          loop classification, hoisted runtime guards, and concrete conflict witnesses under explicit invalidation
-          rules.
-    \item \textbf{Non-affine \acd analysis and deterministic sequential-to-\cpf lowering}
-          (\Cref{sec:canon,sec:specialization,sec:agents}, \Cref{fig:s171} and \Cref{ssec:eval-compilers}): an order-independent
-          \acd conflict query and deterministic \texttt{Normalize $\to$ Lift $\to$ Derive} pipeline preserve observable
-          outputs and feed five stock C compilers, a \dace CPU/GPU backend (including atomic-free lowering of injective
-          scatters), and standalone C/HIP delivery for coding agents.
-    \item \textbf{Multi-consumer evaluation} (\Cref{sec:evaluation}): five-compiler evaluation across 17 verified
-          equivalence families (shrinking runtime spread by $1.57\times$--$1.69\times$ with $1.50\times$--$1.59\times$
-          speed-up), \dace CPU ($4.95\times$) and GPU ($43.7\times$) specialization over 262 validated AMD Instinct
-          MI300A cases (11.1\,s and 18.9\,s median build times), validated CPU lowering of three unmodified production
-          Fortran kernels, and controlled studies of input assumptions and coding-agent correctness, variance, and
-          token-to-target efficiency.
-          \pending{E3: finalize NUMA-pinned agent rerun summary}
+          logical arrays, lifted parallel operators, and provenance-tracked assumptions support four-outcome loop
+          classification, hoisted guards, and concrete conflict witnesses under explicit invalidation rules.
+    \item \textbf{Non-affine \acd analysis and deterministic lowering} (\Cref{sec:canon,sec:specialization,sec:agents},
+          \Cref{fig:s171} and \Cref{ssec:eval-compilers}): an order-independent \acd query and deterministic
+          \texttt{Normalize $\to$ Lift $\to$ Derive} pipeline feed five stock C compilers, a \dace CPU/GPU backend
+          (with atomic-free injective scatters), and standalone C/HIP delivery for coding agents.
+    \item \textbf{Multi-consumer evaluation} (\Cref{sec:evaluation}): 1-thread source-variant convergence across five C
+          compilers and 17 families ($1.57\times$--$1.69\times$ tighter spread, $1.50\times$--$1.59\times$ speed-up),
+          \dace CPU ($4.95\times$) and GPU ($43.7\times$) specialization over 262 MI300A cases, validated CPU lowering
+          of three production Fortran kernels, and controlled agent studies separating compiler-consumed IR evidence
+          from inline comments (\pending{finalize NUMA-pinned Qwen3.8/GLM-5.3 rerun}).
 \end{enumerate}

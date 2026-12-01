@@ -52,4 +52,19 @@ access and sequential fallback). Guided by an early comment ablation (\Cref{ssec
 tags and an optional on-demand skill document, whereas \emph{cpf-std} splits two files with verbose inline legends,
 \emph{bare} (or \emph{lean-bare}) omits comments and skill docs, and \emph{none} provides original source. Comments
 state legality invariants of the verified starting file rather than fixed schedules, leaving interchange, cache
-blocking, fusion, and library calls open to the agent while the numerical judge validates every submission directly.
+blocking, fusion, and library calls open to the agent while the numerical judge validates every submission directly
+under full multi-thread/multi-block contention (with colliding index distributions whenever injectivity is undeclared)
+across repeated runs, complemented by the static/dynamic audit of \Cref{sec:intro}.
+
+\paragraph{Task prompt and deterministic fact rendering}
+Every agent session uses a shared prompt specifying target language, precision, fixed C-ABI signature, preallocated
+\texttt{workspace} scratch contract, hardware resources, held-out tolerances, and scoring. For verified \cpf starts, a
+concise note adds only that the file is a verified starting point rather than a performance target, may be submitted
+unchanged, and leaves scheduling (loop order, blocking, fusion, vectorization, block size, shared-memory staging,
+coalescing) open. Declared input assumptions are provided identically to original-source and \cpf prompts via a fixed,
+deterministic pure-text mapping with one sentence template per assumption type: \emph{permutation} (bijection onto
+$0, \ldots, \texttt{extent}-1$), \emph{injective} (pairwise distinct entries), \emph{nondecreasing} (globally or along
+the last axis), \emph{nonnegative} (entries $\ge 0$), and CSR structure (nondecreasing row pointers, distinct columns
+per row). Both configurations thus see identical prose invariants under API preconditions, while \cpf additionally
+lowers those predicates into verified parallel code (without polyhedral affine restrictions or nested
+\texttt{floord}/\texttt{ceild} bounds).

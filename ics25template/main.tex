@@ -315,9 +315,10 @@ deterministic \texttt{Normalize $\to$ Lift $\to$ Derive} pipeline maps sequentia
 Analyzable Control Domain and \smt conflict queries. On 262 AMD Instinct MI300A loop kernels, a lowering
 implementation consuming \cpf reaches $4.95\times$ CPU ($4.76\times$ vs.\ \texttt{fastmath} Numba) and $43.7\times$ GPU
 speed-ups over 24-core Numba (11.1\,s and 18.9\,s median builds, $0.89\times$ vs.\ hand-tuned Triton reference
-implementations). Across 17 families, five stock C compilers cut runtime spread from $1.73\times$--$1.81\times$ to
-$1.05\times$--$1.13\times$. For coding agents, \cpf lifts Qwen3.8-27B by $1.3\times$--$22\times$ at lower cost
-and increases GPT-OSS-120B C speed-up up to two-fold.
+implementations). Across 17 families, five stock C compilers cut 1-thread variant runtime spread from
+$1.73\times$--$1.81\times$ to $1.05\times$--$1.13\times$. For coding agents, \cpf cuts tokens-to-target by $1.8\times$--$5.5\times$, lifts
+Qwen3.8-27B by $1.3\times$--$22.5\times$ at lower total spend, and raises GPT-OSS-120B speed-up up to $1.97\times$ on
+C and HIP via extra tuning turns.
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}
