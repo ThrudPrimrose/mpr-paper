@@ -55,7 +55,7 @@ format guide), and \emph{none} provides original source. Comments state legality
 file rather than fixed schedules, leaving interchange, cache blocking, fusion, and library calls open to the agent while
 the judge validates submissions on 4 timed inputs ($\times 5$ reps) and 5 held-out float distributions under full
 multi-thread/multi-block execution (since permutation initializers cannot catch latent races when injectivity is
-undeclared, \cpf's static proofs and \Cref{sec:intro}'s colliding-input audit are essential).
+undeclared, \cpf's static proofs and colliding-input dynamic checks of the blind answers are essential).
 
 \paragraph{Task prompt and deterministic fact rendering}
 Every agent session uses a shared prompt specifying target language, precision, fixed C-ABI signature, preallocated

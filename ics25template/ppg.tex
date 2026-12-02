@@ -160,8 +160,8 @@ $\Pi$ encode bounds and pairwise array properties instantiated directly on queri
 \code|row_ptr|: $i < i' \implies \texttt{row\_ptr}[i+1] \le \texttt{row\_ptr}[i']$, and injective \code|idx|:
 $i \neq i' \implies \texttt{idx}[i] \neq \texttt{idx}[i']$). On \sat, \cpf extracts a concrete \emph{conflict witness}
 refuting in-place \texttt{doall} execution when subscripts and bounds use plain integer arithmetic and guards read only
-interpreted operations, live-in read-only integer arrays, or universally quantified computed arrays (indirect subscripts
-or uninterpreted functions exit as \emph{Unknown}). Otherwise it attempts versioning or splitting (\Cref{ssec:derive}), and
+interpreted operations and live-in read-only integer arrays (indirect subscripts, computed index arrays, or
+uninterpreted functions exit as \emph{Unknown}). Otherwise it attempts versioning or splitting (\Cref{ssec:derive}), and
 maps \texttt{unknown} or timed-out queries to \emph{Unknown} with sequential fallback. Entry guards supply runtime
 premises statically without speculation or rollback.
 

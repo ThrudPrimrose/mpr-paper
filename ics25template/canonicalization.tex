@@ -71,7 +71,7 @@ Distribution and interchange~\cite{wolfe_optimizing_1990, padua_advanced_1986} &
 Index set splitting~\cite{griebl_splitting_2000} & Splits monotone guards (\code|i*i < N| at integer ceiling $K{=}\lceil\sqrt{N}\rceil$, exact via \texttt{isqrt}) in Stage~3, re-lifting sub-ranges. \\
 \bottable
 \end{tabularx}
-\caption{Classical normalizations composed deterministically before lifting and \acd derivation.}
+\caption{Classical normalizations composed deterministically before lifting and \acd derivation (index set splitting inside Stage~3).}
 \label{tab:norm-passes}
 \end{table}
 
@@ -185,7 +185,7 @@ early exit).
 
 \paragraph{Assigning outcomes and concrete witnesses}
 Stage~3 assigns each loop its terminal outcome (\Cref{tab:outcomes}) and evidence. A \sat model over plain integer
-subscripts and bounds (with interpreted guards and live-in read-only or universally quantified arrays) yields a concrete
+subscripts and bounds (with interpreted guards and live-in read-only arrays) yields a concrete
 \emph{conflict witness} refuting unrestricted in-place \texttt{doall} execution, such as $(N{=}1, T{=}2, K{=}1, t{=}0,1)$
 on Figure~\ref{fig:teaser}b's outer time loop, whereas parameter-dependent recurrences (\code|a[i] = a[i-k]|) attempt
 guard synthesis or exit as \emph{Unknown}. Structurally sequential loops record their cause (side effects, early exit,
