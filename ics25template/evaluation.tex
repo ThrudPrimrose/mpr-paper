@@ -38,7 +38,7 @@ An \emph{episode} is one Claude Code run under equal 16-hour per-suite wall-cloc
 cost is $C^w = T_f + 0.1\,T_c + 5\,T_o$ over fresh input, cached input, and output (including reasoning) tokens under an
 ideal prompt cache. Re-pricing recorded logs across four weight cards (cached $(1, 0.1, 5)$ and $(1, 0.1, 1)$, uncached
 $(1, 1, 5)$ and $(1, 1, 1)$) preserves every qualitative comparison (median GPT-OSS-120B $C^w$, \texttt{gem} HIP \cpf/\emph{none} spans
-$0.27\times$--$0.41\times$, \texttt{addusxx\_g} HIP $1.02\times$--$1.12\times$). One-time CPU canonicalization
+$0.54\times$--$0.60\times$, \texttt{addusxx\_g} HIP $1.24\times$--$1.37\times$). One-time CPU canonicalization
 ($0.21$\,s LLR, $1.21$\,s scientific median, zero GPU inference) amortizes to $<0.1$\,s/episode ($<0.1\%$ of GPU
 inference). We also report tokens to reach 90\% of the common target. Our NUMA-pinned rerun removes pilot CPU NUMA noise
 via per-worker NUMA binding, one thread/core, and a symmetric prompt on both \emph{none} and \cpf. Final submissions are
