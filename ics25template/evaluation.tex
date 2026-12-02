@@ -2,7 +2,7 @@
 \section{Evaluation}
 \label{sec:evaluation}
 
-We evaluate \cpf along both consumption paths. First, we measure five stock C compilers on \cpf-simplified C and \dacecpf
+We evaluate \cpf along both consumption paths. First, we measure five stock C compilers on \cpf-lowered C and \dacecpf
 (our \dace CPU/GPU auto-optimizer consuming \cpf), alongside canonicalization cost and production Fortran lowering.
 Second, we measure whether text-rendered, verified standalone C and HIP delivery from \cpf improves coding-agent
 correctness, tokens-to-target efficiency, and repeated-episode performance.
@@ -23,7 +23,7 @@ verified equivalence families, and agent studies pair 40-kernel breadth (\texttt
 depth on scientific kernels (\texttt{gem} and \texttt{addusxx\_g}, expanding to \texttt{vexx\_k} in the ongoing rerun).
 
 \paragraph{Baselines and validation}
-We compare \dacecpf against \dace \texttt{auto\_optimize} and six external baselines: Numba~\cite{lam_numba_2015}
+We compare \dacecpf against \dace \code|auto_optimize| and six external baselines: Numba~\cite{lam_numba_2015}
 (\texttt{parallel=True}, strict and \texttt{fastmath}, 24 cores, serving as the compiler denominator), GCC~\texttt{-O3}
 (1-thread and 24-core auto-parallel), Clang Polly~\cite{grosser_polly_2012} (\texttt{-polly-parallel}),
 Pluto~\cite{bondhugula_practical_2008}, PPCG~\cite{Verdoolaege2013PPCG} (HIP), and hand-tuned
@@ -54,16 +54,16 @@ and Fisher, independent permutation, Welch/Newcombe TOST, and Holm Brown--Forsyt
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/e5-spellings}
-\caption{Five stock C compilers on original (open) vs.\ \cpf-simplified (filled) source across 17 equivalence families
+\caption{Five stock C compilers on original (open) vs.\ \cpf-lowered C (filled) source across 17 equivalence families
 (45 variants, 1 thread, no-fast-math \texttt{-O3}, EPYC~7742). Top labels give geometric-mean speed-ups.}
 \label{fig:e5-spellings}
-\Description{Source and CPF worst-to-best runtime ratio clusters for Jacobi2D, Heat3D, and all 17 families. Five open,
-compiler-colored source markers near 10 for Jacobi2D fall to five filled markers near 1 for CPF. Heat3D source markers
-from 1.17 to 1.36 fall to CPF markers near 1. Across all families, source markers from 1.73 to 1.81 fall to CPF markers
-from 1.05 to 1.13. CPF speed-up labels are 6.14, 2.75, and 1.53 times, respectively.}
+\Description{Source and CPF-lowered C worst-to-best runtime ratio clusters for Jacobi2D, Heat3D, and all 17 families. Five open,
+compiler-colored source markers near 10 for Jacobi2D fall to five filled markers near 1 for CPF-lowered C. Heat3D source markers
+from 1.17 to 1.36 fall to CPF-lowered C markers near 1. Across all families, source markers from 1.73 to 1.81 fall to CPF-lowered C markers
+from 1.05 to 1.13. CPF-lowered C speed-up labels are 6.14, 2.75, and 1.53 times, respectively.}
 \end{figure}
 
-Every tested production C compiler runs faster and more consistently on \cpf-simplified C than on original source
+Every tested production C compiler runs faster and more consistently on \cpf-lowered C than on original source
 (\Cref{fig:e5-spellings}). Across GCC, Clang, ICX, NVHPC, and AOCC over 17 verified LLR equivalence families (45
 variants, fixed at 1 thread to isolate per-core canonicalization and SIMD from OpenMP runtimes while
 \Cref{ssec:eval-compilers,ssec:eval-apps} test multicore scaling, no-fast-math \texttt{-O3}), geometric-mean per-family
@@ -97,7 +97,6 @@ by $1.56\times$--$1.66\times$ (95\% bootstrap lower bounds $1.06\times$--$1.14\t
 geometric-mean speed-ups (lower bounds $1.04\times$--$1.08\times$) across all five compilers.
 
 \subsection{\dacecpf Auto-Optimization on CPU and GPU}
-\label{ssec:eval-autoopt}
 \label{ssec:eval-compilers}
 
 \dacecpf validates all 262 MI300A LLR cases on both devices (\Cref{fig:compilers}), with median end-to-end build times
@@ -111,7 +110,7 @@ cases, auto-parallel GCC ($1.22\times$) by $4.07\times$, single-threaded GCC \te
 $8.29\times$, and Clang Polly ($0.64\times$, slowed by SCoP rejections and thread fork-join overhead) by $7.69\times$.
 Four reassociation controls confirm the gain: Numba \code|fastmath| adds only $1.03\times$ (\dacecpf $4.76\times$
 paired, $n{=}260$), auto-parallel GCC \texttt{-ffast-math} adds $1.06\times$ (\dacecpf $3.20\times$ paired, $n{=}261$),
-\dacecpf beats \code|auto_optimize| by $3.39\times$ under identical flags, and five-compiler \texttt{-ffast-math} spread
+\dacecpf beats \dace \code|auto_optimize| by $3.39\times$ under identical flags, and five-compiler \texttt{-ffast-math} spread
 drops $1.56\times$--$1.66\times$ (\Cref{ssec:eval-spellings}).
 
 \paragraph{GPU (MI300A)}

@@ -6,7 +6,7 @@ Separating parallelism discovery from schedule search simplifies compilation and
 a parallel-first IR over non-aliasing logical arrays and lifted operators, uniting normalization, lifting, the
 non-affine \acd, assumptions, guards, and witnesses. Across consumers, stock C compilers on \cpf-lowered C cut 1-thread
 variant spread from $1.73\times$--$1.81\times$ to $1.05\times$--$1.13\times$ ($1.57\times$--$1.69\times$ tighter,
-$1.50\times$--$1.59\times$ faster, $1.56\times$--$1.66\times$ under \texttt{-ffast-math}). \dacecpf reaches $4.95\times$
+$1.56\times$--$1.66\times$ tighter under \texttt{-ffast-math}, and $1.50\times$--$1.59\times$ faster). \dacecpf reaches $4.95\times$
 CPU and $43.7\times$ GPU speed-ups ($0.89\times$ paired vs.\ Triton) on 262 MI300A LLR cases and lowers three production
 Fortran CPU kernels up to $31.4\times$ over \texttt{gfortran} ($0.86\times$--$1.18\times$ vs.\ hand-written OpenMP).
 For coding agents consuming text-rendered \cpf, verified starts (more than inline comments) cut tokens-to-target up to

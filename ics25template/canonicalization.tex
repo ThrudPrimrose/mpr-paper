@@ -97,7 +97,7 @@ else: (*\codedesc{\# parallel {-}{-} + reduction}*)
   a[0] += reduce(+, b[0:N])
 \end{lstlisting}
 \end{minipage}
-\includegraphics[height=31mm]{figs/microbench-s171}
+\includegraphics[height=28.5mm]{figs/microbench-s171}
 \caption{Versioned \cpf for TSVC \texttt{s171} ($\mathit{inc}\neq0$ parallel vs.\ $\mathit{inc}=0$ reduction).}
 \label{sfig:s171-versioned}
 \end{subfigure}
@@ -125,12 +125,12 @@ if first >= 0:
   value = a[first]
 \end{lstlisting}
 \end{minipage}
-\includegraphics[height=31mm]{figs/microbench-early-break}
+\includegraphics[height=28.5mm]{figs/microbench-early-break}
 \caption{Early-break input lowered to parallel \texttt{find\_first} plus scalar capture.}
 \label{sfig:early-break}
 \end{subfigure}
-\caption{Non-affine loop versioning and find-first on one MI300A ($N=64$M, medians of 20 runs, 95\% confidence
-intervals (CIs), speed-up vs.\ sequential C).}
+\caption{Non-affine loop versioning and find-first lowered via \dacecpf on MI300A ($N=64$M, medians of 20 runs, 95\%
+confidence intervals (CIs), speed-up vs.\ sequential C).}
 \label{fig:s171}
 \Description{Two examples each place baseline and CPF pseudocode side by side above a runtime plot. Left, TSVC s171 is versioned on inc and measured for nonzero and zero strides. Right, an early-break input that captures the first value above a threshold is lowered to find-first and measured with the first hit at several positions or absent.}
 \end{figure*}
@@ -178,10 +178,10 @@ injectivity. Premises come from static facts, caller-declared invariants (inject
 check over codomain size $M$ when guarded), and hoisted $O(1)$ scalar or $O(N)$ linear entry guards ($\mathit{inc}\neq
 0$, nondecreasing \code|row_ptr|). Polynomial guards (\code|i*i < N|) and symbolic-stride writes (\code|a[i*inc]| in
 TSVC~\cite{callahan_vectorizing_1988, maleki_evaluation_2011} \texttt{s171}, \Cref{sfig:s171-versioned}) resolve via
-loop versioning or index set splitting (re-invoking Stage~2 lifting on split sub-ranges). On MI300A ($N=64$M), the
-one-test guard accelerates \texttt{s171} by $5.4\times$ (CPU) and $55\times$ (GPU) over sequential C, while find-first
-(\Cref{sfig:early-break}) reaches $5.2\times$ (CPU) and $74\times$ (GPU) at a 50\% hit rate ($0.11\times$ CPU at a 1\%
-early exit).
+loop versioning or index set splitting (re-invoking Stage~2 lifting on split sub-ranges). On MI300A ($N=64$M), \dacecpf
+with the one-test guard accelerates \texttt{s171} by $5.4\times$ (CPU) and $55\times$ (GPU) over sequential C, while
+find-first (\Cref{sfig:early-break}) reaches $5.2\times$ (CPU) and $74\times$ (GPU) at a 50\% hit rate ($0.11\times$ CPU
+at a 1\% early exit).
 
 \paragraph{Assigning outcomes and concrete witnesses}
 Stage~3 assigns each loop its terminal outcome (\Cref{tab:outcomes}) and evidence. A \sat model over plain integer
