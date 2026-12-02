@@ -126,21 +126,23 @@ infrastructure~\cite{ben-nun_stateful_2020, calotoiu_lifting_2022}, \cpf introdu
 counted loops whose bounds, guards, and subscripts read only unmodified state, enabling order-independent Satisfiability
 Modulo Theories (\smt) conflict queries over affine, polynomial, and indirect accesses uniformly. Each loop carries a
 persistent outcome (\emph{Parallel}, \emph{Conditionally Parallel}, \emph{Sequential} with a concrete conflict witness,
-or \emph{Unknown} with a sequential fallback) that feeds stock C compilers, a \dace CPU/GPU backend
-(\Cref{sec:specialization}), and coding agents receiving verified C, CUDA, or HIP starting code (\Cref{sec:agents}).
+or \emph{Unknown} with a sequential fallback) that feeds stock C compilers, our \dacecpf CPU/GPU auto-optimizer
+(\Cref{sec:specialization}), and coding agents receiving text-rendered, verified C, CUDA, or HIP starting code
+(\Cref{sec:agents}).
 
 In summary, this paper makes three contributions:
 \begin{enumerate}[label=(\roman*),topsep=1pt,itemsep=1pt]
     \item \textbf{A parallel-first, evidence-carrying IR} (\Cref{sec:model}, \Cref{ssec:eval-cost}): non-aliasing
           logical arrays, lifted parallel operators, and provenance-tracked assumptions support four-outcome loop
           classification, hoisted guards, and concrete conflict witnesses under explicit invalidation rules.
-    \item \textbf{Non-affine \acd analysis and deterministic lowering} (\Cref{sec:canon,sec:specialization,sec:agents},
+    \item \textbf{Non-affine \acd analysis and dual consumption} (\Cref{sec:canon,sec:specialization,sec:agents},
           \Cref{fig:s171} and \Cref{ssec:eval-compilers}): an order-independent \acd query and deterministic
-          \texttt{Normalize $\to$ Lift $\to$ Derive} pipeline feed five stock C compilers, a \dace CPU/GPU backend
-          (with atomic-free injective scatters), and standalone C/HIP delivery for coding agents.
+          \texttt{Normalize $\to$ Lift $\to$ Derive} pipeline feed five stock C compilers, our \dacecpf CPU/GPU
+          auto-optimizer (with atomic-free injective scatters), and text-rendered C/HIP delivery for coding agents.
     \item \textbf{Multi-consumer evaluation} (\Cref{sec:evaluation}): 1-thread source-variant convergence across five C
           compilers and 17 families ($1.57\times$--$1.69\times$ tighter spread, $1.50\times$--$1.59\times$ speed-up),
-          \dace CPU ($4.95\times$) and GPU ($43.7\times$) specialization over 262 MI300A cases, validated CPU lowering
-          of three production Fortran kernels, and controlled agent studies separating compiler-consumed IR evidence
-          from inline comments (\pending{finalize NUMA-pinned Qwen3.8 rerun, add GLM-5.3-Flash and Kimi-K3.1-Pro}).
+          \dacecpf CPU ($4.95\times$) and GPU ($43.7\times$) auto-optimization over 262 MI300A cases, validated CPU
+          lowering of three production Fortran kernels, and controlled agent studies separating compiler-consumed IR
+          evidence from inline comments (\pending{finalize NUMA-pinned Qwen3.8 rerun, add GLM-5.3-Flash and
+          Kimi-K3.1-Pro}).
 \end{enumerate}

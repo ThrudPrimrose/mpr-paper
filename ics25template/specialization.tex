@@ -2,9 +2,9 @@
 \section{Consuming \cpf in Compilers}
 \label{sec:specialization}
 
-One target-neutral \cpf graph serves two compiler consumers (\Cref{sec:model,sec:canon}). Five stock C compilers compile
-simplified C with OpenMP (\Cref{ssec:eval-spellings}), while a \dace specialization backend maps \cpf onto multicore
-CPUs and GPUs separately (\Cref{ssec:eval-compilers}). Hardware specialization selects target-specific
+One target-neutral \cpf IR serves two compiler consumers (\Cref{sec:model,sec:canon}). Five stock C compilers compile
+simplified C with OpenMP (\Cref{ssec:eval-spellings}), while \dacecpf (our \dace auto-optimizer consuming \cpf,
+analogous to \dace \code|auto_optimize|) maps \cpf onto multicore CPUs and GPUs separately (\Cref{ssec:eval-compilers}). Hardware specialization selects target-specific
 schedules (rather than partial evaluation to fixed input sizes) through cost-guided fusion of adjacent Parallel Loops,
 strip-mining, operator lowering, and thread, Single Instruction, Multiple Data (SIMD), or GPU-block mapping.
 Specialization reuses carried \cpf loop outcomes verbatim, and any transformation that creates a new fused loop
@@ -103,5 +103,5 @@ and clean launches (\Cref{fig:rendered}). Stock C compilers recover consistent S
 (\Cref{ssec:eval-spellings}), while unlike polyhedral auto-parallelizers that reject 27\%--52\% of LLR loops and
 non-affine scientific scatters, omit scan lifting and \code|nl| injectivity propagation, and emit nested
 \texttt{floord}/\texttt{ceild} bounds (and unlike \dace \code|auto_optimize|, which starts $3.39\times$ CPU /
-$10.86\times$ GPU slower, \Cref{ssec:eval-compilers}), \cpf leaves cache blocking, tiling, block shapes, fusion, and load
-balancing cleanly exposed for coding agents (\Cref{sec:agents}).
+$10.86\times$ GPU slower than \dacecpf, \Cref{ssec:eval-compilers}), lowering \cpf leaves cache blocking, tiling, block
+shapes, fusion, and load balancing cleanly exposed for coding agents (\Cref{sec:agents}).

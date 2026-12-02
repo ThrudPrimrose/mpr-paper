@@ -2,10 +2,10 @@
 \section{Evaluation}
 \label{sec:evaluation}
 
-We evaluate \cpf along both consumption paths. First, we measure whether five stock C compilers and a \dace CPU and GPU
-backend benefit from compiling \cpf-simplified code, alongside canonicalization cost and production Fortran lowering.
-Second, we measure whether verified standalone C and HIP delivery improves coding-agent correctness, tokens-to-target
-efficiency, and repeated-episode performance.
+We evaluate \cpf along both consumption paths. First, we measure five stock C compilers on \cpf-simplified C and \dacecpf
+(our \dace CPU/GPU auto-optimizer consuming \cpf), alongside canonicalization cost and production Fortran lowering.
+Second, we measure whether text-rendered, verified standalone C and HIP delivery from \cpf improves coding-agent
+correctness, tokens-to-target efficiency, and repeated-episode performance.
 
 \subsection{Experimental Setup}
 \label{ssec:setup}
@@ -14,7 +14,7 @@ efficiency, and repeated-episode performance.
 CPU, GPU, and agent runs use \clusterA nodes with four AMD Instinct MI300A processors (24 Zen~4 cores and one GPU per
 processor, 96 CPU cores/node) in pinned containers (GCC~16.2, Clang~22.1 with Polly, ROCm~7.2.0, Pluto
 \texttt{dc462163}, PPCG \texttt{7cbf7852}, Python~3.12.3, Numba~0.68.0, Triton~3.6.0, Z3~5.1.0, islpy~2026.2.2, Claude
-Code~2.1.303, vLLM~0.28.0, and \dace-\cpf). Multi-compiler C runs use dual-socket AMD EPYC~7742 nodes (AVX2) with
+Code~2.1.303, vLLM~0.28.0, and \dacecpf). Multi-compiler C runs use dual-socket AMD EPYC~7742 nodes (AVX2) with
 GCC~16.2, Clang~22.1, Intel ICX~2026.1, NVIDIA NVHPC~26.9, and AMD AOCC~6.0. Compiler evaluations span 441
 HPCAgent-Bench~\cite{budanaz_hpcagent-bench_2026} kernels: 262 loop-level reasoning (LLR) kernels (249 single-nest,
 combining TSVC~\cite{callahan_vectorizing_1988, maleki_evaluation_2011} with fusion, wavefront, scan, argmax,
@@ -23,7 +23,7 @@ verified equivalence families, and agent studies pair 40-kernel breadth (\texttt
 depth on scientific kernels (\texttt{gem} and \texttt{addusxx\_g}, expanding to \texttt{vexx\_k} in the ongoing rerun).
 
 \paragraph{Baselines and validation}
-We compare \dace(\cpf) against \dace \texttt{auto\_optimize} and six external baselines: Numba~\cite{lam_numba_2015}
+We compare \dacecpf against \dace \texttt{auto\_optimize} and six external baselines: Numba~\cite{lam_numba_2015}
 (\texttt{parallel=True}, strict and \texttt{fastmath}, 24 cores, serving as the compiler denominator), GCC~\texttt{-O3}
 (1-thread and 24-core auto-parallel), Clang Polly~\cite{grosser_polly_2012} (\texttt{-polly-parallel}),
 Pluto~\cite{bondhugula_practical_2008}, PPCG~\cite{Verdoolaege2013PPCG} (HIP), and hand-tuned
@@ -82,7 +82,7 @@ $1.00\times$ speed-up).
 \caption{MI300A speed-ups over 24-core Numba on each baseline's validated LLR subset ($n/262$), showing quartiles,
 $1.5\times$ interquartile-range (IQR) whiskers, and geometric means with 95\% CIs. \pending{E1/E2 SciComp sweep}.}
 \label{fig:compilers}
-\Description{Two side-by-side horizontal boxplots on a shared log speed-up axis, separated by a dashed line: per-case distributions and geometric means of CPF and eleven baselines on CPU and GPU for the loop-level corpus, and an empty panel for the pending scientific corpus.}
+\Description{Two side-by-side horizontal boxplots on a shared log speed-up axis, separated by a dashed line: per-case distributions and geometric means of DaCe-CPF and eleven baselines on CPU and GPU for the loop-level corpus, and an empty panel for the pending scientific corpus.}
 \end{figure*}
 
 Concrete Jacobi2D and reduction variants explain these gains. In \texttt{jacobi2d\_\allowbreak{}sweep\_\allowbreak{}copy},
@@ -96,39 +96,39 @@ structures (\texttt{shift\_add} is the sole exception). Under matched \texttt{-f
 by $1.56\times$--$1.66\times$ (95\% bootstrap lower bounds $1.06\times$--$1.14\times$) with $1.44\times$--$1.53\times$
 geometric-mean speed-ups (lower bounds $1.04\times$--$1.08\times$) across all five compilers.
 
-\subsection{\dace Consuming \cpf on CPU and GPU}
+\subsection{\dacecpf Auto-Optimization on CPU and GPU}
 \label{ssec:eval-autoopt}
 \label{ssec:eval-compilers}
 
-\dace consuming \cpf validates all 262 MI300A LLR cases on both devices (\Cref{fig:compilers}), with median end-to-end
-build times of 11.1\,s on CPU and 18.9\,s on GPU (\Cref{ssec:eval-cost}).
+\dacecpf validates all 262 MI300A LLR cases on both devices (\Cref{fig:compilers}), with median end-to-end build times
+of 11.1\,s on CPU and 18.9\,s on GPU (\Cref{ssec:eval-cost}).
 
 \paragraph{CPU (24 MI300A cores)}
-\dace consuming \cpf reaches a $4.95\times$ geometric-mean speed-up (95\% CI $[4.11, 5.96]$) over 24-core Numba, winning
-on 214 of 262 cases. On the identical backend, it beats \dace \code|auto_optimize| ($1.46\times$) by $3.39\times$.
-Against external compilers, it outperforms Pluto ($1.27\times$, 191/262 validated) by $3.03\times$ paired on Pluto's 191
-affine cases, auto-parallel GCC ($1.22\times$) by $4.07\times$, single-threaded GCC \texttt{-O3} ($0.60\times$) by
+\dacecpf reaches a $4.95\times$ geometric-mean speed-up (95\% CI $[4.11, 5.96]$) over 24-core Numba, winning on 214 of
+262 cases. On the identical backend, it beats \dace \code|auto_optimize| ($1.46\times$) by $3.39\times$. Against
+external compilers, it outperforms Pluto ($1.27\times$, 191/262 validated) by $3.03\times$ paired on Pluto's 191 affine
+cases, auto-parallel GCC ($1.22\times$) by $4.07\times$, single-threaded GCC \texttt{-O3} ($0.60\times$) by
 $8.29\times$, and Clang Polly ($0.64\times$, slowed by SCoP rejections and thread fork-join overhead) by $7.69\times$.
-Four reassociation controls confirm the gain: Numba \code|fastmath| adds only $1.03\times$ (\cpf $4.76\times$ paired,
-$n{=}260$), auto-parallel GCC \texttt{-ffast-math} adds $1.06\times$ (\cpf $3.20\times$ paired, $n{=}261$), \cpf beats
-\code|auto_optimize| by $3.39\times$ under identical flags, and five-compiler \texttt{-ffast-math} spread drops
-$1.56\times$--$1.66\times$ (\Cref{ssec:eval-spellings}).
+Four reassociation controls confirm the gain: Numba \code|fastmath| adds only $1.03\times$ (\dacecpf $4.76\times$
+paired, $n{=}260$), auto-parallel GCC \texttt{-ffast-math} adds $1.06\times$ (\dacecpf $3.20\times$ paired, $n{=}261$),
+\dacecpf beats \code|auto_optimize| by $3.39\times$ under identical flags, and five-compiler \texttt{-ffast-math} spread
+drops $1.56\times$--$1.66\times$ (\Cref{ssec:eval-spellings}).
 
 \paragraph{GPU (MI300A)}
-On the MI300A GPU, \dace consuming \cpf beats \dace \code|auto_optimize| ($4.03\times$ over Numba) by $10.86\times$ on
-the identical backend and outperforms PPCG ($18.0\times$, 126/262 validated) by $1.53\times$ paired on PPCG's 126 affine
-cases. Against 24-core Numba, it reaches $43.7\times$ geometric-mean speed-up (95\% CI $[35.8, 53.4]$), beating Numba on
-261 of 262 cases. Across the 261 mutually validated GPU cases, hand-tuned Triton reference kernels ($49.2\times$ over
-Numba) remain faster overall: \dace(\cpf)'s paired geometric-mean ratio against Triton is $0.89\times$ (95\% CI
-$[0.79, 0.99]$, Wilcoxon $p=0.0010$, faster on 105/261 cases, median $0.97\times$, TOST not equivalent within
-$\pm 1.2\times$). This remaining gap to hand-tuned kernels motivates target-specific agent tuning on top of \cpf
+On the MI300A GPU, \dacecpf beats \dace \code|auto_optimize| ($4.03\times$ over Numba) by $10.86\times$ on the identical
+backend and outperforms PPCG ($18.0\times$, 126/262 validated) by $1.53\times$ paired on PPCG's 126 affine cases.
+Against 24-core Numba, it reaches $43.7\times$ geometric-mean speed-up (95\% CI $[35.8, 53.4]$), beating Numba on 261 of
+262 cases. Across the 261 mutually validated GPU cases, hand-tuned Triton reference kernels ($49.2\times$ over Numba)
+remain faster overall: \dacecpf's paired geometric-mean ratio against Triton is $0.89\times$ (95\% CI $[0.79, 0.99]$,
+Wilcoxon $p=0.0010$, faster on 105/261 cases, median $0.97\times$, TOST not equivalent within $\pm 1.2\times$). This
+remaining gap to hand-tuned kernels motivates target-specific agent tuning on text-rendered \cpf
 (\pending{E1/E2 SciComp sweep}).
 
 \subsection{Canonicalization Cost and Loop Outcomes}
 \label{ssec:eval-cost}
 
 Python graph rewriting dominates canonicalization latency rather than solver time (\Cref{tab:cost-coverage}). Cached
-once per kernel across targets and episodes, full \dace(\cpf) builds take a median of 11.1\,s on CPU and 18.9\,s on GPU
+once per kernel across targets and episodes, full \dacecpf builds take a median of 11.1\,s on CPU and 18.9\,s on GPU
 (\Cref{fig:cost}a), adding 3.4\,s and 1.5\,s over plain \dace \code|auto_optimize| (7.7\,s and 17.4\,s), while native
 external compilers take 0.2--1.9\,s. Standalone canonicalization takes a median of 0.21\,s per LLR kernel and 1.21\,s per
 scientific kernel (\Cref{fig:cost}b), with native Z3 and \isl solving consuming only 2.8\% (LLR) and 0.9\% (scientific)
@@ -179,27 +179,28 @@ lowered array loops), and unexamined regions are uncounted \texttt{while} loops.
 processes (Z3+\isl take 2.8\% on LLR, 0.9\% on scientific), and panel (c) fits canonicalization time against final loop
 regions.}
 \label{fig:cost}
-\Description{Left, box plots of build seconds per LLR kernel for GCC, GCC auto-parallel, Polly, Pluto, Numba, DaCe auto-optimize and CPF on the CPU and PPCG, Triton, DaCe auto-optimize and CPF on the GPU. Middle, box plots of canonicalization seconds for LLR and SciComp. Right, a log-log scatter of canonicalization seconds against final loop regions, rising with region count, with WarpX gather, LULESH and CloudSC at the top right.}
+\Description{Left, box plots of build seconds per LLR kernel for GCC, GCC auto-parallel, Polly, Pluto, Numba, DaCe auto-optimize and DaCe-CPF on the CPU and PPCG, Triton, DaCe auto-optimize and DaCe-CPF on the GPU. Middle, box plots of canonicalization seconds for LLR and SciComp. Right, a log-log scatter of canonicalization seconds against final loop regions, rising with region count, with WarpX gather, LULESH and CloudSC at the top right.}
 \end{figure}
 
 \subsection{Production Fortran Applicability (CPU)}
 \label{ssec:eval-apps}
 
-Our HLFIR front end (\Cref{sec:model}) lowers three unmodified production Fortran kernels on 128-core AMD EPYC~7742:
-ICON velocity advection~\cite{icon1}, ECMWF CloudSC~\cite{muller_escape_2019, noauthor_ecmwf-ifsdwarf-p-cloudsc_2025},
-and Quantum {ESPRESSO}'s \texttt{vexx}~\cite{giannozzi_qe_2017}. On ICON (\texttt{nproma}=20{,}480), \cpf verifies
-61/61 input loops parallel (0.36\,s Z3, 132.5\,s canon., 40.9\,s spec.), matches all 174 arrays bit-for-bit, and runs in
-719.0\,ms at 128 threads vs.\ 1{,}485.2\,ms sequential ($2.07\times$) and 849.9\,ms for peak 16-thread hand-written
-OpenMP ($1.18\times$ faster). On CloudSC (\texttt{nproma}=128, \texttt{nblocks}=256), \cpf verifies 154/193 input loops
-parallel with 7 sequential witnesses and 5 unknown (27 lifted/collapsed, 1.81\,s Z3, 281.7\,s canon.), validates all 18
-outputs (max rel.\ err.\ $7.15\times 10^{-7}$), and runs in 147.1\,ms at 128 threads ($31.4\times$ over 4{,}617.7\,ms
-sequential \texttt{gfortran -O3}, within $1.16\times$ of 126.5\,ms hand-written OpenMP). On \texttt{vexx},
-normalization expands 145 input loops into 152 analyzed loops (133 parallel, 6 guarded, 6 sequential, 7 unknown, 9.43\,s
-Z3, lifting two contractions and three conditional reductions), validates outputs (rel.\ $L_\infty$ error
-$3.34\times 10^{-15}$), and runs in 88.4\,ms at 16 threads (matching external FFTW serialization) vs.\ 128.9\,ms
-single-threaded \texttt{gfortran -O3} with FFTW ($1.46\times$).
+Our HLFIR front end (\Cref{sec:model}) and \dacecpf lower three unmodified production Fortran kernels on 128-core AMD
+EPYC~7742: ICON velocity advection~\cite{icon1}, ECMWF CloudSC~\cite{muller_escape_2019,
+noauthor_ecmwf-ifsdwarf-p-cloudsc_2025}, and Quantum {ESPRESSO}'s \texttt{vexx}~\cite{giannozzi_qe_2017}. On ICON
+(\texttt{nproma}=20{,}480), \cpf verifies 61/61 input loops parallel (0.36\,s Z3, 132.5\,s canon., 40.9\,s spec.),
+matches all 174 arrays bit-for-bit, and \dacecpf runs in 719.0\,ms at 128 threads vs.\ 1{,}485.2\,ms sequential
+($2.07\times$) and 849.9\,ms for peak 16-thread hand-written OpenMP ($1.18\times$ faster). On CloudSC
+(\texttt{nproma}=128, \texttt{nblocks}=256), \cpf verifies 154/193 input loops parallel with 7 sequential witnesses and
+5 unknown (27 lifted/collapsed, 1.81\,s Z3, 281.7\,s canon.), validates all 18 outputs (max rel.\ err.\
+$7.15\times 10^{-7}$), and \dacecpf runs in 147.1\,ms at 128 threads ($31.4\times$ over 4{,}617.7\,ms sequential
+\texttt{gfortran -O3}, within $1.16\times$ of 126.5\,ms hand-written OpenMP). On \texttt{vexx}, normalization expands
+145 input loops into 152 analyzed loops (133 parallel, 6 guarded, 6 sequential, 7 unknown, 9.43\,s Z3, lifting two
+contractions and three conditional reductions), validates outputs (rel.\ $L_\infty$ error $3.34\times 10^{-15}$), and
+\dacecpf runs in 88.4\,ms at 16 threads (matching external FFTW serialization) vs.\ 128.9\,ms single-threaded
+\texttt{gfortran -O3} with FFTW ($1.46\times$).
 
-\subsection{Coding Agents Consuming \cpf}
+\subsection{Coding Agents Consuming \cpf via Text}
 \label{ssec:eval-agents}
 
 \paragraph{Breadth across 40 loop-level kernels (\texttt{llr40})}

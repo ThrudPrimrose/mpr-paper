@@ -3,8 +3,8 @@
 \label{sec:agents}
 
 To offload deterministic dependence discovery so untrusted coding agents can spend their search budget on target-specific
-hardware schedules rather than legality recovery, the same \cpf graph lowers into standalone, numerically verified C,
-CUDA, or HIP source files carrying concise per-loop legality tags (\Cref{fig:rendered}). We reuse \dace's Python, NumPy,
+hardware schedules rather than legality recovery, the same \cpf IR lowers into standalone, numerically verified C,
+CUDA, or HIP text files carrying concise per-loop legality tags (\Cref{fig:rendered}). We reuse \dace's Python, NumPy,
 and C front ends~\cite{ziogas_datacentric_python_2021, calotoiu_lifting_2022} and its C/CUDA/HIP emitters to generate
 self-contained units with stable C entry points that build with stock toolchains without \texttt{libdace} or external
 BLAS dependencies. A held-out numerical judge (with no language model) validates every starting file and rejects
