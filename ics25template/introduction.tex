@@ -95,7 +95,7 @@ reductions the fact makes unnecessary, counted within Par.}
 \caption{Quantum {ESPRESSO}'s block loop (a) is race-free across G vectors only when \texttt{nl} is
 injective~\cite{giannozzi_qe_2017}. Under symmetric checks (b), 32/240 blind attempts omit guards (15 compiling, 17
 invalid), while prose injectivity makes G-vector scatters legal (0/240 races) yet leaves 110/240 over-guarded,
-sequential, or invalid.}
+sequential, or invalid.\shriram{Maybe a separate column with num parameters?}}
 \label{fig:qe-e8}
 \Description{(a) Python-like loop nest: blocks of G vectors (parallel in QE), atoms, and the G vectors of a block,
 adding each atom's charge to the FFT grid through the index map nl, with the scatter line highlighted. (b) A paired
