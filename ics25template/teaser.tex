@@ -3,14 +3,15 @@
 \begin{figure}[t!]
 \centering
 \includegraphics[width=\columnwidth]{figs/fig1-overview}
-\caption{CSR kernel (a) lifted via \texttt{Normalize $\to$ Lift $\to$ Derive} to the \cpf IR (b) for \dacecpf and
-text-consuming agents (c, d). On MI300A, \dacecpf hits $23.8\times$ CPU / $114\times$ GPU over GCC \texttt{-O3}.
-\pending{Fig. 1c--d: 4-compiler est.\ and agent panel await \texttt{fig1-teaser-study}}}
+\caption{CSR kernel (a) lifted via \texttt{Normalize $\to$ Lift $\to$ Derive} to \cpf IR (b) for compilers/code
+generators and text-consuming agents (c, d). MI300A hits $23.8\times$ CPU / $114\times$ \dacecpf GPU vs.\ GCC
+\texttt{-O3}. \pending{4-comp.\ est., GPU agents: \texttt{fig1-teaser-study}}}
 \label{fig:teaser}
 \Description{Single-column overview figure with four stacked panels: (a) sequential CSR SpMV plus recurrence input, a
-three-phase Normalize, Lift, and Derive flow diagram converting a sequential loop scope to a parallel do-all scope with
-evidence, (b) the resulting Canonical Parallel Form IR with lifted reduction and prefix scan and persistent evidence
-comments, consumer boxes for DaCe-CPF with stock C compilers and text-consuming coding agents, (c) a 24-core CPU
-speed-up bar chart comparing compilers, DaCe-CPF, and agents with and without CPF, and (d) hypothetical agent token cost
-and 20-episode variance box plots.}
+three-phase Normalize, Lift, and Derive flow diagram matching the canonicalization pipeline converting a sequential loop
+scope to a parallel do-all scope with evidence, (b) the resulting Canonical Parallel Form IR with light-gray highlighted
+lifted reduction and prefix scan and persistent evidence comments, consumer boxes for Compilers and Code Generators
+(5 C compilers and DaCe-CPF) and Agents (text-rendered C/HIP), (c) a speed-up bar chart comparing five C compilers,
+Polly, Pluto, GPU DaCe-CPF vs DaCe Auto-Opt and PPCG, and pending GPU agents, and (d) pending GPU agent token cost and
+20-episode variance box plots.}
 \end{figure}
