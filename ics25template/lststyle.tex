@@ -1,3 +1,4 @@
+% Copyright 2026 ETH Zurich and the CPF authors.
 % ---------------------------------------------------------------------------
 % Listing style. Colors are VS Code "Light 2026", read off its own token rules:
 % keyword/storage #cf222e, string #0a3069, comment #6e7781, variable #953800,
@@ -76,8 +77,10 @@
 }
 
 % A light gray band behind one listing line, placed with (*\codehlline*) at the start of that line: the line the
-% text discusses. The band spans the listing width minus its left margin.
-\newcommand{\codehlline}{\makebox[0pt][l]{\hspace{-0.2em}\textcolor{codehl}{\rule[-0.3em]{\dimexpr\linewidth-1.3em\relax}{1.1em}}}}
+% text discusses. The band spans the listing width minus its left margin and one \baselineskip in height (plus 0.2pt
+% overlap), so the bands of consecutive lines touch. An optional tag, (*\codehlline[Lifted Scan]*), is set
+% right-aligned inside the band.
+\newcommand{\codehlline}[1][]{\makebox[0pt][l]{\hspace{-0.2em}\textcolor{codehl}{\rule[-0.3\baselineskip]{\dimexpr\linewidth-1.3em\relax}{\dimexpr\baselineskip+0.2pt\relax}}\llap{\normalfont\sffamily\footnotesize\bfseries\color{cpfmuted}#1\hspace{0.4em}}}}
 
 \lstnewenvironment{pseudocode}[1][]
 {\leavevmode\vspace{0.5em}\lstset{style=codekernel,#1}}
