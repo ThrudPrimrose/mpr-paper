@@ -1,17 +1,87 @@
 % Copyright 2026 ETH Zurich and the CPF authors.
-% Fig. 1: single-column overview from sequential CSR input through Normalize -> Lift -> Derive to CPF and consumers.
-\begin{figure}[t!]
+% Fig. 1: full-width teaser under the title. (a) sequential input and (b) its CPF side by side with the three
+% canonicalization stages between them, (c) running-example speed-ups (paper-tools/figs/draw_fig1_overview.py).
+% The listings are typeset into boxes first: teaserfigure collects its body as an argument, which verbatim
+% listings cannot be part of.
+\newcommand{\figpanel}[1]{{\footnotesize\bfseries #1}\par\vspace{1pt}}
+\newsavebox{\teaserA}
+\begin{lrbox}{\teaserA}
+\begin{minipage}[t]{0.285\textwidth}
+\figpanel{(a) Sequential input: CSR SpMV and recurrence}
+\begin{lstlisting}[style=codekernel,basicstyle=\ttfamily\scriptsize\color{codetxt},numberstyle=\tiny\color{codeln},xleftmargin=1.1em,numbersep=3pt,aboveskip=0pt,belowskip=0pt]
+(*\codedesc{\# T steps: CSR SpMV + recurrence for i >= K}*)
+# assumes: no alias; 0 <= col[k] < N; K >= 1
+for t in [0:T]:
+  for i in [0:N]:
+    s = 0
+    for k in [row_ptr[i]:row_ptr[i+1]]:
+      s += val[k] * x[col[k]]
+    y[i] = s if i < K else s + y[i-1]
+  x[:] = y
+\end{lstlisting}
+\end{minipage}
+\end{lrbox}
+\newsavebox{\teaserS}
+\begin{lrbox}{\teaserS}
+\begin{minipage}[t]{0.085\textwidth}
+\vspace{14pt}
 \centering
-\includegraphics[width=\columnwidth]{figs/fig1-overview}
-\caption{CSR kernel (a) lifted via \texttt{Normalize $\to$ Lift $\to$ Derive} to \cpf IR (b) for compilers/code
-generators and text-consuming agents (c, d). MI300A hits $23.8\times$ CPU (\cpf-lowered C) / $114\times$ GPU (\dacecpf)
-vs.\ GCC \texttt{-O3}. \pending{4-comp.\ est., GPU agents: \texttt{fig1-teaser-study}}}
+\begin{tikzpicture}[
+    stage/.style={draw=cpfdark, line width=0.6pt, fill=white, minimum width=0.78\linewidth, minimum height=10pt,
+                  inner sep=1pt, font=\scriptsize\sffamily},
+    flow/.style={-{Latex[length=3pt]}, draw=cpfdark, line width=0.6pt}]
+\node[stage] (n) {Normalize};
+\node[stage, below=6pt of n] (l) {Lift};
+\node[stage, below=6pt of l] (d) {Derive};
+\draw[flow] (n) -- (l);
+\draw[flow] (l) -- (d);
+\draw[flow] ([xshift=-0.09\linewidth]n.west) -- (n.west);
+\draw[flow] (d.east) -- ++(0.09\linewidth,0);
+\end{tikzpicture}
+\end{minipage}
+\end{lrbox}
+\newsavebox{\teaserB}
+\begin{lrbox}{\teaserB}
+\begin{minipage}[t]{0.335\textwidth}
+\figpanel{(b) Canonical Parallel Form with per-loop evidence}
+\begin{lstlisting}[style=codekernel,basicstyle=\ttfamily\scriptsize\color{codetxt},numberstyle=\tiny\color{codeln},xleftmargin=1.3em,numbersep=3pt,aboveskip=0pt,belowskip=0pt]
+# sequential -- witness: N=1, T=2, K=1, t=0,1 on x/y
+for t in [0:T]:
+  # parallel (ACD) -- each i writes only s[i]
+  doall i in [0:N]:
+    s[i] = 0
+(*\codehlline*)    @reduce(+, s[i])
+(*\codehlline*)    doall k in [row_ptr[i]:row_ptr[i+1]]:
+(*\codehlline*)      s[i] += val[k] * x[col[k]]
+  # parallel (L1) -- independent copy
+  y[0:min(K,N)] = s[0:min(K,N)]
+  # parallel (lifted) -- prefix scan, i >= K
+(*\codehlline*)  if K < N:
+(*\codehlline*)    y[K:N] = scan(+, s[K:N], seed=y[K-1])
+  x[:] = y
+\end{lstlisting}
+\end{minipage}
+\end{lrbox}
+\newsavebox{\teaserC}
+\begin{lrbox}{\teaserC}
+\begin{minipage}[t]{0.27\textwidth}
+\figpanel{(c) Speed-up of the running example}
+\centering
+\includegraphics[width=\linewidth]{figs/fig1-speedups}
+\end{minipage}
+\end{lrbox}
+\begin{teaserfigure}
+\centering
+\usebox{\teaserA}\hfill\usebox{\teaserS}\hfill\usebox{\teaserB}\hfill\usebox{\teaserC}
+\caption{The CSR kernel (a) becomes its Canonical Parallel Form (b) through \texttt{Normalize $\to$ Lift $\to$ Derive},
+with lifted operators shaded and each loop's outcome kept as evidence. Stock compilers, \dacecpf, and coding agents
+reading the \cpf text output consume (b): on MI300A, \cpf-lowered C reaches $23.8\times$ and \dacecpf on the GPU
+$114\times$ over GCC \texttt{-O3} (c). \pending{4-comp.\ est., GPU agents: \texttt{fig1-teaser-study}}}
 \label{fig:teaser}
-\Description{Single-column overview figure with four stacked panels: (a) sequential CSR SpMV plus recurrence input, a
-three-phase Normalize, Lift, and Derive flow diagram matching the canonicalization pipeline converting a sequential loop
-scope to a parallel do-all scope with evidence, (b) the resulting Canonical Parallel Form IR with light-gray highlighted
-lifted reduction and prefix scan and persistent evidence comments, consumer boxes for Compilers and Code Generators
-(5 C compilers and DaCe-CPF) and Agents (text-rendered C/HIP), (c) a speed-up bar chart comparing five C compilers,
-Polly, Pluto, GPU DaCe-CPF vs DaCe Auto-Opt and PPCG, and pending GPU agents, and (d) pending GPU agent token cost and
-20-episode variance box plots.}
-\end{figure}
+\Description{Three panels side by side. (a) The sequential CSR SpMV plus recurrence input. Between (a) and (b), three
+stacked boxes Normalize, Lift, and Derive connected by arrows. (b) The resulting Canonical Parallel Form with
+doall loops, a lifted reduction and a lifted prefix scan shaded in gray, and per-loop outcome comments. (c) Horizontal
+log-scale speed-up bars over GCC -O3: five C compilers without CPF at 1x and with CPF-lowered C near 22x to 24x (four
+estimated), Polly 1.22x, Pluto and PPCG rejected, DaCe auto-optimize 0.98x and DaCe-CPF 114x on the GPU, and pending
+GPU agent bars on source and on the CPF text output.}
+\end{teaserfigure}

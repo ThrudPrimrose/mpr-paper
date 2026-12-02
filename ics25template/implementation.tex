@@ -2,12 +2,12 @@
 \section{Consuming \cpf in Coding Agents}
 \label{sec:agents}
 
-To offload deterministic dependence discovery so untrusted coding agents can spend their search budget on target-specific
-hardware schedules rather than legality recovery, the same \cpf IR lowers into standalone, numerically verified C,
-CUDA, or HIP text files carrying concise per-loop legality tags (\Cref{fig:rendered}). We reuse \dace's Python, NumPy,
+The same \cpf IR lowers into standalone, numerically verified C, CUDA, or HIP text files with a one-line legality
+comment per loop (\Cref{fig:rendered}), which coding agents receive as their initial code. Agents then spend their
+search budget on target-specific schedules instead of on legality analysis. We reuse \dace's Python, NumPy,
 and C front ends~\cite{ziogas_datacentric_python_2021, calotoiu_lifting_2022} and its C/CUDA/HIP emitters to generate
 self-contained units with stable C entry points that build with stock toolchains without \texttt{libdace} or external
-BLAS dependencies. A held-out numerical judge (with no language model) validates every starting file and rejects
+BLAS dependencies. A held-out numerical judge (with no language model) validates all initial code and rejects
 out-of-bounds memory writes before an agent begins tuning.
 
 \begin{figure}[t]
@@ -38,34 +38,33 @@ for (int64_t t = 0; t < T; t += 1) {
     x[i3] = y[i3];
 }
 \end{lstlisting}
-\caption{Simplified agent-ready CPU C (\emph{cpf-lean}) lowered from Figure~\ref{fig:teaser}a: scalar expansion,
-\texttt{scan\_sum} lifting, OpenMP pragmas, and one-line per-loop legality tags.}
+\caption{\cpf text output for agent consumption (C, simplified) lowered from Figure~\ref{fig:teaser}a: scalar
+expansion, \texttt{scan\_sum} lifting, OpenMP pragmas, and one-line per-loop legality tags.}
 \label{fig:rendered}
 \Description{C source for the running example after the complete canonicalization and CPU-specialization pipeline, with a concise one-line legality comment above each loop.}
 \end{figure}
 
-\paragraph{Delivery format and per-loop evidence}
-After loop versioning, per-loop comments map outcomes onto three concise tags: \emph{parallel} (with reduction operator
+\paragraph{Agent input formats and per-loop comments}
+After loop versioning, each loop's comment names one of three outcomes: \emph{parallel} (with reduction operator
 or wavefront skew), \emph{sequential} (with conflict witness or structural cause), and \emph{unknown} (with unresolved
-access and sequential fallback). Guided by an early comment ablation (\Cref{ssec:eval-agents}), our compact
-\emph{cpf-lean} format places kernels, launches, and workspace management in one standalone file with one-line per-loop
-tags and an optional on-demand skill document, whereas \emph{cpf-std} splits two files with verbose inline legends,
-\emph{bare} (or \emph{lean-bare}) strips per-loop comments (CPU \emph{lean} omits skill docs while GPU keeps a concise
-format guide), and \emph{none} provides original source. Comments state legality invariants of the verified starting
-file rather than fixed schedules, leaving interchange, cache blocking, fusion, and library calls open to the agent while
+access and sequential fallback). Guided by an early comment ablation (\Cref{ssec:eval-agents}), the agent studies
+compare four kinds of initial code: (i)~\emph{CPF-compact}, one self-contained file without the \dace runtime (plus a
+concise format guide on GPU), (ii)~\emph{CPF-verbose}, the form with the full \dace runtime and its boilerplate (on GPU
+a host file and a device file), (iii)~\emph{CPF-uncommented}, either \cpf file with its per-loop comments stripped, and
+(iv)~\emph{source-only}, the original source. \emph{CPF-compact} and \emph{CPF-verbose} carry the same per-loop
+comments. The comments state legality invariants of the verified initial
+code, not schedules, leaving interchange, cache blocking, fusion, and library calls open to the agent while
 the judge validates submissions on 4 timed inputs ($\times 5$ reps) and 5 held-out float distributions under full
-multi-thread/multi-block execution (since permutation initializers cannot catch latent races when injectivity is
-undeclared, \cpf's static proofs and colliding-input dynamic checks of the blind answers are essential).
+multi-thread/multi-block execution.
 
-\paragraph{Task prompt and deterministic fact rendering}
+\paragraph{Task prompt and stated input facts}
 Every agent session uses a shared prompt specifying target language, precision, fixed C-ABI signature, preallocated
-\texttt{workspace} scratch contract, hardware resources, held-out tolerances, and scoring. For verified \cpf starts, a
-concise note reports its measured starting speed-up, clarifies that the file is a verified starting point rather than a
+\texttt{workspace} buffer, hardware resources, held-out tolerances, and scoring. For verified \cpf initial
+code, a short note reports the code's measured speed-up, states that the code is a verified starting point rather than a
 performance target, allows unchanged submission, and leaves scheduling (loop order, blocking, fusion, vectorization,
-block size, shared-memory staging, coalescing) open. Declared input assumptions are provided identically to
-original-source and \cpf prompts via a fixed, deterministic pure-text mapping with one sentence template per assumption
-type: \emph{permutation} (bijection onto $0, \ldots, \texttt{extent}-1$), \emph{injective} (pairwise distinct entries),
+block size, shared-memory staging, coalescing) open. Declared input assumptions are stated identically in
+\emph{source-only} and \cpf prompts, with one fixed sentence template per assumption type: \emph{permutation} (bijection onto $0, \ldots, \texttt{extent}-1$), \emph{injective} (pairwise distinct entries),
 \emph{nondecreasing} (globally or along the last axis), \emph{nonnegative} (entries $\ge 0$), and CSR structure
-(nondecreasing row pointers, distinct columns per row). Both configurations thus see identical prose invariants under
-API preconditions, while \cpf additionally lowers its supported 1-D and CSR predicates into verified parallel code
+(nondecreasing row pointers, distinct columns per row). Both configurations therefore receive identical stated facts, and
+\cpf additionally lowers its supported 1-D and CSR predicates into verified parallel code
 (without polyhedral affine restrictions or nested \texttt{floord}/\texttt{ceild} bounds).

@@ -2,15 +2,26 @@
 \section{Mapping Sequential IRs to \cpf}
 \label{sec:canon}
 
-Canonicalization projects sequential IRs into \cpf through three deterministic, target-neutral stages before any
-hardware mapping (\Cref{fig:pipeline}). \emph{Normalize} removes manual schedule artifacts and false storage
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/cpf-pipeline}
+\caption{Target-neutral Stages 1--3 construct \cpf on one time step of Figure~\ref{fig:teaser}a before CPU/GPU
+specialization or agent lowering (\texttt{row(i)}, \texttt{v}, and \texttt{c} abbreviate
+\texttt{[row\_ptr[i]:row\_ptr[i+1]]}, \texttt{val}, and \texttt{col}, shown for $1 \le K < N$).}
+\label{fig:pipeline}
+\Description{Diagram of the canonicalization and specialization pipeline from source to CPF and CPU/GPU code.}
+\end{figure*}
+
+Canonicalization maps sequential IRs to \cpf through three deterministic, target-neutral stages before any
+hardware mapping (\Cref{fig:pipeline}). \emph{Normalize} removes manual schedules and false storage
 dependences, \emph{Lift} replaces algebraic recurrences with high-level library operators, and \emph{Derive} classifies
 loops through a three-level \acd analysis (\Cref{tab:levels}). The individual normalization and affine passes build on established
 compiler theory~\cite{padua_advanced_1986, wolfe_optimizing_1990, tu_automatic_1994, griebl_splitting_2000,
-lamport_parallel_1974}. Our contribution is orchestrating them deterministically alongside the non-affine \acd and
-persistent evidence so downstream consumers never repeat dependence recovery. Composing the stage-level preservation
-results (\Cref{lem:acd-body} and \Cref{prop:lifting,prop:outcome}, \extref{thm:canon}) preserves observable outputs, while front
-ends lift unstructured control flow into structured loops and branches and reject irreducible regions.
+lamport_parallel_1974}. Our contribution is to apply them in a fixed order together with the non-affine \acd and
+persistent evidence, so that compilers and agents do not repeat dependence analysis. By composing the preservation
+results of the stages (\Cref{lem:acd-body} and \Cref{prop:lifting,prop:outcome}, \extref{thm:canon}), canonicalization
+preserves observable outputs. Front ends raise unstructured control flow to structured loops and branches and reject
+irreducible regions.
 
 \begin{table}[t]
 \centering
@@ -33,20 +44,10 @@ level, and level three assigns the terminal outcome.}
 \label{tab:levels}
 \end{table}
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{figs/cpf-pipeline}
-\caption{Target-neutral Stages 1--3 construct \cpf on one time step of Figure~\ref{fig:teaser}a before CPU/GPU
-specialization or agent lowering (\texttt{row(i)}, \texttt{v}, and \texttt{c} abbreviate
-\texttt{[row\_ptr[i]:row\_ptr[i+1]]}, \texttt{val}, and \texttt{col}, shown for $1 \le K < N$).}
-\label{fig:pipeline}
-\Description{Diagram of the canonicalization and specialization pipeline from source to CPF and CPU/GPU code.}
-\end{figure*}
-
 \subsection{Normalize Statements}
 \label{ssec:normalize}
 
-Stage~1 composes classical normalizations (\Cref{tab:norm-passes}) to strip manual schedule artifacts and isolate
+Stage~1 composes classical normalizations (\Cref{tab:norm-passes}) to undo manual schedules and isolate
 independent statements~\cite{bondhugula_practical_2008}. On Figure~\ref{fig:teaser}a, scalar expansion promotes \code|s|
 to \code|s[i]| and loop distribution separates \code|y[i]| from the CSR dot product, deferring target fusion to
 \Cref{sec:specialization}.
@@ -60,11 +61,11 @@ to \code|s[i]| and loop distribution separates \code|y[i]| from the CSR dot prod
 \toptable
 Pass (classical basis) & Complexity removed for \cpf \\
 \midtable
-Rerolling, coalescing, header normalization & Undoes fixed unrolling, manual tiling, and non-unit/negative strides while preserving order. \\
+Rerolling, untiling, header normalization & Undoes fixed unrolling and manual tiling, makes strides positive, and rebases loops to 0, preserving order. \\
 \rowsep
 IV substitution and LICM & Removes auxiliary induction variables and hoists invariants into the \acd. \\
 \rowsep
-Scalar expansion and renaming~\cite{tu_automatic_1994, schaad_inductive_2026} & Removes false \war/\waw reuse (including anti-dependence snapshots) without altering values. \\
+Scalar expansion and renaming~\cite{tu_automatic_1994, schaad_inductive_2026} & Removes false \war/\waw reuse without altering values (anti-dependence snapshots in Stage~3). \\
 \rowsep
 Distribution and interchange~\cite{wolfe_optimizing_1990, padua_advanced_1986} & Isolates recurrences into perfect nests and moves unit-stride loops innermost when legal. \\
 \rowsep
@@ -139,8 +140,8 @@ confidence intervals (CIs), speed-up vs.\ sequential C).}
 \label{ssec:lift}
 
 Semantic lifting replaces imperative loops with the first-class reductions, scans, and bulk or linear-algebra operators
-of \Cref{sec:model}, exposing algebraic parallelism across \raw recurrences. Two composite rewrites also lift sequential
-control into data-parallel primitives: \emph{find-first} turns an early-\texttt{break} loop (whose exit predicate reads
+of \Cref{sec:model}, exposing algebraic parallelism across \raw recurrences. Two composite rewrites also turn sequential
+control flow into data-parallel operators: \emph{find-first} turns an early-\texttt{break} loop (whose exit predicate reads
 no loop-written state and is statically proven trap-free, division-safe, and within descriptor bounds over $[0, N)$) into
 a parallel minimum-index reduction plus a bounded prefix loop over $[0, \text{first})$ (elided when only scalar capture
 remains, \Cref{sfig:early-break}), and \emph{stream compaction} lowers a filtered counter write into a predicate mask,
@@ -164,10 +165,11 @@ distributivity for affine scans) permitted in \Cref{sec:model}, parallel evaluat
 Remaining loops enter the three-level derivation pipeline over \acds (\Cref{tab:levels}) so inexpensive affine tests
 clear routine loops before invoking Z3. Level one runs classical syntactic, GCD, and linear
 dependence tests~\cite{banerjee_dependence_1988} (immediately clearing the outer CSR loop of Figure~\ref{fig:teaser}b).
-Level two serves as a lightweight 2D wavefront filter using exact affine dependences in the Integer Set Library
-(\isl)~\cite{verdoolaege_isl_2010} over six common skews~\cite{lamport_parallel_1974, wolf_loop_1991} and records a
-legal tiling skew when rectangular tiling applies (a full polyhedral scheduler could drop in here without changing \cpf,
-\extref{app:outcome}).
+Level two searches 2D nests for a legal wavefront skew, using exact affine dependences in the Integer Set Library
+(\isl)~\cite{verdoolaege_isl_2010} over six common skews~\cite{lamport_parallel_1974, wolf_loop_1991}, and records a
+legal tiling skew when rectangular tiling applies (\extref{app:outcome}). The levels are ordered by analytical
+power, while the implementation tries the level-three Z3 query before the \isl wavefront skew because that order costs
+less compile time.
 
 \paragraph{Level three: \smt queries over \acds}
 Remaining polynomial, indirect, and guarded \acd loops escalate to Z3 under a deterministic 50M-step limit

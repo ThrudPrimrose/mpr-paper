@@ -2,12 +2,12 @@
 \section{Consuming \cpf in Compilers}
 \label{sec:specialization}
 
-One target-neutral \cpf IR serves two compiler consumers (\Cref{sec:model,sec:canon}). Five stock C compilers compile
+One target-neutral \cpf IR serves two kinds of compilers (\Cref{sec:model,sec:canon}). Five stock C compilers compile
 simplified C with OpenMP (\Cref{ssec:eval-spellings}), while \dacecpf (our \dace auto-optimizer consuming \cpf,
 analogous to \dace \code|auto_optimize|) maps \cpf onto multicore CPUs and GPUs separately (\Cref{ssec:eval-compilers}). Hardware specialization selects target-specific
-schedules (rather than partial evaluation to fixed input sizes) through cost-guided fusion of adjacent Parallel Loops,
+schedules through cost-guided fusion of adjacent Parallel Loops,
 strip-mining, operator lowering, and thread, Single Instruction, Multiple Data (SIMD), or GPU-block mapping.
-Specialization reuses carried \cpf loop outcomes verbatim, and any transformation that creates a new fused loop
+Specialization reuses the recorded loop outcomes unchanged, and any transformation that creates a new fused loop
 re-verifies legality on that fused loop. Code generation lowers every Conditionally Parallel Loop via loop versioning
 (\texttt{if (}$P$\texttt{) parallel else sequential}), collapsing the branch statically whenever $P$ resolves at
 compile time, while wavefront loops tile along their recorded skew into ordered tile diagonals (\extref{app:outcome}).
@@ -92,16 +92,16 @@ prologue and chunks for CPU (c), and measured MI300A runtimes (d).}
 On CPUs, heuristics map Parallel Loops to OpenMP threads and SIMD lanes while keeping carried outcomes intact (small
 loops serialize for profitability without erasing \emph{Parallel}, symbolic extents stay parallel): outer Parallel Loops
 collapse across cores, contiguous inner loops add OpenMP \code|simd| (\Cref{fig:rendered}), data-dependent trips use
-\code|guided| scheduling, associative scatters privatize arrays, and OpenMP teams reuse across outer sequential loops.
+\code|guided| scheduling, associative scatters privatize arrays, and OpenMP parallel regions are hoisted out of outer sequential loops.
 On GPUs, specialization fuses producer-consumer chains into registers, lowers Parallel Loops to kernels (block size 128,
-auto-tile 128, 6 MI300A XCDs, $\ge 32$ lanes along contiguous axes), maps inner reductions per block, keeps arrays
+auto-tile 128, six MI300A accelerator dies, $\ge 32$ lanes along contiguous axes), maps inner reductions per block, keeps arrays
 device-resident, and lowers lifted operators to block reductions, scans, or vendor BLAS.
 
 \paragraph{Stock-compiler lowering and target code generation}
 Static lowering expands lifted operators once, emitting flat 0-based \code|int64_t| loops with \code|restrict| pointers
-and clean launches (\Cref{fig:rendered}). Stock C compilers recover consistent SIMD performance across source variants
-(\Cref{ssec:eval-spellings}), while unlike polyhedral auto-parallelizers that reject 27\%--52\% of LLR loops and
-non-affine scientific scatters, omit scan lifting and \code|nl| injectivity propagation, and emit nested
-\texttt{floord}/\texttt{ceild} bounds (and unlike \dace \code|auto_optimize|, which starts $3.39\times$ CPU /
-$10.86\times$ GPU slower than \dacecpf, \Cref{ssec:eval-compilers}), lowering \cpf leaves cache blocking, tiling, block
-shapes, fusion, and load balancing cleanly exposed for coding agents (\Cref{sec:agents}).
+and plain kernel launches (\Cref{fig:rendered}). Stock C compilers then reach consistent SIMD performance across source
+variants (\Cref{ssec:eval-spellings}). Polyhedral auto-parallelizers reject 27\%--52\% of the loop-level reasoning
+kernels and non-affine scatters, omit scan lifting and \code|nl| injectivity propagation, and emit nested
+\texttt{floord}/\texttt{ceild} bounds, and \dace \code|auto_optimize| starts $3.39\times$ (CPU) and $10.86\times$ (GPU)
+slower than \dacecpf (\Cref{ssec:eval-compilers}). Lowered \cpf leaves cache blocking, tiling, block shapes, fusion, and
+load balancing open to coding agents (\Cref{sec:agents}).

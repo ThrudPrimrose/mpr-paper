@@ -2,10 +2,10 @@
 \section{The Canonical Parallel Form}
 \label{sec:model}
 
-\cpf defines a target-neutral, parallel-first IR over non-aliasing logical arrays that forms
-the contract separating deterministic parallelism discovery from target-specific schedule search, keeping analysis
-outcomes, algebraic operators, legal schedules, and hardware lowerings separate. Expressing a program in \cpf simplifies
-compilation and agent tuning along four axes: canonical loop headers remove auxiliary induction variables and non-unit
+\cpf is a target-neutral, parallel-first IR over non-aliasing logical arrays. It separates deterministic parallelism
+discovery from target-specific schedule search and keeps analysis outcomes, algebraic operators, legal schedules, and
+hardware lowerings apart. Expressing a program in \cpf simplifies
+compilation and agent tuning along four axes: canonical loop headers remove auxiliary induction variables and negative
 strides, non-aliasing logical arrays keep overlapping slices explicit, lifted operators replace complex imperative nests,
 and persistent outcomes, input assumptions, guards, and conflict witnesses travel with the IR (\Cref{tab:outcomes}).
 Serializing a small loop for profitability leaves its \emph{Parallel} outcome intact.
@@ -33,7 +33,7 @@ Unknown & Outside \acd, Z3 limit reached, or no unconditional witness & Trigger 
 \end{table}
 
 Unlike proof-carrying code~\cite{necula_proof-carrying_1997}, \cpf does not emit standalone \unsat proof certificates
-for an external proof checker. Instead, its evidence consists of compiler-internal legality records: the verifying level
+for an external proof checker. Its evidence consists of compiler-internal legality records: the verifying level
 and premises for positive outcomes, hoisted runtime predicates for conditional loops, checkable concrete conflict
 witnesses for refuted loops, and explicit unresolved-access diagnostics for unknown loops.
 
@@ -105,7 +105,7 @@ whereas \cpf (\featfull) also carries derived outcomes, guards, conflict witness
 
 \paragraph{IR preconditions, Fortran front end, and assumption provenance}
 Four structural preconditions scope \cpf: dense scalar arrays without embedded pointers, non-aliasing array arguments,
-structured loops and branches, and fixed symbolic shapes per call. To confirm that production scientific codes fit these
+structured loops and branches, and fixed symbolic shapes per call. To confirm that production HPC applications fit these
 rules, our Fortran front end over LLVM Flang's High-Level Fortran IR (HLFIR)~\cite{flang_hlfir_2023, brown_flang_2024}
 lowers derived-type arrays of structures to structures of arrays, pads jagged arrays, and raises unstructured control
 flow (\Cref{ssec:eval-apps}). \emph{Observable outputs} comprise live-out arrays and ordered external events. Every
@@ -114,7 +114,7 @@ active entry guards): unlifted operations match bit-for-bit, while lifted operat
 (\code|nnan|, \code|nsz|, \code|reassoc|, \code|contract|, \code|no-math-errno|, \code|no-trapping-math|, plus
 distributivity for affine scans, while excluding \code|ninf|, \texttt{-ffinite-math-only}, and approximate math,
 preserving $\pm\infty$ inputs and $\min/\max$ identities under non-overflowing intermediate sums/products).
-Algebraic lifting assumes this policy (without \code|reassoc| or \code|nnan|, dependence analysis stays bit-exact).
+Operator lifting assumes this policy (without \code|reassoc| or \code|nnan|, dependence analysis stays bit-exact).
 Assumptions carry three provenance tiers: (i)~\emph{Proven} statically at zero runtime
 cost~\cite{bhosale_automatic_2021}, (ii)~\emph{Guarded} at entry via $O(1)$ scalar or $O(N)$ linear array checks
 (\code|inc != 0|, nondecreasing \code|row_ptr|~\cite{saltz_runtime_1991}), and (iii)~\emph{Declared} by caller or
@@ -124,7 +124,7 @@ such as line~2 of Figure~\ref{fig:teaser}a).
 \paragraph{The Analyzable Control Domain}
 To analyze non-affine loops without tracking mutable loop state, \cpf defines the \emph{Analyzable Control Domain
 (\acd)}. A side-effect-free loop $L$ lies in the \acd when three conditions hold: (i)~$L$ is a counted loop with
-symbolic bounds $[\mathit{lo}, \mathit{hi})$ and nonzero symbolic step $\mathit{step}$ (unit-normalized in Stage~1),
+symbolic bounds $[\mathit{lo}, \mathit{hi})$ and nonzero symbolic step $\mathit{step}$ (made positive in Stage~1),
 (ii)~the bounds of $L$ and all enclosed loops, enclosed branch guards, and array subscripts are expressions over
 unmodified values (parameters, enclosing iterators, read-only arrays, and pure side-effect-free functions), and (iii)~no
 array or scalar written by $L$ is read by any of those bounds, guards, or subscripts. Normalization (\Cref{ssec:normalize}) converts any \texttt{while} loop with a recognized constant-step
@@ -143,8 +143,8 @@ iterations $i \neq i'$ conflict'' reduces to
 $C_L(\sigma) = \bigvee_{(a,b)} \exists i \neq i' \in D_L(\sigma),\, \mathbf{j} \in D_a(i,\sigma),\,
 \mathbf{j}' \in D_b(i',\sigma).\; g_a(i,\mathbf{j},\sigma) \land g_b(i',\mathbf{j}',\sigma) \land
 \Phi_a(i,\mathbf{j},\sigma) = \Phi_b(i',\mathbf{j}',\sigma)$
-over same-array access pairs $(a, b)$ containing at least one write ($\mathbf{j},\mathbf{j}'$ are inner iterators, $g_a$
-are path guards, and $\Phi_a = \Phi_b$ denotes component-wise index equality). On any fixed admissible input, the truth
+over same-array access pairs $(a, b)$ with at least one write ($\mathbf{j},\mathbf{j}'$ are inner iterators, $g_a$
+are path guards, and $\Phi_a = \Phi_b$ is component-wise index equality). On any fixed admissible input, the truth
 of $C_L(\sigma)$ is independent of $L$'s iteration order.
 \end{lemma}
 \begin{proof}
@@ -172,5 +172,5 @@ true \raw dependences, \war/\waw outside array renaming, structural control, or 
 conditions. As a mutable fixed-order normal form, \cpf enforces explicit invalidation rules: thread/block mapping and
 \texttt{doall}/reduction strip-mining preserve outcomes (wavefronts tile along their skew), parallel interchange updates
 reduction/wavefront metadata, fusion (conjoining entry guards) and sequential interchange re-verify legality, and layout
-or subscript rewrites invalidate affected assumptions and re-verify their scope. Agent comments summarize this evidence
-for the starting file, while the external judge checks submissions directly.
+or subscript rewrites invalidate affected assumptions and re-verify their scope. The per-loop comments of the \cpf text
+output summarize this evidence, and the external judge checks agent submissions directly.
