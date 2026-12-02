@@ -36,9 +36,9 @@ geometric means over 24-core Numba with 95\% log-space CIs~\cite{hoefler_scienti
 \paragraph{Agent protocol, cost, and statistics}
 An \emph{episode} is one Claude Code run under equal 16-hour per-suite wall-clock and 50M-token limits. Weighted token
 cost is $C^w = T_f + 0.1\,T_c + 5\,T_o$ over fresh input, cached input, and output (including reasoning) tokens under an
-ideal prompt cache. Re-pricing recorded logs across four weight cards (cached $(1, 0.1, 5)$ and $(1, 0.1, 1)$, uncached
-$(1, 1, 5)$ and $(1, 1, 1)$) preserves every qualitative comparison (median GPT-OSS-120B $C^w$, \texttt{gem} HIP \cpf/\emph{none} spans
-$0.54\times$--$0.60\times$, \texttt{addusxx\_g} HIP $1.24\times$--$1.37\times$). One-time CPU canonicalization
+ideal prompt cache. Re-pricing across four cached/uncached cards ($(1,\{0.1,1\},\{1,5\})$) preserves every comparison
+(median OSS-120B $C^w$: \texttt{gem} HIP $0.54\times$--$0.60\times$, \texttt{addusxx\_g} HIP $1.24\times$--$1.37\times$).
+One-time CPU canonicalization
 ($0.21$\,s LLR, $1.21$\,s scientific median, zero GPU inference) amortizes to $<0.1$\,s/episode ($<0.1\%$ of GPU
 inference). We also report tokens to reach 90\% of the common target. Our NUMA-pinned rerun removes pilot CPU NUMA noise
 via per-worker NUMA binding, one thread/core, and a symmetric prompt on both \emph{none} and \cpf. Final submissions are
@@ -109,11 +109,10 @@ on 214 of 262 cases. On the identical backend, it beats \dace \code|auto_optimiz
 Against external compilers, it outperforms Pluto ($1.27\times$, 191/262 validated) by $3.03\times$ paired on Pluto's 191
 affine cases, auto-parallel GCC ($1.22\times$) by $4.07\times$, single-threaded GCC \texttt{-O3} ($0.60\times$) by
 $8.29\times$, and Clang Polly ($0.64\times$, slowed by SCoP rejections and thread fork-join overhead) by $7.69\times$.
-Three controls show that the gain is not an artifact of floating-point reassociation alone: enabling \code|fastmath| in
-Numba adds only $1.03\times$ across 260 cases (leaving \dace(\cpf) $4.76\times$ faster paired against Numba
-\code|fastmath|), \dace(\cpf) beats \dace \code|auto_optimize| by $3.39\times$ under identical compiler flags, and \cpf
-still cuts five-compiler spread by $1.56\times$--$1.66\times$ under unrestricted \texttt{-ffast-math}
-(\Cref{ssec:eval-spellings}).
+Four reassociation controls confirm the gain: Numba \code|fastmath| adds only $1.03\times$ (\cpf $4.76\times$ paired,
+$n{=}260$), auto-parallel GCC \texttt{-ffast-math} adds $1.06\times$ (\cpf $3.20\times$ paired, $n{=}261$), \cpf beats
+\code|auto_optimize| by $3.39\times$ under identical flags, and five-compiler \texttt{-ffast-math} spread drops
+$1.56\times$--$1.66\times$ (\Cref{ssec:eval-spellings}).
 
 \paragraph{GPU (MI300A)}
 On the MI300A GPU, \dace consuming \cpf beats \dace \code|auto_optimize| ($4.03\times$ over Numba) by $10.86\times$ on
@@ -186,53 +185,52 @@ regions.}
 \subsection{Production Fortran Applicability (CPU)}
 \label{ssec:eval-apps}
 
-To test applicability beyond benchmarks, our HLFIR front end (\Cref{sec:model}) lowers three unmodified production
-Fortran kernels into \cpf on a dual-socket 128-core AMD EPYC~7742 node: ICON velocity advection~\cite{icon1}, ECMWF
-CloudSC~\cite{muller_escape_2019, noauthor_ecmwf-ifsdwarf-p-cloudsc_2025}, and Quantum {ESPRESSO}'s
-\texttt{vexx}~\cite{giannozzi_qe_2017}. On ICON (\texttt{nproma}=20{,}480), \cpf verifies 61/61 input loops parallel
-(0.36\,s Z3, 132.5\,s canon., 40.9\,s spec.), matches all 174 reference arrays bit-for-bit, and runs in 719.0\,ms at 128
-threads vs.\ 1{,}485.2\,ms sequential ($2.07\times$) and 849.9\,ms for hand-written OpenMP at its best 16-thread point
-before bandwidth saturation ($1.18\times$ faster). On CloudSC (\texttt{nproma}=128, \texttt{nblocks}=256), \cpf verifies
-154/193 input loops parallel with 7 sequential witnesses and 5 unknown (27 lifted/collapsed, 1.81\,s Z3, 281.7\,s
-canon.), validates all 18 outputs (max rel.\ err.\ $7.15\times 10^{-7}$), and runs in 147.1\,ms at 128 threads
-($31.4\times$ over 4{,}617.7\,ms sequential \texttt{gfortran -O3}, within $1.16\times$ of 126.5\,ms hand-written
-OpenMP). On \texttt{vexx}, normalization expands 145 input loops into 152 analyzed loops (133 parallel, 6 guarded, 6
-sequential, 7 unknown, 9.43\,s Z3, lifting two contractions and three conditional reductions), validates outputs (rel.\
-$L_\infty$ error $3.34\times 10^{-15}$), and runs in 88.4\,ms at 16 threads (matching external FFTW serialization) vs.\
-128.9\,ms single-threaded \texttt{gfortran -O3} with FFTW ($1.46\times$).
+Our HLFIR front end (\Cref{sec:model}) lowers three unmodified production Fortran kernels on 128-core AMD EPYC~7742:
+ICON velocity advection~\cite{icon1}, ECMWF CloudSC~\cite{muller_escape_2019, noauthor_ecmwf-ifsdwarf-p-cloudsc_2025},
+and Quantum {ESPRESSO}'s \texttt{vexx}~\cite{giannozzi_qe_2017}. On ICON (\texttt{nproma}=20{,}480), \cpf verifies
+61/61 input loops parallel (0.36\,s Z3, 132.5\,s canon., 40.9\,s spec.), matches all 174 arrays bit-for-bit, and runs in
+719.0\,ms at 128 threads vs.\ 1{,}485.2\,ms sequential ($2.07\times$) and 849.9\,ms for peak 16-thread hand-written
+OpenMP ($1.18\times$ faster). On CloudSC (\texttt{nproma}=128, \texttt{nblocks}=256), \cpf verifies 154/193 input loops
+parallel with 7 sequential witnesses and 5 unknown (27 lifted/collapsed, 1.81\,s Z3, 281.7\,s canon.), validates all 18
+outputs (max rel.\ err.\ $7.15\times 10^{-7}$), and runs in 147.1\,ms at 128 threads ($31.4\times$ over 4{,}617.7\,ms
+sequential \texttt{gfortran -O3}, within $1.16\times$ of 126.5\,ms hand-written OpenMP). On \texttt{vexx},
+normalization expands 145 input loops into 152 analyzed loops (133 parallel, 6 guarded, 6 sequential, 7 unknown, 9.43\,s
+Z3, lifting two contractions and three conditional reductions), validates outputs (rel.\ $L_\infty$ error
+$3.34\times 10^{-15}$), and runs in 88.4\,ms at 16 threads (matching external FFTW serialization) vs.\ 128.9\,ms
+single-threaded \texttt{gfortran -O3} with FFTW ($1.46\times$).
 
 \subsection{Coding Agents Consuming \cpf}
 \label{ssec:eval-agents}
 
 \paragraph{Breadth across 40 loop-level kernels (\texttt{llr40})}
-Pre-staging single-input judge checks give staged \cpf HIP starts a deterministic Turn-0 speed-up
-of $30.1\times$ (\emph{cpf-lean}, $26.5\times$ \emph{cpf-std}) on 40/40 \texttt{llr40} kernels (agent scores below use
-the multi-input \texttt{best-of(numba, c)} judge). On C, \cpf lifts final speed-up over \emph{none} ($2.86\times$ vs.\
-$2.56\times$, paired $1.12\times$ on GPT-OSS-120B, and $3.39\times$ vs.\ $2.96\times$, paired $1.15\times$ on
-Qwen3.8-27B), whole-episode $C^w$ under $(1, 0.1, 5)$ is neutral for GPT-OSS-120B ($1.004$, $[0.84, 1.19]$, \emph{bare}
-$1.038$) and lower for Qwen3.8-27B ($0.659$, $[0.54, 0.81]$, \emph{bare} $0.752$), while tokens to 90\% target fall to
-$0.18\times$ ($5.5\times$ fewer, $[0.10, 0.34]$) on Qwen3.8-27B \emph{cpf-std} ($0.25\times$ \emph{bare}) and
+Staged \cpf HIP starts already reach $30.1\times$ Turn-0 (\emph{cpf-lean}, $26.5\times$ \emph{cpf-std}, single-input
+check) on 40/40 \texttt{llr40} kernels (scores below use multi-input \texttt{best-of(numba, c)}). On C, \cpf lifts
+speed-up over \emph{none} ($2.86\times$ vs.\ $2.56\times$, paired $1.12\times$ on GPT-OSS-120B, and $3.39\times$ vs.\
+$2.96\times$, paired $1.15\times$ on Qwen3.8-27B), $C^w$ is neutral for GPT-OSS-120B ($1.004$, $[0.84, 1.19]$,
+\emph{bare} $1.038$) and lower for Qwen3.8-27B ($0.659$, $[0.54, 0.81]$, \emph{bare} $0.752$), while tokens-to-90\%
+fall to $0.18\times$ ($5.5\times$ fewer, $[0.10, 0.34]$) on Qwen3.8-27B \emph{cpf-std} ($0.25\times$ \emph{bare}) and
 $0.68\times$ on GPT-OSS-120B \emph{cpf-std} ($0.50\times$, $[0.37, 0.67]$ \emph{bare}), solving 40/40 on both (vs.\
-40/40 and 38/40 in \emph{none}). On HIP, GPT-OSS-120B \emph{cpf-lean} solves 40/40 (vs.\ 39/40) and lifts speed-up
-from $17.2\times$ to $33.9\times$ ($1.13\times$ over Turn-0, paired $1.97\times$, $[1.30, 3.01]$, 17 wins vs.\ 6 losses),
+40/40 and 38/40 in \emph{none}). On HIP, GPT-OSS-120B \emph{cpf-lean} solves 40/40 (vs.\ 39/40) and lifts speed-up from
+$17.2\times$ to $33.9\times$ ($1.13\times$ over Turn-0, paired $1.97\times$, $[1.30, 3.01]$, 17 wins vs.\ 6 losses),
 while Qwen3.8-27B \emph{cpf-std} solves 39/40 (vs.\ 37/40) at $49.3\times$ vs.\ $35.9\times$ (paired $1.37\times$,
-$[1.00, 2.10]$, \emph{cpf-lean} $48.0\times$, $1.60\times$ over Turn-0 on all 40 and $1.92\times$ on 38 verified finals). Tokens
-to 90\% target fall to $0.42\times$--$0.49\times$ on Qwen3.8-27B and $0.56\times$ ($[0.36, 0.86]$) on GPT-OSS-120B
-\emph{lean-bare} ($1.09\times$ \emph{cpf-lean}), while GPT-OSS-120B spends $1.32\times$--$1.51\times$ total tokens via
-extra tuning (21--25 vs.\ 14.5 median turns), editing 36--38/40 HIP starts and beating Turn-0 on 16--27.
+$[1.00, 2.10]$, \emph{cpf-lean} $48.0\times$, $1.60\times$ over Turn-0 on all 40 and $1.92\times$ on 38 verified
+finals). Tokens-to-90\% fall to $0.42\times$--$0.49\times$ on Qwen3.8-27B and $0.56\times$ ($[0.36, 0.86]$) on
+GPT-OSS-120B \emph{lean-bare} ($1.09\times$ \emph{cpf-lean}), while GPT-OSS-120B spends $1.32\times$--$1.51\times$
+total tokens via extra tuning (21--25 vs.\ 14.5 median turns), editing 36--38/40 HIP starts and beating Turn-0 on
+16--27.
 
 \paragraph{Depth across 20 repeated episodes on scientific kernels}
 \Cref{tab:e3-aa} summarizes 20-episode runs on \texttt{gem} and \texttt{addusxx\_g}. For Qwen3.8-27B, \cpf equalizes
 capability across all four cells: raising solve rates (20/20 vs.\ 10/20 on \texttt{addusxx\_g} HIP), lifting speed-ups
 $1.3\times$--$22.5\times$ ($295\times$ vs.\ $13.1\times$ on \texttt{addusxx\_g} HIP, matching GPT-OSS-120B), and
 cutting mean $C^w$ in every cell. For GPT-OSS-120B, \cpf cuts median tokens to first pass by $1.1\times$--$3.3\times$ in
-the pilot (31k--111k vs.\ 40.5k--364k). In the NUMA rerun with injectivity and symmetric prompts (where \emph{none} on
-\texttt{gem} HIP shifted from 19/20 in the pilot to 15/20 under the stricter symmetric harness), \cpf lifts both C
-kernels (\texttt{gem} $2.86\times$ to $3.30\times$, \texttt{addusxx\_g} $5.09\times$ to $10.02\times$) at
-$1.3\times$--$3.1\times$ higher $C^w$, while on HIP \emph{none} reaches $264\times$ at lowest cost on \texttt{addusxx\_g}
-(fusing the 5-line scatter under prose injectivity) and \emph{lean-bare} beats \emph{none} on \texttt{gem} (17/20,
-$26.3\times$ vs.\ 15/20, $20.7\times$). \pending{E3 NUMA rerun: complete Qwen3.8-27B, and add GLM-5.3-Flash and Kimi-K3.1-Pro
-(hosted, RCP-AIaaS) in Table~\ref{tab:e3-aa}.}
+the pilot (31k--111k vs.\ 40.5k--364k). In the NUMA rerun (where \emph{none} on \texttt{gem} HIP shifted from 19/20 to
+15/20 under the symmetric harness), \cpf lifts both C kernels (\texttt{gem} $2.86\times$ to $3.11\times$--$3.25\times$,
+\texttt{addusxx\_g} $5.09\times$ to $8.93\times$--$9.54\times$, BH perm.\ $p{=}0.030$ and $p{=}0.0048$, Holm
+Brown--Forsythe $p{=}0.0015$ on \emph{lean-bare}) at $1.3\times$--$3.0\times$ higher $C^w$, while on HIP \emph{none}
+reaches $264\times$ at lowest cost on \texttt{addusxx\_g} (fusing the 5-line scatter) and \emph{lean-bare} beats
+\emph{none} on \texttt{gem} (17/20, $26.3\times$ vs.\ 15/20, $17.8\times$). \pending{E3 NUMA: finish Qwen3.8, add
+GLM-5.3-Flash and Kimi-K3.1-Pro (RCP-AIaaS).}
 
 \begin{table}[t]
 \centering
@@ -255,34 +253,35 @@ Study & Model / Lang & Kernel & \emph{none} & \emph{cpf} / \emph{lean} & \emph{l
 & \multirow{2}{*}{OSS-120B HIP} & \texttt{gem} & 19 / \tabbest{35.5} / 325 & 20 / 26.3 / \tabbest{272} & -- \\
 & & \texttt{addusxx\_g} & 18 / 156 / \tabbest{184} & 20 / \tabbest{288} / 258 & -- \\
 \midtable
-\multirow{4}{*}{\shortstack[l]{NUMA\\(facts\\on)}} & \multirow{2}{*}{OSS-120B C} & \texttt{gem} & 20 / 2.86 / \tabbest{112} & 19 / \tabbest{3.30} / 141 & 19 / 3.25 / 152 \\
-& & \texttt{addusxx\_g} & 20 / 5.09 / \tabbest{242} & 19 / \tabbest{10.02} / 755 & 20 / 9.54 / 463 \\
+\multirow{4}{*}{\shortstack[l]{NUMA\\(facts\\on)}} & \multirow{2}{*}{OSS-120B C} & \texttt{gem} & 20 / 2.86 / \tabbest{112} & 19 / 3.11 / 144 & 19 / \tabbest{3.25} / 152 \\
+& & \texttt{addusxx\_g} & 20 / 5.09 / \tabbest{242} & 19 / 8.93 / 719 & \tabbest{20 / 9.54} / 463 \\
 \rowsep
-& \multirow{2}{*}{OSS-120B HIP} & \texttt{gem} & 15 / 20.7 / \tabbest{195} & 12 / 11.5 / 446 & \tabbest{17 / 26.3} / 394 \\
-& & \texttt{addusxx\_g} & \tabbest{20 / 264 / 325} & 20 / 233 / 523 & 18 / 189 / 417 \\
+& \multirow{2}{*}{OSS-120B HIP} & \texttt{gem} & 15 / 17.8 / \tabbest{186} & 12 / 10.2 / 431 & \tabbest{17 / 26.3} / 394 \\
+& & \texttt{addusxx\_g} & \tabbest{20 / 264 / 325} & 20 / 233 / 523 & 18 / 146 / 398 \\
 \bottable
 \end{tabular}
 \caption{Repeated-episode results (20 episodes/cell) for Qwen3.8-27B (Qwen3.8) and GPT-OSS-120B (OSS-120B):
-\texttt{solved / geo.\ mean speed-up / mean $C^w$ (k)} (unsolved $= 1.0\times$). NUMA rerun attaches \texttt{nl}
-injectivity with symmetric prompts (118/120 C, 117/120 HIP graded for OSS-120B, remaining 5 episodes queued).}
+\texttt{solved / geo.\ mean speed-up / mean $C^w$ (k)} (unsolved $= 1.0\times$). NUMA (120/120 C \& HIP) adds
+\texttt{nl} injectivity (Turn-0: \texttt{gem} $3.1\times$ C/$41\times$ HIP, \texttt{addusxx\_g}
+$10.4\times$--$11.4\times$ C/$258\times$--$262\times$ HIP).}
 \label{tab:e3-aa}
 \end{table}
 
 \paragraph{Evidence delivery: compiler-consumed IR vs.\ inline comments}
-Our ablations show agents benefit primarily from \emph{compiler-consumed IR evidence} (materializing verified parallel
-loops, lifted operators, and owner-computes code in both \emph{cpf-lean} and \emph{lean-bare}) rather than inline
-comments. On \texttt{llr40}, verbose legends (\emph{cpf-std}) did not lift speed-up ($0.95\times$ C, $0.93\times$ HIP
-vs.\ \emph{bare}) and added 2 median turns. In the NUMA rerun (\Cref{tab:e3-aa}), stripping comments (\emph{lean-bare}
-vs.\ \emph{lean}) keeps C speed-up ($3.25\times$ vs.\ $3.30\times$, $9.54\times$ vs.\ $10.02\times$), cuts
-\texttt{addusxx\_g} C cost (463k vs.\ 755k), and avoids the \texttt{gem} HIP solve drop (17/20, $26.3\times$ vs.\ 12/20,
-$11.5\times$, where 8 failed edits scoring $1.0\times$ depress the all-20 geomean even as solved runs stay fast). By
-contrast, IR assumptions drive a clean within-row contrast on \texttt{addusxx\_g} C: in \emph{NUMA (facts on)} (shared
-pinning and prose fact), owner-computes lifts speed-up $1.87\times$--$1.97\times$ ($9.54\times$--$10.02\times$ vs.\
-$5.09\times$), whereas in \emph{Pilot (facts off)} \cpf's fallback full-grid reduction anchored 18/20 runs ($1.86\times$
-vs.\ $3.54\times$, $0.53\times$).
+Agents benefit primarily from \emph{compiler-consumed IR evidence} (materializing verified parallel loops, lifted
+operators, and owner-computes code in both \emph{lean} and \emph{lean-bare}) rather than inline comments. On
+\texttt{llr40}, verbose legends (\emph{cpf-std}) did not lift speed-up ($0.95\times$ C, $0.93\times$ HIP vs.\
+\emph{bare}) and added 2 median turns. In NUMA (\Cref{tab:e3-aa}), stripping comments (\emph{lean-bare} vs.\
+\emph{lean}) keeps C speed-up ($3.25\times$ vs.\ $3.11\times$, $9.54\times$ vs.\ $8.93\times$ all-20 / $10.02\times$
+solved), cuts \texttt{addusxx\_g} C cost (463k vs.\ 719k), and avoids the \texttt{gem} HIP solve drop (17/20,
+$26.3\times$ vs.\ 12/20, $10.2\times$, where 8 failed edits at $1.0\times$ depress the geomean even as solved runs hit
+$47.7\times$ vs.\ $46.8\times$/$46.6\times$). By contrast, IR assumptions drive a clean within-row contrast on
+\texttt{addusxx\_g} C: in \emph{NUMA (facts on)} (shared pinning and prose fact), owner-computes lifts all-20 speed-up
+$1.75\times$--$1.87\times$ ($8.93\times$--$9.54\times$ vs.\ $5.09\times$, $1.97\times$ solved), whereas in \emph{Pilot
+(facts off)} \cpf's fallback reduction anchored 18/20 runs ($1.86\times$ vs.\ $3.54\times$, $0.53\times$).
 
 \paragraph{Limitations and threats to validity}
 Reassociation, distributivity, overflow-free indexing, and non-aliasing remain trusted preconditions (reassociation
-bounded by our three controls, \Cref{ssec:eval-compilers}). Results cover MI300A/EPYC~7742 and the tested open-weight
+bounded by our four controls, \Cref{ssec:eval-compilers}). Results cover MI300A/EPYC~7742 and the tested open-weight
 models, and polyhedral agent seeds remain untested (Pluto/PPCG reject 27\%--52\% of LLR and all non-affine scatters,
 \Cref{ssec:eval-compilers}).

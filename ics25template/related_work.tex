@@ -18,8 +18,8 @@ dialects~\cite{lattner_mlir_2021, chelini_progressive_2021}, HLFIR~\cite{flang_h
 structured loops or logical arrays. LLVM attaches \code|llvm.assume| and alias/parallel
 metadata~\cite{llvm_langref_2026}, TensorIR constrains schedules~\cite{feng_tensorir_2023}, Liu et al.\ verify array
 rewrites~\cite{liu_verified_2022}, and proof-carrying or certifying compilers~\cite{necula_proof-carrying_1997,
-necula_certifying_1998, pnueli_translation_1998, necula_translation_2000} check external proofs. \cpf instead persists
-outcomes, guards, witnesses, and unresolved accesses inside the IR.
+necula_certifying_1998, pnueli_translation_1998, necula_translation_2000} check external proofs. \cpf persists
+outcomes, guards, witnesses, and unresolved accesses.
 
 \paragraph{Operator lifting and non-affine dependence analysis}
 Privatization~\cite{tu_automatic_1994}, array SSA~\cite{knobe_array_1998}, constraint-based
@@ -41,5 +41,4 @@ predictions~\cite{mahmud_autoparllm_2025}, hotspot dependences~\cite{qian_repoom
 facts~\cite{qin_tritonpilot_2026}, or remarks~\cite{deo_remarks_2026, ma_deterministic_2026}, ComPilot checks
 schedules~\cite{merouani_agentic_2025}, and others study learned flags~\cite{cummins_large_2023,
 cummins_llmcompiler_2025} or OpenMP/CUDA/Kokkos translation~\cite{bhattacharjee_ompilot_2025, dearing_lassi_2024,
-gupta_kokkos_2026}. Rather than annotating sequential code or checking post hoc, \cpf finishes discovery first and emits
-verified parallel code.
+gupta_kokkos_2026}. Rather than post-hoc checks, \cpf completes discovery first.

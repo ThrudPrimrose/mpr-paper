@@ -36,8 +36,9 @@ both populations (240 blind, 240 with fact). Blindly, all 124 \emph{Par} answers
 unguarded (32/240 unguarded attempts). Under \emph{With fact}, injectivity makes G-vector scatters legal (\emph{Par}),
 \emph{Race}=0 confirms zero unguarded \code|na| races, and all 130 non-starred \emph{Par} answers switched to
 atomic-free owner-computes, yet 13/240 stayed over-guarded (12/20 GPT-OSS-120B HIP atomics, 1 C array reduction),
-26/240 sequential, and 71/240 invalid (110/240 total). Input assumptions therefore belong inside a compiler IR that
-lowers verified parallel code before agent tuning (\pending{E8: GPU dynamic check on compiling HIP answers}).
+26/240 sequential, and 71/240 invalid (110/240 total). Live MI300A GPU checks confirm all 130/130 compiling HIP
+\emph{Par} answers match and 2/2 blind HIP \emph{Race} answers corrupt \code|rhoc| on colliding inputs. Input
+assumptions therefore belong inside a compiler IR that lowers verified parallel code before agent tuning.
 
 \begin{figure}[t]
 \centering
@@ -141,5 +142,5 @@ In summary, this paper makes three contributions:
           compilers and 17 families ($1.57\times$--$1.69\times$ tighter spread, $1.50\times$--$1.59\times$ speed-up),
           \dace CPU ($4.95\times$) and GPU ($43.7\times$) specialization over 262 MI300A cases, validated CPU lowering
           of three production Fortran kernels, and controlled agent studies separating compiler-consumed IR evidence
-          from inline comments (\pending{finalize NUMA-pinned Qwen3.8 rerun; add GLM-5.3-Flash and Kimi-K3.1-Pro}).
+          from inline comments (\pending{finalize NUMA-pinned Qwen3.8 rerun, add GLM-5.3-Flash and Kimi-K3.1-Pro}).
 \end{enumerate}
