@@ -104,8 +104,7 @@ the fact stated by racing, correct parallel (over-guarded in parentheses), seque
 Existing compilation and agentic pipelines do not separate parallelism discovery from hardware optimization.
 Auto-parallelizers~\cite{dave_cetus_2009, blume_polaris_1995, hall_maximizing_1996} emit a single fixed target build,
 and polyhedral or sparse dependence frameworks~\cite{grosser_polly_2012, bondhugula_practical_2008, strout_sparse_2018,
-mohammadi_sparse_2019} expose ordering constraints without lifting algebraic recurrences or retaining conflict
-witnesses. Agent pipelines guided by compiler optimization remarks~\cite{deo_remarks_2026, qian_repoomp_2026} pass diagnostics back to an
+mohammadi_sparse_2019} expose ordering constraints without lifting algebraic recurrences or retaining counterexamples. Agent pipelines guided by compiler optimization remarks~\cite{deo_remarks_2026, qian_repoomp_2026} pass diagnostics back to an
 agent alongside the original sequential loop, forcing the agent to hand-implement scalar expansion, index set splitting,
 and parallel scans while risking silent races. \cpf keeps per-loop outcomes, logical-array
 assumptions, and analysis or refutation evidence inside a parallel-first IR before lowering.
@@ -122,7 +121,7 @@ infrastructure~\cite{ben-nun_stateful_2020, calotoiu_lifting_2022}, \cpf introdu
 (\acd)} and a deterministic \texttt{Normalize $\to$ Lift $\to$ Derive} pipeline (\Cref{sec:canon}). An \acd covers
 counted loops whose bounds, guards, and subscripts read only unmodified state, enabling order-independent Satisfiability
 Modulo Theories (\smt) conflict queries over affine, polynomial, and indirect accesses uniformly. Each loop carries a
-persistent outcome (\emph{Parallel}, \emph{Conditionally Parallel}, \emph{Sequential} with a concrete conflict witness,
+persistent outcome (\emph{Parallel}, \emph{Conditionally Parallel}, \emph{Sequential} with a concrete counterexample,
 or \emph{Unknown} with a sequential fallback) that feeds stock C compilers, our \dacecpf CPU/GPU auto-optimizer
 (\Cref{sec:specialization}), and coding agents that receive the \cpf text output, verified C, CUDA, or HIP code
 (\Cref{sec:agents}).
@@ -131,7 +130,7 @@ In summary, this paper makes three contributions:
 \begin{enumerate}[label=(\roman*),topsep=1pt,itemsep=1pt]
     \item \textbf{A parallel-first, evidence-carrying IR} (\Cref{sec:model}, \Cref{ssec:eval-cost}): non-aliasing
           logical arrays, lifted parallel operators, and provenance-tracked assumptions support four-outcome loop
-          classification, hoisted guards, and concrete conflict witnesses under explicit invalidation rules.
+          classification, hoisted guards, and concrete counterexamples under explicit invalidation rules.
     \item \textbf{Non-affine \acd analysis for compilers and agents} (\Cref{sec:canon,sec:specialization,sec:agents},
           \Cref{fig:s171} and \Cref{ssec:eval-compilers}): an order-independent \acd query and deterministic
           \texttt{Normalize $\to$ Lift $\to$ Derive} pipeline feed five stock C compilers, our \dacecpf CPU/GPU

@@ -44,7 +44,7 @@ $\sigma$ states. Such a loop lies outside the \acd and stays \emph{Unknown}.
 With premises $\Pi$ (the predicates checked at entry, declared preconditions, facts proven on the producing code,
 and the predicate of a Conditionally Parallel version), the stage asks three queries. The \emph{conflict query}
 $\exists \sigma.\; \Pi(\sigma) \land C_L(\sigma)$ makes $L$ parallel when \unsat. The \emph{reduction query} is the
-conflict query without the accesses to accumulators matched by the \texttt{Reduce} rules. The \emph{witness query} keeps only the accesses that
+conflict query without the accesses to accumulators matched by the \texttt{Reduce} rules. The \emph{counterexample query} keeps only the accesses that
 run on every iteration and whose subscripts and bounds name iteration variables and sizes. A model gives sizes and two
 conflicting iterations refuting unrestricted do-all legality.
 
@@ -82,7 +82,7 @@ observed. That value folds the iterations' contributions with a recognized assoc
 every order and association yields it up to reassociation.
 \emph{Conditionally Parallel.} The entry check evaluates the predicate on the input. If it holds, the conflict query with
 the predicate as a premise is \unsat and the parallel case applies. Otherwise, the original loop runs.
-\emph{Sequential.} A model of the witness query gives sizes and iterations $i \ne i'$ whose accesses reach one
+\emph{Sequential.} A model of the counterexample query gives sizes and iterations $i \ne i'$ whose accesses reach one
 element, one of them a write. Those accesses run on every iteration and their subscripts depend only on iteration
 variables and sizes, so whenever both iterations run, both accesses reach that element, refuting unrestricted do-all
 legality. The two matched patterns (constant-offset array and loop-carried scalar dependences) admit only accesses and assignments outside

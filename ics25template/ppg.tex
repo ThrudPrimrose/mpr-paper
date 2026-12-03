@@ -7,7 +7,7 @@ discovery from target-specific schedule search and keeps analysis outcomes, alge
 hardware lowerings apart. Expressing a program in \cpf simplifies
 compilation and agent tuning along four axes: canonical loop headers remove auxiliary induction variables and negative
 strides, non-aliasing logical arrays keep overlapping slices explicit, lifted operators replace complex imperative nests,
-and persistent outcomes, input assumptions, guards, and conflict witnesses travel with the IR (\Cref{tab:outcomes}).
+and persistent outcomes, input assumptions, guards, and counterexamples travel with the IR (\Cref{tab:outcomes}).
 Serializing a small loop for profitability leaves its \emph{Parallel} outcome intact.
 
 \begin{table}[t]
@@ -19,13 +19,13 @@ Serializing a small loop for profitability leaves its \emph{Parallel} outcome in
 \toptable
 Outcome & Classification condition & Evidence attached \\
 \midtable
-Parallel & Conflict-free (\texttt{doall}), associative reduction, or skewed wavefront & Verifying level (subscript test or \smt), reduction operator, or wavefront skew \\
+Parallel & Conflict-free (\texttt{doall}), associative reduction, or skewed wavefront & Analysis level (subscript test or \smt), reduction operator, or wavefront skew \\
 \rowsep
 Cond.\ Par. & Conflict-free under entry guard $P$ & Runtime predicate $P$ \\
 \rowsep
-Sequential & Do-all legality refuted or structural order & Conflict witness and dependence kind, or structural cause \\
+Sequential & Do-all legality refuted or structural order & Counterexample and dependence kind, or structural cause \\
 \rowsep
-Unknown & Outside \acd, Z3 limit reached, or no unconditional witness & Trigger and unresolved access (sequential fallback) \\
+Unknown & Outside \acd, Z3 limit reached, or no unconditional counterexample & Cause and unresolved access (sequential fallback) \\
 \bottable
 \end{tabularx}
 \caption{The four \cpf loop outcomes, their classification conditions, and attached analysis evidence.}
@@ -33,9 +33,9 @@ Unknown & Outside \acd, Z3 limit reached, or no unconditional witness & Trigger 
 \end{table}
 
 Unlike proof-carrying code~\cite{necula_proof-carrying_1997}, \cpf does not emit standalone \unsat proof certificates
-for an external proof checker. Its evidence consists of compiler-internal legality records: the verifying level
-and premises for positive outcomes, hoisted runtime predicates for conditional loops, checkable concrete conflict
-witnesses for refuted loops, and explicit unresolved-access diagnostics for unknown loops.
+for an external proof checker. Its evidence consists of compiler-internal legality records: the analysis level
+and premises for positive outcomes, hoisted runtime predicates for conditional loops, checkable concrete counterexamples
+for refuted loops, and explicit unresolved-access diagnostics for unknown loops.
 
 \paragraph{Core IR components}
 \cpf builds on four core constructs (Figure~\ref{fig:teaser}b):
@@ -66,7 +66,7 @@ witnesses for refuted loops, and explicit unresolved-access diagnostics for unkn
 
 The \cpf contract is backing-independent (and could equally be hosted as MLIR dialect interfaces). Our prototype
 instantiates it on \dace's Stateful Dataflow multiGraph (\sdfg)~\cite{ben-nun_stateful_2020} and C-\dace's front-end
-lifting~\cite{calotoiu_lifting_2022}, adding assumption provenance, per-loop outcomes, conflict witnesses, and \acd
+lifting~\cite{calotoiu_lifting_2022}, adding assumption provenance, per-loop outcomes, counterexamples, and \acd
 analysis.
 
 \begin{table}[t]
@@ -94,12 +94,12 @@ Triton~\cite{tillet_triton_2019} & \featfull & \featfull\ pointer tensors & \fea
 \rowsep
 \dace \sdfg~\cite{ben-nun_stateful_2020} & \featfull & \featfull & \featfull & \featpart\ dataflow and map metadata \\
 \rowsep
-\cpf & \featfull & \featfull & \featfull & \featfull\ outcomes, guards, witnesses, unresolved accesses \\
+\cpf & \featfull & \featfull & \featfull & \featfull\ outcomes, guards, counterexamples, unresolved accesses \\
 \bottable
 \end{tabularx}
 \caption{Scoped IR capabilities (\featfull{} available, \featpart{} partial, \featabsent{} outside core dialect/path
 without symbol promotion or pointer lowering). In the last column, \featpart{} denotes declared semantics or metadata,
-whereas \cpf (\featfull) also carries derived outcomes, guards, conflict witnesses, and unresolved accesses.}
+whereas \cpf (\featfull) also carries derived outcomes, guards, counterexamples, and unresolved accesses.}
 \label{tab:ir-compare}
 \end{table}
 
@@ -158,7 +158,7 @@ order\ifsubmission\else~(\Cref{lem:acd})\fi.
 allow $C_L(\sigma)$ under a resource limit. An \unsat result proves conflict-freedom (\emph{Parallel Loop}). Premises
 $\Pi$ encode bounds and pairwise array properties instantiated directly on queried access pairs (nondecreasing
 \code|row_ptr|: $i < i' \implies \texttt{row\_ptr}[i+1] \le \texttt{row\_ptr}[i']$, and injective \code|idx|:
-$i \neq i' \implies \texttt{idx}[i] \neq \texttt{idx}[i']$). On \sat, \cpf extracts a concrete \emph{conflict witness}
+$i \neq i' \implies \texttt{idx}[i] \neq \texttt{idx}[i']$). On \sat, \cpf extracts a concrete \emph{counterexample}
 refuting in-place \texttt{doall} execution when subscripts and bounds use plain integer arithmetic and guards read only
 interpreted operations and live-in read-only integer arrays (indirect subscripts, computed index arrays, or
 uninterpreted functions exit as \emph{Unknown}). Otherwise it attempts versioning or splitting (\Cref{ssec:derive}), and

@@ -162,7 +162,7 @@ Source / analyzed loop regions & 390 / 437 & 1{,}330 / 10{,}560 \\
 \rowsep
 Level 1 / Level 2 / Level 3 parallel (\%) & 72.3 / 1.1 / 2.1 & 92.7 / 0.04 / 0.14 \\
 \rowsep
-Sequential: witness / pattern / structural / kept (\%) & 6.6 / 0.9 / 0.0 / 0.9 & 0.5 / 0.4 / 0.0 / 0.7 \\
+Sequential: counterexample / pattern / structural / kept (\%) & 6.6 / 0.9 / 0.0 / 0.9 & 0.5 / 0.4 / 0.0 / 0.7 \\
 \rowsep
 Unknown: unresolved / unexamined, $n$ (\%) & 14 (3.2) / 0 (0.0) & 208 (2.0) / 19 (0.2) \\
 \rowsep
@@ -193,7 +193,7 @@ noauthor_ecmwf-ifsdwarf-p-cloudsc_2025}, and Quantum {ESPRESSO}'s \texttt{vexx}~
 (\texttt{nproma}=20{,}480), \cpf verifies 61/61 input loops parallel (0.36\,s Z3, 132.5\,s canon., 40.9\,s spec.),
 matches all 174 arrays bit-for-bit, and \dacecpf runs in 719.0\,ms at 128 threads vs.\ 1{,}485.2\,ms sequential
 ($2.07\times$) and 849.9\,ms for peak 16-thread hand-written OpenMP ($1.18\times$ faster). On CloudSC
-(\texttt{nproma}=128, \texttt{nblocks}=256), \cpf verifies 154/193 input loops parallel with 7 sequential witnesses and
+(\texttt{nproma}=128, \texttt{nblocks}=256), \cpf verifies 154/193 input loops parallel with 7 sequential counterexamples and
 5 unknown (27 lifted/collapsed, 1.81\,s Z3, 281.7\,s canon.), validates all 18 outputs (max rel.\ err.\
 $7.15\times 10^{-7}$), and \dacecpf runs in 147.1\,ms at 128 threads ($31.4\times$ over 4{,}617.7\,ms sequential
 \texttt{gfortran -O3}, within $1.16\times$ of 126.5\,ms hand-written OpenMP). On \texttt{vexx}, normalization expands

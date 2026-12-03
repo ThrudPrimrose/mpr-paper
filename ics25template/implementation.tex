@@ -25,7 +25,7 @@ rate of \pending{A/A false-credit rate under mw8x5}.
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codec]
-// sequential (witness: N=1, T=2, K=1, t=0,1 on x/y)
+// sequential (counterexample: N=1,T=2,K=1, t=0,1 on x/y)
 for (int64_t t = 0; t < T; t += 1) {
   // parallel (ACD: independent rows s[i])
   #pragma omp parallel for
@@ -59,7 +59,7 @@ expansion, \texttt{scan\_sum} lifting, OpenMP pragmas, and one-line per-loop leg
 
 \paragraph{Agent input formats and per-loop comments}
 After loop versioning, each loop's comment names one of three outcomes: \emph{parallel} (with reduction operator
-or wavefront skew), \emph{sequential} (with conflict witness or structural cause), and \emph{unknown} (with unresolved
+or wavefront skew), \emph{sequential} (with counterexample or structural cause), and \emph{unknown} (with unresolved
 access and sequential fallback). Guided by an early comment ablation (\Cref{ssec:eval-agents}), the agent studies
 compare four kinds of initial code: (i)~\emph{CPF-compact}, one self-contained file without the \dace runtime (plus a
 concise format guide on GPU), (ii)~\emph{CPF-verbose}, the form with the full \dace runtime and its boilerplate (on GPU
