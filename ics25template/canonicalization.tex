@@ -40,7 +40,7 @@ Level & Loops examined & Analysis & Result \\
 \bottable
 \end{tabularx}
 \caption{Parallelism derivation escalates from inexpensive affine tests to \smt. Unresolved loops advance to the next
-level, and level three assigns the terminal outcome.}
+level, and level three assigns the final classification.}
 \label{tab:levels}
 \end{table}
 
@@ -188,8 +188,8 @@ with the one-test guard accelerates \texttt{s171} by $5.4\times$ (CPU) and $55\t
 find-first (\Cref{sfig:early-break}) reaches $5.2\times$ (CPU) and $74\times$ (GPU) at a 50\% hit rate ($0.11\times$ CPU
 at a 1\% early exit).
 
-\paragraph{Assigning outcomes and concrete counterexamples}
-Stage~3 assigns each loop its terminal outcome (\Cref{tab:outcomes}) and evidence. A \sat model over plain integer
+\paragraph{Assigning classifications and concrete counterexamples}
+Stage~3 assigns each loop its final classification (\Cref{tab:outcomes}) and evidence. A \sat model over plain integer
 subscripts and bounds (with interpreted guards and live-in read-only arrays) yields a concrete
 \emph{counterexample} refuting unrestricted in-place \texttt{doall} execution, such as $(N{=}1, T{=}2, K{=}1, t{=}0,1)$
 on Figure~\ref{fig:teaser}b's outer time loop, whereas parameter-dependent recurrences (\code|a[i] = a[i-k]|) attempt
@@ -199,7 +199,7 @@ exit as \emph{Unknown} with their unresolved access and sequential fallback.
 
 \begin{proposition}\label[proposition]{prop:outcome}
 For any side-effect-free loop $L$ in the \acd and admissible input $I$, a \emph{Parallel} (independent \texttt{doall},
-associative reduction, or wavefront diagonal) or \emph{Conditionally Parallel} outcome preserves the observable outputs
+associative reduction, or wavefront diagonal) or \emph{Conditionally Parallel} classification preserves the observable outputs
 of sequential $L$ on $I$ (up to operator reassociation for reductions), while a \emph{Sequential} counterexample exhibits an
 admissible input (over interpreted arithmetic and live-in read-only arrays) on which two iterations conflict with at
 least one write under in-place \texttt{doall} execution (\extref{app:outcome,app:rewrites}).

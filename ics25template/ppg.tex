@@ -3,12 +3,12 @@
 \label{sec:model}
 
 \cpf is a target-neutral, parallel-first IR over non-aliasing logical arrays. It separates deterministic parallelism
-discovery from target-specific schedule search and keeps analysis outcomes, algebraic operators, legal schedules, and
+discovery from target-specific schedule search and keeps loop classifications, algebraic operators, legal schedules, and
 hardware lowerings apart. Expressing a program in \cpf simplifies
 compilation and agent tuning along four axes: canonical loop headers remove auxiliary induction variables and negative
 strides, non-aliasing logical arrays keep overlapping slices explicit, lifted operators replace complex imperative nests,
-and persistent outcomes, input assumptions, guards, and counterexamples travel with the IR (\Cref{tab:outcomes}).
-Serializing a small loop for profitability leaves its \emph{Parallel} outcome intact.
+and persistent classifications, input assumptions, guards, and counterexamples travel with the IR (\Cref{tab:outcomes}).
+Serializing a small loop for profitability leaves its \emph{Parallel} classification intact.
 
 \begin{table}[t]
 \centering
@@ -17,7 +17,7 @@ Serializing a small loop for profitability leaves its \emph{Parallel} outcome in
 \setlength{\tabcolsep}{2.5pt}
 \begin{tabularx}{\linewidth}{@{}l|>{\RaggedRight\arraybackslash}X|>{\RaggedRight\arraybackslash}X@{}}
 \toptable
-Outcome & Classification condition & Evidence attached \\
+Classification & Condition & Evidence attached \\
 \midtable
 Parallel & Conflict-free (\texttt{doall}), associative reduction, or skewed wavefront & Analysis level (subscript test or \smt), reduction operator, or wavefront skew \\
 \rowsep
@@ -28,13 +28,13 @@ Sequential & Do-all legality refuted or structural order & Counterexample and de
 Unknown & Outside \acd, Z3 limit reached, or no unconditional counterexample & Cause and unresolved access (sequential fallback) \\
 \bottable
 \end{tabularx}
-\caption{The four \cpf loop outcomes, their classification conditions, and attached analysis evidence.}
+\caption{The four \cpf loop classifications, their conditions, and attached analysis evidence.}
 \label{tab:outcomes}
 \end{table}
 
 Unlike proof-carrying code~\cite{necula_proof-carrying_1997}, \cpf does not emit standalone \unsat proof certificates
 for an external proof checker. Its evidence consists of compiler-internal legality records: the analysis level
-and premises for positive outcomes, hoisted runtime predicates for conditional loops, checkable concrete counterexamples
+and premises for positive classifications, hoisted runtime predicates for conditional loops, checkable concrete counterexamples
 for refuted loops, and explicit unresolved-access diagnostics for unknown loops.
 
 \paragraph{Core IR components}
@@ -66,7 +66,7 @@ for refuted loops, and explicit unresolved-access diagnostics for unknown loops.
 
 The \cpf contract is backing-independent (and could equally be hosted as MLIR dialect interfaces). Our prototype
 instantiates it on \dace's Stateful Dataflow multiGraph (\sdfg)~\cite{ben-nun_stateful_2020} and C-\dace's front-end
-lifting~\cite{calotoiu_lifting_2022}, adding assumption provenance, per-loop outcomes, counterexamples, and \acd
+lifting~\cite{calotoiu_lifting_2022}, adding assumption provenance, per-loop classifications, counterexamples, and \acd
 analysis.
 
 \begin{table}[t]
@@ -94,12 +94,12 @@ Triton~\cite{tillet_triton_2019} & \featfull & \featfull\ pointer tensors & \fea
 \rowsep
 \dace \sdfg~\cite{ben-nun_stateful_2020} & \featfull & \featfull & \featfull & \featpart\ dataflow and map metadata \\
 \rowsep
-\cpf & \featfull & \featfull & \featfull & \featfull\ outcomes, guards, counterexamples, unresolved accesses \\
+\cpf & \featfull & \featfull & \featfull & \featfull\ classifications, guards, counterexamples, unresolved accesses \\
 \bottable
 \end{tabularx}
 \caption{Scoped IR capabilities (\featfull{} available, \featpart{} partial, \featabsent{} outside core dialect/path
 without symbol promotion or pointer lowering). In the last column, \featpart{} denotes declared semantics or metadata,
-whereas \cpf (\featfull) also carries derived outcomes, guards, counterexamples, and unresolved accesses.}
+whereas \cpf (\featfull) also carries derived classifications, guards, counterexamples, and unresolved accesses.}
 \label{tab:ir-compare}
 \end{table}
 
@@ -168,9 +168,9 @@ premises statically without speculation or rollback.
 \paragraph{CPF invariants and invalidation rules}
 After canonicalization (\Cref{sec:canon}) and dead-code elimination, a graph is in \cpf when (i)~remaining orderings are
 true \raw dependences, \war/\waw outside array renaming, structural control, or unresolved sequential fallbacks,
-(ii)~every loop carries an outcome of \Cref{tab:outcomes} with evidence, and (iii)~lifted operators satisfy their side
+(ii)~every loop carries a classification of \Cref{tab:outcomes} with evidence, and (iii)~lifted operators satisfy their side
 conditions. As a mutable fixed-order normal form, \cpf enforces explicit invalidation rules: thread/block mapping and
-\texttt{doall}/reduction strip-mining preserve outcomes (wavefronts tile along their skew), parallel interchange updates
+\texttt{doall}/reduction strip-mining preserve classifications (wavefronts tile along their skew), parallel interchange updates
 reduction/wavefront metadata, fusion (conjoining entry guards) and sequential interchange re-verify legality, and layout
 or subscript rewrites invalidate affected assumptions and re-verify their scope. The per-loop comments of the \cpf text
 output summarize this evidence, and the external judge checks agent submissions directly.

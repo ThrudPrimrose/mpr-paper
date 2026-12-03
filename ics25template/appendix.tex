@@ -63,7 +63,7 @@ certificate (a linear constraint on $i-i'$ that, combined with subscript equalit
 only for equal iterations. Each makes the pair's disjunct of $C_L$ false for $i \ne i'$. Level three passes the
 remaining pairs to the solver and marks the loop parallel only when every pair is \unsat. Level two derives a wavefront
 instead of an independent \texttt{doall}, and the wavefront case of \Cref{prop:outcome}'s proof establishes the Parallel
-outcome for points on each diagonal.
+classification for points on each diagonal.
 \end{proof}
 
 \subsection{Proof of \texorpdfstring{\Cref{prop:outcome}}{Proposition 2}}
@@ -88,7 +88,7 @@ variables and sizes, so whenever both iterations run, both accesses reach that e
 legality. The two matched patterns (constant-offset array and loop-carried scalar dependences) admit only accesses and assignments outside
 every branch: a write and a read whose subscripts differ by a constant in $i$ reach one element in iterations separated
 by that constant, and a symbol assigned on every iteration is read by the next one.
-\emph{Unknown.} When a loop lies outside the \acd or no outcome is decided within budget, it remains a Sequential Loop,
+\emph{Unknown.} When a loop lies outside the \acd or no classification is decided within budget, it remains a Sequential Loop,
 which trivially preserves outputs.
 \end{proof}
 
@@ -143,7 +143,7 @@ headers over that sequence.
 Loop interchange requires dependence vectors to stay lexicographically positive and parallelism to be preserved. Array
 renaming and index set splitting preserve outputs by \Cref{lem:renaming,lem:split}. Loop distribution preserves outputs
 because its statement graph keeps every pair its tests cannot separate~\cite{wolfe_optimizing_1990}. Lifting preserves
-outputs by \Cref{prop:lifting}. The outcomes and loop fusion preserve outputs by \Cref{prop:outcome}, since loop fusion
+outputs by \Cref{prop:lifting}. The classifications and loop fusion preserve outputs by \Cref{prop:outcome}, since loop fusion
 applies only when the fused loop's conflict query is \unsat.
 \end{proof}
 
@@ -209,7 +209,7 @@ read uses the saved value from before the loop.
 \subsection{Limits of the Proofs}
 \label{app:limits}
 
-These proofs establish output preservation and soundness of every recorded loop outcome for our fixed rewrite pipeline.
+These proofs establish output preservation and soundness of every recorded loop classification for our fixed rewrite pipeline.
 They cover each completed run of the pipeline and assume, without establishing, termination of the simplification
 fixpoints in \Cref{sec:canon}. Lifted $\min$, $\max$, argmin, and argmax assume NaN-free inputs. Lifting an affine
 recurrence composes steps as $(\alpha_2\alpha_1,\,\alpha_2\beta_1+\beta_2)$, which in floating point distributes a

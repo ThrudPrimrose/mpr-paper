@@ -53,7 +53,7 @@ pointing at three gray sub-stage boxes read left to right: Normalize (reroll and
 invariants, expand scalars and distribute), Lift (reductions and scans, bulk and library array operations, early exit
 and compaction), and Derive (subscript tests L1, exact isl wavefronts L2, Z3 SMT queries L3). Step 2, Lift to CPF,
 yields parallel do-all loops with evidence and leads to (b), the resulting Canonical Parallel Form with doall loops, a
-lifted reduction and a lifted prefix scan shaded in gray and tagged, and per-loop outcome comments. (c) Vertical
+lifted reduction and a lifted prefix scan shaded in gray and tagged, and per-loop legality comments. (c) Vertical
 log-scale speed-up bars over GCC -O3, one group per system: five C compilers without CPF at 1x and with CPF-lowered C
 near 22x to 24x (four estimated), Polly 1.22x, Pluto and PPCG rejected, DaCe auto-optimize 0.98x and DaCe-CPF 114x on
 the GPU, and pending GPU agent bars on source and on the CPF text output.}

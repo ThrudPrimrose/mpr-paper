@@ -58,7 +58,7 @@ expansion, \texttt{scan\_sum} lifting, OpenMP pragmas, and one-line per-loop leg
 \end{figure}
 
 \paragraph{Agent input formats and per-loop comments}
-After loop versioning, each loop's comment names one of three outcomes: \emph{parallel} (with reduction operator
+After loop versioning, each loop's comment names one of three classifications: \emph{parallel} (with reduction operator
 or wavefront skew), \emph{sequential} (with counterexample or structural cause), and \emph{unknown} (with unresolved
 access and sequential fallback). Guided by an early comment ablation (\Cref{ssec:eval-agents}), the agent studies
 compare four kinds of initial code: (i)~\emph{CPF-compact}, one self-contained file without the \dace runtime (plus a

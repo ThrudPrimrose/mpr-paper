@@ -7,7 +7,7 @@ simplified C with OpenMP (\Cref{ssec:eval-spellings}), while \dacecpf (our \dace
 analogous to \dace \code|auto_optimize|) maps \cpf onto multicore CPUs and GPUs separately (\Cref{ssec:eval-compilers}). Hardware specialization selects target-specific
 schedules through cost-guided fusion of adjacent Parallel Loops,
 strip-mining, operator lowering, and thread, Single Instruction, Multiple Data (SIMD), or GPU-block mapping.
-Specialization reuses the recorded loop outcomes unchanged, and any transformation that creates a new fused loop
+Specialization reuses the recorded loop classifications unchanged, and any transformation that creates a new fused loop
 re-verifies legality on that fused loop. Code generation lowers every Conditionally Parallel Loop via loop versioning
 (\texttt{if (}$P$\texttt{) parallel else sequential}), collapsing the branch statically whenever $P$ resolves at
 compile time, while wavefront loops tile along their recorded skew into ordered tile diagonals (\extref{app:outcome}).
@@ -89,7 +89,7 @@ prologue and chunks for CPU (c), and measured MI300A runtimes (d).}
 \end{figure}
 
 \paragraph{CPU and GPU specialization}
-On CPUs, heuristics map Parallel Loops to OpenMP threads and SIMD lanes while keeping carried outcomes intact (small
+On CPUs, heuristics map Parallel Loops to OpenMP threads and SIMD lanes while keeping carried classifications intact (small
 loops serialize for profitability without erasing \emph{Parallel}, symbolic extents stay parallel): outer Parallel Loops
 collapse across cores, contiguous inner loops add OpenMP \code|simd| (\Cref{fig:rendered}), data-dependent trips use
 \code|guided| scheduling, associative scatters privatize arrays, and OpenMP parallel regions are hoisted out of outer sequential loops.

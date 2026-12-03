@@ -126,7 +126,7 @@ Wilcoxon $p=0.0010$, faster on 105/261 cases, median $0.97\times$, TOST not equi
 remaining gap to hand-tuned kernels motivates target-specific agent tuning on the \cpf text output
 (\pending{E1/E2 SciComp sweep}).
 
-\subsection{Canonicalization Cost and Loop Outcomes}
+\subsection{Canonicalization Cost and Loop Classifications}
 \label{ssec:eval-cost}
 
 Python graph rewriting, not the solvers, dominates canonicalization time (\Cref{tab:cost-coverage}). Cached
@@ -169,7 +169,7 @@ Unknown: unresolved / unexamined, $n$ (\%) & 14 (3.2) / 0 (0.0) & 208 (2.0) / 19
 Guarded parallel regions, $n$ (\%) & 9 (2.1) & 12 (0.1) \\
 \bottable
 \end{tabularx}
-\caption{Build timings on LLR kernels (MI300A) and CPU final loop outcomes. Percentages divide by analyzed regions (including
+\caption{Build timings on LLR kernels (MI300A) and CPU final loop classifications. Percentages divide by analyzed regions (including
 lowered array loops), and unexamined regions are uncounted \texttt{while} loops.}
 \label{tab:cost-coverage}
 \end{table}
