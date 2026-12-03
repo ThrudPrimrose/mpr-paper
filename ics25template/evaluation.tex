@@ -5,7 +5,7 @@
 We evaluate \cpf with compilers and coding agents. First, we measure five stock C compilers on \cpf-lowered C and \dacecpf
 (our \dace CPU/GPU auto-optimizer consuming \cpf), alongside canonicalization cost and production Fortran lowering.
 Second, we measure whether \cpf-lowered code (verified standalone C and HIP files) improves agent correctness,
-tokens to the target speed-up, and performance over repeated runs.
+tokens to the target speed-up, and performance over repeated agent runs.
 
 \subsection{Experimental Setup}
 \label{ssec:setup}
@@ -19,8 +19,7 @@ GCC~16.2, Clang~22.1, Intel ICX~2026.2, NVIDIA NVHPC~26.11, and AMD AOCC~6.0. Co
 HPCAgent-Bench~\cite{budanaz_hpcagent-bench_2026} kernels: 262 loop-level reasoning (LLR) kernels (249 single-nest,
 combining TSVC~\cite{callahan_vectorizing_1988, maleki_evaluation_2011} with fusion, wavefront, scan, argmax,
 anti-dependence, and scatter patterns) and 179 scientific-computing kernels. Five-compiler evaluations span 45 LLR source variants of 17
-verified computations, and agent studies pair 40-kernel breadth (\texttt{llr40}, C and HIP) with 20-run
-depth on two scientific-computing kernels (\texttt{gem} and \texttt{addusxx\_g}).
+verified computations, and agent studies pair 40-kernel breadth (\texttt{llr40}, C and HIP) with the depth of 20 agent runs on two scientific-computing kernels (\texttt{gem} and \texttt{addusxx\_g}).
 
 \paragraph{Baselines and validation}
 We compare \dacecpf against \dace \code|auto_optimize| and six external baselines: Numba~\cite{lam_numba_2015}
@@ -39,14 +38,14 @@ cost is $C^w = T_f + 0.1\,T_c + 5\,T_o$ over fresh input, cached input, and outp
 ideal prompt cache. Re-pricing under four price ratios for fresh, cached, and output tokens ($(1,\{0.1,1\},\{1,5\})$) preserves every comparison
 (median OSS-120B $C^w$: \texttt{gem} HIP $0.54\times$--$0.60\times$, \texttt{addusxx\_g} HIP $1.24\times$--$1.37\times$).
 One-time CPU canonicalization
-($0.21$\,s LLR, $1.21$\,s scientific-computing median, zero GPU inference) amortizes to $<0.1$\,s per run ($<0.1\%$ of GPU
+($0.21$\,s LLR, $1.21$\,s scientific-computing median, zero GPU inference) amortizes to $<0.1$\,s per agent run ($<0.1\%$ of GPU
 inference). We also report the tokens needed to reach 90\% of the common target speed-up (\emph{tokens to 90\%}). Our NUMA-pinned
 rerun removes the pilot's NUMA noise by binding each worker to one NUMA node, running one thread per core, and giving
 \emph{source-only} and \cpf the same prompt. Final submissions are graded without rollback against the faster of 24-core
 Numba and single-core C \texttt{-O3} (selected by a Mann--Whitney test at $\alpha{=}0.1$, solved $S_k = \mathrm{GM}_j(r_j)$
 over per-input speed-ups $r_j$, unsolved $1$, unedited verified initial code counts as solved) and tested via TOST~\cite{schuirmann_comparison_1987} ($[1/1.2, 1.2]$ ratios, $\pm 10$ pp solve
 rate), using paired McNemar and Benjamini--Hochberg~\cite{benjamini_controlling_1995} sign-flip tests on \texttt{llr40}
-and Fisher, independent permutation, Welch/Newcombe TOST, and Holm Brown--Forsythe tests on 20-run cells.
+and Fisher, independent permutation, Welch/Newcombe TOST, and Holm Brown--Forsythe tests on cells of 20 agent runs.
 
 \subsection{Five Stock Compilers Consuming \cpf}
 \label{ssec:eval-spellings}
@@ -130,7 +129,7 @@ remaining gap to hand-tuned kernels motivates target-specific agent tuning on \c
 \label{ssec:eval-cost}
 
 Python graph rewriting, not the solvers, dominates canonicalization time (\Cref{tab:cost-coverage}). Cached
-once per kernel across targets and runs, full \dacecpf builds take a median of 11.1\,s on CPU and 18.9\,s on GPU
+once per kernel across targets and agent runs, full \dacecpf builds take a median of 11.1\,s on CPU and 18.9\,s on GPU
 (\Cref{fig:cost}a), adding 3.4\,s and 1.5\,s over plain \dace \code|auto_optimize| (7.7\,s and 17.4\,s), while native
 external compilers take 0.2--1.9\,s. Standalone canonicalization takes a median of 0.21\,s per LLR kernel and 1.21\,s per
 scientific-computing kernel (\Cref{fig:cost}b), with Z3 and \isl taking only 2.8\% of canonicalization time on LLR kernels and 0.9\% on
@@ -218,16 +217,16 @@ $17.2\times$ to $33.9\times$ (paired $1.97\times$, $[1.30, 3.01]$, 17 wins vs.\ 
 Tokens to 90\% fall to $0.42\times$--$0.49\times$ on Qwen3.8-27B and $0.56\times$ on GPT-OSS-120B
 \emph{CPF-uncommented}, although GPT-OSS-120B spends $1.32\times$--$1.51\times$ more total tokens on extra tuning.
 
-\paragraph{Depth across 20 repeated runs on scientific-computing kernels}
+\paragraph{Depth across 20 repeated agent runs on scientific-computing kernels}
 Starting from \cpf, the two models land close together on \texttt{gem} and \texttt{addusxx\_g}
 (\Cref{fig:e3-model-gap}\ifsubmission\else, \Cref{app:e3-aa}\fi). In the pilot, the ratio of the two models' geometric-mean
 speed-ups falls from $1.91\times$--$11.9\times$ on \emph{source-only} to $1.02\times$--$1.87\times$ on \cpf, and the
-spread of log speed-ups across runs falls in 6 of 8 cells. The remaining $1.87\times$ on \texttt{addusxx\_g} C comes
+spread of log speed-ups across agent runs falls in 6 of 8 cells. The remaining $1.87\times$ on \texttt{addusxx\_g} C comes
 from \cpf's fallback reduction without the injectivity fact (see below). For Qwen3.8-27B, \cpf raises solve rates,
 raises speed-ups by $1.3\times$--$22.5\times$, and cuts mean $C^w$ in
 all four cells. For GPT-OSS-120B, \cpf cuts median tokens to first pass by $1.1\times$--$3.3\times$ in the
 pilot. In the NUMA rerun, \cpf raises speed-up on both C kernels (BH perm.\ $p{=}0.030$
-and $p{=}0.0048$) at $1.3\times$--$3.0\times$ higher $C^w$, and among solved runs it lowers the spread across runs
+and $p{=}0.0048$) at $1.3\times$--$3.0\times$ higher $C^w$, and among solved runs it lowers the spread across agent runs
 in all eight comparisons (significant over all runs on \texttt{addusxx\_g} C, Holm Brown--Forsythe $p{=}0.0015$). On
 HIP, \emph{source-only} reaches the highest \texttt{addusxx\_g} speed-up at the lowest cost by fusing the 5-line scatter,
 and \emph{CPF-uncommented} beats \emph{source-only} on \texttt{gem}.
@@ -235,12 +234,12 @@ and \emph{CPF-uncommented} beats \emph{source-only} on \texttt{gem}.
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/e3-model-gap}
-\caption{Pilot speed-ups of two models (20 runs per cell; large marks: geometric means): from source they land up to
+\caption{Pilot speed-ups of two models (20 agent runs per cell; large marks: geometric means): from source they land up to
 $11.9\times$ apart, from \cpf within $1.87\times$.}
 \label{fig:e3-model-gap}
 \Description{Four cells on the x-axis (gem C, addusxx_g C, gem HIP, addusxx_g HIP), each with a source-only column
 (hollow geometric-mean markers) and a CPF column (filled markers); circles are GPT-OSS-120B, triangles Qwen3.8-27B, and
-small marks are the 20 runs per model. The ratio of the two models' geometric means is printed above each column:
+small marks are the 20 agent runs per model. The ratio of the two models' geometric means is printed above each column:
 3.40, 3.32, 1.91, and 11.86 on source-only against 1.07, 1.87, 1.11, and 1.02 on CPF.}
 \end{figure}
 
