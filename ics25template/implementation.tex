@@ -52,20 +52,21 @@ for (int64_t t = 0; t < T; t += 1) {
 }
 \end{lstlisting}
 \caption{\cpf-lowered code for agent consumption (C, simplified) lowered from Figure~\ref{fig:teaser}a: scalar
-expansion, \texttt{scan\_sum} lifting, OpenMP pragmas, and one-line per-loop legality tags.}
+expansion, \texttt{scan\_sum} lifting, OpenMP pragmas, and one-line per-loop legality comments.}
 \label{fig:rendered}
 \Description{C source for the running example after the complete canonicalization and CPU-specialization pipeline, with a concise one-line legality comment above each loop.}
 \end{figure}
 
-\paragraph{Agent input formats and per-loop comments}
+\paragraph{Agent input formats and per-loop legality comments}
 After loop versioning, each loop's comment names one of three classifications: \emph{parallel} (with reduction operator
 or wavefront skew), \emph{sequential} (with counterexample or structural cause), and \emph{unknown} (with unresolved
-access and sequential fallback). Guided by an early comment ablation (\Cref{ssec:eval-agents}), the agent studies
+access and sequential fallback); before versioning, the IR also marks loops \emph{conditionally parallel} with their
+entry guard (\Cref{tab:outcomes}). Guided by an early comment ablation (\Cref{ssec:eval-agents}), the agent studies
 compare four kinds of initial code: (i)~\emph{CPF-compact}, one self-contained file without the \dace runtime (plus a
 concise format guide on GPU), (ii)~\emph{CPF-verbose}, the form with the full \dace runtime and its boilerplate (on GPU
 a host file and a device file), (iii)~\emph{CPF-uncommented}, either \cpf file with its per-loop comments stripped, and
 (iv)~\emph{source-only}, the original source. \emph{CPF-compact} and \emph{CPF-verbose} carry the same per-loop
-comments. The comments state legality invariants of the verified initial
+comments. The comments state legality evidence of the verified initial
 code, not schedules, leaving interchange, cache blocking, fusion, and library calls open to the agent while
 the judge validates submissions on 4 timed inputs ($\times 5$ reps) and 5 held-out float distributions under full
 multi-thread/multi-block execution.

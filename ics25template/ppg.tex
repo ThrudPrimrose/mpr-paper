@@ -64,7 +64,7 @@ for refuted loops, and explicit unresolved-access diagnostics for unknown loops.
           fill, transpose).
 \end{enumerate}
 
-The \cpf contract is backing-independent (and could equally be hosted as MLIR dialect interfaces). Our prototype
+The \cpf contract is independent of its host IR (and could equally be hosted as MLIR dialect interfaces). Our prototype
 instantiates it on \dace's Stateful Dataflow multiGraph (\sdfg)~\cite{ben-nun_stateful_2020} and C-\dace's front-end
 lifting~\cite{calotoiu_lifting_2022}, adding assumption provenance, per-loop classifications, counterexamples, and \acd
 analysis.
@@ -110,9 +110,9 @@ rules, our Fortran front end over LLVM Flang's High-Level Fortran IR (HLFIR)~\ci
 lowers derived-type arrays of structures to structures of arrays, pads jagged arrays, and raises unstructured control
 flow (\Cref{ssec:eval-apps}). \emph{Observable outputs} comprise live-out arrays and ordered external events. Every
 rewrite preserves both on every \emph{admissible} input (error-free, satisfying preconditions, nonnegative bounds, and
-active entry guards): unlifted operations match bit-for-bit, while lifted operators use an explicit LLVM-style policy
-(\code|nnan|, \code|nsz|, \code|reassoc|, \code|contract|, \code|no-math-errno|, \code|no-trapping-math|, plus
-distributivity for affine scans, while excluding \code|ninf|, \texttt{-ffinite-math-only}, and approximate math,
+active entry guards): unlifted operations match bit-for-bit, while lifted operators follow an explicit fast-math
+policy: LLVM flags (\code|nnan|, \code|nsz|, \code|reassoc|, \code|contract|, \code|no-math-errno|, \code|no-trapping-math|)
+plus distributivity for affine scans, excluding \code|ninf|, \texttt{-ffinite-math-only}, and approximate math, and
 preserving $\pm\infty$ inputs and $\min/\max$ identities under non-overflowing intermediate sums/products).
 Operator lifting assumes this policy (without \code|reassoc| or \code|nnan|, dependence analysis stays bit-exact).
 Assumptions carry three provenance tiers: (i)~\emph{Proven} statically at zero runtime
@@ -169,7 +169,7 @@ premises statically without speculation or rollback.
 After canonicalization (\Cref{sec:canon}) and dead-code elimination, a graph is in \cpf when (i)~remaining orderings are
 true \raw dependences, \war/\waw outside array renaming, structural control, or unresolved sequential fallbacks,
 (ii)~every loop carries a classification of \Cref{tab:outcomes} with evidence, and (iii)~lifted operators satisfy their side
-conditions. As a mutable fixed-order normal form, \cpf enforces explicit invalidation rules: thread/block mapping and
+conditions. Although \cpf is a normal form that fixes loop order, it stays rewritable under explicit invalidation rules: thread/block mapping and
 \texttt{doall}/reduction strip-mining preserve classifications (wavefronts tile along their skew), parallel interchange updates
 reduction/wavefront metadata, fusion (conjoining entry guards) and sequential interchange re-verify legality, and layout
 or subscript rewrites invalidate affected assumptions and re-verify their scope. The per-loop legality comments of the \cpf-lowered

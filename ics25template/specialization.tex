@@ -85,7 +85,7 @@ doall c in [0:T]:
 \caption{Target-divergent lowering of a loop-carried anti-dependence ($1\le K\le N$): full copy for GPU (b), bounded
 prologue and chunks for CPU (c), and measured MI300A runtimes (d).}
 \label{fig:specialize-antidep}
-\Description{Pseudocode of an anti-dependence as input, with a full copy of read-ahead values for GPU lowering, and with a CPU prologue plus parallel chunks, followed by a bar chart of CPU and GPU runtimes against Numba and sequential C.}
+\Description{Pseudocode of an anti-dependence as input, with a full copy of the values read ahead for GPU lowering, and with a CPU prologue plus parallel chunks, followed by a bar chart of CPU and GPU runtimes against Numba and sequential C.}
 \end{figure}
 
 \paragraph{CPU and GPU specialization}
