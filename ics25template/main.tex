@@ -239,7 +239,7 @@
 
 \newcommand{\warn}[1]{\ifdraftnotes\textcolor{red}{#1}\fi}
 
-\newcommand{\shriram}[1]{\textcolor{blue}{[Shriram: #1]}}
+\newcommand{\shriram}[1]{\ifdraftnotes\textcolor{blue}{[Shriram: #1]}\fi}
 
 % \figslot{file}{width}{height}: the figure file when it exists, else an empty frame of the final
 % size, so a figure whose data is not drawn yet still holds its space in the layout.
