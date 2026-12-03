@@ -36,10 +36,10 @@ Level & Loops examined & Analysis & Result \\
 \rowsep
 2. Affine & Sequential 2D affine nests & Exact \isl dependences and six candidate skews & Diagonal wavefront when a candidate is legal \\
 \rowsep
-3. \smt & Remaining polynomial, indirect, or guarded \acd loops & Z3 nonlinear integer and array query (50M-step limit) & Parallel, Conditionally Parallel, Sequential, or Unknown \\
+3. \SMT & Remaining polynomial, indirect, or guarded \acd loops & Z3 nonlinear integer and array query (50M-step limit) & Parallel, Conditionally Parallel, Sequential, or Unknown \\
 \bottable
 \end{tabularx}
-\caption{Parallelism derivation escalates from inexpensive affine tests to \smt. Unresolved loops advance to the next
+\caption{Parallelism derivation escalates from inexpensive affine tests to \SMT. Unresolved loops advance to the next
 level, and level three assigns the final classification.}
 \label{tab:levels}
 \end{table}
@@ -174,7 +174,7 @@ legal tiling skew when rectangular tiling applies (\extref{app:outcome}). The le
 power, while the implementation tries the level-three Z3 query before the \isl wavefront skew because that order costs
 less compile time.
 
-\paragraph{Level three: \smt queries over \acds}
+\paragraph{Level three: \SMT queries over \acds}
 Remaining polynomial, indirect, and guarded \acd loops escalate to Z3 under a deterministic 50M-step limit
 (\texttt{rlimit}), encoded over mathematical integers and integer-indexed Z3 arrays (relying on declared overflow-free
 indexing, with C99/Fortran truncated \code|/|, \code|%| modeled via exact sign-aware truncation-toward-zero constraints)

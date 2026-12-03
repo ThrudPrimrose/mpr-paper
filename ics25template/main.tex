@@ -153,7 +153,10 @@
 \newcommand{\cpf}{\textsc{CPF}\xspace}
 \newcommand{\acd}{\textsc{ACD}\xspace}
 \newcommand{\acds}{\textsc{ACD}s\xspace}
-\newcommand{\smt}{\textsc{SMT}\xspace}
+% \SMT, never \smt: under XeTeX/LuaTeX, acmart loads unicode-math, whose symbol
+% table defines \smt as the character U+2AAA (SMALLER THAN); the paper's macro
+% would be silently replaced at \begin{document} and render as nothing.
+\newcommand{\SMT}{\textsc{SMT}\xspace}
 % Tools and frameworks
 \newcommand{\dace}{DaCe\xspace}
 \newcommand{\dacecpf}{DaCe-\cpf}
@@ -315,7 +318,7 @@ Conflating them in sequential-first intermediate representations (IRs) wastes co
 silent races, and makes performance depend on how the source is written and which compiler or model reads it. We introduce the Canonical Parallel Form (\cpf), a parallel-first IR over non-aliasing
 arrays and lifted operators carrying per-loop classifications, input assumptions, runtime guards, and counterexamples refuting
 parallelism. A deterministic \texttt{Normalize $\to$ Lift $\to$ Derive} pipeline maps sequential loops to \cpf via the non-affine
-Analyzable Control Domain and \smt conflict queries. On 262 loop-level reasoning kernels on AMD Instinct MI300A,
+Analyzable Control Domain and \SMT conflict queries. On 262 loop-level reasoning kernels on AMD Instinct MI300A,
 \dacecpf (our \dace auto-optimizer consuming \cpf) reaches $4.95\times$ CPU and $43.7\times$ GPU geometric-mean
 speed-ups over 24-core Numba, while reaching $0.89\times$ of hand-tuned Triton reference implementations on the GPU.
 Five stock C compilers on \cpf-lowered C cut the 1-thread worst-to-best runtime ratio across 45 equivalent source
