@@ -71,7 +71,7 @@ code, not schedules, leaving interchange, cache blocking, fusion, and library ca
 the judge validates submissions on 4 timed inputs ($\times 5$ reps) and 5 held-out float distributions under full
 multi-thread/multi-block execution.
 
-\paragraph{Task prompt and stated input facts}
+\paragraph{Task prompt and stated input assumptions}
 Every agent session uses a shared prompt specifying target language, precision, fixed C-ABI signature, preallocated
 \texttt{workspace} buffer, hardware resources, held-out tolerances, and scoring. For verified \cpf initial
 code, a short note reports the code's measured speed-up, states that the code is a verified starting point rather than a
@@ -79,6 +79,6 @@ performance target, allows unchanged submission, and leaves scheduling (loop ord
 block size, shared-memory staging, coalescing) open. Declared input assumptions are stated identically in
 \emph{source-only} and \cpf prompts, with one fixed sentence template per assumption type: \emph{permutation} (bijection onto $0, \ldots, \texttt{extent}-1$), \emph{injective} (pairwise distinct entries),
 \emph{nondecreasing} (globally or along the last axis), \emph{nonnegative} (entries $\ge 0$), and CSR structure
-(nondecreasing row pointers, distinct columns per row). Both configurations therefore receive identical stated facts, and
+(nondecreasing row pointers, distinct columns per row). Both configurations therefore receive identical stated assumptions, and
 \cpf additionally lowers its supported 1-D and CSR predicates into verified parallel code
 (without polyhedral affine restrictions or nested \texttt{floord}/\texttt{ceild} bounds).

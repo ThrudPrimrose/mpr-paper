@@ -25,16 +25,16 @@ analyze and optimize.
 Parallelism legality also depends on input properties absent from source code. Quantum
 {ESPRESSO}~\cite{giannozzi_qe_2017} parallelizes the scatter loop of \Cref{fig:qe-addus} across G-vector blocks because
 \code|nl| is injective (distinct G vectors map to distinct grid entries, so each thread sums atoms into its own cells),
-a premise neither stated nor checked in code. An agent unaware of this premise risks writing an unguarded parallel loop
+a premise neither stated nor checked in code. An agent unaware of this assumption risks writing a racing parallel loop
 that drops updates when indices repeat. We requested 20 single-turn C and 20 HIP optimizations per model without and
 with injectivity stated in the prompt (\Cref{sfig:e8-blind}, distinct from the multi-turn agent runs of
 \Cref{sec:agents,ssec:eval-agents}). For six models, the same compile and syntax-tree checks classified every answer as invalid, parallel, or sequential
-(240 answers without the fact, 240 with it). Without the fact, all 124 \emph{Par} answers guarded the scatter (103 atomic/sync,
+(240 answers without the assumption, 240 with it). Without the assumption, all 124 \emph{Par} answers protected the scatter (103 atomic/sync,
 19 runtime uniqueness checks, 2 privatized/ordered), whereas 15/240 compiling and 17/71 invalid answers parallelized it
-unguarded (32/240 unguarded attempts). With the fact stated, injectivity makes G-vector scatters legal (\emph{Par}), no answer
-raced, and the 130 \emph{Par} answers without a star switched to atomic-free owner-computes code, yet 13/240 stayed over-guarded (12/20 GPT-OSS-120B HIP atomics, 1 C array reduction),
+unprotected (32/240 unprotected attempts). With the assumption stated, injectivity makes G-vector scatters legal (\emph{Par}), no answer
+raced, and the 130 \emph{Par} answers without a star switched to atomic-free owner-computes code, yet 13/240 stayed over-synchronized (12/20 GPT-OSS-120B HIP atomics, 1 C array reduction),
 26/240 sequential, and 71/240 invalid (110/240 total). MI300A GPU runs confirm all 130/130 compiling HIP
-\emph{Par} answers match and 2/2 HIP \emph{Race} answers without the fact corrupt \code|rhoc| on colliding inputs. Input
+\emph{Par} answers match and 2/2 HIP \emph{Race} answers without the assumption corrupt \code|rhoc| on colliding inputs. Input
 assumptions therefore belong inside a compiler IR that lowers verified parallel code before agent tuning.
 
 \begin{figure}[t]
@@ -61,7 +61,7 @@ charge onto the fast Fourier transform (FFT) grid.}
 \setlength{\tabcolsep}{2.2pt}
 \begin{tabular}[t]{@{}ll|cccc|cccc@{}}
 \toptable
-\multirow{2}{*}{Model} & \multirow{2}{*}{Lang} & \multicolumn{4}{c|}{Without the fact} & \multicolumn{4}{c}{With the fact (\texttt{nl} injective)} \\
+\multirow{2}{*}{Model} & \multirow{2}{*}{Lang} & \multicolumn{4}{c|}{Without the assumption} & \multicolumn{4}{c}{With the assumption (\texttt{nl} injective)} \\
 & & Race & Par & Seq & Inv & Race & Par & Seq & Inv \\
 \midtable
 \multirow{2}{*}{Kimi-K3.1-Pro} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{20} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{18} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{2} \\
@@ -86,19 +86,19 @@ charge onto the fast Fourier transform (FFT) grid.}
 \bottable\end{tabular}
 \caption{Audited \texttt{addusxx\_g} answers (20 per language and condition across 6 open-weight models):
 racing parallel code (Race), correct parallel code (Par, green), sequential (Seq, orange), and invalid (Inv) answers,
-with red marking races and invalid code. *Over-guarded: correct parallel answers that keep atomic updates or array
-reductions the fact makes unnecessary, counted within Par.}
+with red marking races and invalid code. *Over-synchronized: correct parallel answers that keep atomic updates or array
+reductions the assumption makes unnecessary, counted within Par.}
 \label{sfig:e8-blind}
 \end{subfigure}
 \caption{Quantum {ESPRESSO}'s block loop (a) is race-free across G vectors only when \texttt{nl} is
-injective~\cite{giannozzi_qe_2017}. Under identical checks (b), 32/240 attempts without the fact omit guards (15 compiling,
-17 invalid), while stating injectivity in the prompt makes G-vector scatters legal (0/240 races) yet leaves 110/240 over-guarded,
+injective~\cite{giannozzi_qe_2017}. Under identical checks (b), 32/240 attempts without the assumption omit protection (15 compiling,
+17 invalid), while stating injectivity in the prompt makes G-vector scatters legal (0/240 races) yet leaves 110/240 over-synchronized,
 sequential, or invalid.\shriram{Maybe a separate column with num parameters?}}
 \label{fig:qe-e8}
 \Description{(a) Python-like loop nest: blocks of G vectors (parallel in QE), atoms, and the G vectors of a block,
 adding each atom's charge to the FFT grid through the index map nl, with the scatter line highlighted. (b) A paired
-table of six models checked identically under C and HIP, comparing answers without the fact against answers with
-the fact stated by racing, correct parallel (over-guarded in parentheses), sequential, and invalid counts.}
+table of six models checked identically under C and HIP, comparing answers without the assumption against answers with
+the assumption stated by racing, correct parallel (over-synchronized in parentheses), sequential, and invalid counts.}
 \end{figure}
 
 Existing compilation and agentic pipelines do not separate parallelism discovery from hardware optimization.

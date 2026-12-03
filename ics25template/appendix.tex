@@ -41,7 +41,7 @@ that reads an array $L$ writes denotes a value of earlier iterations, which no o
 $\sigma$ states. Such a loop lies outside the \acd and stays \emph{Unknown}.
 \end{proof}
 
-With premises $\Pi$ (the predicates checked at entry, declared preconditions, facts proven on the producing code,
+With premises $\Pi$ (the predicates checked at entry, declared preconditions, properties proven on the producing code,
 and the predicate of a Conditionally Parallel version), the stage asks three queries. The \emph{conflict query}
 $\exists \sigma.\; \Pi(\sigma) \land C_L(\sigma)$ makes $L$ parallel when \unsat. The \emph{reduction query} is the
 conflict query without the accesses to accumulators matched by the \texttt{Reduce} rules. The \emph{counterexample query} keeps only the accesses that
@@ -230,7 +230,7 @@ product over a sum and may introduce rounding differences beyond reassociation.
 \toptable
 Study & Model / Lang & Kernel & \emph{Source-only} & \emph{CPF-compact}$^\dagger$ & \emph{CPF-uncommented} \\
 \midtable
-\multirow{8}{*}{\shortstack[l]{Pilot\\(facts\\off)}} & \multirow{2}{*}{Qwen3.8 C} & \texttt{gem} & 14 / 0.81 / 1451 & \tabbest{18 / 2.88 / 1321} & -- \\
+\multirow{8}{*}{\shortstack[l]{Pilot\\(assumptions\\off)}} & \multirow{2}{*}{Qwen3.8 C} & \texttt{gem} & 14 / 0.81 / 1451 & \tabbest{18 / 2.88 / 1321} & -- \\
 & & \texttt{addusxx\_g} & 17 / 1.07 / 1469 & \tabbest{18 / 3.48 / 1357} & -- \\
 \rowsep
 & \multirow{2}{*}{Qwen3.8 HIP} & \texttt{gem} & 16 / 18.6 / 1479 & \tabbest{18 / 23.6 / 1439} & -- \\
@@ -242,7 +242,7 @@ Study & Model / Lang & Kernel & \emph{Source-only} & \emph{CPF-compact}$^\dagger
 & \multirow{2}{*}{OSS-120B HIP} & \texttt{gem} & 19 / \tabbest{35.5} / 325 & 20 / 26.3 / \tabbest{272} & -- \\
 & & \texttt{addusxx\_g} & 18 / 156 / \tabbest{184} & 20 / \tabbest{288} / 258 & -- \\
 \midtable
-\multirow{4}{*}{\shortstack[l]{NUMA\\(facts\\on)}} & \multirow{2}{*}{OSS-120B C} & \texttt{gem} & 20 / 2.86 / \tabbest{112} & 19 / 3.11 / 144 & 19 / \tabbest{3.25} / 152 \\
+\multirow{4}{*}{\shortstack[l]{NUMA\\(assumptions\\on)}} & \multirow{2}{*}{OSS-120B C} & \texttt{gem} & 20 / 2.86 / \tabbest{112} & 19 / 3.11 / 144 & 19 / \tabbest{3.25} / 152 \\
 & & \texttt{addusxx\_g} & 20 / 5.09 / \tabbest{242} & 19 / 8.93 / 719 & \tabbest{20 / 9.54} / 463 \\
 \rowsep
 & \multirow{2}{*}{OSS-120B HIP} & \texttt{gem} & 15 / 17.8 / \tabbest{186} & 12 / 10.2 / 431 & \tabbest{17 / 26.3} / 394 \\

@@ -222,7 +222,7 @@ Starting from \cpf, the two models land close together on \texttt{gem} and \text
 (\Cref{fig:e3-model-gap}\ifsubmission\else, \Cref{app:e3-aa}\fi). In the pilot, the ratio of the two models' geometric-mean
 speed-ups falls from $1.91\times$--$11.9\times$ on \emph{source-only} to $1.02\times$--$1.87\times$ on \cpf, and the
 spread of log speed-ups across agent runs falls in 6 of 8 cells. The remaining $1.87\times$ on \texttt{addusxx\_g} C comes
-from \cpf's fallback reduction without the injectivity fact (see below). For Qwen3.8-27B, \cpf raises solve rates,
+from \cpf's fallback reduction without the injectivity assumption (see below). For Qwen3.8-27B, \cpf raises solve rates,
 raises speed-ups by $1.3\times$--$22.5\times$, and cuts mean $C^w$ in
 all four cells. For GPT-OSS-120B, \cpf cuts median tokens to first pass by $1.1\times$--$3.3\times$ in the
 pilot. In the NUMA rerun, \cpf raises speed-up on both C kernels (BH perm.\ $p{=}0.030$
@@ -250,9 +250,9 @@ owner-computes code, present in both \emph{CPF-compact} and \emph{CPF-uncommente
 and added 2 median turns. In the NUMA rerun, stripping comments keeps C speed-up ($10.02\times$ on
 solved \texttt{addusxx\_g} runs), cuts \texttt{addusxx\_g} C cost, and avoids the \texttt{gem} HIP solve drop, where 8
 failed edits at $1.0\times$ depress the geometric mean even as solved runs reach $47.7\times$ vs.\
-$46.8\times$/$46.6\times$. Input assumptions in the IR show a contrast within one row on \texttt{addusxx\_g} C. With the injectivity fact
-in the prompt (NUMA, facts on), owner-computes code raises the all-20 speed-up $1.75\times$--$1.87\times$ ($1.97\times$ on solved runs),
-whereas without it (Pilot, facts off) \cpf's fallback reduction anchored 18/20 runs at $0.53\times$ of
+$46.8\times$/$46.6\times$. Input assumptions in the IR show a contrast within one row on \texttt{addusxx\_g} C. With the injectivity assumption
+in the prompt (NUMA, assumptions on), owner-computes code raises the all-20 speed-up $1.75\times$--$1.87\times$ ($1.97\times$ on solved runs),
+whereas without it (pilot, assumptions off) \cpf's fallback reduction anchored 18/20 runs at $0.53\times$ of
 \emph{source-only}.
 
 \paragraph{Limitations and threats to validity}
