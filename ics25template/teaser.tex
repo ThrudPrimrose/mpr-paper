@@ -44,8 +44,9 @@ for t in [0:T]:
 \figpanel{(c) Speed-up of the running example}
 \includegraphics[width=\columnwidth]{figs/fig1-speedups}
 \caption{Canonicalization lifts the CSR kernel (a) to \cpf with per-loop evidence (b) for compilers and agents. On
-MI300A, \cpf-lowered C reaches $23.8\times$ and \dacecpf $114\times$ over GCC \texttt{-O3} (c).
-\pending{4-comp.\ est., GPU agents: \texttt{fig1-teaser-study}}}
+MI300A, \cpf-lowered C reaches $23.8\times$ and \dacecpf $114\times$ over GCC \texttt{-O3} (c). GPT-OSS-120B reaches
+$104\times$ from \cpf-lowered HIP and $53.2\times$ from source (geometric means of 20 agent runs, 95\% CIs, difference
+not significant). \pending{4-comp.\ est.}}
 \label{fig:teaser}
 \Description{Three panels and a pipeline stacked top to bottom. (a) The sequential CSR SpMV plus recurrence input.
 Below it, step 1, Lift to Dataflow Graph, yields a sequential loop scope. Three stage bands follow top to bottom, each
@@ -56,5 +57,5 @@ yields parallel do-all loops with evidence and leads to (b), the resulting Canon
 lifted reduction and a lifted prefix scan shaded in gray and tagged, and per-loop legality comments. (c) Vertical
 log-scale speed-up bars over GCC -O3, one group per system: five C compilers without CPF at 1x and with CPF-lowered C
 near 22x to 24x (four estimated), Polly 1.22x, Pluto and PPCG rejected, DaCe auto-optimize 0.98x and DaCe-CPF 114x on
-the GPU, and pending GPU agent bars on source and on CPF-lowered code.}
+the GPU, and GPU agent bars with 95\% confidence intervals, 53.2x from source and 104x from CPF-lowered code.}
 \end{figure}
