@@ -90,11 +90,11 @@ $1.5\times$ interquartile-range (IQR) whiskers, and geometric means with 95\% CI
 Concrete Jacobi2D and reduction variants explain these gains. In \texttt{jacobi2d\_\allowbreak{}sweep\_\allowbreak{}copy},
 \texttt{jacobi\_\allowbreak{}2d\_\allowbreak{}tile\_\allowbreak{}swapped\_\allowbreak{}dims} leaves an inner loop
 striding by $N$. \cpf removes the manual tiling and restores contiguous innermost traversal, cutting medians from
-140--195\,ms down to 0.61--0.68\,ms across all five compilers. On \texttt{sum/tsvc\_\allowbreak{}2\_\allowbreak{}vsumr},
-only NVHPC matches \cpf from direct source (0.741\,ms vs.\ 0.748\,ms, \Cref{fig:e5-spellings}), whereas GCC,
-Clang, ICX, and AOCC gain $2.29\times$--$2.48\times$ from \cpf's explicit SIMD reduction, speeding up the \texttt{sum}
-computation by $1.64\times$--$2.00\times$. NVHPC likely reassociates the floating-point reduction even without fast-math
-flags. Structurally, 16 of 17 computations (41 of 45 source variants) collapse to matching parallel loop
+140--195\,ms down to 0.61--0.68\,ms across all five compilers. The sum computation shows the pattern
+(\Cref{fig:e5-spellings}): its four source variants take 0.74--2.02\,ms across the five compilers ($2.73\times$
+spread), and only NVHPC runs the scalar sum fast, likely by reassociating it without fast-math flags. With \cpf's
+explicit SIMD reduction, all 20 pairs run in 0.75--0.87\,ms ($1.17\times$ spread), $1.64\times$--$2.00\times$
+faster per compiler. Structurally, 16 of 17 computations (41 of 45 source variants) collapse to matching parallel loop
 structures (all but \texttt{shift\_add}). Under matched \texttt{-ffast-math}, \cpf reduces the worst-to-best ratio
 by $1.56\times$--$1.66\times$ (95\% bootstrap lower bounds $1.06\times$--$1.14\times$) with $1.44\times$--$1.53\times$
 geometric-mean speed-ups (lower bounds $1.04\times$--$1.08\times$) on all five compilers.
