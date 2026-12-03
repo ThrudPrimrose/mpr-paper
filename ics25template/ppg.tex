@@ -172,5 +172,5 @@ true \raw dependences, \war/\waw outside array renaming, structural control, or 
 conditions. As a mutable fixed-order normal form, \cpf enforces explicit invalidation rules: thread/block mapping and
 \texttt{doall}/reduction strip-mining preserve classifications (wavefronts tile along their skew), parallel interchange updates
 reduction/wavefront metadata, fusion (conjoining entry guards) and sequential interchange re-verify legality, and layout
-or subscript rewrites invalidate affected assumptions and re-verify their scope. The per-loop comments of the \cpf text
-output summarize this evidence, and the external judge checks agent submissions directly.
+or subscript rewrites invalidate affected assumptions and re-verify their scope. The per-loop legality comments of the \cpf-lowered
+code summarize this evidence, and the external judge checks agent submissions directly.

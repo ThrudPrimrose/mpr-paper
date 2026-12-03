@@ -2,7 +2,7 @@
 \section{Consuming \cpf in Coding Agents}
 \label{sec:agents}
 
-The same \cpf IR lowers into standalone, numerically verified C, CUDA, or HIP text files with a one-line legality
+The same \cpf IR lowers into standalone, numerically verified C, CUDA, or HIP files with a one-line legality
 comment per loop (\Cref{fig:rendered}), which coding agents receive as their initial code. Agents then spend their
 search budget on target-specific schedules instead of on legality analysis. We reuse \dace's Python, NumPy,
 and C front ends~\cite{ziogas_datacentric_python_2021, calotoiu_lifting_2022} and its C/CUDA/HIP emitters to generate
@@ -51,7 +51,7 @@ for (int64_t t = 0; t < T; t += 1) {
     x[i3] = y[i3];
 }
 \end{lstlisting}
-\caption{\cpf text output for agent consumption (C, simplified) lowered from Figure~\ref{fig:teaser}a: scalar
+\caption{\cpf-lowered code for agent consumption (C, simplified) lowered from Figure~\ref{fig:teaser}a: scalar
 expansion, \texttt{scan\_sum} lifting, OpenMP pragmas, and one-line per-loop legality tags.}
 \label{fig:rendered}
 \Description{C source for the running example after the complete canonicalization and CPU-specialization pipeline, with a concise one-line legality comment above each loop.}

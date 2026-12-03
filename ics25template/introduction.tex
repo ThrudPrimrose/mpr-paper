@@ -123,7 +123,7 @@ counted loops whose bounds, guards, and subscripts read only unmodified state, e
 Modulo Theories (\smt) conflict queries over affine, polynomial, and indirect accesses uniformly. Each loop carries a
 persistent classification (\emph{Parallel}, \emph{Conditionally Parallel}, \emph{Sequential} with a concrete counterexample,
 or \emph{Unknown} with a sequential fallback) that feeds stock C compilers, our \dacecpf CPU/GPU auto-optimizer
-(\Cref{sec:specialization}), and coding agents that receive the \cpf text output, verified C, CUDA, or HIP code
+(\Cref{sec:specialization}), and coding agents that receive \cpf-lowered verified C, CUDA, or HIP code
 (\Cref{sec:agents}).
 
 In summary, this paper makes three contributions:
@@ -134,7 +134,7 @@ In summary, this paper makes three contributions:
     \item \textbf{Non-affine \acd analysis for compilers and agents} (\Cref{sec:canon,sec:specialization,sec:agents},
           \Cref{fig:s171} and \Cref{ssec:eval-compilers}): an order-independent \acd query and deterministic
           \texttt{Normalize $\to$ Lift $\to$ Derive} pipeline feed five stock C compilers, our \dacecpf CPU/GPU
-          auto-optimizer (with atomic-free injective scatters), and the \cpf text output in C and HIP for coding agents.
+          auto-optimizer (with atomic-free injective scatters), and \cpf-lowered C and HIP code for coding agents.
     \item \textbf{Multi-consumer evaluation} (\Cref{sec:evaluation}): five C compilers on 17 computations written as 45
           equivalent source variants at one thread ($1.59\times$--$1.73\times$ smaller worst-to-best runtime ratio,
           $1.52\times$--$1.60\times$ speed-up),

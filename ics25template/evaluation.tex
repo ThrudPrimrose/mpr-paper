@@ -4,7 +4,7 @@
 
 We evaluate \cpf with compilers and coding agents. First, we measure five stock C compilers on \cpf-lowered C and \dacecpf
 (our \dace CPU/GPU auto-optimizer consuming \cpf), alongside canonicalization cost and production Fortran lowering.
-Second, we measure whether the \cpf text output, verified standalone C and HIP files, improves agent correctness,
+Second, we measure whether \cpf-lowered code (verified standalone C and HIP files) improves agent correctness,
 tokens to the target speed-up, and performance over repeated episodes.
 
 \subsection{Experimental Setup}
@@ -123,7 +123,7 @@ Numba) by $10.86\times$, and it outperforms PPCG ($18.0\times$, 126/262 validate
 affine cases. Across the 261 mutually validated GPU cases, hand-tuned Triton reference kernels ($49.2\times$ over Numba)
 remain faster overall: \dacecpf's paired geometric-mean ratio against Triton is $0.89\times$ (95\% CI $[0.79, 0.99]$,
 Wilcoxon $p=0.0010$, faster on 105/261 cases, median $0.97\times$, TOST not equivalent within $\pm 1.2\times$). This
-remaining gap to hand-tuned kernels motivates target-specific agent tuning on the \cpf text output
+remaining gap to hand-tuned kernels motivates target-specific agent tuning on \cpf-lowered code
 (\pending{E1/E2 SciComp sweep}).
 
 \subsection{Canonicalization Cost and Loop Classifications}
@@ -202,7 +202,7 @@ contractions and 3 conditional reductions), validates outputs (rel.\ $L_\infty$ 
 \dacecpf runs in 88.4\,ms at 16 threads (matching external FFTW serialization) vs.\ 128.9\,ms single-threaded
 \texttt{gfortran -O3} with FFTW ($1.46\times$).
 
-\subsection{Coding Agents Consuming \cpf via Text}
+\subsection{Coding Agents Consuming \cpf-Lowered Code}
 \label{ssec:eval-agents}
 
 \paragraph{Breadth across 40 LLR kernels (\texttt{llr40})}
