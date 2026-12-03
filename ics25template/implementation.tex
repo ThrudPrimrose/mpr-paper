@@ -10,6 +10,19 @@ self-contained units with stable C entry points that build with stock toolchains
 BLAS dependencies. A held-out numerical judge (with no language model) validates all initial code and rejects
 out-of-bounds memory writes before an agent begins tuning.
 
+\paragraph{Grading protocol}
+The judge times a submission and its baseline on four input sizes that a judge-only seed draws from the kernel's
+fuzzed size range, with one warm-up and five interleaved runs per side, each on fresh input values. Per size, an exact
+two-sided Mann--Whitney test~\cite{mann_test_1947} compares the two runtime samples; it assumes no distribution, which
+suits skewed and outlier-prone runtimes~\cite{hoefler_scientific_2015}. A Holm correction~\cite{holm_simple_1979}
+across the four sizes at $\alpha{=}0.05$ decides which sizes count. A size that does not survive counts as $1\times$,
+and the score is the geometric mean over sizes. Every reported submission is timed a second time in an independent
+job on another node, with the same sizes and its own baseline timing, and the per-size test is then stratified over
+the two timings~\cite{van_elteren_combination_1960} ($8{\times}5$ runs per side). A second allocation captures node
+and job variation that more runs within one allocation would miss~\cite{hoefler_scientific_2015}, so five runs per
+side suffice. An A/A calibration, which grades a baseline against a second timing of itself, gives a false-credit
+rate of \pending{A/A false-credit rate under mw8x5}.
+
 \begin{figure}[t]
 \begin{lstlisting}[style=codec]
 // sequential (witness: N=1, T=2, K=1, t=0,1 on x/y)
