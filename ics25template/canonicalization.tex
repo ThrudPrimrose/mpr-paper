@@ -145,7 +145,7 @@ confidence intervals (CIs), speed-up vs.\ sequential C).}
 Semantic lifting replaces imperative loops with the first-class reductions, scans, and bulk or linear-algebra operators
 of \Cref{sec:model}, exposing algebraic parallelism across \raw recurrences. Two composite rewrites also turn sequential
 control flow into data-parallel operators: \emph{find-first} turns an early-\texttt{break} loop (whose exit predicate reads
-no loop-written state and is statically proven trap-free, division-safe, and within descriptor bounds over $[0, N)$) into
+no loop-written state and is statically proven trap-free, division-safe, and within its array properties' bounds over $[0, N)$) into
 a parallel minimum-index reduction plus a bounded prefix loop over $[0, \text{first})$ (elided when only scalar capture
 remains, \Cref{sfig:early-break}), and \emph{stream compaction} lowers a filtered counter write into a predicate mask,
 an exclusive prefix scan, and a parallel scatter. To handle equivalent source formulations beyond syntax templates,

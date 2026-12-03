@@ -4,7 +4,7 @@
 
 Every \acd loop query is a first-order formula whose truth on any fixed admissible input is independent of execution
 order. The proofs assume the model of
-\Cref{sec:model} (non-aliasing logical arrays, structured loops and branches, overflow-free index arithmetic, and
+\Cref{sec:model} (non-aliasing arrays, structured loops and branches, overflow-free index arithmetic, and
 admissible inputs) and sound \unsat answers and models from Z3~\cite{de_moura_z3_2008}.
 \Cref{lem:levels,lem:renaming,lem:split} restate classical results for this model. \Cref{prop:outcome,prop:lifting} are
 proved in \Cref{app:outcome,app:lifting}, and \Cref{lem:acd,lem:chunks} are specific to \cpf.
@@ -19,7 +19,7 @@ $\mathit{first}(\sigma)$ is the initial header value, $\mathit{step}(\sigma)\ne0
 count. For a unit positive step and bounds $[\mathit{lo},\mathit{hi})$, this is
 $i=\mathit{lo},\mathit{lo}+1,\dots,\mathit{hi}-1$, whereas a negative step enumerates indices in decreasing order. Here $\sigma$
 collects parameters, enclosing iteration variables, and the contents of arrays unmodified by $L$. Each access
-$a$ in the body has a kind (read or write), a logical array $X_a$, an inner-iterator domain $D_a(i, \sigma)$, a
+$a$ in the body has a kind (read or write), an array $X_a$, an inner-iterator domain $D_a(i, \sigma)$, a
 multidimensional index vector $\Phi_a(i, \mathbf{j}, \sigma)$, and a path predicate $g_a(i, \mathbf{j}, \sigma)$, the
 conjunction of branch conditions around $a$. $L$ lies in the \acd when $\mathit{first}$, $\mathit{step}$, $n$, and every
 $D_a$, $\Phi_a$, and $g_a$ are terms of $\mathcal{A}$ reading no array or scalar written by $L$.

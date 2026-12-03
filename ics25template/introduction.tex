@@ -115,7 +115,7 @@ agents land up to $11.9\times$ apart on the same kernel, and agents spend $1.1\t
 reach a first numerically passing version while risking silent races. We therefore ask: \emph{can a single parallel-first IR carrying
 legality evidence from analysis serve stock compilers, heterogeneous backends, and coding agents without repeating
 dependence discovery, so that performance no longer depends on the source variant or its reader?} We answer this question with the \emph{Canonical Parallel Form (\cpf)}, a target-neutral IR
-contract over non-aliasing logical arrays under explicit invalidation rules (\Cref{sec:model}). Built on established
+contract over non-aliasing arrays under explicit invalidation rules (\Cref{sec:model}). Built on established
 compiler analyses and instantiated over the Data-Centric Parallel Programming (\dace) dataflow lifting
 infrastructure~\cite{ben-nun_stateful_2020, calotoiu_lifting_2022}, \cpf introduces the \emph{Analyzable Control Domain
 (\acd)} and a deterministic \texttt{Normalize $\to$ Lift $\to$ Derive} pipeline (\Cref{sec:canon}). An \acd covers
@@ -129,7 +129,7 @@ or \emph{Unknown} with a sequential fallback) that feeds stock C compilers, our 
 In summary, this paper makes three contributions:
 \begin{enumerate}[label=(\roman*),topsep=1pt,itemsep=1pt]
     \item \textbf{A parallel-first, evidence-carrying IR} (\Cref{sec:model}, \Cref{ssec:eval-cost}): non-aliasing
-          logical arrays, lifted parallel operators, and provenance-tracked assumptions support four-way loop
+          arrays with properties, lifted operators, and provenance-tracked assumptions support four-way loop
           classification, hoisted guards, and concrete counterexamples under explicit invalidation rules.
     \item \textbf{Non-affine \acd analysis for compilers and agents} (\Cref{sec:canon,sec:specialization,sec:agents},
           \Cref{fig:s171} and \Cref{ssec:eval-compilers}): an order-independent \acd query and deterministic

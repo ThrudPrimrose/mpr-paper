@@ -15,7 +15,7 @@ schedules, \cpf derives a target-neutral parallel form.
 Parallel IRs~\cite{pdg, sarkar_parallel_1994, schardl_tapir_2017, su_parallel-semantics_2026}, MLIR
 dialects~\cite{lattner_mlir_2021, chelini_progressive_2021}, HLFIR~\cite{flang_hlfir_2023, brown_flang_2024},
 \sdfg{}s~\cite{ben-nun_stateful_2020, ziogas_datacentric_python_2021}, and C-\dace~\cite{calotoiu_lifting_2022} keep
-structured loops or logical arrays. LLVM attaches \code|llvm.assume| and alias/parallel
+structured loops or non-aliasing arrays. LLVM attaches \code|llvm.assume| and alias/parallel
 metadata~\cite{llvm_langref_2026}, TensorIR constrains schedules~\cite{feng_tensorir_2023}, Liu et al.\ verify array
 rewrites~\cite{liu_verified_2022}, and proof-carrying or certifying compilers~\cite{necula_proof-carrying_1997,
 necula_certifying_1998, pnueli_translation_1998, necula_translation_2000} check external proofs. \cpf persists

@@ -312,7 +312,7 @@
 \begin{abstract}
 Parallelism discovery is a deterministic compiler problem, whereas hardware tuning is a target-specific search problem.
 Conflating them in sequential-first intermediate representations (IRs) wastes compiler passes and agent tokens, risks
-silent races, and makes performance depend on how the source is written and which compiler or model reads it. We introduce the Canonical Parallel Form (\cpf), a parallel-first IR over non-aliasing logical
+silent races, and makes performance depend on how the source is written and which compiler or model reads it. We introduce the Canonical Parallel Form (\cpf), a parallel-first IR over non-aliasing
 arrays and lifted operators carrying per-loop classifications, input assumptions, runtime guards, and counterexamples refuting
 parallelism. A deterministic \texttt{Normalize $\to$ Lift $\to$ Derive} pipeline maps sequential loops to \cpf via the non-affine
 Analyzable Control Domain and \smt conflict queries. On 262 loop-level reasoning kernels on AMD Instinct MI300A,

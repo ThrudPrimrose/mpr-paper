@@ -2,11 +2,11 @@
 \section{The Canonical Parallel Form}
 \label{sec:model}
 
-\cpf is a target-neutral, parallel-first IR over non-aliasing logical arrays. It separates deterministic parallelism
+\cpf is a target-neutral, parallel-first IR over non-aliasing arrays. It separates deterministic parallelism
 discovery from target-specific schedule search and keeps loop classifications, algebraic operators, legal schedules, and
 hardware lowerings apart. Expressing a program in \cpf simplifies
 compilation and agent tuning along four axes: canonical loop headers remove auxiliary induction variables and negative
-strides, non-aliasing logical arrays keep overlapping slices explicit, lifted operators replace complex imperative nests,
+strides, non-aliasing arrays keep overlapping slices explicit, lifted operators replace complex imperative nests,
 and persistent classifications, input assumptions, guards, and counterexamples travel with the IR (\Cref{tab:outcomes}).
 Serializing a small loop for profitability leaves its \emph{Parallel} classification intact.
 
@@ -40,12 +40,12 @@ for refuted loops, and explicit unresolved-access diagnostics for unknown loops.
 \paragraph{Core IR components}
 \cpf builds on four core constructs (Figure~\ref{fig:teaser}b):
 \begin{enumerate}[label=(\roman*),topsep=1pt,itemsep=1pt]
-    \item \textbf{Logical arrays with assumptions.} Arrays keep multidimensional symbolic shapes, and distinct logical
+    \item \textbf{Non-aliasing arrays with properties.} Arrays keep multidimensional symbolic shapes, and distinct
           arrays do not alias under source rules (C \code|restrict|, Fortran arguments). Pointers into one buffer
-          (\code|&A[i]|, \code|&A[2*i]|) stay subsets of one logical array so dependence analysis decides overlap
+          (\code|&A[i]|, \code|&A[2*i]|) stay subsets of one array so dependence analysis decides overlap
           directly without delinearization~\cite{maslov_delinearization_1992, grosser_delinearization_2015} or
-          pointer-provenance recovery~\cite{lee_reconciling_2018, weber_relaxing_2025} (\Cref{tab:ir-compare}). Each
-          descriptor records bounds (\code|0 <= col[k] < N|), monotonicity (\code|row_ptr|), or injectivity
+          pointer-provenance recovery~\cite{lee_reconciling_2018, weber_relaxing_2025} (\Cref{tab:ir-compare}). Array
+          properties record bounds (\code|0 <= col[k] < N|), monotonicity (\code|row_ptr|), or injectivity
           (\code|nl|, \Cref{fig:qe-addus}).
     \item \textbf{Statements and subset edges.} A statement pairs a computation with accessed subsets,
           $A_0[\Phi_0] \leftarrow f(A_1[\Phi_1], \dots)$, covering affine, polynomial, and indirect subscripts
