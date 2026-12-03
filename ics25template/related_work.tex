@@ -6,11 +6,10 @@
 Source-level parallelizers~\cite{blume_polaris_1995, hall_maximizing_1996, dave_cetus_2009} and interactive
 tools~\cite{kennedy_parascope_1991, liao_suifexplorer_1999} established \texttt{doall}/\texttt{doacross} theory,
 wavefronts, and index set splitting~\cite{ftnautovec, lamport_parallel_1974, wolf_loop_1991, feautrier_affine_1992b,
-lim_maximizing_1997, griebl_splitting_2000}. Polygeist lowers C to polyhedral MLIR for Pluto~\cite{moses_polygeist_2021}, while
-Halide~\cite{ragan-kelley_halide_2013} and Tiramisu~\cite{baghdadi_tiramisu_2019} decouple algorithms from schedules.
-Unlike affine parallelizers that emit one fixed build (rejecting 27\%--52\% of LLR kernels and non-affine scatters
-and emitting nested \texttt{floord}/\texttt{ceild} bounds) or scheduling languages with manual schedules, \cpf derives
-a target-neutral parallel form.
+lim_maximizing_1997, griebl_splitting_2000}. Polygeist feeds C to Pluto~\cite{moses_polygeist_2021}, and Halide~\cite{ragan-kelley_halide_2013} and
+Tiramisu~\cite{baghdadi_tiramisu_2019} decouple algorithms from schedules. Unlike affine parallelizers that emit one
+fixed build (rejecting 27\%--52\% of LLR kernels and non-affine scatters) or scheduling languages with manual
+schedules, \cpf derives a target-neutral parallel form.
 
 \paragraph{Parallel IRs and analysis evidence}
 Parallel IRs~\cite{pdg, sarkar_parallel_1994, schardl_tapir_2017, su_parallel-semantics_2026}, MLIR

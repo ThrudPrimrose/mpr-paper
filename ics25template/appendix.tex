@@ -214,3 +214,45 @@ They cover each completed run of the pipeline and assume, without establishing, 
 fixpoints in \Cref{sec:canon}. Lifted $\min$, $\max$, argmin, and argmax assume NaN-free inputs. Lifting an affine
 recurrence composes steps as $(\alpha_2\alpha_1,\,\alpha_2\beta_1+\beta_2)$, which in floating point distributes a
 product over a sum and may introduce rounding differences beyond reassociation.
+
+\section{Repeated-Episode Results}
+\label{app:e3-aa}
+
+\Cref{tab:e3-aa} lists the solve rates, speed-ups, and token costs behind \Cref{fig:e3-model-gap} and the NUMA rerun of
+\Cref{ssec:eval-agents}.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\tablegridsetup
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}l|ll|c|c|c@{}}
+\toptable
+Study & Model / Lang & Kernel & \emph{Source-only} & \emph{CPF-compact}$^\dagger$ & \emph{CPF-uncommented} \\
+\midtable
+\multirow{8}{*}{\shortstack[l]{Pilot\\(facts\\off)}} & \multirow{2}{*}{Qwen3.8 C} & \texttt{gem} & 14 / 0.81 / 1451 & \tabbest{18 / 2.88 / 1321} & -- \\
+& & \texttt{addusxx\_g} & 17 / 1.07 / 1469 & \tabbest{18 / 3.48 / 1357} & -- \\
+\rowsep
+& \multirow{2}{*}{Qwen3.8 HIP} & \texttt{gem} & 16 / 18.6 / 1479 & \tabbest{18 / 23.6 / 1439} & -- \\
+& & \texttt{addusxx\_g} & 10 / 13.1 / 1581 & \tabbest{20 / 295 / 1450} & -- \\
+\rowsep
+& \multirow{2}{*}{OSS-120B C} & \texttt{gem} & 20 / 2.75 / \tabbest{81} & 19 / \tabbest{3.08} / 175 & -- \\
+& & \texttt{addusxx\_g} & 18 / \tabbest{3.54} / \tabbest{213} & 20 / 1.86 / 283 & -- \\
+\rowsep
+& \multirow{2}{*}{OSS-120B HIP} & \texttt{gem} & 19 / \tabbest{35.5} / 325 & 20 / 26.3 / \tabbest{272} & -- \\
+& & \texttt{addusxx\_g} & 18 / 156 / \tabbest{184} & 20 / \tabbest{288} / 258 & -- \\
+\midtable
+\multirow{4}{*}{\shortstack[l]{NUMA\\(facts\\on)}} & \multirow{2}{*}{OSS-120B C} & \texttt{gem} & 20 / 2.86 / \tabbest{112} & 19 / 3.11 / 144 & 19 / \tabbest{3.25} / 152 \\
+& & \texttt{addusxx\_g} & 20 / 5.09 / \tabbest{242} & 19 / 8.93 / 719 & \tabbest{20 / 9.54} / 463 \\
+\rowsep
+& \multirow{2}{*}{OSS-120B HIP} & \texttt{gem} & 15 / 17.8 / \tabbest{186} & 12 / 10.2 / 431 & \tabbest{17 / 26.3} / 394 \\
+& & \texttt{addusxx\_g} & \tabbest{20 / 264 / 325} & 20 / 233 / 523 & 18 / 146 / 398 \\
+\bottable
+\end{tabular}
+\caption{Repeated-episode results (20 episodes/cell) for Qwen3.8-27B (Qwen3.8) and GPT-OSS-120B (OSS-120B):
+\texttt{solved / geo.\ mean speed-up / mean $C^w$ (k)} (unsolved $= 1.0\times$, $^\dagger$pilot C rows used
+\emph{CPF-verbose}). NUMA (120/120 C \& HIP) adds
+\texttt{nl} injectivity (initial code: \texttt{gem} $3.1\times$ C/$41\times$ HIP, \texttt{addusxx\_g}
+$10.4\times$--$11.4\times$ C/$258\times$--$262\times$ HIP).}
+\label{tab:e3-aa}
+\end{table}

@@ -48,9 +48,12 @@ level, and level three assigns the terminal outcome.}
 \label{ssec:normalize}
 
 Stage~1 composes classical normalizations (\Cref{tab:norm-passes}) to undo manual schedules and isolate
-independent statements~\cite{bondhugula_practical_2008}. On Figure~\ref{fig:teaser}a, scalar expansion promotes \code|s|
-to \code|s[i]| and loop distribution separates \code|y[i]| from the CSR dot product, deferring target fusion to
-\Cref{sec:specialization}.
+independent statements~\cite{bondhugula_practical_2008}. Its normal form distributes loops until each perfect nest holds
+one statement and moves each data-dependent condition next to the statement it guards, removing the unrolling, tiling,
+and fusion choices that distinguish equivalent source variants. On Figure~\ref{fig:teaser}a, scalar expansion promotes
+\code|s| to \code|s[i]| and loop distribution separates \code|y[i]| from the CSR dot product. After Stage~3 classifies
+each nest, fusion recombines Parallel Loops maximally and moves loop-invariant guards out of the fused loops;
+\Cref{sec:specialization} adds target-specific fusion.
 
 \begin{table}[t]
 \centering

@@ -207,73 +207,48 @@ contractions and 3 conditional reductions), validates outputs (rel.\ $L_\infty$ 
 
 \paragraph{Breadth across 40 LLR kernels (\texttt{llr40})}
 Before any agent edit, the verified \cpf HIP initial code already reaches $30.1\times$ (\emph{CPF-compact},
-$26.5\times$ \emph{CPF-verbose}, single-input check) on all 40 \texttt{llr40} kernels (scores below use the multi-input
-grading of \Cref{ssec:setup}). On C, \cpf raises speed-up over \emph{source-only} ($2.86\times$ vs.\ $2.56\times$, paired $1.12\times$ on GPT-OSS-120B, and $3.39\times$ vs.\
-$2.96\times$, paired $1.15\times$ on Qwen3.8-27B), $C^w$ is neutral for GPT-OSS-120B ($1.004$, $[0.84, 1.19]$,
-\emph{CPF-uncommented} $1.038$) and lower for Qwen3.8-27B ($0.659$, $[0.54, 0.81]$, \emph{CPF-uncommented} $0.752$), while tokens to 90\%
-fall to $0.18\times$ ($5.5\times$ fewer, $[0.10, 0.34]$) on Qwen3.8-27B \emph{CPF-verbose} ($0.25\times$ \emph{CPF-uncommented}) and
-$0.68\times$ on GPT-OSS-120B \emph{CPF-verbose} ($0.50\times$, $[0.37, 0.67]$ \emph{CPF-uncommented}), solving 40/40 on both (vs.\
-40/40 and 38/40 in \emph{source-only}). On HIP, GPT-OSS-120B \emph{CPF-compact} solves 40/40 (vs.\ 39/40) and raises speed-up from
-$17.2\times$ to $33.9\times$ ($1.13\times$ over the initial code, paired $1.97\times$, $[1.30, 3.01]$, 17 wins vs.\ 6 losses),
-while Qwen3.8-27B \emph{CPF-verbose} solves 39/40 (vs.\ 37/40) at $49.3\times$ vs.\ $35.9\times$ (paired $1.37\times$,
-$[1.00, 2.10]$, \emph{CPF-compact} $48.0\times$, $1.60\times$ over the initial code on all 40 and $1.92\times$ on 38 verified
-finals). Tokens to 90\% fall to $0.42\times$--$0.49\times$ on Qwen3.8-27B and $0.56\times$ ($[0.36, 0.86]$) on
-GPT-OSS-120B \emph{CPF-uncommented} ($1.09\times$ \emph{CPF-compact}), while GPT-OSS-120B spends $1.32\times$--$1.51\times$
-total tokens on extra tuning (21--25 vs.\ 14.5 median turns), editing 36--38 of 40 HIP initial codes and beating the
-initial code on 16--27.
+single-input check) on all 40 \texttt{llr40} kernels (scores below use the multi-input grading of \Cref{ssec:setup}).
+On C, \cpf raises speed-up over \emph{source-only} ($2.86\times$ vs.\ $2.56\times$, paired $1.12\times$ on
+GPT-OSS-120B; $3.39\times$ vs.\ $2.96\times$, paired $1.15\times$ on Qwen3.8-27B), $C^w$ is neutral for GPT-OSS-120B
+($1.004$, $[0.84, 1.19]$) and lower for Qwen3.8-27B ($0.659$, $[0.54, 0.81]$), and tokens to 90\% fall to $0.18\times$
+($5.5\times$ fewer, $[0.10, 0.34]$) on Qwen3.8-27B and $0.50\times$--$0.68\times$ on GPT-OSS-120B, solving 40/40 on both
+(vs.\ 40/40 and 38/40). On HIP, GPT-OSS-120B \emph{CPF-compact} solves 40/40 (vs.\ 39/40) and raises speed-up from
+$17.2\times$ to $33.9\times$ (paired $1.97\times$, $[1.30, 3.01]$, 17 wins vs.\ 6 losses), while Qwen3.8-27B
+\emph{CPF-verbose} solves 39/40 (vs.\ 37/40) at $49.3\times$ vs.\ $35.9\times$ (paired $1.37\times$, $[1.00, 2.10]$).
+Tokens to 90\% fall to $0.42\times$--$0.49\times$ on Qwen3.8-27B and $0.56\times$ on GPT-OSS-120B
+\emph{CPF-uncommented}, although GPT-OSS-120B spends $1.32\times$--$1.51\times$ more total tokens on extra tuning.
 
 \paragraph{Depth across 20 repeated episodes on scientific-computing kernels}
-\Cref{tab:e3-aa} reports the 20-episode runs on \texttt{gem} and \texttt{addusxx\_g}. For Qwen3.8-27B, \cpf raises
-solve rates, raises speed-ups by $1.3\times$--$22.5\times$ (matching GPT-OSS-120B on \texttt{addusxx\_g} HIP), and cuts
-mean $C^w$ in all four cells. For GPT-OSS-120B, \cpf cuts median tokens to first pass by $1.1\times$--$3.3\times$ in the
-pilot (31k--111k vs.\ 40.5k--364k). In the NUMA rerun (where \emph{source-only} on \texttt{gem} HIP shifted from 19/20
-to 15/20 once both configurations got the same prompt), \cpf raises speed-up on both C kernels (BH perm.\ $p{=}0.030$ and $p{=}0.0048$, Holm
-Brown--Forsythe $p{=}0.0015$ on \emph{CPF-uncommented}) at $1.3\times$--$3.0\times$ higher $C^w$. On HIP,
-\emph{source-only} reaches the highest \texttt{addusxx\_g} speed-up at the lowest cost by fusing the 5-line scatter,
-and \emph{CPF-uncommented} beats \emph{source-only} on \texttt{gem}. \pending{E3 NUMA: finish Qwen3.8, add
-GLM-5.3-Flash and Kimi-K3.1-Pro (RCP-AIaaS).}
+Starting from \cpf, the two models land close together on \texttt{gem} and \texttt{addusxx\_g}
+(\Cref{fig:e3-model-gap}\ifsubmission\else, \Cref{app:e3-aa}\fi). In the pilot, the ratio of the two models' geometric-mean
+speed-ups falls from $1.91\times$--$11.9\times$ on \emph{source-only} to $1.02\times$--$1.87\times$ on \cpf, and the
+spread of log speed-ups across episodes falls in 6 of 8 cells. The remaining $1.87\times$ on \texttt{addusxx\_g} C comes
+from \cpf's fallback reduction without the injectivity fact (see below). For Qwen3.8-27B, \cpf raises solve rates,
+raises speed-ups by $1.3\times$--$22.5\times$, and cuts mean $C^w$ in
+all four cells. For GPT-OSS-120B, \cpf cuts median tokens to first pass by $1.1\times$--$3.3\times$ in the
+pilot. In the NUMA rerun, \cpf raises speed-up on both C kernels (BH perm.\ $p{=}0.030$
+and $p{=}0.0048$) at $1.3\times$--$3.0\times$ higher $C^w$, and among solved runs it lowers the spread across episodes
+in all eight comparisons (significant over all runs on \texttt{addusxx\_g} C, Holm Brown--Forsythe $p{=}0.0015$). On
+HIP, \emph{source-only} reaches the highest \texttt{addusxx\_g} speed-up at the lowest cost by fusing the 5-line scatter,
+and \emph{CPF-uncommented} beats \emph{source-only} on \texttt{gem}.
 
-\begin{table}[t]
+\begin{figure}[t]
 \centering
-\scriptsize
-\tablegridsetup
-\setlength{\tabcolsep}{2.2pt}
-\begin{tabular}{@{}l|ll|c|c|c@{}}
-\toptable
-Study & Model / Lang & Kernel & \emph{Source-only} & \emph{CPF-compact}$^\dagger$ & \emph{CPF-uncommented} \\
-\midtable
-\multirow{8}{*}{\shortstack[l]{Pilot\\(facts\\off)}} & \multirow{2}{*}{Qwen3.8 C} & \texttt{gem} & 14 / 0.81 / 1451 & \tabbest{18 / 2.88 / 1321} & -- \\
-& & \texttt{addusxx\_g} & 17 / 1.07 / 1469 & \tabbest{18 / 3.48 / 1357} & -- \\
-\rowsep
-& \multirow{2}{*}{Qwen3.8 HIP} & \texttt{gem} & 16 / 18.6 / 1479 & \tabbest{18 / 23.6 / 1439} & -- \\
-& & \texttt{addusxx\_g} & 10 / 13.1 / 1581 & \tabbest{20 / 295 / 1450} & -- \\
-\rowsep
-& \multirow{2}{*}{OSS-120B C} & \texttt{gem} & 20 / 2.75 / \tabbest{81} & 19 / \tabbest{3.08} / 175 & -- \\
-& & \texttt{addusxx\_g} & 18 / \tabbest{3.54} / \tabbest{213} & 20 / 1.86 / 283 & -- \\
-\rowsep
-& \multirow{2}{*}{OSS-120B HIP} & \texttt{gem} & 19 / \tabbest{35.5} / 325 & 20 / 26.3 / \tabbest{272} & -- \\
-& & \texttt{addusxx\_g} & 18 / 156 / \tabbest{184} & 20 / \tabbest{288} / 258 & -- \\
-\midtable
-\multirow{4}{*}{\shortstack[l]{NUMA\\(facts\\on)}} & \multirow{2}{*}{OSS-120B C} & \texttt{gem} & 20 / 2.86 / \tabbest{112} & 19 / 3.11 / 144 & 19 / \tabbest{3.25} / 152 \\
-& & \texttt{addusxx\_g} & 20 / 5.09 / \tabbest{242} & 19 / 8.93 / 719 & \tabbest{20 / 9.54} / 463 \\
-\rowsep
-& \multirow{2}{*}{OSS-120B HIP} & \texttt{gem} & 15 / 17.8 / \tabbest{186} & 12 / 10.2 / 431 & \tabbest{17 / 26.3} / 394 \\
-& & \texttt{addusxx\_g} & \tabbest{20 / 264 / 325} & 20 / 233 / 523 & 18 / 146 / 398 \\
-\bottable
-\end{tabular}
-\caption{Repeated-episode results (20 episodes/cell) for Qwen3.8-27B (Qwen3.8) and GPT-OSS-120B (OSS-120B):
-\texttt{solved / geo.\ mean speed-up / mean $C^w$ (k)} (unsolved $= 1.0\times$, $^\dagger$pilot C rows used
-\emph{CPF-verbose}). NUMA (120/120 C \& HIP) adds
-\texttt{nl} injectivity (initial code: \texttt{gem} $3.1\times$ C/$41\times$ HIP, \texttt{addusxx\_g}
-$10.4\times$--$11.4\times$ C/$258\times$--$262\times$ HIP).}
-\label{tab:e3-aa}
-\end{table}
+\includegraphics[width=\linewidth]{figs/e3-model-gap}
+\caption{Pilot speed-ups of two models (20 episodes per cell; large marks: geometric means): from source they land up to
+$11.9\times$ apart, from \cpf within $1.87\times$.}
+\label{fig:e3-model-gap}
+\Description{Four cells on the x-axis (gem C, addusxx_g C, gem HIP, addusxx_g HIP), each with a source-only column
+(hollow geometric-mean markers) and a CPF column (filled markers); circles are GPT-OSS-120B, triangles Qwen3.8-27B, and
+small marks are the 20 episodes per model. The ratio of the two models' geometric means is printed above each column:
+3.40, 3.32, 1.91, and 11.86 on source-only against 1.07, 1.87, 1.11, and 1.02 on CPF.}
+\end{figure}
 
 \paragraph{Parallel code from the IR versus inline comments}
 Agents benefit primarily from the parallel code that the IR generates (verified parallel loops, lifted operators, and
 owner-computes code, present in both \emph{CPF-compact} and \emph{CPF-uncommented}) rather than from inline comments. On
 \texttt{llr40}, \emph{CPF-verbose} did not raise speed-up over \emph{CPF-uncommented} ($0.95\times$ C, $0.93\times$ HIP)
-and added 2 median turns. In the NUMA rows of \Cref{tab:e3-aa}, stripping comments keeps C speed-up ($10.02\times$ on
+and added 2 median turns. In the NUMA rerun, stripping comments keeps C speed-up ($10.02\times$ on
 solved \texttt{addusxx\_g} runs), cuts \texttt{addusxx\_g} C cost, and avoids the \texttt{gem} HIP solve drop, where 8
 failed edits at $1.0\times$ depress the geometric mean even as solved runs reach $47.7\times$ vs.\
 $46.8\times$/$46.6\times$. Input assumptions in the IR show a contrast within one row on \texttt{addusxx\_g} C. With the injectivity fact
