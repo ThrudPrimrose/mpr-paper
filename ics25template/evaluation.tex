@@ -15,7 +15,7 @@ CPU, GPU, and agent runs use \clusterA nodes with four AMD Instinct MI300A proce
 processor, 96 CPU cores/node) in pinned containers (GCC~16.2, Clang~22.1 with Polly, ROCm~7.2.0, Pluto
 \texttt{dc462163}, PPCG \texttt{7cbf7852}, Python~3.12.3, Numba~0.68.0, Triton~3.6.0, Z3~5.1.0, islpy~2026.2.2, Claude
 Code~2.1.303, vLLM~0.28.0, and \dacecpf). Multi-compiler C runs use dual-socket AMD EPYC~7742 nodes (AVX2) with
-GCC~16.2, Clang~22.1, Intel ICX~2026.1, NVIDIA NVHPC~26.9, and AMD AOCC~6.0 (MI300A in \Cref{fig:teaser}: ICX~2026.2, NVHPC~26.11). Compiler evaluations span 441
+GCC~16.2, Clang~22.1, Intel ICX~2026.2, NVIDIA NVHPC~26.11, and AMD AOCC~6.0. Compiler evaluations span 441
 HPCAgent-Bench~\cite{budanaz_hpcagent-bench_2026} kernels: 262 loop-level reasoning (LLR) kernels (249 single-nest,
 combining TSVC~\cite{callahan_vectorizing_1988, maleki_evaluation_2011} with fusion, wavefront, scan, argmax,
 anti-dependence, and scatter patterns) and 179 scientific-computing kernels. Five-compiler evaluations span 45 LLR source variants of 17
@@ -61,21 +61,21 @@ no-fast-math \texttt{-O3}, EPYC~7742: on the original source only some compilers
 CPF-lowered C on the right, each with 20 markers for five compilers (colors) and four source variants of the sum
 computation (shapes: a scalar accumulator, accumulation into the output in memory, a loop unrolled four times with a
 manual index counter, and eleven partial sums). Source runtimes range from
-0.74 to 2.02 ms, a 2.73 times spread, with only a few compiler and variant pairs fast. CPF runtimes range from 0.75 to
-0.87 ms, a 1.17 times spread.}
+0.78 to 2.04 ms, a 2.60 times spread, with only a few compiler and variant pairs fast. CPF runtimes range from 0.79 to
+0.91 ms, a 1.15 times spread.}
 \end{figure}
 
 Every tested production C compiler runs faster and more consistently on \cpf-lowered C than on original source
 (\Cref{fig:e5-spellings}). Across GCC, Clang, ICX, NVHPC, and AOCC over 17 verified LLR computations (45
 source variants, fixed at 1 thread to isolate per-core canonicalization and SIMD from OpenMP runtimes while
 \Cref{ssec:eval-compilers,ssec:eval-apps} test multicore scaling, no-fast-math \texttt{-O3}), geometric-mean per-computation
-worst-to-best runtime ratios drop from $1.73\times$--$1.81\times$ on direct source to $1.05\times$--$1.13\times$ after
-\cpf: a $1.57\times$--$1.69\times$ reduction whose 10{,}000-resample computation-bootstrap 95\% CIs stay strictly
-above $1.0\times$ (lower bounds $1.09\times$--$1.14\times$, upper $2.52\times$--$2.87\times$). Geometric-mean computation
-speed-ups reach $1.50\times$--$1.59\times$ across all five compilers (bootstrap lower bounds $1.07\times$--$1.11\times$,
-median $1.00\times$--$1.01\times$, $1.22\times$--$1.29\times$ excluding
+worst-to-best runtime ratios drop from $1.80\times$--$1.85\times$ on direct source to $1.05\times$--$1.15\times$ after
+\cpf: a $1.59\times$--$1.73\times$ reduction whose 10{,}000-resample computation-bootstrap 95\% CIs stay strictly
+above $1.0\times$ (lower bounds $1.10\times$--$1.15\times$, upper $2.51\times$--$2.97\times$). Geometric-mean computation
+speed-ups reach $1.52\times$--$1.60\times$ across all five compilers (bootstrap lower bounds $1.06\times$--$1.11\times$,
+median $1.00\times$--$1.01\times$, $1.23\times$--$1.30\times$ excluding
 \texttt{jacobi2d\_\allowbreak{}sweep\_\allowbreak{}copy}). Slow source variants speed up while fast ones keep
-their speed, and the sequential stride-2 recurrence remains a counterexample ($2.14\times$ worst-to-best ratio,
+their speed, and the sequential stride-2 recurrence remains a counterexample ($2.39\times$ worst-to-best ratio,
 $1.00\times$ speed-up).
 
 \begin{figure*}[t]
@@ -90,14 +90,14 @@ $1.5\times$ interquartile-range (IQR) whiskers, and geometric means with 95\% CI
 Concrete Jacobi2D and reduction variants explain these gains. In \texttt{jacobi2d\_\allowbreak{}sweep\_\allowbreak{}copy},
 \texttt{jacobi\_\allowbreak{}2d\_\allowbreak{}tile\_\allowbreak{}swapped\_\allowbreak{}dims} leaves an inner loop
 striding by $N$. \cpf removes the manual tiling and restores contiguous innermost traversal, cutting medians from
-140--195\,ms down to 0.61--0.68\,ms across all five compilers. The sum computation shows the pattern
-(\Cref{fig:e5-spellings}): its four source variants take 0.74--2.02\,ms across the five compilers ($2.73\times$
+148--197\,ms down to 0.60--0.66\,ms across all five compilers. The sum computation shows the pattern
+(\Cref{fig:e5-spellings}): its four source variants take 0.78--2.04\,ms across the five compilers ($2.60\times$
 spread), and only NVHPC runs the scalar sum fast, likely by reassociating it without fast-math flags. With \cpf's
-explicit SIMD reduction, all 20 pairs run in 0.75--0.87\,ms ($1.17\times$ spread), $1.64\times$--$2.00\times$
+explicit SIMD reduction, all 20 pairs run in 0.79--0.91\,ms ($1.15\times$ spread), $1.63\times$--$1.98\times$
 faster per compiler. Structurally, 16 of 17 computations (41 of 45 source variants) collapse to matching parallel loop
 structures (all but \texttt{shift\_add}). Under matched \texttt{-ffast-math}, \cpf reduces the worst-to-best ratio
-by $1.56\times$--$1.66\times$ (95\% bootstrap lower bounds $1.06\times$--$1.14\times$) with $1.44\times$--$1.53\times$
-geometric-mean speed-ups (lower bounds $1.04\times$--$1.08\times$) on all five compilers.
+by $1.57\times$--$1.70\times$ (95\% bootstrap lower bounds $1.07\times$--$1.16\times$) with $1.47\times$--$1.55\times$
+geometric-mean speed-ups (lower bounds $1.05\times$--$1.09\times$) on all five compilers.
 
 \subsection{\dacecpf Auto-Optimization on CPU and GPU}
 \label{ssec:eval-compilers}
@@ -114,7 +114,7 @@ $8.29\times$, and Clang Polly ($0.64\times$, slowed by SCoP rejections and threa
 Four reassociation controls confirm the gain: Numba \code|fastmath| adds only $1.03\times$ (\dacecpf $4.76\times$
 paired, $n{=}260$), auto-parallel GCC \texttt{-ffast-math} adds $1.06\times$ (\dacecpf $3.20\times$ paired, $n{=}261$),
 \dacecpf beats \dace \code|auto_optimize| by $3.39\times$ under identical flags, and the five-compiler worst-to-best ratio under
-\texttt{-ffast-math} drops $1.56\times$--$1.66\times$ (\Cref{ssec:eval-spellings}).
+\texttt{-ffast-math} drops $1.57\times$--$1.70\times$ (\Cref{ssec:eval-spellings}).
 
 \paragraph{GPU (MI300A)}
 On the MI300A GPU, \dacecpf beats \dace \code|auto_optimize| ($4.03\times$ over Numba) by $10.86\times$ on the identical
