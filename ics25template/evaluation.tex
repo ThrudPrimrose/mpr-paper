@@ -15,7 +15,7 @@ CPU, GPU, and agent runs use \clusterA nodes with four AMD Instinct MI300A proce
 processor, 96 CPU cores/node) in pinned containers (GCC~16.2, Clang~22.1 with Polly, ROCm~7.2.0, Pluto
 \texttt{dc462163}, PPCG \texttt{7cbf7852}, Python~3.12.3, Numba~0.68.0, Triton~3.6.0, Z3~5.1.0, islpy~2026.2.2, Claude
 Code~2.1.303, vLLM~0.28.0, and \dacecpf). Multi-compiler C runs use dual-socket AMD EPYC~7742 nodes (AVX2) with
-GCC~16.2, Clang~22.1, Intel ICX~2026.1, NVIDIA NVHPC~26.9, and AMD AOCC~6.0. Compiler evaluations span 441
+GCC~16.2, Clang~22.1, Intel ICX~2026.1, NVIDIA NVHPC~26.9, and AMD AOCC~6.0 (MI300A in \Cref{fig:teaser}: ICX~2026.2, NVHPC~26.11). Compiler evaluations span 441
 HPCAgent-Bench~\cite{budanaz_hpcagent-bench_2026} kernels: 262 loop-level reasoning (LLR) kernels (249 single-nest,
 combining TSVC~\cite{callahan_vectorizing_1988, maleki_evaluation_2011} with fusion, wavefront, scan, argmax,
 anti-dependence, and scatter patterns) and 179 scientific-computing kernels. Five-compiler evaluations span 45 LLR source variants of 17
