@@ -119,8 +119,9 @@ contract over non-aliasing arrays under explicit invalidation rules (\Cref{sec:m
 compiler analyses and instantiated over the Data-Centric Parallel Programming (\dace) dataflow lifting
 infrastructure~\cite{ben-nun_stateful_2020, calotoiu_lifting_2022}, \cpf introduces the \emph{Analyzable Control Domain
 (\acd)} and a deterministic \texttt{Normalize $\to$ Lift $\to$ Derive} pipeline (\Cref{sec:canon}). An \acd covers
-counted loops whose bounds, guards, and subscripts read only unmodified state, enabling order-independent Satisfiability
-Modulo Theories (\smt) conflict queries over affine, polynomial, and indirect accesses uniformly. Each loop carries a
+counted loops whose bounds, guards, and subscripts read only unmodified state; it generalizes the polyhedral Static
+Control Part (SCoP) beyond affine subscripts, enabling order-independent Satisfiability Modulo Theories (\smt) conflict
+queries over affine, polynomial, and indirect subscripts uniformly. Each loop carries a
 persistent classification (\emph{Parallel}, \emph{Conditionally Parallel}, \emph{Sequential} with a concrete counterexample,
 or \emph{Unknown} with a sequential fallback) that feeds stock C compilers, our \dacecpf CPU/GPU auto-optimizer
 (\Cref{sec:specialization}), and coding agents that receive \cpf-lowered verified C, CUDA, or HIP code
