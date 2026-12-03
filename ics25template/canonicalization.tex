@@ -23,6 +23,18 @@ results of the stages (\Cref{lem:acd-body} and \Cref{prop:lifting,prop:outcome},
 preserves observable outputs. Front ends raise unstructured control flow to structured loops and branches and reject
 irreducible regions.
 
+\paragraph{Rebuilding \cpf}
+A reimplementation on another IR needs four parts. The first is a host IR that states, for every loop, its iteration
+range and the array elements each statement reads and writes, so that a dependence question can be asked directly (we
+use the \dace \sdfg, \Cref{sec:model}). The second is a fixed sequence of normalizing passes, each of which keeps the
+program's outputs and leaves simpler loops behind (\Cref{ssec:normalize,ssec:lift}). The third is a dependence check
+that escalates from subscript tests to \isl and then to Z3 and stops at the first level that decides
+(\Cref{tab:levels}, \Cref{ssec:derive}). The fourth is a record on every loop that stores its classification with the
+evidence behind it: the level that proved it, its guard, or its counterexample. No part uses a language model or a cost
+model, so equal inputs yield equal \cpf. Compilers then read the record instead of repeating the analysis and check
+again only the loops they create by fusion (\Cref{sec:specialization}), and agents read it as one comment per loop
+(\Cref{sec:agents}).
+
 \begin{table}[t]
 \centering
 \small
