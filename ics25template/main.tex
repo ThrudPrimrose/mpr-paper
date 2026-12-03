@@ -176,7 +176,7 @@
 
 % \ifsubmission follows \icssubmission: the ICS PDF drops the appendices (the call allows none), so references into
 % them name the extended version without a cross-reference link. The arXiv build keeps them with live references.
-% \draftnotes governs the \todo and \warn markers and is off in both; `make draft' sets it.
+% \draftnotes governs the \todo, \warn, and \shriram markers and is off in both; `make draft' sets it.
 % Nothing is deleted.
 \newif\ifsubmission\ifdefined\icssubmission\submissiontrue\else\submissionfalse\fi
 \newif\ifdraftnotes\ifdefined\draftbuild\draftnotestrue\else\draftnotesfalse\fi
