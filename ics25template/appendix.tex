@@ -215,7 +215,7 @@ fixpoints in \Cref{sec:canon}. Lifted $\min$, $\max$, argmin, and argmax assume 
 recurrence composes steps as $(\alpha_2\alpha_1,\,\alpha_2\beta_1+\beta_2)$, which in floating point distributes a
 product over a sum and may introduce rounding differences beyond reassociation.
 
-\section{Repeated-Episode Results}
+\section{Repeated-Run Results}
 \label{app:e3-aa}
 
 \Cref{tab:e3-aa} lists the solve rates, speed-ups, and token costs behind \Cref{fig:e3-model-gap} and the NUMA rerun of
@@ -249,7 +249,7 @@ Study & Model / Lang & Kernel & \emph{Source-only} & \emph{CPF-compact}$^\dagger
 & & \texttt{addusxx\_g} & \tabbest{20 / 264 / 325} & 20 / 233 / 523 & 18 / 146 / 398 \\
 \bottable
 \end{tabular}
-\caption{Repeated-episode results (20 episodes/cell) for Qwen3.8-27B (Qwen3.8) and GPT-OSS-120B (OSS-120B):
+\caption{Repeated-run results (20 runs per cell) for Qwen3.8-27B (Qwen3.8) and GPT-OSS-120B (OSS-120B):
 \texttt{solved / geo.\ mean speed-up / mean $C^w$ (k)} (unsolved $= 1.0\times$, $^\dagger$pilot C rows used
 \emph{CPF-verbose}). NUMA (120/120 C \& HIP) adds
 \texttt{nl} injectivity (initial code: \texttt{gem} $3.1\times$ C/$41\times$ HIP, \texttt{addusxx\_g}
