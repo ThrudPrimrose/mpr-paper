@@ -59,7 +59,8 @@ no-fast-math \texttt{-O3}, EPYC~7742: on the original source only some compilers
 \label{fig:e5-spellings}
 \Description{Two columns of median runtimes in milliseconds on a log axis: original source on the left and
 CPF-lowered C on the right, each with 20 markers for five compilers (colors) and four source variants of the sum
-computation (shapes: TSVC vsumr, TSVC s311, an unrolled counter loop, eleven accumulators). Source runtimes range from
+computation (shapes: a scalar accumulator, accumulation into the output in memory, a loop unrolled four times with a
+manual index counter, and eleven partial sums). Source runtimes range from
 0.74 to 2.02 ms, a 2.73 times spread, with only a few compiler and variant pairs fast. CPF runtimes range from 0.75 to
 0.87 ms, a 1.17 times spread.}
 \end{figure}
