@@ -18,8 +18,8 @@ Code~2.1.303, vLLM~0.28.0, and \dacecpf). Multi-compiler C runs use dual-socket 
 GCC~16.2, Clang~22.1, Intel ICX~2026.1, NVIDIA NVHPC~26.9, and AMD AOCC~6.0. Compiler evaluations span 441
 HPCAgent-Bench~\cite{budanaz_hpcagent-bench_2026} kernels: 262 loop-level reasoning (LLR) kernels (249 single-nest,
 combining TSVC~\cite{callahan_vectorizing_1988, maleki_evaluation_2011} with fusion, wavefront, scan, argmax,
-anti-dependence, and scatter patterns) and 179 scientific-computing kernels. Five-compiler evaluations span 45 LLR kernels in 17
-verified equivalence families, and agent studies pair 40-kernel breadth (\texttt{llr40}, C and HIP) with 20-episode
+anti-dependence, and scatter patterns) and 179 scientific-computing kernels. Five-compiler evaluations span 45 LLR source variants of 17
+verified computations, and agent studies pair 40-kernel breadth (\texttt{llr40}, C and HIP) with 20-episode
 depth on two scientific-computing kernels (\texttt{gem} and \texttt{addusxx\_g}).
 
 \paragraph{Baselines and validation}
@@ -54,27 +54,25 @@ and Fisher, independent permutation, Welch/Newcombe TOST, and Holm Brown--Forsyt
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/e5-spellings}
-\caption{Five stock C compilers on original (open) vs.\ \cpf-lowered C (filled) source across 17 equivalence families
-(45 variants, 1 thread, no-fast-math \texttt{-O3}, EPYC~7742): worst-to-best runtime ratios (left) and median runtimes
-of \texttt{tsvc\_2\_vsumr} (right). Top labels give geometric-mean speed-ups.}
+\caption{Five C compilers on the four source variants of the sum computation (open) and their \cpf-lowered C (filled),
+1 thread, no-fast-math \texttt{-O3}, EPYC~7742: source runtimes spread up to $2.62\times$, \cpf ones $1.08\times$.}
 \label{fig:e5-spellings}
-\Description{Left panel: source and CPF-lowered C worst-to-best runtime ratio clusters for Jacobi2D and all 17 families.
-Five open, compiler-colored source markers near 10 for Jacobi2D fall to five filled markers near 1 for CPF-lowered C.
-Across all families, source markers from 1.73 to 1.81 fall to CPF-lowered C markers from 1.05 to 1.13. Right panel:
-median runtimes of tsvc_2_vsumr, where NVHPC alone runs the source in 0.74 ms and the other four compilers take about
-1.92 to 1.96 ms, while all five run CPF-lowered C in 0.75 to 0.84 ms. Speed-up labels are 6.14, 1.53, and 2.00 times.}
+\Description{One panel with five compilers on the x axis and median runtime in milliseconds on a log y axis. For each
+compiler, four open gray markers show the source variants of the sum computation (TSVC vsumr, TSVC s311, an unrolled
+counter loop, and eleven accumulators) between 0.74 and 2.02 ms, and four filled blue markers show the same variants
+after CPF between 0.75 and 0.87 ms. Speed-up labels read 2.00, 1.97, 1.85, 1.64, and 1.93 times.}
 \end{figure}
 
 Every tested production C compiler runs faster and more consistently on \cpf-lowered C than on original source
-(\Cref{fig:e5-spellings}). Across GCC, Clang, ICX, NVHPC, and AOCC over 17 verified LLR equivalence families (45
-variants, fixed at 1 thread to isolate per-core canonicalization and SIMD from OpenMP runtimes while
-\Cref{ssec:eval-compilers,ssec:eval-apps} test multicore scaling, no-fast-math \texttt{-O3}), geometric-mean per-family
+(\Cref{fig:e5-spellings}). Across GCC, Clang, ICX, NVHPC, and AOCC over 17 verified LLR computations (45
+source variants, fixed at 1 thread to isolate per-core canonicalization and SIMD from OpenMP runtimes while
+\Cref{ssec:eval-compilers,ssec:eval-apps} test multicore scaling, no-fast-math \texttt{-O3}), geometric-mean per-computation
 worst-to-best runtime ratios drop from $1.73\times$--$1.81\times$ on direct source to $1.05\times$--$1.13\times$ after
-\cpf: a $1.57\times$--$1.69\times$ reduction whose 10{,}000-resample family-bootstrap 95\% CIs stay strictly
-above $1.0\times$ (lower bounds $1.09\times$--$1.14\times$, upper $2.52\times$--$2.87\times$). Geometric-mean family
+\cpf: a $1.57\times$--$1.69\times$ reduction whose 10{,}000-resample computation-bootstrap 95\% CIs stay strictly
+above $1.0\times$ (lower bounds $1.09\times$--$1.14\times$, upper $2.52\times$--$2.87\times$). Geometric-mean computation
 speed-ups reach $1.50\times$--$1.59\times$ across all five compilers (bootstrap lower bounds $1.07\times$--$1.11\times$,
 median $1.00\times$--$1.01\times$, $1.22\times$--$1.29\times$ excluding
-\texttt{jacobi2d\_\allowbreak{}sweep\_\allowbreak{}copy}). Slow variants speed up while fast variants keep
+\texttt{jacobi2d\_\allowbreak{}sweep\_\allowbreak{}copy}). Slow source variants speed up while fast ones keep
 their speed, and the sequential stride-2 recurrence remains a counterexample ($2.14\times$ worst-to-best ratio,
 $1.00\times$ speed-up).
 
@@ -91,10 +89,10 @@ Concrete Jacobi2D and reduction variants explain these gains. In \texttt{jacobi2
 \texttt{jacobi\_\allowbreak{}2d\_\allowbreak{}tile\_\allowbreak{}swapped\_\allowbreak{}dims} leaves an inner loop
 striding by $N$. \cpf removes the manual tiling and restores contiguous innermost traversal, cutting medians from
 140--195\,ms down to 0.61--0.68\,ms across all five compilers. On \texttt{sum/tsvc\_\allowbreak{}2\_\allowbreak{}vsumr},
-only NVHPC matches \cpf from direct source (0.741\,ms vs.\ 0.748\,ms, \Cref{fig:e5-spellings} right), whereas GCC,
+only NVHPC matches \cpf from direct source (0.741\,ms vs.\ 0.748\,ms, \Cref{fig:e5-spellings}), whereas GCC,
 Clang, ICX, and AOCC gain $2.29\times$--$2.48\times$ from \cpf's explicit SIMD reduction, speeding up the \texttt{sum}
-family by $1.64\times$--$2.00\times$. NVHPC likely reassociates the floating-point reduction even without fast-math
-flags. Structurally, 16 of 17 families (41 of 45 variants) collapse to matching parallel loop
+computation by $1.64\times$--$2.00\times$. NVHPC likely reassociates the floating-point reduction even without fast-math
+flags. Structurally, 16 of 17 computations (41 of 45 source variants) collapse to matching parallel loop
 structures (all but \texttt{shift\_add}). Under matched \texttt{-ffast-math}, \cpf reduces the worst-to-best ratio
 by $1.56\times$--$1.66\times$ (95\% bootstrap lower bounds $1.06\times$--$1.14\times$) with $1.44\times$--$1.53\times$
 geometric-mean speed-ups (lower bounds $1.04\times$--$1.08\times$) on all five compilers.

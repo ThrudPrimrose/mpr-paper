@@ -135,8 +135,8 @@ In summary, this paper makes three contributions:
           \Cref{fig:s171} and \Cref{ssec:eval-compilers}): an order-independent \acd query and deterministic
           \texttt{Normalize $\to$ Lift $\to$ Derive} pipeline feed five stock C compilers, our \dacecpf CPU/GPU
           auto-optimizer (with atomic-free injective scatters), and the \cpf text output in C and HIP for coding agents.
-    \item \textbf{Multi-consumer evaluation} (\Cref{sec:evaluation}): five C compilers on 17 families of equivalent
-          source variants at one thread ($1.57\times$--$1.69\times$ smaller worst-to-best runtime ratio,
+    \item \textbf{Multi-consumer evaluation} (\Cref{sec:evaluation}): five C compilers on 17 computations written as 45
+          equivalent source variants at one thread ($1.57\times$--$1.69\times$ smaller worst-to-best runtime ratio,
           $1.50\times$--$1.59\times$ speed-up),
           \dacecpf CPU ($4.95\times$) and GPU ($43.7\times$) auto-optimization over 262 MI300A cases, validated CPU
           lowering of three production Fortran kernels, and controlled agent studies separating the parallel code generated from
