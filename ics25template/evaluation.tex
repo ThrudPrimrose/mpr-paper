@@ -117,10 +117,10 @@ paired, $n{=}260$), auto-parallel GCC \texttt{-ffast-math} adds $1.06\times$ (\d
 \texttt{-ffast-math} drops $1.57\times$--$1.70\times$ (\Cref{ssec:eval-spellings}).
 
 \paragraph{GPU (MI300A)}
-On the MI300A GPU, \dacecpf beats \dace \code|auto_optimize| ($4.03\times$ over Numba) by $10.86\times$ on the identical
-backend and outperforms PPCG ($18.0\times$, 126/262 validated) by $1.53\times$ paired on PPCG's 126 affine cases.
-Against 24-core Numba, it reaches $43.7\times$ geometric-mean speed-up (95\% CI $[35.8, 53.4]$), beating Numba on 261 of
-262 cases. Across the 261 mutually validated GPU cases, hand-tuned Triton reference kernels ($49.2\times$ over Numba)
+On the MI300A GPU, \dacecpf reaches a $43.7\times$ geometric-mean speed-up over 24-core Numba (95\% CI $[35.8, 53.4]$),
+beating Numba on 261 of 262 cases. On the identical backend, it beats \dace \code|auto_optimize| ($4.03\times$ over
+Numba) by $10.86\times$, and it outperforms PPCG ($18.0\times$, 126/262 validated) by $1.53\times$ paired on PPCG's 126
+affine cases. Across the 261 mutually validated GPU cases, hand-tuned Triton reference kernels ($49.2\times$ over Numba)
 remain faster overall: \dacecpf's paired geometric-mean ratio against Triton is $0.89\times$ (95\% CI $[0.79, 0.99]$,
 Wilcoxon $p=0.0010$, faster on 105/261 cases, median $0.97\times$, TOST not equivalent within $\pm 1.2\times$). This
 remaining gap to hand-tuned kernels motivates target-specific agent tuning on the \cpf text output
