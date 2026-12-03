@@ -54,13 +54,14 @@ and Fisher, independent permutation, Welch/Newcombe TOST, and Holm Brown--Forsyt
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/e5-spellings}
-\caption{Five C compilers on the four source variants of the sum computation (open) and their \cpf-lowered C (filled),
-1 thread, no-fast-math \texttt{-O3}, EPYC~7742: source runtimes spread up to $2.62\times$, \cpf ones $1.08\times$.}
+\caption{Four source variants of the sum computation (shapes) under five C compilers (colors), source (open) vs.\
+\cpf-lowered C (filled), 1 thread, no-fast-math \texttt{-O3}, EPYC~7742; labels give geometric-mean speed-ups.}
 \label{fig:e5-spellings}
-\Description{One panel with five compilers on the x axis and median runtime in milliseconds on a log y axis. For each
-compiler, four open gray markers show the source variants of the sum computation (TSVC vsumr, TSVC s311, an unrolled
-counter loop, and eleven accumulators) between 0.74 and 2.02 ms, and four filled blue markers show the same variants
-after CPF between 0.75 and 0.87 ms. Speed-up labels read 2.00, 1.97, 1.85, 1.64, and 1.93 times.}
+\Description{One panel with four groups on the x axis, one per source variant of the sum computation (TSVC vsumr,
+TSVC s311, an unrolled counter loop, eleven accumulators), and median runtime in milliseconds on a log y axis. In each
+group, five open compiler-colored markers on the left show source runtimes and five filled ones on the right the
+CPF-lowered C, joined by thin lines. Source runtimes lie between 0.74 and 2.02 ms (only NVHPC is fast on vsumr), CPF
+runtimes between 0.75 and 0.87 ms. Speed-up labels read 2.00, 2.37, 2.37, and 1.09 times.}
 \end{figure}
 
 Every tested production C compiler runs faster and more consistently on \cpf-lowered C than on original source
