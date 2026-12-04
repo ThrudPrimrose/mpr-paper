@@ -103,12 +103,8 @@ speed. Slow variants speed up and fast ones keep their speed; the sequential str
 \label{ssec:eval-cost}
 
 Python graph rewriting, not the solvers, dominates canonicalization time (\Cref{fig:cost}b). Cached
-once per kernel across targets and agent runs, full \dacecpf builds take a median of 11.1\,s on CPU and 18.9\,s on GPU
-(\Cref{fig:cost}a), adding 3.4\,s and 1.5\,s over plain \dace \code|auto_optimize| (7.7\,s and 17.4\,s), while native
-external compilers take 0.2--1.9\,s. Standalone canonicalization takes a median of 0.21\,s per LLR kernel and 1.21\,s per
-scientific-computing kernel (\Cref{fig:cost}b), with Z3 and \isl taking only 2.8\% of canonicalization time on LLR kernels and 0.9\% on
-scientific-computing kernels. Tail latency scales linearly with analyzed loop regions ($0.197$\,s/region, intercept
-$0.671$\,s, $R^2 = 0.940$, \Cref{fig:cost}c): the five slowest scientific-computing kernels (724--2{,}866 regions, expanded from
+once per kernel across targets and agent runs, full \dacecpf builds add 3.4\,s (CPU) and 1.5\,s (GPU) over plain \dace
+\code|auto_optimize| (\Cref{fig:cost}a). Tail latency scales linearly with analyzed loop regions (\Cref{fig:cost}c): the five slowest scientific-computing kernels (724--2{,}866 regions, expanded from
 bulk array operations by normalization) take 137--487\,s in Python subgraph matching, with at most 5.29\,s in Z3
 (LULESH) and 0\,s in Z3/\isl on \texttt{warpx\_field\_gather} (486.7\,s). Counting single-map kernels as parallel, \cpf
 achieves whole-kernel parallelization on 219/262 LLR kernels on CPU (83.6\%), 215/262 on GPU (82.1\%, differing by 3

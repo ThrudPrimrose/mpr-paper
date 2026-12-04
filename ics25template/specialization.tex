@@ -21,7 +21,7 @@ A loop-carried anti-dependence (\Cref{sfig:spec-input}) illustrates how one cano
 CPUs and GPUs (\Cref{fig:specialize-antidep}). Canonicalization copies \code|A[K:N]| into a snapshot array \code|snap|
 (recording its anti-dependence provenance) so all iterations become independent (\Cref{sfig:spec-snap}). GPU
 specialization retains this full copy to expose enough parallel work for thousands of threads. On CPUs, specialization uses the snapshot provenance to split the loop into parallel chunks
-that save only the chunk-boundary values, a buffer independent of $N$ (\Cref{sfig:spec-cpu}\ifsubmission\else, \Cref{app:chunks}\fi). On one MI300A ($N=64$M, $K=8$), each device wins with its own lowering (\Cref{sfig:spec-perf}):
+that save only the chunk-boundary values, a buffer independent of $N$ (\Cref{sfig:spec-cpu}\ifsubmission\else, \Cref{app:chunks}\fi). On MI300A, each device wins with its own lowering (\Cref{sfig:spec-perf}):
 CPU chunks run $6.0\times$ faster and the GPU full copy runs $21.2\times$ faster than sequential C.
 
 \begin{figure}[t]
