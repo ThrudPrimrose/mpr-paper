@@ -2,7 +2,7 @@
 \section{The Canonical Parallel Form}
 \label{sec:model}
 
-\cpf separates deterministic parallelism discovery from target-specific schedule search. \cpf simplifies compilation and agent tuning along four axes: canonical loop headers remove auxiliary induction variables and negative strides, non-aliasing arrays keep overlapping slices explicit, lifted operators replace complex imperative nests, and persistent classifications, input assumptions, guards, and counterexamples travel with the IR (\Cref{tab:outcomes}). Unlike proof-carrying code~\cite{necula_proof-carrying_1997}, \cpf emits no standalone \unsat certificates for an external proof checker: its evidence is the compiler-internal record of \Cref{tab:outcomes}.
+\cpf separates deterministic parallelism discovery from target-specific schedule search. \cpf simplifies compilation and agent tuning along four axes: canonical loop headers remove auxiliary induction variables and negative strides (\Cref{tab:norm-passes}), non-aliasing arrays keep overlapping slices explicit, lifted operators replace complex imperative nests, and persistent classifications, input assumptions, guards, and counterexamples travel with the IR (\Cref{tab:outcomes}). Unlike proof-carrying code~\cite{necula_proof-carrying_1997}, \cpf emits no standalone \unsat certificates for an external proof checker: its evidence is the compiler-internal record of \Cref{tab:outcomes}.
 
 \begin{table}[t]
 \centering
@@ -47,7 +47,7 @@ Unknown & Outside \acd, Z3 limit reached, or a conflict only for some parameter 
           \texttt{while}/early-exit loops outside \acd) and \emph{Unknown} loops run in order. A
           \emph{Conditionally Parallel} loop holds one body with entry guard $P$, lowered via loop versioning
           (\Cref{sec:specialization}).
-    \item \textbf{Library operators.} A fixed catalog of first-class operator nodes with declared parallel evaluation
+    \item \textbf{Lifted operators.} A fixed catalog of first-class operator nodes with declared parallel evaluation
           semantics, not calls into external libraries: \emph{Reductions} ($+$, $\times$, $\min$, $\max$,
           bitwise/logical, conditional, \code|argmin|/\code|argmax|), \emph{Scans} (prefix
           scans~\cite{blelloch_scans_1989} and affine or finite-state recurrences over $\mathbb{R}$ or
@@ -63,31 +63,31 @@ The \cpf contract is independent of its host IR. Our implementation instantiates
 \footnotesize
 \tablegridsetup
 \setlength{\tabcolsep}{1.6pt}
-\begin{tabularx}{\linewidth}{@{}l|cccc|c|>{\RaggedRight\arraybackslash}X@{}}
+\begin{tabularx}{\linewidth}{@{}l|cccc|>{\RaggedRight\arraybackslash}X|c@{}}
 \toptable
- & Sym. & Indir. & Struct. & Par. & Legality & Carried \\
-IR & shapes & index & loops & loops & evidence & state \\
+ & Sym. & Indir. & Struct. & Par. & Carried & Legality \\
+IR & shapes & index & loops & loops & state & evidence \\
 \midtable
-LLVM~\cite{lattner_llvm_2004,llvm_langref_2026} & \featabsent & \featfull & \featpart & \featpart & \featabsent & \featpart{} assume, metadata \\
+LLVM~\cite{lattner_llvm_2004,llvm_langref_2026} & \featabsent & \featfull & \featpart & \featpart & \featpart{} assume, metadata & \featabsent \\
 \rowsep
-MLIR \texttt{affine}~\cite{lattner_mlir_2021} & \featfull & \featabsent & \featfull & \featfull & \featabsent & \featpart{} parallel ops \\
+MLIR \texttt{affine}~\cite{lattner_mlir_2021} & \featfull & \featabsent & \featfull & \featfull & \featpart{} parallel ops & \featabsent \\
 \rowsep
-MLIR \texttt{scf}/\texttt{linalg}~\cite{lattner_mlir_2021} & \featfull & \featfull & \featfull & \featfull & \featabsent & \featpart{} iterator types \\
+Triton~\cite{tillet_triton_2019} & \featpart & \featfull & \featfull & \featpart & \featpart{} loop attributes & \featabsent \\
 \rowsep
-Flang HLFIR~\cite{flang_hlfir_2023,flang_fir_docs} & \featfull & \featfull & \featfull & \featfull & \featabsent & \featpart{} FIR attributes \\
+MLIR \texttt{scf}/\texttt{linalg}~\cite{lattner_mlir_2021} & \featfull & \featfull & \featfull & \featfull & \featpart{} iterator types & \featabsent \\
 \rowsep
-Halide~\cite{ragan-kelley_halide_2013} & \featfull & \featfull & \featfull & \featfull & \featabsent & \featpart{} schedules \\
+Flang HLFIR~\cite{flang_hlfir_2023,flang_fir_docs} & \featfull & \featfull & \featfull & \featfull & \featpart{} FIR attributes & \featabsent \\
 \rowsep
-Triton~\cite{tillet_triton_2019} & \featpart & \featfull & \featfull & \featpart & \featabsent & \featpart{} loop attributes \\
+Halide~\cite{ragan-kelley_halide_2013} & \featfull & \featfull & \featfull & \featfull & \featpart{} schedules & \featabsent \\
 \rowsep
-TensorIR~\cite{feng_tensorir_2023} & \featfull & \featfull & \featfull & \featfull & \featabsent & \featpart{} annotations \\
+TensorIR~\cite{feng_tensorir_2023} & \featfull & \featfull & \featfull & \featfull & \featpart{} annotations & \featabsent \\
 \rowsep
-\dace \sdfg~\cite{ben-nun_stateful_2020} & \featfull & \featfull & \featfull & \featfull & \featabsent & \featpart{} map metadata \\
+\dace \sdfg~\cite{ben-nun_stateful_2020} & \featfull & \featfull & \featfull & \featfull & \featpart{} map metadata & \featabsent \\
 \rowsep
-\cpf & \featfull & \featfull & \featfull & \featfull & \featfull & \featfull{} classifications, assumptions, guards \\
+\cpf & \featfull & \featfull & \featfull & \featfull & \featfull{} classifications, assumptions, guards & \featfull \\
 \bottable
 \end{tabularx}
-\caption{Scoped IR capabilities: \featfull{} available, \featpart{} partial, \featabsent{} outside the core dialect or path; the Carried state column grades each IR \featpart{} (some state, no legality evidence) or \featfull{} (classifications with their proofs, guards, and assumptions). Legality evidence is a per-loop classification recorded in the IR with its proof, guard, or counterexample. LLVM marks parallel loops only through metadata. Triton passes raw pointers (shapes only through block pointers or tensor descriptors) and runs programs in parallel over the launch grid, with sequential loops inside a program.}
+\caption{Scoped IR capabilities: \featfull{} available, \featpart{} partial, \featabsent{} outside the core dialect or path. The Carried state column grades \featpart{} (some state, none of it legality evidence) or \featfull{} (classifications with their proofs, guards, and assumptions); the Legality evidence column records whether any carried state is a per-loop classification with its proof, guard, or counterexample. No IR above \cpf records any: LLVM has no loop operations (natural loops recovered by LoopInfo, parallelism only hinted by metadata), MLIR \texttt{affine} admits only affine subscripts, Triton passes raw pointers (symbolic shapes only through block pointers or tensor descriptors) and parallelizes over the launch grid with sequential loops inside a program, and Flang marks \texttt{do concurrent} loops \texttt{unordered}.}
 \label{tab:ir-compare}
 \end{table}
 
@@ -152,8 +152,15 @@ Index set splitting~\cite{griebl_splitting_2000} & Splits monotone guards (\code
 \label{tab:norm-passes}
 \end{table}
 
-\Cref{lem:acd-body} makes the conflict query well-formed, while Z3~\cite{de_moura_z3_2008} tests whether premises $\Pi$ allow $C_L(\sigma)$ under a resource limit. An \unsat result proves conflict-freedom (\emph{Parallel Loop}). Premises $\Pi$ encode bounds and pairwise array properties instantiated directly on queried access pairs (nondecreasing \code|row_ptr|: $i < i' \implies \texttt{row\_ptr}[i+1] \le \texttt{row\_ptr}[i']$, and injective \code|idx|: $i \neq i' \implies \texttt{idx}[i] \neq \texttt{idx}[i']$). A \sat result yields a counterexample, a runtime guard, or \emph{Unknown} (\Cref{ssec:derive}). Entry guards supply runtime premises statically without speculation or rollback.
+\Cref{lem:acd-body} makes the conflict query well-formed, while Z3~\cite{de_moura_z3_2008} tests, as the \SMT level of \Cref{tab:levels}, whether premises $\Pi$ allow $C_L(\sigma)$ under a resource limit. An \unsat result proves conflict-freedom (\emph{Parallel Loop}). Premises $\Pi$ encode bounds and pairwise array properties instantiated directly on queried access pairs (nondecreasing \code|row_ptr|: $i < i' \implies \texttt{row\_ptr}[i+1] \le \texttt{row\_ptr}[i']$, and injective \code|idx|: $i \neq i' \implies \texttt{idx}[i] \neq \texttt{idx}[i']$). Each premise carries a provenance tier: (i)~\emph{Proven} statically at zero runtime cost~\cite{bhosale_automatic_2021}, (ii)~\emph{Guarded} at entry via $O(1)$ scalar or $O(N)$ linear array checks (\code|inc != 0|, nondecreasing \code|row_ptr|~\cite{saltz_runtime_1991}), or (iii)~\emph{Declared} by the caller or language rules (C \code|restrict|, Fortran non-aliasing, overflow-free indexing, reassociation, and caller assertions such as line~2 of Figure~\ref{fig:teaser}a). A \sat result yields a counterexample, a runtime guard, or \emph{Unknown} (\Cref{ssec:derive}). Entry guards supply runtime premises statically without speculation or rollback.
 
 
 \paragraph{CPF invariants and invalidation rules}
 After canonicalization (\Cref{sec:canon}) and dead-code elimination, a graph is in \cpf when (i)~remaining orderings are true \raw dependences, \war/\waw outside array renaming, structural control, or unresolved sequential fallbacks, (ii)~every loop carries a classification of \Cref{tab:outcomes} with evidence, and (iii)~lifted operators satisfy their side conditions. A normal form that fixes loop order is not frozen: consumers may keep rewriting \cpf provided every rewritten loop still carries valid evidence, and the invalidation rules grade what each rewrite owes that evidence.
+\begin{itemize}[topsep=1pt,itemsep=1pt]
+    \item \textbf{Preserved:} thread/block mapping and \texttt{doall}/reduction strip-mining keep classifications intact (wavefronts tile along their skew); evidence passes through unchanged.
+    \item \textbf{Updated:} parallel interchange moves the \texttt{doall} and reduction axes; the classification stands and only its metadata moves.
+    \item \textbf{Re-verified:} fusion (conjoining entry guards) and sequential interchange can change legality itself, so the affected loops are re-analyzed before their evidence is trusted again.
+    \item \textbf{Invalidated:} layout and subscript rewrites mark the assumptions they touch as stale and re-verify those assumptions' scope, the per-assumption form of the admissibility obligation above.
+\end{itemize}
+When \cpf lowers to C, CUDA, or HIP, per-loop legality comments summarize this evidence, and in our agent studies (\Cref{sec:agents}) an external judge checks agent submissions directly against these claims.

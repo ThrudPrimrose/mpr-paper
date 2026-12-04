@@ -254,11 +254,11 @@
 \newenvironment{draftfade}{\par\color{gray!50}}{\par}
 
 % Table grid helpers: dark outer/header rules, lighter internal row and column rules, no outer side borders.
-\newcommand{\toptable}{\arrayrulecolor{black}\toprule\arrayrulecolor{cpfrule}}
-\newcommand{\midtable}{\arrayrulecolor{black}\midrule\arrayrulecolor{cpfrule}}
+\newcommand{\toptable}{\arrayrulecolor{black}\toprule\arrayrulecolor{codeln}}
+\newcommand{\midtable}{\arrayrulecolor{black}\midrule\arrayrulecolor{codeln}}
 \newcommand{\bottable}{\arrayrulecolor{black}\bottomrule\arrayrulecolor{black}}
-\newcommand{\rowsep}{\arrayrulecolor{cpfrule}\hline}
-\newcommand{\tablegridsetup}{\setlength{\aboverulesep}{0pt}\setlength{\belowrulesep}{0pt}\renewcommand{\arraystretch}{1.18}\arrayrulecolor{cpfrule}}
+\newcommand{\rowsep}{\arrayrulecolor{codeln}\hline}
+\newcommand{\tablegridsetup}{\setlength{\aboverulesep}{0pt}\setlength{\belowrulesep}{0pt}\renewcommand{\arraystretch}{1.18}\arrayrulecolor{codeln}}
 % Symbols carry table meaning independently of color; bold green marks a better value in a stated direction.
 \newcommand{\featfull}{\textcolor{codedesc}{\ding{51}}}
 \newcommand{\featpart}{\textcolor{orange!85!black}{\raisebox{0.12ex}{\boldmath$\circ$}}}

@@ -2,27 +2,13 @@
 \section{Consuming \cpf in Compilers}
 \label{sec:specialization}
 
-One target-neutral \cpf IR serves two kinds of compilers (\Cref{sec:model,sec:canon}). Five stock C compilers compile
-simplified C with OpenMP (\Cref{fig:e5-spellings}), while \dacecpf (our \dace auto-optimizer consuming \cpf,
-analogous to \dace \code|auto_optimize|) maps \cpf onto multicore CPUs and GPUs separately (\Cref{ssec:eval-compilers}). Specialization reuses the recorded loop classifications unchanged. Code generation lowers every Conditionally Parallel Loop via loop versioning
-(\texttt{if (}$P$\texttt{) parallel else sequential}), collapsing the branch statically whenever $P$ resolves at
-compile time, while wavefront loops tile along their recorded skew into ordered tile diagonals (\extref{app:outcome}).
+One target-neutral \cpf IR serves two kinds of compilers (\Cref{sec:model,sec:canon}): five stock C compilers compile simplified C with OpenMP (\Cref{fig:e5-spellings}), and \dacecpf, our \dace auto-optimizer consuming \cpf (analogous to \dace \code|auto_optimize|), maps \cpf onto multicore CPUs and GPUs (\Cref{ssec:eval-compilers}). Both reuse the recorded classifications unchanged: every Conditionally Parallel Loop lowers via loop versioning (\texttt{if (}$P$\texttt{) parallel else sequential}), collapsing the branch statically whenever $P$ resolves at compile time, and wavefront loops tile along their recorded skew into ordered tile diagonals (\extref{app:outcome}).
 
 \paragraph{Owner-computes mapping for injective scatters}
-When a Parallel Loop accumulates into distinct output elements through affine coordinates or an injective index map,
-specialization eliminates atomic updates via an owner-computes mapping: it interchanges the injective owner index
-outside reduction loops so each thread accumulates in a private scalar register before one write (whereas without
-injectivity, \cpf must fall back to full-grid privatization/reduction or atomics). In Quantum {ESPRESSO}'s
-\texttt{addusxx\_g} (\Cref{fig:qe-addus}), injective \code|nl| collapses G-vector blocks outside the atom loop so each
-owner thread sums atoms locally without atomics (nearly doubling GPT-OSS-120B C speed-up in \Cref{ssec:eval-agents}).
+When a Parallel Loop accumulates into distinct output elements through affine coordinates or an injective index map, specialization eliminates atomics via an owner-computes mapping: it interchanges the injective owner index outside the reduction loops so each thread accumulates in a private register before one write, where without injectivity \cpf falls back to full-grid privatization or atomics. In Quantum {ESPRESSO}'s \texttt{addusxx\_g} (\Cref{fig:qe-addus}), injective \code|nl| collapses G-vector blocks outside the atom loop so each owner thread sums atoms locally without atomics (nearly doubling GPT-OSS-120B C speed-up in \Cref{ssec:eval-agents}).
 
 \paragraph{Target-divergent lowering of one canonical form}
-A loop-carried anti-dependence (\Cref{sfig:spec-input}) illustrates how one canonical \cpf graph lowers differently for
-CPUs and GPUs (\Cref{fig:specialize-antidep}). Canonicalization copies \code|A[K:N]| into a snapshot array \code|snap|
-(recording its anti-dependence provenance) so all iterations become independent (\Cref{sfig:spec-snap}). GPU
-specialization retains this full copy to expose enough parallel work for thousands of threads. On CPUs, specialization uses the snapshot provenance to split the loop into parallel chunks
-that save only the chunk-boundary values, a buffer independent of $N$ (\Cref{sfig:spec-cpu}\ifsubmission\else, \Cref{app:chunks}\fi). On MI300A, each device wins with its own lowering (\Cref{sfig:spec-perf}):
-CPU chunks run $6.0\times$ faster and the GPU full copy runs $21.2\times$ faster than sequential C.
+A loop-carried anti-dependence (\Cref{sfig:spec-input}) illustrates how one canonical \cpf graph lowers differently for CPUs and GPUs (\Cref{fig:specialize-antidep}). Canonicalization copies \code|A[K:N]| into a snapshot array \code|snap| (recording its anti-dependence provenance) so all iterations become independent (\Cref{sfig:spec-snap}). GPU specialization retains this full copy to expose enough parallel work for thousands of threads. On CPUs, specialization uses the snapshot provenance to split the loop into parallel chunks that save only the chunk-boundary values, a buffer independent of $N$ (\Cref{sfig:spec-cpu}\ifsubmission\else, \Cref{app:chunks}\fi). On MI300A, each device wins with its own lowering (\Cref{sfig:spec-perf}): CPU chunks run $6.0\times$ faster and the GPU full copy $21.2\times$ faster than sequential C.
 
 \begin{figure}[t]
 \centering
@@ -72,24 +58,13 @@ doall c in [0:T]:
 \caption{MI300A runtimes ($N=64$M, $K=8$, medians of 20 runs, 95\% CIs, speed-up vs.\ faster baseline).}
 \label{sfig:spec-perf}
 \end{subfigure}
-\caption{Target-divergent lowering of a loop-carried anti-dependence ($1\le K\le N$): full copy for GPU (b), bounded
-prologue and chunks for CPU (c), and measured MI300A runtimes (d).}
+\caption{Target-divergent lowering of a loop-carried anti-dependence ($1\le K\le N$): full copy for GPU (b), bounded prologue and chunks for CPU (c), and measured MI300A runtimes (d).}
 \label{fig:specialize-antidep}
 \Description{Pseudocode of an anti-dependence as input, with a full copy of the values read ahead for GPU lowering, and with a CPU prologue plus parallel chunks, followed by a bar chart of CPU and GPU runtimes against Numba and sequential C.}
 \end{figure}
 
 \paragraph{CPU and GPU specialization}
-Specialization (i)~maps Parallel Loops to the target: on CPUs to OpenMP loops (collapsed outer loops, \code|simd| inner
-loops, and \code|guided| scheduling for data-dependent trip counts, \Cref{fig:rendered}), and on GPUs to kernels with inner
-reductions per thread block, (ii)~selects target implementations for lifted operators (privatized arrays on CPUs, block
-reductions and scans on GPUs, and vendor BLAS for contractions), and (iii)~sets tile sizes, wavefront tiles included. A
-small loop that runs sequentially for profitability keeps its Parallel classification.
+Specialization (i)~maps Parallel Loops to the target: on CPUs to OpenMP loops (collapsed outer loops, \code|simd| inner loops, and \code|guided| scheduling for data-dependent trip counts, \Cref{fig:rendered}), and on GPUs to kernels with inner reductions per thread block, (ii)~selects target implementations for lifted operators (privatized arrays on CPUs, block reductions and scans on GPUs, and vendor BLAS for contractions), and (iii)~sets tile sizes, wavefront tiles included. A small loop that runs sequentially for profitability keeps its Parallel classification.
 
 \paragraph{Stock-compiler lowering and target code generation}
-Static lowering expands lifted operators once, emitting flat 0-based \code|int64_t| loops with \code|restrict| pointers
-and plain kernel launches (\Cref{fig:rendered}). Stock C compilers then reach consistent SIMD performance across source
-variants (\Cref{fig:e5-spellings}). Polyhedral auto-parallelizers reject 27\%--52\% of the loop-level reasoning
-kernels and non-affine scatters, omit scan lifting and \code|nl| injectivity propagation, and emit nested
-\texttt{floord}/\texttt{ceild} bounds, and \dace \code|auto_optimize| starts $3.39\times$ (CPU) and $10.86\times$ (GPU)
-slower than \dacecpf (\Cref{ssec:eval-compilers}). Lowered \cpf leaves cache blocking, tiling, block shapes, fusion, and
-load balancing open to coding agents (\Cref{sec:agents}).
+Static lowering expands lifted operators once, emitting flat 0-based \code|int64_t| loops with \code|restrict| pointers and plain kernel launches (\Cref{fig:rendered}); stock C compilers then reach consistent SIMD performance across source variants (\Cref{fig:e5-spellings}). Polyhedral auto-parallelizers reject 27\%--52\% of the loop-level reasoning kernels and non-affine scatters, omit scan lifting and \code|nl| injectivity propagation, and emit nested \texttt{floord}/\texttt{ceild} bounds; \dace \code|auto_optimize| starts $3.39\times$ (CPU) and $10.86\times$ (GPU) slower than \dacecpf (\Cref{ssec:eval-compilers}).

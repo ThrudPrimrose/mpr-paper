@@ -2,22 +2,10 @@
 \section{Consuming \cpf in Coding Agents}
 \label{sec:agents}
 
-The same \cpf IR lowers into standalone, numerically verified C, CUDA, or HIP files with a one-line legality
-comment per loop (\Cref{fig:rendered}), which coding agents receive as their initial code. Agents then spend their
-search budget on target-specific schedules instead of on legality analysis. \dace's C/CUDA/HIP emitters generate
-self-contained units with stable C entry points that build with toolchains without \texttt{libdace} or external
-BLAS dependencies. A held-out numerical judge (with no language model) validates all initial code and rejects
-out-of-bounds memory writes before an agent begins tuning.
+The same \cpf IR lowers into standalone, numerically verified C, CUDA, or HIP files with a one-line legality comment per loop (\Cref{fig:rendered}), which coding agents receive as their initial code and then spend their search budget on target-specific schedules instead of legality analysis. \dace's emitters generate self-contained units with stable C entry points, free of \texttt{libdace} or external BLAS dependencies. A held-out numerical judge (no language model) validates all initial code and rejects out-of-bounds writes before an agent begins tuning.
 
 \paragraph{Grading protocol}
-The judge times a submission and its baseline on eight input sizes that a judge-only seed draws from the kernel's
-fuzzed size range, with one warm-up and five interleaved runs per side on fresh input values. Per size, an exact
-two-sided Mann--Whitney test~\cite{mann_test_1947, hoefler_scientific_2015} compares the runtimes, and a Holm
-correction~\cite{holm_simple_1979} across sizes at $\alpha{=}0.05$ keeps the sizes that differ. Other sizes count as
-$1\times$, and the score is the geometric mean over sizes. Every reported submission is timed again in an independent
-job on another node, and the per-size test is stratified over both timings~\cite{van_elteren_combination_1960}. An A/A
-calibration, which grades a baseline against itself, gives a false-credit rate of \pending{A/A false-credit rate under
-mw8x5}.
+The judge times a submission and its baseline on eight input sizes drawn from the kernel's fuzzed size range by a judge-only seed (one warm-up, five interleaved runs per side on fresh inputs). Per size, a two-sided Mann--Whitney test~\cite{mann_test_1947, hoefler_scientific_2015} compares the runtimes and a Holm correction~\cite{holm_simple_1979} across sizes at $\alpha{=}0.05$ keeps the sizes that differ; other sizes count as $1\times$ and the score is the geometric mean over sizes. Every reported submission is re-timed in an independent job on another node, stratifying the per-size test over both timings~\cite{van_elteren_combination_1960}. An A/A calibration, grading a baseline against itself, bounds the false-credit rate at \pending{A/A false-credit rate under mw8x5}.
 
 \begin{figure}[t]
 \begin{lstlisting}[style=codec]
@@ -47,22 +35,13 @@ for (int64_t t = 0; t < T; t += 1) {
     x[i3] = y[i3];
 }
 \end{lstlisting}
-\caption{\cpf-lowered code for agent consumption (C, simplified) lowered from Figure~\ref{fig:teaser}a: scalar
-expansion, \texttt{scan\_sum} lifting, OpenMP pragmas, and one-line per-loop legality comments.}
+\caption{\cpf-lowered code for agent consumption (C, simplified) lowered from Figure~\ref{fig:teaser}a: scalar expansion, \texttt{scan\_sum} lifting, OpenMP pragmas, and one-line per-loop legality comments.}
 \label{fig:rendered}
 \Description{C source for the running example after the complete canonicalization and CPU-specialization pipeline, with a concise one-line legality comment above each loop.}
 \end{figure}
 
 \paragraph{Agent input formats and per-loop legality comments}
-Loop versioning turns every Conditionally Parallel Loop into a guarded parallel copy and a sequential copy. Each emitted loop's comment therefore names one of the other three classifications of \Cref{tab:outcomes} with its evidence (a lifted
-scan reads \emph{parallel}). The agent studies compare three kinds of initial code:
-(i)~\cpf, the C or HIP code \dace emits from \cpf with its per-loop comments, (ii)~\emph{CPF-uncommented}, the same
-code with the comments stripped, and (iii)~\emph{source-only}, the original source. The comments state legality evidence of the verified initial
-code, not schedules, leaving interchange, cache blocking, fusion, and library calls open to the agent.
+Loop versioning turns every Conditionally Parallel Loop into a guarded parallel copy and a sequential copy; each remaining loop's comment names its classification of \Cref{tab:outcomes} with its evidence (a lifted scan reads \emph{parallel}). The agent studies compare three kinds of initial code: (i)~\cpf, the C or HIP code \dace emits from \cpf with its per-loop comments, (ii)~\emph{CPF-uncommented}, the same code with the comments stripped, and (iii)~\emph{source-only}, the original source. The comments state the legality evidence of the verified initial code, not schedules: interchange, cache blocking, fusion, tiling, and library calls stay open to the agent (\Cref{sec:specialization}).
 
 \paragraph{Task prompt and stated input assumptions}
-Every agent session uses one shared prompt with the target language, precision, C-ABI signature, hardware, tolerances,
-and scoring. For \cpf initial code, a short note states that the code is a verified starting point, not a performance
-target, and may be submitted unchanged. Input assumptions (permutation, injective, nondecreasing, nonnegative, and CSR
-structure) appear as identical fixed sentences in \emph{source-only} and \cpf prompts, and \cpf additionally lowers them
-into verified parallel code.
+Every agent session uses one shared prompt with the target language, precision, C-ABI signature, hardware, tolerances, and scoring. For \cpf initial code, a short note states that the code is a verified starting point, not a performance target, and may be submitted unchanged. Input assumptions (permutation, injective, nondecreasing, nonnegative, and CSR structure) appear as identical fixed sentences in \emph{source-only} and \cpf prompts, and \cpf additionally lowers them into verified parallel code.
