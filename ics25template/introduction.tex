@@ -24,15 +24,14 @@ analyze and optimize.
 
 Parallelism legality also depends on input properties absent from source code. Quantum
 {ESPRESSO}~\cite{giannozzi_qe_2017} parallelizes the scatter loop of \Cref{fig:qe-addus} across G-vector blocks because
-\code|nl| is injective (each thread sums atoms into its own cells because distinct G vectors map to distinct grid entries),
+\code|nl| is injective \pending{TODO: double check if any other condition applies on QE code} (each thread sums atoms into its own cells because distinct G vectors map to distinct grid entries),
 a premise neither stated nor checked in code. An agent unaware of this assumption risks writing a racing parallel loop
 that drops updates when indices repeat. We requested 20 single-turn C and 20 HIP optimizations per model without and
-with injectivity stated in the prompt (\Cref{sfig:e8-blind}, distinct from the multi-turn agent runs of
-\Cref{sec:agents,ssec:eval-agents}). For six models, the same compile and syntax-tree checks classified every answer as invalid, parallel, or sequential. Without the assumption, all 124 \emph{Par} answers protected the scatter (103 atomic/sync,
+with injectivity stated in the prompt (\Cref{sfig:e8-blind}). For six models, the same compile and syntax-tree checks classified every answer as invalid, parallel, or sequential. Without the assumption, all 124 \emph{Par} answers protected the scatter (103 atomic/sync,
 19 runtime uniqueness checks, 2 privatized/ordered), whereas some compiling and invalid answers parallelized it
 unprotected. With the assumption stated, no answer raced, yet
 12/20 GPT-OSS-120B HIP answers kept the atomics the assumption makes unnecessary. \emph{Input
-assumptions and preconditions therefore belong inside a compiler IR that lowers verified parallel code before agent tuning.}
+assumptions and preconditions belong inside a compiler IR to enable targeted optimizations.}
 
 \begin{figure}[t]
 \centering
@@ -46,7 +45,7 @@ for iblock in [0:numblock]:
       (*\codedesc{\# assumes (unstated): nl injective (no conflict)}*)
 (*\codehlline*)      rhoc[nl[ig]] += aux[na,ig]*eigts1[na,mill[ig,0]+nr1]
 \end{lstlisting}
-\caption{\texttt{addusxx\_g} (Quantum {ESPRESSO}~7.6, \texttt{PW/src/us\_exx.f90}) scatters ultrasoft augmentation
+\caption{\texttt{addusxx\_g} \pending{TODO: use QE scatter name globally} (Quantum {ESPRESSO}~7.6, \texttt{PW/src/us\_exx.f90}) scatters ultrasoft augmentation
 charge onto the fast Fourier transform (FFT) grid.}
 \label{fig:qe-addus}
 \end{subfigure}
@@ -109,20 +108,17 @@ assumptions, and analysis or refutation evidence inside a parallel-first IR befo
 Conflating discovery with tuning makes performance depend on how the source is written and who reads it. Equivalent
 source variants run $1.76\times$--$1.81\times$ apart (worst-to-best) under five production C compilers with \texttt{-ffast-math}, two open-weight
 agents land up to $11.9\times$ apart on the same kernel while risking silent races. We therefore ask: \emph{can a single parallel-first IR carrying
-legality evidence from analysis serve stock compilers, heterogeneous backends, and coding agents without repeating dependence discovery and thereby make performance independent of the source variant or its reader?} We answer this question with the \emph{Canonical Parallel Form (\cpf)}, a target-neutral IR
+legality evidence from analysis serve compilers and coding agents without repeating dependence discovery and thereby make performance independent of the source variant or its reader?} We answer this question with the \emph{Canonical Parallel Form (\cpf)}, a target-neutral IR
 contract under explicit invalidation rules (\Cref{sec:model}). Built on established
-compiler analyses and instantiated over the Data-Centric Parallel Programming (\dace) dataflow lifting
-infrastructure~\cite{ben-nun_stateful_2020, calotoiu_lifting_2022}, \cpf introduces the \emph{Analyzable Control Domain
+compiler analyses and instantiated over the Data-Centric Parallel Programming (\dace) dataflow framework~\cite{ben-nun_stateful_2020, calotoiu_lifting_2022}. \cpf introduces the \emph{Analyzable Control Domain
 (\acd)} and a deterministic \texttt{Normalize $\to$ Lift $\to$ Derive} pipeline (\Cref{sec:canon}). By extending the polyhedral model to polynomial and indirect subscripts, the \acd lets one Satisfiability Modulo
 Theories (\SMT) query decide whether iterations conflict. Each loop carries a
 persistent classification (\emph{Parallel}, \emph{Conditionally Parallel}, \emph{Sequential} with a concrete counterexample,
-or \emph{Unknown} with a sequential fallback) that feeds stock C compilers, our \dacecpf CPU/GPU auto-optimizer
+or \emph{Unknown} with a sequential fallback) that feeds compilers, our \dacecpf CPU/GPU auto-optimizer
 (\Cref{sec:specialization}), and coding agents that receive \cpf-lowered verified C, CUDA, or HIP code
 (\Cref{sec:agents}). Our Fortran-to-\sdfg pipeline lifts unmodified production Fortran
-from ICON, CloudSC, and Quantum {ESPRESSO} into \cpf, which shows that the IR restrictions of \cpf admit production HPC codes
-(\Cref{ssec:eval-apps}).
-
-In summary, this paper makes three contributions:
+from ICON, CloudSC, and Quantum {ESPRESSO} \pending{TODO: cite} into \cpf, which shows that the IR restrictions of \cpf admit production HPC codes
+(\Cref{ssec:eval-apps}). In summary, this paper makes three contributions:
 \begin{enumerate}[label=(\roman*),topsep=1pt,itemsep=1pt]
     \item \textbf{A parallel-first, evidence-carrying IR} (\Cref{sec:model}, \Cref{ssec:eval-cost}): non-aliasing
           arrays with properties, lifted operators, and provenance-tracked assumptions support four-way loop
