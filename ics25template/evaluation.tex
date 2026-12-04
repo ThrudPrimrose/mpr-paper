@@ -176,8 +176,9 @@ parallel start GPT-OSS-120B does not reach from source. Qwen3.8-27B reaches $37.
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/e3-aa-cells}
-\caption{From \cpf, the two models land closer together in seven of eight cells. Agent runs start from source (grey)
-or from \cpf (blue: \emph{CPF-compact}, \emph{CPF-verbose} in the pilot's C cells), 20 per column, for GPT-OSS-120B (OSS) and Qwen3.8-27B (Qwen). Violins show the
+\caption{From \cpf, the two models land closer together in seven of eight cells. Agent runs start from source (gray)
+or from \cpf (blue on the CPU, red on the GPU: \emph{CPF-compact}, \emph{CPF-verbose} in the pilot's C cells), 20 per
+column, for GPT-OSS-120B (OSS) and Qwen3.8-27B (Qwen). Violins show the
 speed-up over the best baseline per run with the geometric mean and its 95\% CI, and the number under each column counts
 solved runs. Above each cell, the model gap is the ratio of the two models' geometric means from source and from
 \cpf. GEM (electrostatics) and QE Scatter (\texttt{addusxx\_g}, \Cref{fig:qe-addus}) are the pilot, and ICON VT is ICON
