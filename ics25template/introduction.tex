@@ -30,8 +30,8 @@ that drops updates when indices repeat. We requested 20 single-turn C and 20 HIP
 with injectivity stated in the prompt (\Cref{sfig:e8-blind}, distinct from the multi-turn agent runs of
 \Cref{sec:agents,ssec:eval-agents}). For six models, the same compile and syntax-tree checks classified every answer as invalid, parallel, or sequential. Without the assumption, all 124 \emph{Par} answers protected the scatter (103 atomic/sync,
 19 runtime uniqueness checks, 2 privatized/ordered), whereas some compiling and invalid answers parallelized it
-unprotected. With the assumption stated, no answer raced and most \emph{Par} answers switched to atomic-free code, yet
-12/20 GPT-OSS-120B HIP answers kept atomics. \emph{Input
+unprotected. With the assumption stated, no answer raced, yet
+12/20 GPT-OSS-120B HIP answers kept the atomics the assumption makes unnecessary. \emph{Input
 assumptions and preconditions therefore belong inside a compiler IR that lowers verified parallel code before agent tuning.}
 
 \begin{figure}[t]
@@ -59,7 +59,7 @@ charge onto the fast Fourier transform (FFT) grid.}
 \begin{tabular}[t]{@{}ll|cccc|cccc@{}}
 \toptable
 \multirow{2}{*}{Model} & \multirow{2}{*}{Lang} & \multicolumn{4}{c|}{Without assumption} & \multicolumn{4}{c}{With \texttt{nl} injective} \\
-& & Race & Par & Seq & Inv & Race & Par & Seq & Inv \\
+& & Race & Par & Seq & Inv & Race & Par & Seq/Sync & Inv \\
 \midtable
 \multirow{2}{*}{Kimi-K3.1-Pro} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{20} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{18} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{2} \\
  & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{20} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{20} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{0} \\
@@ -67,8 +67,8 @@ charge onto the fast Fourier transform (FFT) grid.}
 \multirow{2}{*}{Kimi-K2.7} & C & \textcolor{red!75!black}{6} & \textcolor{codedesc}{6} & \textcolor{orange!85!black}{4} & \textcolor{red!75!black}{4} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{14} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{6} \\
  & HIP & \textcolor{red!75!black}{2} & \textcolor{codedesc}{18} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{20} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{0} \\
 \rowsep
-\multirow{2}{*}{GPT-OSS-120B} & C & \textcolor{red!75!black}{3} & \textcolor{codedesc}{11} & \textcolor{orange!85!black}{3} & \textcolor{red!75!black}{3} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{17}\,(1*) & \textcolor{orange!85!black}{1} & \textcolor{red!75!black}{2} \\
- & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{18} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{2} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{18}\,(12*) & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{2} \\
+\multirow{2}{*}{GPT-OSS-120B} & C & \textcolor{red!75!black}{3} & \textcolor{codedesc}{11} & \textcolor{orange!85!black}{3} & \textcolor{red!75!black}{3} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{16} & \textcolor{orange!85!black}{2} & \textcolor{red!75!black}{2} \\
+ & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{18} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{2} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{6} & \textcolor{orange!85!black}{12} & \textcolor{red!75!black}{2} \\
 \rowsep
 \multirow{2}{*}{Gemma-4-31B} & C & \textcolor{red!75!black}{1} & \textcolor{codedesc}{19} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{20} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{0} \\
  & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{11} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{9} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{4} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{16} \\
@@ -79,12 +79,12 @@ charge onto the fast Fourier transform (FFT) grid.}
 \multirow{2}{*}{Apertus-70B} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{17} & \textcolor{red!75!black}{3} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{20} & \textcolor{red!75!black}{0} \\
  & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{20} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{3} & \textcolor{red!75!black}{17} \\
 \midtable
-\textbf{Total} & \textbf{240} & \textcolor{red!75!black}{\textbf{15}} & \textcolor{codedesc}{\textbf{124}} & \textcolor{orange!85!black}{\textbf{30}} & \textcolor{red!75!black}{\textbf{71}} & \textcolor{red!75!black}{\textbf{0}} & \textcolor{codedesc}{\textbf{143}}\,\textbf{(13*)} & \textcolor{orange!85!black}{\textbf{26}} & \textcolor{red!75!black}{\textbf{71}} \\
+\textbf{Total} & \textbf{240} & \textcolor{red!75!black}{\textbf{15}} & \textcolor{codedesc}{\textbf{124}} & \textcolor{orange!85!black}{\textbf{30}} & \textcolor{red!75!black}{\textbf{71}} & \textcolor{red!75!black}{\textbf{0}} & \textcolor{codedesc}{\textbf{130}} & \textcolor{orange!85!black}{\textbf{39}} & \textcolor{red!75!black}{\textbf{71}} \\
 \bottable\end{tabular}
 \caption{Audited \texttt{addusxx\_g} answers (20 per language and condition across 6 open-weight models):
 racing parallel code (Race), correct parallel code (Par, green), sequential (Seq, orange), and invalid (Inv) answers,
-with red marking races and invalid code. *Over-synchronized: correct parallel answers that keep atomic updates or array
-reductions the assumption makes unnecessary, counted within Par.}
+with red marking races and invalid code. With the assumption, Seq/Sync also counts over-synchronized answers that keep
+atomic updates or array reductions the assumption makes unnecessary.}
 \label{sfig:e8-blind}
 \end{subfigure}
 \caption{Quantum {ESPRESSO}'s block loop (a) is race-free across G vectors only when \texttt{nl} is
@@ -95,7 +95,7 @@ sequential, or invalid.\shriram{Maybe a separate column with num parameters?}}
 \Description{(a) Python-like loop nest: blocks of G vectors (parallel in QE), atoms, and the G vectors of a block,
 adding each atom's charge to the FFT grid through the index map nl, with the scatter line highlighted. (b) A paired
 table of six models checked identically under C and HIP, comparing answers without the assumption against answers with
-the assumption stated by racing, correct parallel (over-synchronized in parentheses), sequential, and invalid counts.}
+the assumption stated by racing, correct parallel sequential (with the assumption, also over-synchronized), and invalid counts.}
 \end{figure}
 
 Existing compilation and agentic pipelines do not separate parallelism discovery from hardware optimization.
