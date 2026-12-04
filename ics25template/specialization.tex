@@ -40,7 +40,7 @@ for i in [0:N-K]:
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
 snap[K:N] = A[K:N]
-# CPF: parallel -- reads the copy snap, not A[i+K]
+# CPF: parallel: reads the copy snap, not A[i+K]
 doall i in [0:N-K]:
   A[i] = f(A[i], snap[i+K])
 \end{lstlisting}

@@ -25,17 +25,17 @@ for t in [0:T]:
 \figgap
 \figpanel{(b) Canonical Parallel Form with per-loop evidence}
 \begin{lstlisting}[style=codeteaser]
-# CPF: sequential -- counterexample N=1,T=2,K=1, t=0,1
+# CPF: sequential: counterexample N=1,T=2,K=1, t=0,1
 for t in [0:T]:
-  # CPF: parallel (ACD) -- each i writes only s[i]
+  # CPF: parallel (ACD): each i writes only s[i]
   doall i in [0:N]:
     s[i] = 0
 (*\codehlline[Lifted Reduction]*)    @reduce(+, s[i])
 (*\codehlline*)    doall k in [row_ptr[i]:row_ptr[i+1]]:
 (*\codehlline*)      s[i] += val[k] * x[col[k]]
-  # CPF: parallel (L1) -- independent copy
+  # CPF: parallel (L1): independent copy
   y[0:min(K,N)] = s[0:min(K,N)]
-  # CPF: parallel (lifted) -- prefix scan, i >= K
+  # CPF: parallel (lifted): prefix scan, i >= K
 (*\codehlline[Lifted Scan]*)  if K < N:
 (*\codehlline*)    y[K:N] = scan(+, s[K:N], seed=y[K-1])
   x[:] = y
