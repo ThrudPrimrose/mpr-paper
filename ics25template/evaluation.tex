@@ -7,6 +7,15 @@ We evaluate \cpf with compilers and coding agents. First, we measure five C comp
 Second, we measure whether \cpf-lowered code (verified standalone C and HIP files) improves agent correctness
 and performance over repeated agent runs.
 
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/compilers}
+\caption{MI300A speed-ups over 24-core Numba on each baseline's validated LLR subset ($n/\nLLR$), showing quartiles,
+$1.5\times$ interquartile-range (IQR) whiskers, and geometric means with 95\% CIs. \pending{E1/E2 SciComp sweep}.}
+\label{fig:compilers}
+\Description{Two side-by-side horizontal boxplots on a shared log speed-up axis, separated by a dashed line: per-case distributions and geometric means of DaCe-CPF and eleven baselines on CPU and GPU for the LLR kernels, and an empty panel for the pending scientific-computing kernels.}
+\end{figure*}
+
 \subsection{Experimental Setup}
 \label{ssec:setup}
 
@@ -20,6 +29,23 @@ AMD EPYC~7742 nodes. We use \nTotalKernels{} HPCAgent-Bench~\cite{budanaz_hpcage
 patterns such as wavefronts, scans, and scatters, and \nSciComp{} scientific-computing kernels. The five-compiler study uses \nVariants{}
 source variants of \nVariantFamilies{} LLR computations. The agent studies use \nLLRAgent{} LLR kernels (\texttt{llr40}) and 20 repeated runs per cell on four
 kernels: GEM (electrostatics), QE scatter (\Cref{fig:qe-addus}), ICON velocity tendencies (ICON VT), and the CSR running example (Figure~\ref{fig:teaser}a).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/e5-spellings}
+\caption{Four source variants of the sum computation (shapes) under five C compilers (colors), 1 thread,
+\texttt{-O3 -ffast-math}, EPYC~7742: even with reassociation allowed, some compiler and variant pairs run slow on the
+original source (labeled by compiler). After \cpf, all run fast.}
+\label{fig:e5-spellings}
+\Description{Two columns of median runtimes in milliseconds on a linear axis: original source on the left (hollow markers)
+and CPF-lowered C on the right (filled markers), each with 20 markers for five compilers (colors) and four source
+variants of the sum
+computation (shapes: a scalar accumulator, accumulation into the output in memory, a loop unrolled four times with a
+manual index counter, and eleven partial sums). Source runtimes range from
+0.78 to 1.96 ms, a 2.51 times spread, with four compiler and variant pairs slow and labeled: NVHPC twice, AOCC, and
+Clang. CPF runtimes range from 0.79 to
+0.90 ms, a 1.14 times spread.}
+\end{figure}
 
 \paragraph{Baselines and validation}
 We compare \dacecpf against \dace \code|auto_optimize|, Numba~\cite{lam_numba_2015} (24 cores, the speed-up
@@ -44,15 +70,6 @@ cells of 20 runs.
 \subsection{\dacecpf Auto-Optimization on CPU and GPU}
 \label{ssec:eval-compilers}
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\linewidth]{figs/compilers}
-\caption{MI300A speed-ups over 24-core Numba on each baseline's validated LLR subset ($n/\nLLR$), showing quartiles,
-$1.5\times$ interquartile-range (IQR) whiskers, and geometric means with 95\% CIs. \pending{E1/E2 SciComp sweep}.}
-\label{fig:compilers}
-\Description{Two side-by-side horizontal boxplots on a shared log speed-up axis, separated by a dashed line: per-case distributions and geometric means of DaCe-CPF and eleven baselines on CPU and GPU for the LLR kernels, and an empty panel for the pending scientific-computing kernels.}
-\end{figure*}
-
 \paragraph{CPU (24 MI300A cores)}
 \dacecpf reaches a $4.95\times$ geometric-mean speed-up (95\% CI $[4.11, 5.96]$) over 24-core Numba, winning on 214 of
 \nLLR{} cases (\Cref{fig:compilers}). On the identical backend, it beats \dace \code|auto_optimize| by $3.39\times$. Against
@@ -71,23 +88,6 @@ remain faster overall: \dacecpf's paired geometric-mean ratio against Triton is 
 Wilcoxon $p{=}0.0010$, faster on 105/261 cases, median $0.97\times$, not TOST-equivalent within $\pm 1.2\times$). This
 remaining gap to hand-tuned kernels motivates target-specific agent tuning on \cpf-lowered code
 (\pending{E1/E2 SciComp sweep}).
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{figs/e5-spellings}
-\caption{Four source variants of the sum computation (shapes) under five C compilers (colors), 1 thread,
-\texttt{-O3 -ffast-math}, EPYC~7742: even with reassociation allowed, some compiler and variant pairs run slow on the
-original source (labeled by compiler). After \cpf, all run fast.}
-\label{fig:e5-spellings}
-\Description{Two columns of median runtimes in milliseconds on a linear axis: original source on the left (hollow markers)
-and CPF-lowered C on the right (filled markers), each with 20 markers for five compilers (colors) and four source
-variants of the sum
-computation (shapes: a scalar accumulator, accumulation into the output in memory, a loop unrolled four times with a
-manual index counter, and eleven partial sums). Source runtimes range from
-0.78 to 1.96 ms, a 2.51 times spread, with four compiler and variant pairs slow and labeled: NVHPC twice, AOCC, and
-Clang. CPF runtimes range from 0.79 to
-0.90 ms, a 1.14 times spread.}
-\end{figure}
 
 \input{tables/e5}
 
