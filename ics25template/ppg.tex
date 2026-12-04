@@ -2,7 +2,7 @@
 \section{The Canonical Parallel Form}
 \label{sec:model}
 
-\cpf separates deterministic parallelism discovery from target-specific schedule search. \cpf simplifies compilation and agent tuning along four axes: canonical loop headers remove auxiliary induction variables and negative strides (\Cref{tab:norm-passes}), non-aliasing arrays keep overlapping slices explicit, lifted operators replace complex imperative nests, and persistent classifications, input assumptions, guards, and counterexamples travel with the IR (\Cref{tab:outcomes}). Unlike proof-carrying code~\cite{necula_proof-carrying_1997}, \cpf emits no standalone \unsat certificates for an external proof checker: its evidence is the compiler-internal record of \Cref{tab:outcomes}.
+\cpf separates deterministic parallelism discovery from target-specific schedule search, simplifying compilation and agent tuning along four axes: canonical loop headers remove auxiliary induction variables and negative strides (\Cref{tab:norm-passes}), non-aliasing arrays keep overlapping slices explicit, lifted operators replace complex imperative nests, and persistent classifications, input assumptions, guards, and counterexamples travel with the IR (\Cref{tab:outcomes}). Unlike proof-carrying code~\cite{necula_proof-carrying_1997}, \cpf emits no standalone \unsat certificates for an external proof checker: its evidence is the compiler-internal record of \Cref{tab:outcomes}.
 
 \begin{table}[t]
 \centering
@@ -34,7 +34,7 @@ Unknown & Outside \acd, Z3 limit reached, or a conflict only for some parameter 
           (\code|&A[i]|, \code|&A[2*i]|) stay subsets of one array so dependence analysis decides overlap
           directly without delinearization~\cite{maslov_delinearization_1992, grosser_delinearization_2015} or
           pointer-provenance recovery~\cite{lee_reconciling_2018, weber_relaxing_2025} (\Cref{tab:ir-compare}). Array
-          properties record input facts such as bounds (\code|0 <= col[k] < N|), monotonicity (\code|row_ptr|), and
+          properties record input assumptions such as bounds (\code|0 <= col[k] < N|), monotonicity (\code|row_ptr|), and
           injectivity (\code|nl|, \Cref{fig:qe-addus}).
     \item \textbf{Statements and subset edges.} A statement pairs a computation with accessed subsets,
           $A_0[\Phi_0] \leftarrow f(A_1[\Phi_1], \dots)$, similar to the SOAP statement model~\cite{kwasniewski_pebbles_2021}, covering affine, polynomial, and indirect subscripts
@@ -87,7 +87,7 @@ TensorIR~\cite{feng_tensorir_2023} & \featfull & \featfull & \featfull & \featfu
 \cpf & \featfull & \featfull & \featfull & \featfull & \featfull{} classifications, assumptions, guards & \featfull \\
 \bottable
 \end{tabularx}
-\caption{Scoped IR capabilities: \featfull{} available, \featpart{} partial, \featabsent{} outside the core dialect or path. The Carried state column grades \featpart{} (some state, none of it legality evidence) or \featfull{} (classifications with their proofs, guards, and assumptions); the Legality evidence column records whether any carried state is a per-loop classification with its proof, guard, or counterexample. No IR above \cpf records any: LLVM has no loop operations (natural loops recovered by LoopInfo, parallelism only hinted by metadata), MLIR \texttt{affine} admits only affine subscripts, Triton passes raw pointers (symbolic shapes only through block pointers or tensor descriptors) and parallelizes over the launch grid with sequential loops inside a program, and Flang marks \texttt{do concurrent} loops \texttt{unordered}.}
+\caption{Scoped IR capabilities: \featfull{} available, \featpart{} partial, \featabsent{} outside the core dialect or path. The Carried state column grades \featpart{} (some state, none of it legality evidence) or \featfull{} (classifications with their proofs, guards, and assumptions), and the Legality evidence column records whether any carried state is a per-loop classification with its proof, guard, or counterexample. No IR above \cpf records any: LLVM has no loop operations (natural loops recovered by LoopInfo, parallelism only hinted by metadata), MLIR \texttt{affine} admits only affine subscripts, Triton passes raw pointers (symbolic shapes only through block pointers or tensor descriptors) and parallelizes over the launch grid with sequential loops inside a program, and Flang marks \texttt{do concurrent} loops \texttt{unordered}.}
 \label{tab:ir-compare}
 \end{table}
 
@@ -112,7 +112,7 @@ Level & Loops examined & Analysis & Result \\
 \bottable
 \end{tabularx}
 \caption{Parallelism derivation escalates from syntactic dependence tests to \SMT. Unresolved loops advance to the next
-level, and level three assigns the final classification.}
+level, and Level~3 assigns the final classification.}
 \label{tab:levels}
 \end{table}
 
@@ -158,8 +158,8 @@ Index set splitting~\cite{griebl_splitting_2000} & Splits monotone guards (\code
 \paragraph{CPF invariants and invalidation rules}
 After canonicalization (\Cref{sec:canon}) and dead-code elimination, a graph is in \cpf when (i)~remaining orderings are true \raw dependences, \war/\waw outside array renaming, structural control, or unresolved sequential fallbacks, (ii)~every loop carries a classification of \Cref{tab:outcomes} with evidence, and (iii)~lifted operators satisfy their side conditions. A normal form that fixes loop order is not frozen: consumers may keep rewriting \cpf provided every rewritten loop still carries valid evidence, and the invalidation rules grade what each rewrite owes that evidence.
 \begin{itemize}[topsep=1pt,itemsep=1pt]
-    \item \textbf{Preserved:} thread/block mapping and \texttt{doall}/reduction strip-mining keep classifications intact (wavefronts tile along their skew); evidence passes through unchanged.
-    \item \textbf{Updated:} parallel interchange moves the \texttt{doall} and reduction axes; the classification stands and only its metadata moves.
+    \item \textbf{Preserved:} thread/block mapping and \texttt{doall}/reduction strip-mining keep classifications intact (wavefronts tile along their skew), and evidence passes through unchanged.
+    \item \textbf{Updated:} parallel interchange moves the \texttt{doall} and reduction axes, so the classification stands and only its metadata moves.
     \item \textbf{Re-verified:} fusion (conjoining entry guards) and sequential interchange can change legality itself, so the affected loops are re-analyzed before their evidence is trusted again.
     \item \textbf{Invalidated:} layout and subscript rewrites mark the assumptions they touch as stale and re-verify those assumptions' scope, the per-assumption form of the admissibility obligation above.
 \end{itemize}

@@ -39,7 +39,7 @@ else: # CPF: parallel reduction
   a[0] += reduce(+, b[0:N])
 \end{lstlisting}
 \end{minipage}
-\includegraphics[height=28.5mm]{figs/microbench-s171}
+\includegraphics[height=27.5mm]{figs/microbench-s171}
 \caption{Versioned \cpf for TSVC \texttt{s171} ($\mathit{inc}\neq0$ parallel vs.\ $\mathit{inc}=0$ reduction).}
 \label{sfig:s171-versioned}
 \end{subfigure}
@@ -67,7 +67,7 @@ if first >= 0:
   value = a[first]
 \end{lstlisting}
 \end{minipage}
-\includegraphics[height=28.5mm]{figs/microbench-early-break}
+\includegraphics[height=27.5mm]{figs/microbench-early-break}
 \caption{Early-break input lowered to parallel \texttt{find\_first} plus scalar capture.}
 \label{sfig:early-break}
 \end{subfigure}
@@ -95,14 +95,14 @@ When a lift rule's algebraic and whole-loop side conditions hold, replacing the 
 
 Derive classifies the loops that remain after Lift through the three levels of \Cref{tab:levels}.
 
-\paragraph{Level one: dependence tests}
+\paragraph{Level~1: dependence tests}
 Classical dependence tests~\cite{banerjee_dependence_1988} clear the outer CSR loop of Figure~\ref{fig:teaser}b at once.
 
-\paragraph{Level two: \isl skews}
-The Integer Set Library (\isl)~\cite{verdoolaege_isl_2010} tests common skews~\cite{lamport_parallel_1974, wolf_loop_1991} and records a legal tiling skew when rectangular tiling applies (\extref{app:outcome}). A skew may be legal only for nonnegative size parameters, which every admissible input satisfies (\Cref{sec:model}). The implementation runs the Z3 query before the \isl skew search.
+\paragraph{Level~2: \isl skews}
+The Integer Set Library (\isl)~\cite{verdoolaege_isl_2010} tests common skews~\cite{lamport_parallel_1974, wolf_loop_1991} and records a legal tiling skew when rectangular tiling applies (\extref{app:outcome}). A skew may be legal only for nonnegative size parameters, which every admissible input satisfies (\Cref{sec:model}). In practice, our implementation runs the Z3 query before the \isl skew search to prefer direct \texttt{doall} loops over wavefronts.
 
-\paragraph{Level three: \SMT queries over \acds}
-Level three encodes each query under a deterministic step limit (\texttt{rlimit}) over mathematical integers and integer-indexed Z3 arrays (relying on declared overflow-free indexing, with C99/Fortran truncated \code|/|, \code|%| modeled via exact sign-aware truncation-toward-zero constraints) and quantifier-free pairwise instantiations of monotonicity and injectivity. Premises come from properties proven on the code, stated assumptions (injective \code|nl|, or an $O(N{+}M)$ bitset check over codomain size $M$ when guarded), and hoisted $O(1)$ scalar or $O(N)$ linear entry guards ($\mathit{inc}\neq 0$, nondecreasing \code|row_ptr|). Polynomial guards (\code|i*i < N|) and symbolic-stride writes (\code|a[i*inc]| in TSVC~\cite{callahan_vectorizing_1988, maleki_evaluation_2011} \texttt{s171}, \Cref{sfig:s171-versioned}) resolve via loop versioning or index set splitting (re-invoking Stage~2 lifting on split sub-ranges). Both lowerings run faster than sequential C on the MI300A CPU and GPU (\Cref{fig:s171}), except find-first on the CPU when the first hit comes early.
+\paragraph{Level~3: \SMT queries over \acds}
+Level~3 encodes each query under a deterministic step limit (\texttt{rlimit}) over mathematical integers and integer-indexed Z3 arrays (relying on declared overflow-free indexing, with C99/Fortran truncated \code|/|, \code|%| modeled via exact sign-aware truncation-toward-zero constraints) and quantifier-free pairwise instantiations of monotonicity and injectivity. Premises come from properties proven on the code, stated assumptions (injective \code|nl|, or an $O(N{+}M)$ bitset check over codomain size $M$ when guarded), and hoisted $O(1)$ scalar or $O(N)$ linear entry guards ($\mathit{inc}\neq 0$, nondecreasing \code|row_ptr|). Polynomial guards (\code|i*i < N|) and symbolic-stride writes (\code|a[i*inc]| in TSVC~\cite{callahan_vectorizing_1988, maleki_evaluation_2011} \texttt{s171}, \Cref{sfig:s171-versioned}) resolve via loop versioning or index set splitting (re-invoking Stage~2 lifting on split sub-ranges). Both lowerings run faster than sequential C on the MI300A CPU and GPU (\Cref{fig:s171}), except find-first on the CPU when the first hit comes early.
 
 \paragraph{Assigning classifications and concrete counterexamples}
 Stage~3 assigns each loop its final classification (\Cref{tab:outcomes}) and evidence. A \sat model over plain integer subscripts and bounds (with interpreted guards and live-in read-only arrays) yields a concrete \emph{counterexample} refuting unrestricted in-place \texttt{doall} execution, such as $(N{=}1, T{=}2, K{=}1, t{=}0,1)$ on Figure~\ref{fig:teaser}b's outer time loop, whereas parameter-dependent recurrences (\code|a[i] = a[i-k]|) attempt guard synthesis or exit as \emph{Unknown}. Structurally sequential loops record their cause (side effects, early exit, fallback, or outer wavefront), while non-\acd loops, conflicts through indirect subscripts, computed index arrays, or uninterpreted functions, and timeouts exit as \emph{Unknown} with their unresolved access and sequential fallback.

@@ -2,11 +2,6 @@
 \section{Consuming \cpf in Coding Agents}
 \label{sec:agents}
 
-The same \cpf IR lowers into standalone, numerically verified C, CUDA, or HIP files with a one-line legality comment per loop (\Cref{fig:rendered}), which coding agents receive as their initial code and then spend their search budget on target-specific schedules instead of legality analysis. \dace's emitters generate self-contained units with stable C entry points, free of \texttt{libdace} or external BLAS dependencies. A held-out numerical judge (no language model) validates all initial code and rejects out-of-bounds writes before an agent begins tuning.
-
-\paragraph{Grading protocol}
-The judge times a submission and its baseline on eight input sizes drawn from the kernel's fuzzed size range by a judge-only seed (one warm-up, five interleaved runs per side on fresh inputs). Per size, a two-sided Mann--Whitney test~\cite{mann_test_1947, hoefler_scientific_2015} compares the runtimes and a Holm correction~\cite{holm_simple_1979} across sizes at $\alpha{=}0.05$ keeps the sizes that differ; other sizes count as $1\times$ and the score is the geometric mean over sizes. Every reported submission is re-timed in an independent job on another node, stratifying the per-size test over both timings~\cite{van_elteren_combination_1960}. An A/A calibration, grading a baseline against itself, bounds the false-credit rate at \pending{A/A false-credit rate under mw8x5}.
-
 \begin{figure}[t]
 \begin{lstlisting}[style=codec]
 // CPF: sequential (counterexample N=1,T=2,K=1, t=0,1)
@@ -40,8 +35,19 @@ for (int64_t t = 0; t < T; t += 1) {
 \Description{C source for the running example after the complete canonicalization and CPU-specialization pipeline, with a concise one-line legality comment above each loop.}
 \end{figure}
 
-\paragraph{Agent input formats and per-loop legality comments}
-Loop versioning turns every Conditionally Parallel Loop into a guarded parallel copy and a sequential copy; each remaining loop's comment names its classification of \Cref{tab:outcomes} with its evidence (a lifted scan reads \emph{parallel}). The agent studies compare three kinds of initial code: (i)~\cpf, the C or HIP code \dace emits from \cpf with its per-loop comments, (ii)~\emph{CPF-uncommented}, the same code with the comments stripped, and (iii)~\emph{source-only}, the original source. The comments state the legality evidence of the verified initial code, not schedules: interchange, cache blocking, fusion, tiling, and library calls stay open to the agent (\Cref{sec:specialization}).
+Through \dace's C, CUDA, and HIP emitters, \cpf lowers directly into standalone, numerically verified parallel code with a one-line legality comment per loop (\Cref{fig:rendered}), free of \texttt{libdace} or external BLAS dependencies. Coding agents start from this verified code and spend their budget on target-specific schedules rather than legality recovery.
 
-\paragraph{Task prompt and stated input assumptions}
-Every agent session uses one shared prompt with the target language, precision, C-ABI signature, hardware, tolerances, and scoring. For \cpf initial code, a short note states that the code is a verified starting point, not a performance target, and may be submitted unchanged. Input assumptions (permutation, injective, nondecreasing, nonnegative, and CSR structure) appear as identical fixed sentences in \emph{source-only} and \cpf prompts, and \cpf additionally lowers them into verified parallel code.
+\paragraph{Initial inputs, comments, and task prompt}
+We compare three agent inputs under one shared prompt (target language, precision, C-ABI signature, hardware, tolerances, and scoring): (i)~\cpf, the parallel code emitted through \dace with one-line per-loop legality comments naming each loop's classification and evidence (\Cref{tab:outcomes}), (ii)~\emph{CPF-uncommented}, the same code with comments stripped, and (iii)~\emph{source-only}, the original sequential source. Comments record legality invariants rather than fixed schedules, and a short note clarifies that \cpf code is a verified starting point that may be edited or submitted unchanged. Because stock compiler IRs do not support input assumptions, we supply declared assumptions (such as injectivity or CSR structure) as identical prose in both \emph{source-only} and \cpf prompts, while \cpf additionally lowers them into verified parallel code.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/compilers}
+\caption{MI300A speed-ups over 24-core Numba on each baseline's validated LLR subset ($n/262$), showing quartiles,
+$1.5\times$ interquartile-range (IQR) whiskers, and geometric means with 95\% CIs. \pending{E1/E2 SciComp sweep}.}
+\label{fig:compilers}
+\Description{Two side-by-side horizontal boxplots on a shared log speed-up axis, separated by a dashed line: per-case distributions and geometric means of DaCe-CPF and eleven baselines on CPU and GPU for the LLR kernels, and an empty panel for the pending scientific-computing kernels.}
+\end{figure*}
+
+\paragraph{Validation and grading protocol}
+A held-out numerical judge (no language model) validates all initial code and rejects out-of-bounds writes before an agent starts. For final grading, the judge times a submission against its baseline on eight fuzzed input sizes drawn with a judge-only seed (one warm-up, five interleaved runs per side on fresh inputs). Per size, a two-sided Mann--Whitney test~\cite{mann_test_1947, hoefler_scientific_2015} with Holm correction~\cite{holm_simple_1979} ($\alpha{=}0.05$) credits sizes that differ while unchanged sizes count as $1\times$, and the score is the geometric mean over sizes. Every reported submission is re-timed in an independent job on another node, stratifying the per-size test across both timings~\cite{van_elteren_combination_1960}. An A/A calibration against the baseline bounds the false-credit rate at \pending{A/A false-credit rate under mw8x5}.

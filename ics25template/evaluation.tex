@@ -18,8 +18,8 @@ five-compiler study runs GCC~16.2, Clang~22.1, Intel ICX~2026.2, NVIDIA NVHPC~26
 AMD EPYC~7742 nodes. We use 441 HPCAgent-Bench~\cite{budanaz_hpcagent-bench_2026} kernels:
 262 loop-level reasoning (LLR) kernels, built from TSVC~\cite{callahan_vectorizing_1988, maleki_evaluation_2011} and
 patterns such as wavefronts, scans, and scatters, and 179 scientific-computing kernels. The five-compiler study uses 45
-source variants of 17 LLR computations. The agent studies use 40 LLR kernels (\texttt{llr40}) and 20 runs on each of two
-scientific-computing kernels (\texttt{gem} and \texttt{addusxx\_g}).
+source variants of 17 LLR computations. The agent studies use 40 LLR kernels (\texttt{llr40}) and 20 repeated runs per cell on four
+kernels (GEM, QE scatter, ICON velocity tendencies, and the CSR running example).
 
 \paragraph{Baselines and validation}
 We compare \dacecpf against \dace \code|auto_optimize|, Numba~\cite{lam_numba_2015} (24 cores, the speed-up
@@ -44,15 +44,6 @@ cells of 20 runs.
 
 \subsection{\dacecpf Auto-Optimization on CPU and GPU}
 \label{ssec:eval-compilers}
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\linewidth]{figs/compilers}
-\caption{MI300A speed-ups over 24-core Numba on each baseline's validated LLR subset ($n/262$), showing quartiles,
-$1.5\times$ interquartile-range (IQR) whiskers, and geometric means with 95\% CIs. \pending{E1/E2 SciComp sweep}.}
-\label{fig:compilers}
-\Description{Two side-by-side horizontal boxplots on a shared log speed-up axis, separated by a dashed line: per-case distributions and geometric means of DaCe-CPF and eleven baselines on CPU and GPU for the LLR kernels, and an empty panel for the pending scientific-computing kernels.}
-\end{figure*}
 
 \paragraph{CPU (24 MI300A cores)}
 \dacecpf reaches a $4.95\times$ geometric-mean speed-up (95\% CI $[4.11, 5.96]$) over 24-core Numba, winning on 214 of
@@ -121,7 +112,7 @@ sequential).
 \centering
 \includegraphics[width=\linewidth]{figs/e4-cost}
 \caption{Build (a) and canonicalization (b, c) costs on MI300A in median seconds. Panel (b) runs 24 concurrent four-core
-processes (Z3+\isl take 2.8\% on LLR, 0.9\% on scientific-computing kernels), and panel (c) fits canonicalization time against final loop
+processes across all 263 LLR and 181 scientific-computing canonicalizations (Z3+\isl take 2.8\% on LLR, 0.9\% on scientific-computing kernels), and panel (c) fits canonicalization time against final loop
 regions.}
 \label{fig:cost}
 \Description{Left, box plots of build seconds per LLR kernel for GCC, GCC auto-parallel, Polly, Pluto, Numba, DaCe auto-optimize and DaCe-CPF on the CPU and PPCG, Triton, DaCe auto-optimize and DaCe-CPF on the GPU. Middle, box plots of canonicalization seconds for LLR and scientific-computing kernels. Right, a log-log scatter of canonicalization seconds against final loop regions, rising with region count, with WarpX gather, LULESH and CloudSC at the top right.}
@@ -146,8 +137,8 @@ hand-written OpenMP, runs CloudSC within $1.16\times$ of hand-written OpenMP ($3
 Before any agent edit, the verified \cpf HIP initial code already reaches $30.1\times$ (single-input
 check) on all 40 \texttt{llr40} kernels (scores below use the multi-input grading of \Cref{ssec:setup}).
 On C, \cpf raises speed-up over \emph{source-only} ($2.86\times$ vs.\ $2.56\times$, paired $1.12\times$ on
-GPT-OSS-120B; $3.39\times$ vs.\ $2.96\times$, paired $1.15\times$ on Qwen3.8-27B), $C^w$ is neutral for GPT-OSS-120B
-($1.004$, $[0.84, 1.19]$) and lower for Qwen3.8-27B ($0.659$, $[0.54, 0.81]$), and tokens to 90\% fall to $0.18\times$
+GPT-OSS-120B, and $3.39\times$ vs.\ $2.96\times$, paired $1.15\times$ on Qwen3.8-27B), $C^w$ is neutral for GPT-OSS-120B
+($1.00\times$, $[0.84, 1.19]$) and lower for Qwen3.8-27B ($0.66\times$, $[0.54, 0.81]$), and tokens to 90\% fall to $0.18\times$
 ($5.5\times$ fewer, $[0.10, 0.34]$) on Qwen3.8-27B and $0.50\times$--$0.68\times$ on GPT-OSS-120B, solving 40/40 on both
 (vs.\ 40/40 and 38/40). On HIP, GPT-OSS-120B solves 40/40 (vs.\ 39/40) and raises speed-up from
 $17.2\times$ to $33.9\times$ (paired $1.97\times$, $[1.30, 3.01]$, 17 wins vs.\ 6 losses), while Qwen3.8-27B
@@ -155,19 +146,19 @@ solves 39/40 (vs.\ 37/40) at $49.3\times$ vs.\ $35.9\times$ (paired $1.37\times$
 Tokens to 90\% fall to $0.42\times$--$0.49\times$ on Qwen3.8-27B and $0.56\times$ on GPT-OSS-120B
 \emph{CPF-uncommented}, although GPT-OSS-120B spends $1.32\times$--$1.51\times$ more total tokens on extra tuning.
 
-\paragraph{Depth across 20 repeated agent runs on scientific-computing kernels}
-Starting from \cpf, the two models land close together on \texttt{gem} and \texttt{addusxx\_g}
+\paragraph{Depth across 20 repeated agent runs}
+Starting from \cpf, the two models land close together on GEM and QE scatter
 (\Cref{fig:e3-aa-cells}\ifsubmission\else, \Cref{app:e3-aa}\fi), and \Cref{tab:e3-aa-cost} lists the token cost
 of every column. In the pilot, the ratio of the two models' geometric-mean
 speed-ups falls from $1.91\times$--$11.9\times$ on \emph{source-only} to $1.02\times$--$1.87\times$ on \cpf, and the
 spread of log speed-ups across agent runs falls in 6 of 8 cells. The gap also narrows on ICON velocity tendencies and on CSR C, but widens on CSR HIP, where GPT-OSS-120B ends
-slower from \cpf than from source. The remaining $1.87\times$ on \texttt{addusxx\_g} C comes
+slower from \cpf than from source. The remaining $1.87\times$ on QE scatter C comes
 from \cpf's fallback reduction without the injectivity assumption (see below). For Qwen3.8-27B, \cpf raises solve rates
 and speed-ups by $1.3\times$--$22.5\times$ in all four pilot cells. In the NUMA rerun, \cpf raises speed-up on both C kernels (BH perm.\ $p{=}0.030$
 and $p{=}0.0048$), and among solved runs it lowers the spread across agent runs
-in all eight comparisons (significant over all runs on \texttt{addusxx\_g} C, Holm Brown--Forsythe $p{=}0.0015$). On
-HIP, \emph{source-only} reaches the highest \texttt{addusxx\_g} speed-up by fusing the 5-line scatter,
-and \emph{CPF-uncommented} beats \emph{source-only} on \texttt{gem}.
+in all eight comparisons (significant over all runs on QE scatter C, Holm Brown--Forsythe $p{=}0.0015$). On
+HIP, \emph{source-only} reaches the highest QE scatter speed-up by fusing the 5-line scatter,
+and \emph{CPF-uncommented} beats \emph{source-only} on GEM.
 On ICON velocity tendencies (20 agent runs per cell, over 24-core Numba), \cpf raises GPT-OSS-120B's speed-up from
 $0.57\times$ to $8.26\times$ on HIP and from $0.35\times$ to $1.01\times$ on C (BH perm.\ $p{=}0.0006$ for both), a
 parallel start GPT-OSS-120B does not reach from source. Qwen3.8-27B reaches $37.8\times$ from source and $48.9\times$ from
@@ -183,7 +174,7 @@ parallel start GPT-OSS-120B does not reach from source. Qwen3.8-27B reaches $37.
 or from \cpf (blue on the CPU, red on the GPU), 20 per column, for GPT-OSS-120B (OSS) and Qwen3.8-27B (Qwen). Violins show the
 speed-up over the best baseline per run with the geometric mean and its 95\% CI, and the number under each column counts
 solved runs. Above each cell, the model gap is the ratio of the two models' geometric means from source and from
-\cpf. GEM (electrostatics) and QE Scatter (\texttt{addusxx\_g}, \Cref{fig:qe-addus}) are the pilot, and ICON VT is ICON
+\cpf. GEM (electrostatics) and QE scatter (\Cref{fig:qe-addus}) are the pilot, and ICON VT is ICON
 velocity tendencies.}
 \label{fig:e3-aa-cells}
 \Description{Speed-up violins on a log axis over eight cells, GEM, QE Scatter, ICON VT and CSR, first in C on 24 MI300A
@@ -199,7 +190,7 @@ Whether the per-loop legality comments help agents is inconclusive (\Cref{tab:e3
 the speed-up in both directions, and every pair of 95\% CIs overlaps. On \texttt{llr40}, the paired speed-up ratio of
 commented over uncommented code is $0.95\times$ on C and $0.93\times$ in the first HIP round. Agents read the
 legality from the parallel code itself (verified OpenMP loops, parallel kernels, lifted operators, and owner-computes
-code), so the comments are not needed. Input assumptions in the IR show a contrast within one row on \texttt{addusxx\_g} C. With the injectivity assumption
+code), so the comments are not needed. Input assumptions in the IR show a contrast within one row on QE scatter C. With the injectivity assumption
 in the prompt (NUMA, assumptions on), owner-computes code raises the all-20 speed-up $1.75\times$--$1.87\times$ ($1.97\times$ on solved runs),
 whereas without it (pilot, assumptions off) \cpf's fallback reduction anchored 18/20 runs at $0.53\times$ of
 \emph{source-only}.

@@ -52,16 +52,16 @@ conflicting iterations refuting unrestricted do-all legality.
 \label{app:levels}
 
 \begin{lemma}\label[lemma]{lem:levels}
-Levels one and three mark a loop parallel only if the conflict query is \unsat.
+Levels~1 and~3 mark a loop parallel only if the conflict query is \unsat.
 \end{lemma}
 
 \begin{proof}
-With negative strides already normalized to positive steps, level one decides a pair of accesses without the solver when
+With negative strides already normalized to positive steps, Level~1 decides a pair of accesses without the solver when
 one dimension carries the same index $a\,i + b$ with $a \ne 0$ on both sides, when a greatest-common-divisor test over
 the loop's start and step proves the two subscripts disjoint~\cite{banerjee_dependence_1988}, or when a linear bound on
 $i-i'$, combined with subscript equality, forces $i=i'$. Equality then holds
-only for equal iterations. Each makes the pair's disjunct of $C_L$ false for $i \ne i'$. Level three passes the
-remaining pairs to the solver and marks the loop parallel only when every pair is \unsat. Level two derives a wavefront
+only for equal iterations. Each makes the pair's disjunct of $C_L$ false for $i \ne i'$. Level~3 passes the
+remaining pairs to the solver and marks the loop parallel only when every pair is \unsat. Level~2 derives a wavefront
 instead of an independent \texttt{doall}, and the wavefront case of \Cref{prop:outcome}'s proof establishes the Parallel
 classification for points on each diagonal.
 \end{proof}
@@ -74,7 +74,7 @@ By \Cref{lem:acd}, $C_L$ states the accesses of every iteration exactly, indepen
 \emph{Parallel.} For an independent \texttt{doall}, the conflict query is \unsat (\Cref{lem:levels}). No admissible
 input then admits two conflicting iterations, and any two iterations meet Bernstein's conditions~\cite{bernstein_analysis_1966}.
 Every order is a product of swaps of adjacent, commuting iterations. Every order therefore yields the final state of the
-sequential order. A wavefront applies this argument to the points along each skew line. Level two keeps a skew only when
+sequential order. A wavefront applies this argument to the points along each skew line. Level~2 keeps a skew only when
 no two points on a line conflict and every dependence runs strictly forward to a later line. Executing lines in order
 and points within each line in parallel thus respects all dependences.
 \emph{Reduction.} Every conflict lies on an accumulator that is read nowhere else. Only its final value is
@@ -221,37 +221,37 @@ product over a sum and may introduce rounding differences beyond reassociation.
 \Cref{tab:e3-aa} lists the solve rates, speed-ups, and token costs behind the pilot cells of \Cref{fig:e3-aa-cells} and the NUMA rerun of
 \Cref{ssec:eval-agents}.
 
-\begin{table}[h]
+\begin{table*}[t]
 \centering
-\scriptsize
+\footnotesize
 \tablegridsetup
-\setlength{\tabcolsep}{2.2pt}
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}l|ll|c|c|c@{}}
 \toptable
 Study & Model / Lang & Kernel & \emph{Source-only} & \cpf & \emph{CPF-uncommented} \\
 \midtable
-\multirow{8}{*}{\shortstack[l]{Pilot\\(assumptions\\off)}} & \multirow{2}{*}{Qwen3.8 C} & \texttt{gem} & 14 / 0.81 / 1451 & \tabbest{18 / 2.88 / 1321} & -- \\
-& & \texttt{addusxx\_g} & 17 / 1.07 / 1469 & \tabbest{18 / 3.48 / 1357} & -- \\
+\multirow{8}{*}{\shortstack[l]{Pilot\\(assumptions\\off)}} & \multirow{2}{*}{Qwen C} & GEM & 14 / 0.81 / 1451 & \tabbest{18 / 2.88 / 1321} & -- \\
+& & QE Scat. & 17 / 1.07 / 1469 & \tabbest{18 / 3.48 / 1357} & -- \\
 \rowsep
-& \multirow{2}{*}{Qwen3.8 HIP} & \texttt{gem} & 16 / 18.6 / 1479 & \tabbest{18 / 23.6 / 1439} & -- \\
-& & \texttt{addusxx\_g} & 10 / 13.1 / 1581 & \tabbest{20 / 295 / 1450} & -- \\
+& \multirow{2}{*}{Qwen HIP} & GEM & 16 / 18.6 / 1479 & \tabbest{18 / 23.6 / 1439} & -- \\
+& & QE Scat. & 10 / 13.1 / 1581 & \tabbest{20 / 295 / 1450} & -- \\
 \rowsep
-& \multirow{2}{*}{OSS-120B C} & \texttt{gem} & 20 / 2.75 / \tabbest{81} & 19 / \tabbest{3.08} / 175 & -- \\
-& & \texttt{addusxx\_g} & 18 / \tabbest{3.54} / \tabbest{213} & 20 / 1.86 / 283 & -- \\
+& \multirow{2}{*}{OSS C} & GEM & 20 / 2.75 / \tabbest{81} & 19 / \tabbest{3.08} / 175 & -- \\
+& & QE Scat. & 18 / \tabbest{3.54} / \tabbest{213} & 20 / 1.86 / 283 & -- \\
 \rowsep
-& \multirow{2}{*}{OSS-120B HIP} & \texttt{gem} & 19 / \tabbest{35.5} / 325 & 20 / 26.3 / \tabbest{272} & -- \\
-& & \texttt{addusxx\_g} & 18 / 156 / \tabbest{184} & 20 / \tabbest{288} / 258 & -- \\
+& \multirow{2}{*}{OSS HIP} & GEM & 19 / \tabbest{35.5} / 325 & 20 / 26.3 / \tabbest{272} & -- \\
+& & QE Scat. & 18 / 156 / \tabbest{184} & 20 / \tabbest{288} / 258 & -- \\
 \midtable
-\multirow{4}{*}{\shortstack[l]{NUMA\\(assumptions\\on)}} & \multirow{2}{*}{OSS-120B C} & \texttt{gem} & 20 / 2.86 / \tabbest{112} & 19 / 3.11 / 144 & 19 / \tabbest{3.25} / 152 \\
-& & \texttt{addusxx\_g} & 20 / 5.09 / \tabbest{242} & 19 / 8.93 / 719 & \tabbest{20 / 9.54} / 463 \\
+\multirow{4}{*}{\shortstack[l]{NUMA\\(assumptions\\on)}} & \multirow{2}{*}{OSS C} & GEM & 20 / 2.86 / \tabbest{112} & 19 / 3.11 / 144 & 19 / \tabbest{3.25} / 152 \\
+& & QE Scat. & 20 / 5.09 / \tabbest{242} & 19 / 8.93 / 719 & \tabbest{20 / 9.54} / 463 \\
 \rowsep
-& \multirow{2}{*}{OSS-120B HIP} & \texttt{gem} & 15 / 17.8 / \tabbest{186} & 12 / 10.2 / 431 & \tabbest{17 / 26.3} / 394 \\
-& & \texttt{addusxx\_g} & \tabbest{20 / 264 / 325} & 20 / 233 / 523 & 18 / 146 / 398 \\
+& \multirow{2}{*}{OSS HIP} & GEM & 15 / 17.8 / \tabbest{186} & 12 / 10.2 / 431 & \tabbest{17 / 26.3} / 394 \\
+& & QE Scat. & \tabbest{20 / 264 / 325} & 20 / 233 / 523 & 18 / 146 / 398 \\
 \bottable
 \end{tabular}
-\caption{Repeated agent-run results (20 agent runs per cell) for Qwen3.8-27B (Qwen3.8) and GPT-OSS-120B (OSS-120B):
+\caption{Repeated agent-run results (20 agent runs per cell) for Qwen3.8-27B (Qwen) and GPT-OSS-120B (OSS):
 \texttt{solved / geo.\ mean speed-up / mean $C^w$ (k)} (unsolved $= 1.0\times$). NUMA (120/120 C \& HIP) adds
-\texttt{nl} injectivity (initial code: \texttt{gem} $3.1\times$ C/$41\times$ HIP, \texttt{addusxx\_g}
+\texttt{nl} injectivity (initial code: GEM $3.1\times$ C/$41\times$ HIP, QE scatter
 $10.4\times$--$11.4\times$ C/$258\times$--$262\times$ HIP).}
 \label{tab:e3-aa}
-\end{table}
+\end{table*}
