@@ -41,12 +41,12 @@ that reads an array $L$ writes denotes a value of earlier iterations, which no o
 $\sigma$ states. Such a loop lies outside the \acd and stays \emph{Unknown}.
 \end{proof}
 
-With premises $\Pi$ (the predicates checked at entry, declared preconditions, properties proven on the producing code,
-and the predicate of a Conditionally Parallel version), the stage asks three queries. The \emph{conflict query}
-$\exists \sigma.\; \Pi(\sigma) \land C_L(\sigma)$ makes $L$ parallel when \unsat. The \emph{reduction query} is the
+With premises $\Pi$ (the predicates checked at entry, declared preconditions, properties derived statically from the producing code,
+and the predicate of a \emph{Conditionally Parallel} version), the stage asks three queries. The \emph{conflict query}
+$\exists \sigma.\; \Pi(\sigma) \land C_L(\sigma)$ makes $L$ \emph{Parallel} when \unsat. The \emph{reduction query} is the
 conflict query without the accesses to accumulators matched by the \texttt{Reduce} rules. The \emph{counterexample query} keeps only the accesses that
 run on every iteration and whose subscripts and bounds name iteration variables and sizes. A model gives sizes and two
-conflicting iterations refuting unrestricted do-all legality.
+conflicting iterations refuting unrestricted \texttt{doall} legality.
 
 \subsection{The Levels Decide the Conflict Query}
 \label{app:levels}
@@ -84,11 +84,11 @@ association therefore yields it up to reassociation.
 the predicate as a premise is \unsat and the parallel case applies. Otherwise, the original loop runs.
 \emph{Sequential.} A model of the counterexample query gives sizes and iterations $i \ne i'$ whose accesses reach one
 element, one of them a write. Those accesses run on every iteration and their subscripts depend only on iteration
-variables and sizes. Whenever both iterations run, both accesses then reach that element, refuting unrestricted do-all
+variables and sizes. Whenever both iterations run, both accesses then reach that element, refuting unrestricted \texttt{doall}
 legality. The two matched patterns (constant-offset array and loop-carried scalar dependences) admit only accesses and assignments outside
 every branch: a write and a read whose subscripts differ by a constant in $i$ reach one element in iterations separated
 by that constant, and a symbol assigned on every iteration is read by the next one.
-\emph{Unknown.} When a loop lies outside the \acd or no classification is decided within budget, it remains a Sequential Loop,
+\emph{Unknown.} When a loop lies outside the \acd or no classification is decided within budget, it remains a \emph{Sequential} loop,
 which trivially preserves outputs.
 \end{proof}
 
@@ -164,13 +164,13 @@ $y_m = y_{m-1} \oplus \delta_m$ symbolically, the loop computes the prefix fold 
 scan~\cite{ladner_parallel_1980, blelloch_scans_1989}. A dependence distance $d$ (the recurrence reads $y_{m-d}$) splits the
 indices into $d$ residue classes, each such a recurrence. For a \emph{finite-state scan},
 $s_n = (f_{d_{n-1}} \circ \dots \circ f_{d_0})(s_0)$ and composition is
-associative~\cite{kogge_parallel_1973, fisher_scans_1994, mytkowicz_data-parallel_2014}. The solver proves that
+associative~\cite{kogge_parallel_1973, fisher_scans_1994, mytkowicz_data-parallel_2014}. The solver verifies that
 compositions stay within a finite table of end states or an affine map over $\mathbb{R}$ or $\mathrm{GF}(2)$. Block
 summaries (per-block state-transition functions) thus compose in order.
-\emph{Bulk and library array operators.} The symbolic check proves that every stored element equals the operator's
+\emph{Bulk and library array operators.} The symbolic check verifies that every stored element equals the operator's
 definition over values no iteration changes. Loop and operator therefore compute the same function.
 \emph{Composite rewrites.} For \emph{find-first}, the exit predicate reads nothing the loop writes and is
-side-effect-free and memory-safe over $[0, N)$. The first hit is thus the minimum firing index over fixed values. If the prefix iterations are conflict-free, the bounded Parallel Loop writes
+side-effect-free and memory-safe over $[0, N)$. The first hit is thus the minimum firing index over fixed values. If the prefix iterations are conflict-free, the bounded \emph{Parallel} loop writes
 exactly the elements the sequential prefix writes, and otherwise the bounded loop retains its sequential schedule. The
 min-index reduction reproduces the sequential exit value. For \emph{stream compaction}, by induction the cursor at
 iteration $i$ equals its initial value plus the step times the exclusive prefix sum of earlier taken predicates. Each
@@ -209,7 +209,7 @@ read uses the saved value from before the loop.
 \subsection{Limits of the Proofs}
 \label{app:limits}
 
-These proofs establish output preservation and soundness of every recorded loop classification for our fixed rewrite pipeline.
+These proofs establish output preservation and soundness of every recorded loop classification for our fixed rewrite pipeline under the IR preconditions of \Cref{sec:model}.
 They cover each completed run of the pipeline and assume, without establishing, termination of the simplification
 fixpoints in \Cref{sec:canon}. Lifted $\min$, $\max$, argmin, and argmax assume NaN-free inputs. Lifting an affine
 recurrence composes steps as $(\alpha_2\alpha_1,\,\alpha_2\beta_1+\beta_2)$, which in floating point distributes a
@@ -218,7 +218,7 @@ product over a sum and may introduce rounding differences beyond reassociation.
 \section{Repeated Agent-Run Results}
 \label{app:e3-aa}
 
-\Cref{tab:e3-aa} lists the solve rates, speed-ups, and token costs behind the pilot cells of \Cref{fig:e3-aa-cells} and the NUMA rerun of
+\Cref{tab:e3-aa} lists the solve rates, speed-ups, and token costs behind the assumptions-off pilot cells of \Cref{fig:e3-aa-cells} and the NUMA-pinned, assumptions-on study of
 \Cref{ssec:eval-agents}.
 
 \begin{table*}[t]

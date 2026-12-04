@@ -8,8 +8,8 @@ auxiliary induction variables, manual tiling, and implicit parallelism~\cite{che
 davis_parevalrepo_2025}, forcing stock compilers, heterogeneous backends, and coding
 agents~\cite{ouyang_kernelbench_2025, merouani_agentic_2025} to repeatedly recover dependences, aliasing, and algebraic
 idioms before tuning. While agents excel on already-parallel PyTorch operators~\cite{ouyang_kernelbench_2025,
-li_tritonbench_2025, lange_robustkbench_2025, wen_multikernelbench_2025}, proving that imperative
-loops can run in parallel is harder and riskier: conflating discovery with tuning stalls weaker models and risks silent data
+li_tritonbench_2025, lange_robustkbench_2025, wen_multikernelbench_2025}, establishing whether imperative
+loops can run in parallel is harder and riskier: conflating discovery with tuning makes performance sensitive to how code is written, stalls weaker models, and risks silent data
 races~\cite{chen_pcebench_2025, taneja_llm-vectorizer_2024, deo_remarks_2026, qian_repoomp_2026}.
 
 Figure~\ref{fig:teaser}a illustrates these barriers in a short compressed-sparse-row (CSR) kernel. Reusing the scalar
@@ -105,34 +105,33 @@ agent alongside the original sequential loop, forcing the agent to hand-implemen
 and parallel scans while risking silent races. \cpf keeps per-loop classifications, input
 assumptions, and analysis or refutation evidence inside a parallel-first IR before lowering.
 
-Conflating discovery with tuning makes performance depend on how the source is written and who reads it. Equivalent
-source variants run $1.76\times$--$1.81\times$ apart (worst-to-best) under five production C compilers with \texttt{-ffast-math}, and two open-weight
+Conflating discovery with tuning makes performance depend on how the source is written and who reads it: equivalent
+source variants run $1.76\times$--$1.81\times$ apart under five production C compilers even with \texttt{-ffast-math}, and two open-weight
 agents land up to $66.8\times$ apart on the same kernel while risking silent races. We therefore ask: \emph{can a single parallel-first IR carrying
-legality evidence from analysis serve compilers and coding agents without repeating dependence discovery and thereby make performance independent of the source variant or its reader?} We answer this question with the \emph{Canonical Parallel Form (\cpf)}, a target-neutral IR
-contract under explicit invalidation rules (\Cref{sec:model}). Built on established
+legality evidence serve both compilers and coding agents without repeating dependence discovery, reducing sensitivity to source phrasing and consumer choice?} We answer this question with the \emph{Canonical Parallel Form (\cpf)}, a target-neutral IR
+contract governed by explicit invalidation rules (\Cref{sec:model}). Built on established
 compiler analyses and instantiated over the Data-Centric Parallel Programming (\dace) dataflow framework~\cite{ben-nun_stateful_2020, calotoiu_lifting_2022}, \cpf introduces the \emph{Analyzable Control Domain
-(\acd)} and a deterministic \texttt{Normalize $\to$ Lift $\to$ Derive} pipeline (\Cref{sec:canon}). By extending the polyhedral model to polynomial and indirect subscripts, the \acd lets one Satisfiability Modulo
+(\acd)} and a deterministic \emph{Normalize $\to$ Lift $\to$ Derive} pipeline (\Cref{sec:canon}). Extending the polyhedral model to polynomial and indirect subscripts, the \acd lets one Satisfiability Modulo
 Theories (\SMT) query decide whether iterations conflict. Each loop carries a
 persistent classification (\emph{Parallel}, \emph{Conditionally Parallel}, \emph{Sequential} with a concrete counterexample,
-or \emph{Unknown} with a sequential fallback) that feeds compilers, our \dacecpf CPU/GPU auto-optimizer
-(\Cref{sec:specialization}), and coding agents that receive \cpf-lowered verified C, CUDA, or HIP code
-(\Cref{sec:agents}). Our Fortran-to-\sdfg pipeline lifts unmodified production Fortran
-from ICON~\cite{icon1}, CloudSC~\cite{muller_escape_2019, noauthor_ecmwf-ifsdwarf-p-cloudsc_2025}, and Quantum {ESPRESSO}~\cite{giannozzi_qe_2017} into \cpf, showing that the IR restrictions of \cpf admit production HPC codes
-(\Cref{ssec:eval-apps}). In summary, this paper makes three contributions:
+or \emph{Unknown} with a sequential fallback) that feeds stock C compilers, our evidence-aware \dacecpf CPU/GPU auto-optimizer
+(\Cref{sec:specialization}), and coding agents receiving \cpf-lowered verified C, CUDA, or HIP code
+(\Cref{sec:agents}). A Fortran-to-\sdfg front end lifts unmodified production Fortran
+from ICON~\cite{icon1}, CloudSC~\cite{muller_escape_2019, noauthor_ecmwf-ifsdwarf-p-cloudsc_2025}, and Quantum {ESPRESSO}~\cite{giannozzi_qe_2017} into \cpf, showing that \cpf's preconditions admit production HPC codes
+(\Cref{ssec:eval-apps}). This paper makes three contributions:
 \begin{enumerate}[label=(\roman*),topsep=1pt,itemsep=1pt]
     \item \textbf{A parallel-first, evidence-carrying IR} (\Cref{sec:model}, \Cref{ssec:eval-cost}): non-aliasing
           arrays with properties, lifted operators, and provenance-tracked assumptions support four-way loop
           classification, hoisted guards, and concrete counterexamples under explicit invalidation rules.
     \item \textbf{Non-affine \acd analysis for compilers and agents} (\Cref{sec:canon,sec:specialization,sec:agents},
           \Cref{fig:s171} and \Cref{ssec:eval-compilers}): an order-independent \acd query and deterministic
-          \texttt{Normalize $\to$ Lift $\to$ Derive} pipeline feed five stock C compilers, our \dacecpf CPU/GPU
-          auto-optimizer, and \cpf-lowered C and HIP code for coding agents.
-    \item \textbf{Multi-consumer evaluation} (\Cref{sec:evaluation}): five C compilers on 17 computations written as 45
+          \emph{Normalize $\to$ Lift $\to$ Derive} pipeline feed five stock C compilers, \dacecpf CPU/GPU
+          auto-optimization, and \cpf-lowered C and HIP code for coding agents.
+    \item \textbf{Multi-consumer evaluation} (\Cref{sec:evaluation}): five C compilers on \nVariantFamilies{} computations written as \nVariants{}
           equivalent source variants at one thread ($1.57\times$--$1.70\times$ smaller worst-to-best runtime ratio,
           $1.47\times$--$1.55\times$ speed-up),
-          \dacecpf CPU ($4.95\times$) and GPU ($43.7\times$) auto-optimization over 262 MI300A cases, three
-          production Fortran codes lifted automatically and validated on CPU, and controlled agent studies that narrow the gap between two models in
-          seven of eight cells ($1.02\times$--$1.87\times$ vs.\ $1.91\times$--$11.9\times$ from source on GEM and QE scatter) and separate the parallel code generated from
-          the IR from inline comments (\pending{finalize data, add GLM-5.3-Flash and
+          \dacecpf CPU ($4.95\times$) and GPU ($43.7\times$) auto-optimization over \nLLR{} MI300A cases, three
+          production Fortran codes lowered automatically and validated on CPU, and controlled agent studies that narrow the cross-model gap in
+          seven of eight cells ($1.02\times$--$1.87\times$ vs.\ $1.91\times$--$11.9\times$ from source on GEM and QE scatter) while separating parallel IR structure from inline comments (\pending{finalize data, add GLM-5.3-Flash and
           Kimi-K3.1-Pro}).
 \end{enumerate}

@@ -2,13 +2,13 @@
 \section{Consuming \cpf in Compilers}
 \label{sec:specialization}
 
-One target-neutral \cpf IR serves both stock compilers and a proof-aware auto-optimizer (\Cref{sec:model,sec:canon}). Static lowering expands lifted operators once into flat 0-based \code|int64_t| loops with \code|restrict| pointers and OpenMP for stock C compilers (\Cref{fig:rendered,fig:e5-spellings}), while \dacecpf, our specialization pipeline on \dace (analogous to \dace \code|auto_optimize|), consumes \cpf's recorded classifications, guards, skews, and assumptions directly to map onto multicore CPUs and GPUs (\Cref{ssec:eval-compilers}). Conditionally Parallel Loops lower via loop versioning (\texttt{if (}$P$\texttt{) parallel else sequential}), collapsing statically whenever $P$ is known, and wavefront loops tile along their recorded skew into ordered diagonals (\extref{app:outcome}).
+One target-neutral \cpf IR serves both stock compilers and an evidence-aware auto-optimizer (\Cref{sec:model,sec:canon}). Static lowering expands lifted operators once into flat 0-based \code|int64_t| loops with \code|restrict| pointers and OpenMP for stock C compilers (\Cref{fig:rendered,fig:e5-spellings}), while \dacecpf, our specialization pipeline built on \dace (analogous to \dace's \code|auto_optimize|), consumes \cpf's recorded classifications, guards, skews, and assumptions directly to map onto multicore CPUs and GPUs (\Cref{ssec:eval-compilers}). \emph{Conditionally Parallel} loops lower via loop versioning (\texttt{if (}$P$\texttt{) parallel else sequential}), collapsing statically whenever $P$ is known, and wavefront loops tile along their recorded skew into ordered diagonals (\extref{app:outcome}).
 
-\paragraph{Proof-aware CPU and GPU specialization}
-\dacecpf uses carried \cpf evidence to choose target schedules without repeating dependence analysis: (i)~mapping Parallel Loops to collapsed OpenMP outer loops, \code|simd| inner loops, and \code|guided| scheduling for data-dependent trips on CPUs, or to GPU kernels with per-block inner reductions (small loops serialized for profitability keep their \emph{Parallel} classification), (ii)~lowering lifted operators to privatized arrays on CPUs, block reductions and scans on GPUs, and vendor BLAS for contractions, and (iii)~exploiting injective index maps via an \emph{owner-computes} schedule that interchanges the owner axis outside reduction loops so each thread accumulates in a private register without atomics (whereas without injectivity \cpf falls back to full-grid privatization or atomics). In the QE scatter (\Cref{fig:qe-addus}), injective \code|nl| lifts G-vector blocks outside the atom loop so each owner thread sums atoms locally without atomics.
+\paragraph{Evidence-aware CPU and GPU specialization}
+\dacecpf uses carried \cpf legality evidence to choose target schedules without repeating dependence analysis: (i)~mapping \emph{Parallel} loops to collapsed OpenMP outer loops, \code|simd| inner loops, and \code|guided| scheduling for data-dependent trips on CPUs, or to GPU kernels with per-block inner reductions (small loops serialized for profitability keep their \emph{Parallel} classification), (ii)~lowering lifted operators to privatized arrays on CPUs, block reductions and scans on GPUs, and vendor BLAS for contractions, and (iii)~exploiting injective index maps via an \emph{owner-computes} schedule that interchanges the owner axis outside reduction loops so each thread accumulates in a private register without atomics (whereas without injectivity \cpf falls back to full-grid privatization or atomics). In the QE scatter (\Cref{fig:qe-addus}), injective \code|nl| lifts G-vector blocks outside the atom loop so each owner thread sums atoms locally without atomics.
 
 \paragraph{Target-divergent lowering of one canonical form}
-A loop-carried anti-dependence (\Cref{sfig:spec-input}) shows how snapshot provenance in one \cpf graph drives distinct CPU and GPU lowerings (\Cref{fig:specialize-antidep}). Canonicalization copies \code|A[K:N]| into \code|snap| so all iterations become independent (\Cref{sfig:spec-snap}). GPU specialization retains this full copy to expose work for thousands of threads, whereas CPU specialization reads the snapshot provenance to split the loop into parallel chunks saving only $K(T+1)$ boundary values, independent of $N$ (\Cref{sfig:spec-cpu}\ifsubmission\else, \Cref{app:chunks}\fi). On MI300A, each device wins with its own lowering (\Cref{sfig:spec-perf}): CPU chunks run $6.0\times$ faster and the GPU full copy $21.2\times$ faster than sequential C.
+A loop-carried anti-dependence (\Cref{sfig:spec-input}) shows how recording which copy array broke an anti-dependence (\emph{snapshot provenance}) enables distinct CPU and GPU lowerings from one \cpf graph (\Cref{fig:specialize-antidep}). Canonicalization copies \code|A[K:N]| into \code|snap| so all iterations become independent (\Cref{sfig:spec-snap}). GPU specialization retains this full copy to expose work for thousands of threads, whereas CPU specialization reads the snapshot provenance and, guarded by $N - K > K(T+1)$ (falling back to the full copy otherwise), splits the loop into $T$ parallel chunks saving only $K(T+1)$ boundary values, independent of $N$ (\Cref{sfig:spec-cpu}\ifsubmission\else, \Cref{app:chunks}\fi). On MI300A, each device wins with its own lowering (\Cref{sfig:spec-perf}): CPU chunks run $6.0\times$ faster and the GPU full copy $21.2\times$ faster than the faster baseline (sequential C).
 
 \begin{figure}[t]
 \centering
@@ -37,7 +37,7 @@ doall i in [0:N-K]:
 \subfigsep
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
-(*\codedesc{\# T+1 chunks of width W >= K, each saves its first K cells}*)
+(*\codedesc{\# T chunks of width W >= K; save K cells at T+1 boundaries}*)
 doall c in [0:T+1]:
   buffer[c] = A[start(c) : start(c)+K]
 (*\codedesc{\# prologue [0:K) in parallel, chunks parallel, inner seq.}*)
@@ -58,7 +58,7 @@ doall c in [0:T]:
 \caption{MI300A runtimes ($N=64$M, $K=8$, medians of 20 runs, 95\% CIs, speed-up vs.\ faster baseline).}
 \label{sfig:spec-perf}
 \end{subfigure}
-\caption{Target-divergent lowering of a loop-carried anti-dependence ($1\le K\le N$): full copy for GPU (b), bounded prologue and chunks for CPU (c), and measured MI300A runtimes (d).}
+\caption{Target-divergent lowering of a loop-carried anti-dependence ($1\le K\le N$, with CPU chunking guarded by $N-K > K(T+1)$): full copy for GPU (b), bounded prologue and chunks for CPU (c), and measured MI300A runtimes (d).}
 \label{fig:specialize-antidep}
 \Description{Pseudocode of an anti-dependence as input, with a full copy of the values read ahead for GPU lowering, and with a CPU prologue plus parallel chunks, followed by a bar chart of CPU and GPU runtimes against Numba and sequential C.}
 \end{figure}
