@@ -94,6 +94,28 @@ TensorIR~\cite{feng_tensorir_2023} & \featfull & \featfull & \featfull & \featfu
 \paragraph{IR preconditions and admissible inputs}
 Four structural preconditions scope \cpf: dense scalar arrays without embedded pointers, non-aliasing array arguments, structured loops and branches, and fixed symbolic shapes per call. An input is \emph{admissible} when it is error-free, satisfies these preconditions, respects nonnegative bounds, and activates all entry guards. Admissibility is a proof obligation, not a given: every transformation that produces or rewrites \cpf state must re-establish each precondition it touches and state the proof with the affected loops and assumptions, from the Fortran-to-\sdfg front end that admits unmodified ICON, CloudSC, and Quantum {ESPRESSO} sources (\Cref{ssec:eval-apps}) to the invalidation rules below.
 
+
+\begin{table}[t]
+\centering
+\small
+\tablegridsetup
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\linewidth}{@{}l|>{\RaggedRight\arraybackslash}X|>{\RaggedRight\arraybackslash}X|>{\RaggedRight\arraybackslash}X@{}}
+\toptable
+Level & Loops examined & Analysis & Result \\
+\midtable
+1. Subscript & Affine index expressions & Syntactic, GCD, and linear dependence tests & Parallel Do-All when conflict-free \\
+\rowsep
+2. Affine & Sequential 2D affine nests & Exact \isl dependences and six candidate skews & Diagonal wavefront when a candidate is legal \\
+\rowsep
+3. \SMT & Remaining polynomial, indirect, or guarded \acd loops & Z3 nonlinear integer and array query (50M-step limit) & Parallel, Conditionally Parallel, Sequential, or Unknown \\
+\bottable
+\end{tabularx}
+\caption{Parallelism derivation escalates from syntactic dependence tests to \SMT. Unresolved loops advance to the next
+level, and level three assigns the final classification.}
+\label{tab:levels}
+\end{table}
+
 \paragraph{The Analyzable Control Domain}
 To analyze non-affine loops without tracking mutable loop state, \cpf defines the \emph{Analyzable Control Domain (\acd)}. A side-effect-free loop $L$ lies in the \acd when three conditions hold: (i)~$L$ is a counted loop with symbolic bounds $[\mathit{lo}, \mathit{hi})$ and nonzero symbolic step $\mathit{step}$ (made positive in Stage~1), (ii)~the bounds of $L$ and all enclosed loops, enclosed branch guards, and array subscripts are expressions over unmodified values (parameters, enclosing iterators, read-only arrays, and pure side-effect-free functions), and (iii)~no array or scalar written by $L$ is read by any of those bounds, guards, or subscripts. Normalization (\Cref{ssec:normalize}) converts any \texttt{while} loop with a recognized constant-step counter into a counted loop. Remaining \texttt{while} loops and unlifted early-exit loops lie outside the \acd and stay Sequential Loops. Unlike a polyhedral Static Control Part (SCoP), which restricts bounds, guards, and subscripts to affine functions, the \acd handles polynomial and indirect subscripts directly. Loop \code|i| in Figure~\ref{fig:teaser}a, for example, lies in the \acd despite its indirect bounds \code|row_ptr[i]| because \code|row_ptr| is read-only.
 
@@ -106,7 +128,32 @@ For any loop $L$ in the \acd with domain $D_L(\sigma)$ over unmodified state $\s
 Iterations $i \neq i'$ conflict if and only if two dynamic accesses to the same array, at least one a write, evaluate to the same index vector. By the \acd conditions, every bound, path guard $g_a$, and subscript $\Phi_a$ (when $g_a$ holds) reads only values unmodified by $L$. Each expression therefore evaluates identically on a fixed input under any execution order\ifsubmission\else~(\Cref{lem:acd})\fi.
 \end{proof}
 
+\begin{table}[t]
+\centering
+\small
+\tablegridsetup
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\linewidth}{@{}>{\RaggedRight\arraybackslash}p{0.34\linewidth}|>{\RaggedRight\arraybackslash}X@{}}
+\toptable
+Pass (classical basis) & Complexity removed for \cpf \\
+\midtable
+Rerolling, untiling, header normalization & Undoes fixed unrolling and manual tiling, makes strides positive, and rebases loops to 0, preserving order. \\
+\rowsep
+IV substitution and LICM & Removes auxiliary induction variables and hoists invariants into the \acd. \\
+\rowsep
+Scalar expansion and renaming~\cite{tu_automatic_1994, schaad_inductive_2026} & Removes false \war/\waw reuse without altering values (anti-dependence snapshots in Stage~3). \\
+\rowsep
+Distribution and interchange~\cite{wolfe_optimizing_1990, padua_advanced_1986} & Isolates recurrences into perfect nests and moves unit-stride loops innermost when legal. \\
+\rowsep
+Index set splitting~\cite{griebl_splitting_2000} & Splits monotone guards (\code|i*i < N| at integer ceiling $K{=}\lceil\sqrt{N}\rceil$, exact via \texttt{isqrt}) in Stage~3, re-lifting sub-ranges. \\
+\bottable
+\end{tabularx}
+\caption{Classical normalizations composed deterministically before lifting and \acd derivation (index set splitting inside Stage~3).}
+\label{tab:norm-passes}
+\end{table}
+
 \Cref{lem:acd-body} makes the conflict query well-formed, while Z3~\cite{de_moura_z3_2008} tests whether premises $\Pi$ allow $C_L(\sigma)$ under a resource limit. An \unsat result proves conflict-freedom (\emph{Parallel Loop}). Premises $\Pi$ encode bounds and pairwise array properties instantiated directly on queried access pairs (nondecreasing \code|row_ptr|: $i < i' \implies \texttt{row\_ptr}[i+1] \le \texttt{row\_ptr}[i']$, and injective \code|idx|: $i \neq i' \implies \texttt{idx}[i] \neq \texttt{idx}[i']$). A \sat result yields a counterexample, a runtime guard, or \emph{Unknown} (\Cref{ssec:derive}). Entry guards supply runtime premises statically without speculation or rollback.
+
 
 \paragraph{CPF invariants and invalidation rules}
 After canonicalization (\Cref{sec:canon}) and dead-code elimination, a graph is in \cpf when (i)~remaining orderings are true \raw dependences, \war/\waw outside array renaming, structural control, or unresolved sequential fallbacks, (ii)~every loop carries a classification of \Cref{tab:outcomes} with evidence, and (iii)~lifted operators satisfy their side conditions. A normal form that fixes loop order is not frozen: consumers may keep rewriting \cpf provided every rewritten loop still carries valid evidence, and the invalidation rules grade what each rewrite owes that evidence.

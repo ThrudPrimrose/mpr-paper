@@ -1,7 +1,4 @@
 % Copyright 2026 ETH Zurich and the CPF authors.
-\section{Mapping Sequential IRs to \cpf}
-\label{sec:canon}
-
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figs/cpf-pipeline}
@@ -11,6 +8,10 @@ specialization or agent lowering (\texttt{row(i)}, \texttt{v}, and \texttt{c} ab
 \label{fig:pipeline}
 \Description{Diagram of the canonicalization and specialization pipeline from source to CPF and CPU/GPU code.}
 \end{figure*}
+
+\section{Mapping Sequential IRs to \cpf}
+\label{sec:canon}
+
 
 Canonicalization maps sequential IRs to \cpf through three deterministic, target-neutral stages, with no language model or cost model, before any
 hardware mapping (\Cref{fig:pipeline}). \emph{Normalize} removes manual schedules and false storage
@@ -23,26 +24,7 @@ results of the stages (\Cref{lem:acd-body} and \Cref{prop:lifting,prop:outcome},
 preserves observable outputs. Front ends raise unstructured control flow to structured loops and branches and reject
 irreducible regions.
 
-\begin{table}[t]
-\centering
-\small
-\tablegridsetup
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabularx}{\linewidth}{@{}l|>{\RaggedRight\arraybackslash}X|>{\RaggedRight\arraybackslash}X|>{\RaggedRight\arraybackslash}X@{}}
-\toptable
-Level & Loops examined & Analysis & Result \\
-\midtable
-1. Subscript & Affine index expressions & Syntactic, GCD, and linear dependence tests & Parallel Do-All when conflict-free \\
-\rowsep
-2. Affine & Sequential 2D affine nests & Exact \isl dependences and six candidate skews & Diagonal wavefront when a candidate is legal \\
-\rowsep
-3. \SMT & Remaining polynomial, indirect, or guarded \acd loops & Z3 nonlinear integer and array query (50M-step limit) & Parallel, Conditionally Parallel, Sequential, or Unknown \\
-\bottable
-\end{tabularx}
-\caption{Parallelism derivation escalates from syntactic dependence tests to \SMT. Unresolved loops advance to the next
-level, and level three assigns the final classification.}
-\label{tab:levels}
-\end{table}
+
 
 Canonicalization maps sequential IRs to \cpf through three deterministic, target-neutral stages, with no language model or cost model, before any
 hardware mapping (\Cref{fig:pipeline}). \emph{Normalize} removes manual schedules and false storage
@@ -95,11 +77,6 @@ preserves observable outputs under the equivalence of \Cref{sec:model}.
 \noindent\textit{Proof sketch.} Single-iteration symbolic equivalence and checked initialization ensure identical
 step-by-step updates, while accumulator exclusivity rules out interfering writes. Under the associativity (and
 distributivity for affine scans) permitted in \Cref{sec:model}, parallel evaluation produces an equivalent final state. \Extref{app:lifting}.
-
-\subsection{Derive Parallelism}
-\label{ssec:derive}
-
-Derive classifies the loops that remain after Lift through the three levels of \Cref{tab:levels}.
 
 \begin{figure*}[t]
 \centering
@@ -170,29 +147,7 @@ nest accumulating \code|C[i,j] += A[i,k]*B[k,j]| implements GEMM, a scalar accum
 carried recurrence with per-iteration output implements a \emph{Scan}, and a butterfly of twiddle multiplies implements
 the FFT bulk operator.
 
-\begin{table}[t]
-\centering
-\small
-\tablegridsetup
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabularx}{\linewidth}{@{}>{\RaggedRight\arraybackslash}p{0.34\linewidth}|>{\RaggedRight\arraybackslash}X@{}}
-\toptable
-Pass (classical basis) & Complexity removed for \cpf \\
-\midtable
-Rerolling, untiling, header normalization & Undoes fixed unrolling and manual tiling, makes strides positive, and rebases loops to 0, preserving order. \\
-\rowsep
-IV substitution and LICM & Removes auxiliary induction variables and hoists invariants into the \acd. \\
-\rowsep
-Scalar expansion and renaming~\cite{tu_automatic_1994, schaad_inductive_2026} & Removes false \war/\waw reuse without altering values (anti-dependence snapshots in Stage~3). \\
-\rowsep
-Distribution and interchange~\cite{wolfe_optimizing_1990, padua_advanced_1986} & Isolates recurrences into perfect nests and moves unit-stride loops innermost when legal. \\
-\rowsep
-Index set splitting~\cite{griebl_splitting_2000} & Splits monotone guards (\code|i*i < N| at integer ceiling $K{=}\lceil\sqrt{N}\rceil$, exact via \texttt{isqrt}) in Stage~3, re-lifting sub-ranges. \\
-\bottable
-\end{tabularx}
-\caption{Classical normalizations composed deterministically before lifting and \acd derivation (index set splitting inside Stage~3).}
-\label{tab:norm-passes}
-\end{table}
+
 \emph{Core operators} are the library operators of \Cref{sec:model}: first-class \emph{Reduction}, \emph{Scan}, and
 \emph{Bulk/BLAS} nodes (\code|einsum|, dense linear algebra, FFT, copy, fill, transpose), each carrying its declared
 parallel evaluation semantics. \emph{Composite operators} rewrite
