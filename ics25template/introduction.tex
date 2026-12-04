@@ -130,13 +130,13 @@ In summary, this paper makes three contributions:
     \item \textbf{Non-affine \acd analysis for compilers and agents} (\Cref{sec:canon,sec:specialization,sec:agents},
           \Cref{fig:s171} and \Cref{ssec:eval-compilers}): an order-independent \acd query and deterministic
           \texttt{Normalize $\to$ Lift $\to$ Derive} pipeline feed five stock C compilers, our \dacecpf CPU/GPU
-          auto-optimizer (with atomic-free injective scatters), and \cpf-lowered C and HIP code for coding agents.
+          auto-optimizer, and \cpf-lowered C and HIP code for coding agents.
     \item \textbf{Multi-consumer evaluation} (\Cref{sec:evaluation}): five C compilers on 17 computations written as 45
           equivalent source variants at one thread ($1.59\times$--$1.73\times$ smaller worst-to-best runtime ratio,
           $1.52\times$--$1.60\times$ speed-up),
           \dacecpf CPU ($4.95\times$) and GPU ($43.7\times$) auto-optimization over 262 MI300A cases, validated CPU
           lowering of three production Fortran kernels, and controlled agent studies that bring two models within
           $1.02\times$--$1.87\times$ of each other ($1.91\times$--$11.9\times$ from source) and separate the parallel code generated from
-          the IR from inline comments (\pending{finalize NUMA-pinned Qwen3.8 rerun, add GLM-5.3-Flash and
+          the IR from inline comments (\pending{finalize data, add GLM-5.3-Flash and
           Kimi-K3.1-Pro}).
 \end{enumerate}
