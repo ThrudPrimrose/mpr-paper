@@ -132,11 +132,8 @@ regions.}
 
 Our Fortran-to-\sdfg pipeline (\Cref{sec:model}) and \dacecpf lower three unmodified production Fortran codes, ICON
 velocity advection~\cite{icon1}, ECMWF CloudSC~\cite{muller_escape_2019, noauthor_ecmwf-ifsdwarf-p-cloudsc_2025}, and
-Quantum {ESPRESSO}'s \texttt{vexx}~\cite{giannozzi_qe_2017}, and validate every output on a 128-core AMD EPYC~7742 (ICON
-bit-for-bit, CloudSC and \texttt{vexx} within relative errors of $10^{-6}$ and $10^{-14}$). \cpf classifies 61 of 61 ICON,
-154 of 193 CloudSC, and 133 of 152 \texttt{vexx} loops as parallel. \dacecpf runs ICON $1.18\times$ faster than
-hand-written OpenMP, runs CloudSC within $1.16\times$ of hand-written OpenMP ($31.4\times$ over sequential
-\texttt{gfortran -O3}), and runs \texttt{vexx} $1.46\times$ faster than \texttt{gfortran -O3} with FFTW.
+Quantum {ESPRESSO}'s \texttt{vexx}~\cite{giannozzi_qe_2017}. \dacecpf runs ICON $1.18\times$ faster than
+hand-written OpenMP, runs CloudSC within $1.16\times$ of hand-written OpenMP, and runs \texttt{vexx} $1.46\times$ faster than \texttt{gfortran -O3} with FFTW.
 \pending{Fortran CPU and GPU figure: runtimes against hand-written OpenMP and OpenACC, and loop classifications}
 
 \subsection{Coding Agents Consuming \cpf-Lowered Code}
