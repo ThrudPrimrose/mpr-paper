@@ -25,10 +25,11 @@ Conditionally\\ Parallel & Conflict-free under entry guard $P$ & Runtime predica
 \rowsep
 Sequential & Do-all legality refuted or structural order & Counterexample and dependence kind, or structural cause \\
 \rowsep
-Unknown & Outside \acd, Z3 limit reached, or no unconditional counterexample & Cause and unresolved access (sequential fallback) \\
+Unknown & Outside \acd, Z3 limit reached, or a conflict only for some parameter values or branches, with no guard found & Cause and unresolved access (sequential fallback) \\
 \bottable
 \end{tabularx}
-\caption{The four \cpf loop classifications, their conditions, and attached analysis evidence.}
+\caption{The four \cpf loop classifications, their conditions, and attached analysis evidence. A recurrence lifted to a
+\emph{Scan} operator (\Cref{ssec:lift}) leaves no loop to classify: the operator runs in parallel.}
 \label{tab:outcomes}
 \end{table}
 
@@ -45,15 +46,16 @@ for refuted loops, and explicit unresolved-access diagnostics for unknown loops.
           (\code|&A[i]|, \code|&A[2*i]|) stay subsets of one array so dependence analysis decides overlap
           directly without delinearization~\cite{maslov_delinearization_1992, grosser_delinearization_2015} or
           pointer-provenance recovery~\cite{lee_reconciling_2018, weber_relaxing_2025} (\Cref{tab:ir-compare}). Array
-          properties record bounds (\code|0 <= col[k] < N|), monotonicity (\code|row_ptr|), or injectivity
-          (\code|nl|, \Cref{fig:qe-addus}).
+          properties record input facts such as bounds (\code|0 <= col[k] < N|), monotonicity (\code|row_ptr|), and
+          injectivity (\code|nl|, \Cref{fig:qe-addus}).
     \item \textbf{Statements and subset edges.} A statement pairs a computation with accessed subsets,
           $A_0[\Phi_0] \leftarrow f(A_1[\Phi_1], \dots)$, covering affine, polynomial, and indirect subscripts
           uniformly. Edges carry accessed subsets for data dependences or ordering edges for side effects (I/O,
           external calls, collective communication). Unconnected side-effect-free nodes run in any order, whereas
           side-effecting nodes preserve order and keep their directly enclosing loop \emph{Sequential}.
     \item \textbf{Control-flow scopes and three loop types.} Each nested dataflow scope is a \emph{Branch}, a
-          \emph{Sequential Loop} (true dependences or uncounted \texttt{while}/early-exit loops outside \acd), a
+          \emph{Sequential Loop} (true dependences, uncounted \texttt{while}/early-exit loops outside \acd, or an
+          \emph{Unknown} classification with its sequential fallback), a
           \emph{Parallel Loop} (\texttt{doall}, reduction, or wavefront), or a \emph{Conditionally Parallel Loop}
           holding one body with entry guard $P$ lowered via loop versioning (\Cref{sec:specialization}).
     \item \textbf{Library operators.} First-class nodes represent \emph{Reductions} ($+$, $\times$, $\min$, $\max$,
