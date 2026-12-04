@@ -18,7 +18,7 @@ dependences, \emph{Lift} replaces algebraic recurrences with high-level library 
 loops through a three-level \acd analysis (\Cref{tab:levels}). The individual normalization and affine passes build on established
 compiler theory~\cite{padua_advanced_1986, wolfe_optimizing_1990, tu_automatic_1994, griebl_splitting_2000,
 lamport_parallel_1974}. Our contribution is to apply them in a fixed order together with the non-affine \acd and
-persistent evidence, so that compilers and agents do not repeat dependence analysis. By composing the preservation
+persistent evidence, which spares compilers and agents from repeating dependence analysis. By composing the preservation
 results of the stages (\Cref{lem:acd-body} and \Cref{prop:lifting,prop:outcome}, \extref{thm:canon}), canonicalization
 preserves observable outputs. Front ends raise unstructured control flow to structured loops and branches and reject
 irreducible regions.
@@ -142,7 +142,8 @@ confidence intervals (CIs), speed-up vs.\ sequential C).}
 \subsection{Lift Semantics}
 \label{ssec:lift}
 
-Lift replaces imperative recurrences with operators whose parallel evaluation is known, so no consumer rediscovers it.
+Lift replaces imperative recurrences with operators of known parallel evaluation. Consumers then use that parallelism
+without rediscovering it.
 \emph{Core operators} are the library operators of \Cref{sec:model}. \emph{Composite operators} rewrite sequential
 control flow into core operators and \cpf loops: \emph{find-first} turns an early-\texttt{break} loop into a parallel
 minimum-index reduction and a bounded prefix loop over $[0, \text{first})$ (\Cref{sfig:early-break}), and \emph{stream
@@ -165,7 +166,7 @@ distributivity for affine scans) permitted in \Cref{sec:model}, parallel evaluat
 \subsection{Derive Parallelism}
 \label{ssec:derive}
 
-Remaining loops pass the three levels of \Cref{tab:levels}, so inexpensive tests clear routine loops before Z3 runs.
+The three levels of \Cref{tab:levels} order the tests by cost: inexpensive tests clear routine loops before Z3 runs.
 Level one uses classical dependence tests~\cite{banerjee_dependence_1988} and clears the outer CSR loop of
 Figure~\ref{fig:teaser}b at once. Level two queries the Integer Set Library (\isl)~\cite{verdoolaege_isl_2010} over
 common skews~\cite{lamport_parallel_1974, wolf_loop_1991} and also records a legal tiling skew when rectangular tiling
@@ -203,5 +204,5 @@ least one write under in-place \texttt{doall} execution (\extref{app:outcome,app
 \end{proposition}
 \noindent\textit{Proof sketch.} By \Cref{lem:acd-body}, $C_L(\sigma)$ is independent of iteration order. An \unsat
 verdict under valid premises $\Pi$ (including any active entry guard $P$) guarantees disjoint write locations across
-distinct iterations, so any execution order yields identical outputs. Conversely, a concrete counterexample satisfies
+distinct iterations. Any execution order then yields identical outputs. Conversely, a concrete counterexample satisfies
 every bound, guard, and index-equality constraint of $C_L$ directly.

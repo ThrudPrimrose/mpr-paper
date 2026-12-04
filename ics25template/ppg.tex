@@ -149,7 +149,7 @@ of $C_L(\sigma)$ is independent of $L$'s iteration order.
 \begin{proof}
 Iterations $i \neq i'$ conflict if and only if two dynamic accesses to the same array, at least one a write, evaluate to
 the same index vector. By the \acd conditions, every bound, path guard $g_a$, and subscript $\Phi_a$ (when $g_a$ holds)
-reads only values unmodified by $L$, so each expression evaluates identically on a fixed input under any execution
+reads only values unmodified by $L$. Each expression therefore evaluates identically on a fixed input under any execution
 order\ifsubmission\else~(\Cref{lem:acd})\fi.
 \end{proof}
 
