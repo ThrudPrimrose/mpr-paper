@@ -52,8 +52,7 @@ independent statements~\cite{bondhugula_practical_2008}. Its normal form distrib
 loop nest, with no other statement between the loop headers (a \emph{perfect nest}~\cite{wolfe_optimizing_1990}, \Cref{fig:pipeline}), and moves each data-dependent condition next to the statement it guards, removing the unrolling, tiling,
 and fusion choices that distinguish equivalent source variants. On Figure~\ref{fig:teaser}a, scalar expansion promotes
 \code|s| to \code|s[i]| and loop distribution separates \code|y[i]| from the CSR dot product. After Stage~3 classifies
-each nest, fusion recombines Parallel Loops maximally and moves loop-invariant guards out of the fused loops;
-\Cref{sec:specialization} adds target-specific fusion.
+each nest, fusion recombines Parallel Loops maximally and moves loop-invariant guards out of the fused loops.
 
 \begin{table}[t]
 \centering

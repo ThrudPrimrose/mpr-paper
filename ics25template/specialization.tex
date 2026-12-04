@@ -4,8 +4,7 @@
 
 One target-neutral \cpf IR serves two kinds of compilers (\Cref{sec:model,sec:canon}). Five stock C compilers compile
 simplified C with OpenMP (\Cref{fig:e5-spellings}), while \dacecpf (our \dace auto-optimizer consuming \cpf,
-analogous to \dace \code|auto_optimize|) maps \cpf onto multicore CPUs and GPUs separately (\Cref{ssec:eval-compilers}). Specialization reuses the recorded loop classifications unchanged, and any transformation that creates a new fused loop
-re-verifies legality on that fused loop. Code generation lowers every Conditionally Parallel Loop via loop versioning
+analogous to \dace \code|auto_optimize|) maps \cpf onto multicore CPUs and GPUs separately (\Cref{ssec:eval-compilers}). Specialization reuses the recorded loop classifications unchanged. Code generation lowers every Conditionally Parallel Loop via loop versioning
 (\texttt{if (}$P$\texttt{) parallel else sequential}), collapsing the branch statically whenever $P$ resolves at
 compile time, while wavefront loops tile along their recorded skew into ordered tile diagonals (\extref{app:outcome}).
 
@@ -83,11 +82,11 @@ prologue and chunks for CPU (c), and measured MI300A runtimes (d).}
 \end{figure}
 
 \paragraph{CPU and GPU specialization}
-Specialization (i)~schedules Parallel Loops as OpenMP loops (collapsed outer loops, \code|simd| inner loops, and
-\code|guided| scheduling for data-dependent trip counts, \Cref{fig:rendered}) or as GPU kernels, fusing adjacent loops
-when a cost model favors it, (ii)~selects implementations for lifted operators (privatized arrays, block reductions and
-scans, or vendor BLAS), and (iii)~sets tile sizes, wavefront tiles included. A small loop that
-runs sequentially for profitability keeps its Parallel classification.
+Specialization (i)~maps Parallel Loops to the target: on CPUs to OpenMP loops (collapsed outer loops, \code|simd| inner
+loops, and \code|guided| scheduling for data-dependent trip counts, \Cref{fig:rendered}), and on GPUs to kernels with inner
+reductions per thread block, (ii)~selects target implementations for lifted operators (privatized arrays on CPUs, block
+reductions and scans on GPUs, and vendor BLAS for contractions), and (iii)~sets tile sizes, wavefront tiles included. A
+small loop that runs sequentially for profitability keeps its Parallel classification.
 
 \paragraph{Stock-compiler lowering and target code generation}
 Static lowering expands lifted operators once, emitting flat 0-based \code|int64_t| loops with \code|restrict| pointers
