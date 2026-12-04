@@ -12,8 +12,10 @@ tokens to the target speed-up, and performance over repeated agent runs.
 
 \paragraph{Platforms and kernels}
 CPU, GPU, and agent runs use \clusterA nodes with four AMD Instinct MI300A processors (24 Zen~4 cores and one GPU each)
-in pinned containers (GCC~16.2, Clang~22.1, ROCm~7.2). The five-compiler study runs GCC, Clang, Intel ICX, NVIDIA NVHPC,
-and AMD AOCC on dual-socket AMD EPYC~7742 nodes. We use 441 HPCAgent-Bench~\cite{budanaz_hpcagent-bench_2026} kernels:
+in pinned containers (GCC~16.2, Clang~22.1 with Polly, ROCm~7.2.0, Pluto \texttt{dc462163}, PPCG \texttt{7cbf7852},
+Python~3.12.3, Numba~0.68.0, Triton~3.6.0, Z3~5.1.0, islpy~2026.2.2, Claude Code~2.1.303, and vLLM~0.28.0). The
+five-compiler study runs GCC~16.2, Clang~22.1, Intel ICX~2026.2, NVIDIA NVHPC~26.11, and AMD AOCC~6.0 on dual-socket
+AMD EPYC~7742 nodes. We use 441 HPCAgent-Bench~\cite{budanaz_hpcagent-bench_2026} kernels:
 262 loop-level reasoning (LLR) kernels, built from TSVC~\cite{callahan_vectorizing_1988, maleki_evaluation_2011} and
 patterns such as wavefronts, scans, and scatters, and 179 scientific-computing kernels. The five-compiler study uses 45
 source variants of 17 LLR computations. The agent studies use 40 LLR kernels (\texttt{llr40}) and 20 runs on each of two
@@ -29,7 +31,7 @@ are medians of 10 runs, validated against fixed \texttt{fp64} and \texttt{fp32} 
 means with 95\% CIs~\cite{hoefler_scientific_2015}.
 
 \paragraph{Agent protocol, cost, and statistics}
-Each agent \emph{run} is one Claude Code session with equal wall-clock and token limits per suite. Weighted token cost
+Each agent \emph{run} is one Claude Code session under equal 16-hour per-suite wall-clock and 50M-token limits. Weighted token cost
 is $C^w = T_f + 0.1\,T_c + 5\,T_o$ over fresh input, cached input, and output tokens, and other price ratios preserve
 every comparison. Canonicalization runs once per kernel and costs under 0.1\% of an agent run's inference time. We also
 report the tokens needed to reach 90\% of the common target speed-up (\emph{tokens to 90\%}). The NUMA-pinned rerun
