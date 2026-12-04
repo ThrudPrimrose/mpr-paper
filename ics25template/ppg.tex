@@ -76,31 +76,31 @@ analysis.
 \setlength{\tabcolsep}{1.6pt}
 \begin{tabularx}{\linewidth}{@{}l|ccccc|>{\RaggedRight\arraybackslash}X@{}}
 \toptable
- & Sym. & Indir. & Struct. & Par. & Counter- & Carried \\
-IR & shapes & index & loops & loops & examples & state \\
+ & Sym. & Indir. & Struct. & Par. & Legality & Carried \\
+IR & shapes & index & loops & loops & evidence & state \\
 \midtable
 LLVM~\cite{lattner_llvm_2004,llvm_langref_2026} & \featabsent & \featfull & \featpart & \featpart & \featabsent & assume, metadata \\
 \rowsep
-MLIR \texttt{affine}~\cite{lattner_mlir_2021} & \featfull & \featabsent & \featfull & \featpart & \featabsent & parallel ops \\
+MLIR \texttt{affine}~\cite{lattner_mlir_2021} & \featfull & \featabsent & \featfull & \featfull & \featabsent & parallel ops \\
 \rowsep
-MLIR \texttt{scf}/\texttt{linalg}~\cite{lattner_mlir_2021} & \featfull & \featfull & \featfull & \featpart & \featabsent & iterator types \\
+MLIR \texttt{scf}/\texttt{linalg}~\cite{lattner_mlir_2021} & \featfull & \featfull & \featfull & \featfull & \featabsent & iterator types \\
 \rowsep
-Flang HLFIR~\cite{flang_hlfir_2023,flang_fir_docs} & \featfull & \featfull & \featfull & \featpart & \featabsent & FIR attributes \\
+Flang HLFIR~\cite{flang_hlfir_2023,flang_fir_docs} & \featfull & \featfull & \featfull & \featfull & \featabsent & FIR attributes \\
 \rowsep
-Halide~\cite{ragan-kelley_halide_2013} & \featfull & \featfull & \featfull & \featpart & \featabsent & schedules \\
+Halide~\cite{ragan-kelley_halide_2013} & \featfull & \featfull & \featfull & \featfull & \featabsent & schedules \\
 \rowsep
-Triton~\cite{tillet_triton_2019} & \featfull & \featfull & \featfull & \featpart & \featabsent & loop attributes \\
+Triton~\cite{tillet_triton_2019} & \featfull & \featfull & \featfull & \featfull & \featabsent & loop attributes \\
 \rowsep
-TensorIR~\cite{feng_tensorir_2023} & \featfull & \featfull & \featfull & \featpart & \featabsent & annotations \\
+TensorIR~\cite{feng_tensorir_2023} & \featfull & \featfull & \featfull & \featfull & \featabsent & annotations \\
 \rowsep
-\dace \sdfg~\cite{ben-nun_stateful_2020} & \featfull & \featfull & \featfull & \featpart & \featabsent & map metadata \\
+\dace \sdfg~\cite{ben-nun_stateful_2020} & \featfull & \featfull & \featfull & \featfull & \featabsent & map metadata \\
 \rowsep
 \cpf & \featfull & \featfull & \featfull & \featfull & \featfull & classifications, assumptions, guards \\
 \bottable
 \end{tabularx}
 \caption{Scoped IR capabilities: \featfull{} available, \featpart{} partial, \featabsent{} outside the core dialect or path.
-Parallel loops are \featpart{} when the user or front end declares them and \featfull{} when the compiler derives them
-with legality evidence.}
+Legality evidence is a per-loop classification with its proof, guard, or counterexample. LLVM marks parallel loops only
+through metadata.}
 \label{tab:ir-compare}
 \end{table}
 
