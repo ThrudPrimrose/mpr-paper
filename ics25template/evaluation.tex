@@ -143,15 +143,15 @@ hand-written OpenMP, runs CloudSC within $1.16\times$ of hand-written OpenMP ($3
 \label{ssec:eval-agents}
 
 \paragraph{Breadth across 40 LLR kernels (\texttt{llr40})}
-Before any agent edit, the verified \cpf HIP initial code already reaches $30.1\times$ (\emph{CPF-compact},
-single-input check) on all 40 \texttt{llr40} kernels (scores below use the multi-input grading of \Cref{ssec:setup}).
+Before any agent edit, the verified \cpf HIP initial code already reaches $30.1\times$ (single-input
+check) on all 40 \texttt{llr40} kernels (scores below use the multi-input grading of \Cref{ssec:setup}).
 On C, \cpf raises speed-up over \emph{source-only} ($2.86\times$ vs.\ $2.56\times$, paired $1.12\times$ on
 GPT-OSS-120B; $3.39\times$ vs.\ $2.96\times$, paired $1.15\times$ on Qwen3.8-27B), $C^w$ is neutral for GPT-OSS-120B
 ($1.004$, $[0.84, 1.19]$) and lower for Qwen3.8-27B ($0.659$, $[0.54, 0.81]$), and tokens to 90\% fall to $0.18\times$
 ($5.5\times$ fewer, $[0.10, 0.34]$) on Qwen3.8-27B and $0.50\times$--$0.68\times$ on GPT-OSS-120B, solving 40/40 on both
-(vs.\ 40/40 and 38/40). On HIP, GPT-OSS-120B \emph{CPF-compact} solves 40/40 (vs.\ 39/40) and raises speed-up from
+(vs.\ 40/40 and 38/40). On HIP, GPT-OSS-120B solves 40/40 (vs.\ 39/40) and raises speed-up from
 $17.2\times$ to $33.9\times$ (paired $1.97\times$, $[1.30, 3.01]$, 17 wins vs.\ 6 losses), while Qwen3.8-27B
-\emph{CPF-verbose} solves 39/40 (vs.\ 37/40) at $49.3\times$ vs.\ $35.9\times$ (paired $1.37\times$, $[1.00, 2.10]$).
+solves 39/40 (vs.\ 37/40) at $49.3\times$ vs.\ $35.9\times$ (paired $1.37\times$, $[1.00, 2.10]$).
 Tokens to 90\% fall to $0.42\times$--$0.49\times$ on Qwen3.8-27B and $0.56\times$ on GPT-OSS-120B
 \emph{CPF-uncommented}, although GPT-OSS-120B spends $1.32\times$--$1.51\times$ more total tokens on extra tuning.
 
@@ -174,13 +174,13 @@ parallel start GPT-OSS-120B does not reach from source. Qwen3.8-27B reaches $37.
 \cpf on HIP, a difference that is not significant ($p{=}0.62$).
 
 \input{tables/e3-aa-cost}
+\input{tables/e3-comments}
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/e3-aa-cells}
 \caption{From \cpf, the two models land closer together in seven of eight cells. Agent runs start from source (gray)
-or from \cpf (blue on the CPU, red on the GPU: \emph{CPF-compact}, \emph{CPF-verbose} in the pilot's C cells), 20 per
-column, for GPT-OSS-120B (OSS) and Qwen3.8-27B (Qwen). Violins show the
+or from \cpf (blue on the CPU, red on the GPU), 20 per column, for GPT-OSS-120B (OSS) and Qwen3.8-27B (Qwen). Violins show the
 speed-up over the best baseline per run with the geometric mean and its 95\% CI, and the number under each column counts
 solved runs. Above each cell, the model gap is the ratio of the two models' geometric means from source and from
 \cpf. GEM (electrostatics) and QE Scatter (\texttt{addusxx\_g}, \Cref{fig:qe-addus}) are the pilot, and ICON VT is ICON
@@ -195,13 +195,11 @@ to 2.3, CSR C 2.6 to 1.0, GEM HIP 1.9 to 1.1, QE Scatter HIP 11.9 to 1.0, ICON V
 \end{figure*}
 
 \paragraph{Parallel code from the IR versus inline comments}
-Agents benefit primarily from the parallel code that the IR generates (verified parallel loops, lifted operators, and
-owner-computes code, present in both \emph{CPF-compact} and \emph{CPF-uncommented}) rather than from inline comments. On
-\texttt{llr40}, \emph{CPF-verbose} did not raise speed-up over \emph{CPF-uncommented} ($0.95\times$ C, $0.93\times$ HIP)
-and added 2 median turns. In the NUMA rerun, stripping comments keeps C speed-up ($10.02\times$ on
-solved \texttt{addusxx\_g} runs), cuts \texttt{addusxx\_g} C cost, and avoids the \texttt{gem} HIP solve drop, where 8
-failed edits at $1.0\times$ depress the geometric mean even as solved runs reach $47.7\times$ vs.\
-$46.8\times$/$46.6\times$. Input assumptions in the IR show a contrast within one row on \texttt{addusxx\_g} C. With the injectivity assumption
+Whether the per-loop legality comments help agents is inconclusive (\Cref{tab:e3-comments}). Stripping them moves
+the speed-up in both directions, and every pair of 95\% CIs overlaps. On \texttt{llr40}, the paired speed-up ratio of
+commented over uncommented code is $0.95\times$ on C and $0.93\times$ in the first HIP round. Agents read the
+legality from the parallel code itself (verified OpenMP loops, parallel kernels, lifted operators, and owner-computes
+code), so the comments are not needed. Input assumptions in the IR show a contrast within one row on \texttt{addusxx\_g} C. With the injectivity assumption
 in the prompt (NUMA, assumptions on), owner-computes code raises the all-20 speed-up $1.75\times$--$1.87\times$ ($1.97\times$ on solved runs),
 whereas without it (pilot, assumptions off) \cpf's fallback reduction anchored 18/20 runs at $0.53\times$ of
 \emph{source-only}.

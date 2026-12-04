@@ -55,12 +55,9 @@ expansion, \texttt{scan\_sum} lifting, OpenMP pragmas, and one-line per-loop leg
 
 \paragraph{Agent input formats and per-loop legality comments}
 Loop versioning turns every Conditionally Parallel Loop into a guarded parallel copy and a sequential copy. Each emitted loop's comment therefore names one of the other three classifications of \Cref{tab:outcomes} with its evidence (a lifted
-scan reads \emph{parallel}). Guided by an early comment ablation (\Cref{ssec:eval-agents}), the agent studies
-compare four kinds of initial code: (i)~\emph{CPF-compact}, one self-contained file without the \dace runtime (plus a
-concise format guide on GPU), (ii)~\emph{CPF-verbose}, the form with the full \dace runtime and its boilerplate (on GPU
-a host file and a device file), (iii)~\emph{CPF-uncommented}, either \cpf file with its per-loop comments stripped, and
-(iv)~\emph{source-only}, the original source. \emph{CPF-compact} and \emph{CPF-verbose} carry the same per-loop
-comments. The comments state legality evidence of the verified initial
+scan reads \emph{parallel}). The agent studies compare three kinds of initial code:
+(i)~\cpf, the C or HIP code \dace emits from \cpf with its per-loop comments, (ii)~\emph{CPF-uncommented}, the same
+code with the comments stripped, and (iii)~\emph{source-only}, the original source. The comments state legality evidence of the verified initial
 code, not schedules, leaving interchange, cache blocking, fusion, and library calls open to the agent.
 
 \paragraph{Task prompt and stated input assumptions}

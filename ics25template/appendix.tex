@@ -228,7 +228,7 @@ product over a sum and may introduce rounding differences beyond reassociation.
 \setlength{\tabcolsep}{2.2pt}
 \begin{tabular}{@{}l|ll|c|c|c@{}}
 \toptable
-Study & Model / Lang & Kernel & \emph{Source-only} & \emph{CPF-compact}$^\dagger$ & \emph{CPF-uncommented} \\
+Study & Model / Lang & Kernel & \emph{Source-only} & \cpf & \emph{CPF-uncommented} \\
 \midtable
 \multirow{8}{*}{\shortstack[l]{Pilot\\(assumptions\\off)}} & \multirow{2}{*}{Qwen3.8 C} & \texttt{gem} & 14 / 0.81 / 1451 & \tabbest{18 / 2.88 / 1321} & -- \\
 & & \texttt{addusxx\_g} & 17 / 1.07 / 1469 & \tabbest{18 / 3.48 / 1357} & -- \\
@@ -250,8 +250,7 @@ Study & Model / Lang & Kernel & \emph{Source-only} & \emph{CPF-compact}$^\dagger
 \bottable
 \end{tabular}
 \caption{Repeated agent-run results (20 agent runs per cell) for Qwen3.8-27B (Qwen3.8) and GPT-OSS-120B (OSS-120B):
-\texttt{solved / geo.\ mean speed-up / mean $C^w$ (k)} (unsolved $= 1.0\times$, $^\dagger$pilot C rows used
-\emph{CPF-verbose}). NUMA (120/120 C \& HIP) adds
+\texttt{solved / geo.\ mean speed-up / mean $C^w$ (k)} (unsolved $= 1.0\times$). NUMA (120/120 C \& HIP) adds
 \texttt{nl} injectivity (initial code: \texttt{gem} $3.1\times$ C/$41\times$ HIP, \texttt{addusxx\_g}
 $10.4\times$--$11.4\times$ C/$258\times$--$262\times$ HIP).}
 \label{tab:e3-aa}
