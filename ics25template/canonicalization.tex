@@ -170,10 +170,14 @@ distributivity for affine scans) permitted in \Cref{sec:model}, parallel evaluat
 \label{ssec:derive}
 
 Derive classifies the loops that remain after Lift through the three levels of \Cref{tab:levels}.
-Level one uses classical dependence tests~\cite{banerjee_dependence_1988} and clears the outer CSR loop of
-Figure~\ref{fig:teaser}b at once. Level two queries the Integer Set Library (\isl)~\cite{verdoolaege_isl_2010} over
-common skews~\cite{lamport_parallel_1974, wolf_loop_1991} and also records a legal tiling skew when rectangular tiling
-applies (\extref{app:outcome}). The implementation runs the Z3 query before the \isl skew search.
+
+\paragraph{Level one: dependence tests}
+Classical dependence tests~\cite{banerjee_dependence_1988} clear the outer CSR loop of Figure~\ref{fig:teaser}b at once.
+
+\paragraph{Level two: \isl skews}
+The Integer Set Library (\isl)~\cite{verdoolaege_isl_2010} tests common skews~\cite{lamport_parallel_1974,
+wolf_loop_1991} and records a legal tiling skew when rectangular tiling applies (\extref{app:outcome}). The
+implementation runs the Z3 query before the \isl skew search.
 
 \paragraph{Level three: \SMT queries over \acds}
 Level three encodes each query under a deterministic step limit (\texttt{rlimit}) over mathematical integers and integer-indexed Z3 arrays (relying on declared overflow-free
