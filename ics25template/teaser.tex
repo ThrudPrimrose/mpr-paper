@@ -11,7 +11,7 @@
 \figpanel{(a) Sequential input: CSR SpMV and recurrence}
 \begin{lstlisting}[style=codeteaser]
 (*\codedesc{\# T steps: CSR SpMV + recurrence for i >= K}*)
-# CPF: assumes no alias; 0 <= col[k] < N; K >= 1
+(*\codedesc{\# assumes: no alias; 0 <= col[k] < N; K >= 1}*)
 for t in [0:T]:
   for i in [0:N]:
     s = 0

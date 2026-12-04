@@ -43,7 +43,7 @@ assumptions and preconditions therefore belong inside a compiler IR that lowers 
 for iblock in [0:numblock]:
   for na in [0:nat]:
     for ig in [iblock*bs : min(ngms, (iblock+1)*bs)]:
-      # CPF: assumes (unstated) nl injective (no conflict)
+      (*\codedesc{\# assumes (unstated): nl injective (no conflict)}*)
 (*\codehlline*)      rhoc[nl[ig]] += aux[na,ig]*eigts1[na,mill[ig,0]+nr1]
 \end{lstlisting}
 \caption{\texttt{addusxx\_g} (Quantum {ESPRESSO}~7.6, \texttt{PW/src/us\_exx.f90}) scatters ultrasoft augmentation
