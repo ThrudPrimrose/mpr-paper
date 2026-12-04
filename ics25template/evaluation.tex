@@ -79,27 +79,28 @@ remaining gap to hand-tuned kernels motivates target-specific agent tuning on \c
 \centering
 \includegraphics[width=\linewidth]{figs/e5-spellings}
 \caption{Four source variants of the sum computation (shapes) under five C compilers (colors), 1 thread,
-no-fast-math \texttt{-O3}, EPYC~7742: on the original source only some compilers are fast; after \cpf all are. The note
-marks the one fast source point, NVHPC on the scalar sum.}
+\texttt{-O3 -ffast-math}, EPYC~7742: even with reassociation allowed, some compiler and variant pairs run slow on the
+original source. After \cpf, all run fast.}
 \label{fig:e5-spellings}
 \Description{Two columns of median runtimes in milliseconds on a log axis: original source on the left and
 CPF-lowered C on the right, each with 20 markers for five compilers (colors) and four source variants of the sum
 computation (shapes: a scalar accumulator, accumulation into the output in memory, a loop unrolled four times with a
 manual index counter, and eleven partial sums). Source runtimes range from
-0.78 to 2.04 ms, a 2.60 times spread, with only a few compiler and variant pairs fast. CPF runtimes range from 0.79 to
-0.91 ms, a 1.15 times spread.}
+0.78 to 1.96 ms, a 2.51 times spread, with only a few compiler and variant pairs fast. CPF runtimes range from 0.79 to
+0.90 ms, a 1.14 times spread.}
 \end{figure}
 
 \paragraph{Stock C compilers on \cpf-lowered C}
 \label{ssec:eval-spellings}
-On original source, how fast a stock C compiler runs a computation depends on how the source is written; on
-\cpf-lowered C it does not (\Cref{fig:e5-spellings}). On all five compilers, the geometric-mean worst-to-best runtime ratio per
-computation drops from $1.80\times$--$1.85\times$ to $1.05\times$--$1.15\times$, with bootstrap 95\%
-CIs above $1.0\times$ for every compiler, and matched \texttt{-ffast-math} gives the same result. \cpf achieves this by
-lowering equivalent variants to the same parallel loop structure (16 of 17 computations): on the sum, only NVHPC
-reassociates the scalar accumulation without fast-math flags, and \cpf's explicit SIMD reduction gives every compiler that
-speed. Slow variants speed up and fast ones keep their speed; the sequential stride-2 recurrence is the one computation
-\cpf cannot help.
+On original source, how fast a stock C compiler runs a computation depends on how the source is written. On
+\cpf-lowered C it does not (\Cref{fig:e5-spellings}). Under \texttt{-ffast-math}, the geometric-mean worst-to-best
+runtime ratio per computation drops from $1.76\times$--$1.81\times$ to $1.05\times$--$1.14\times$ on all five compilers,
+with bootstrap 95\% CIs above $1.0\times$ for every compiler. Without fast-math flags, the ratio drops from
+$1.80\times$--$1.85\times$ to $1.05\times$--$1.15\times$. \cpf achieves this by lowering equivalent variants to the same
+parallel loop structure (16 of 17 computations). Allowing reassociation does not make the source variants equivalent:
+on the sum, \cpf's explicit SIMD reduction gives every compiler and variant the speed that only some pairs reach on the
+original source. Slow variants speed up and fast ones keep their speed. The sequential stride-2 recurrence is the one
+computation \cpf cannot help.
 
 \subsection{Canonicalization Cost and Loop Classifications}
 \label{ssec:eval-cost}

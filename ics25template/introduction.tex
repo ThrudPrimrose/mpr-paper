@@ -107,7 +107,7 @@ and parallel scans while risking silent races. \cpf keeps per-loop classificatio
 assumptions, and analysis or refutation evidence inside a parallel-first IR before lowering.
 
 Conflating discovery with tuning makes performance depend on how the source is written and who reads it. Equivalent
-source variants run $1.80\times$--$1.85\times$ apart (worst-to-best) under five production C compilers, two open-weight
+source variants run $1.76\times$--$1.81\times$ apart (worst-to-best) under five production C compilers with \texttt{-ffast-math}, two open-weight
 agents land up to $11.9\times$ apart on the same kernel, and agents spend $1.1\times$--$3.3\times$ more median tokens to
 reach a first numerically passing version while risking silent races. We therefore ask: \emph{can a single parallel-first IR carrying
 legality evidence from analysis serve stock compilers, heterogeneous backends, and coding agents without repeating dependence discovery and thereby make performance independent of the source variant or its reader?} We answer this question with the \emph{Canonical Parallel Form (\cpf)}, a target-neutral IR
@@ -133,8 +133,8 @@ In summary, this paper makes three contributions:
           \texttt{Normalize $\to$ Lift $\to$ Derive} pipeline feed five stock C compilers, our \dacecpf CPU/GPU
           auto-optimizer, and \cpf-lowered C and HIP code for coding agents.
     \item \textbf{Multi-consumer evaluation} (\Cref{sec:evaluation}): five C compilers on 17 computations written as 45
-          equivalent source variants at one thread ($1.59\times$--$1.73\times$ smaller worst-to-best runtime ratio,
-          $1.52\times$--$1.60\times$ speed-up),
+          equivalent source variants at one thread ($1.57\times$--$1.70\times$ smaller worst-to-best runtime ratio,
+          $1.47\times$--$1.55\times$ speed-up),
           \dacecpf CPU ($4.95\times$) and GPU ($43.7\times$) auto-optimization over 262 MI300A cases, three
           production Fortran codes lifted automatically and validated on CPU, and controlled agent studies that bring two models within
           $1.02\times$--$1.87\times$ of each other ($1.91\times$--$11.9\times$ from source) and separate the parallel code generated from

@@ -5,7 +5,7 @@
 Separating parallelism discovery from schedule search simplifies compilation and agentic tuning and makes performance
 independent of how a program is written and who reads it. \cpf realizes this via a parallel-first IR over non-aliasing
 arrays and lifted operators. On \cpf-lowered C, five stock C compilers cut the 1-thread worst-to-best runtime
-ratio of equivalent source variants from $1.80\times$--$1.85\times$ to $1.05\times$--$1.15\times$ while running
-$1.52\times$--$1.60\times$ faster. Starting from \cpf-lowered code, two open-weight models land within
+ratio of equivalent source variants from $1.76\times$--$1.81\times$ to $1.05\times$--$1.14\times$ while running
+$1.47\times$--$1.55\times$ faster. Starting from \cpf-lowered code, two open-weight models land within
 $1.02\times$--$1.87\times$ of each other instead of $1.91\times$--$11.9\times$ apart. Fortran GPU offload and
 cross-vendor agents are future work.
