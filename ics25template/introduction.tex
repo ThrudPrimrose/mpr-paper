@@ -119,7 +119,9 @@ Theories (\SMT) query decide whether iterations conflict. Each loop carries a
 persistent classification (\emph{Parallel}, \emph{Conditionally Parallel}, \emph{Sequential} with a concrete counterexample,
 or \emph{Unknown} with a sequential fallback) that feeds stock C compilers, our \dacecpf CPU/GPU auto-optimizer
 (\Cref{sec:specialization}), and coding agents that receive \cpf-lowered verified C, CUDA, or HIP code
-(\Cref{sec:agents}).
+(\Cref{sec:agents}). Our Fortran front end, \texttt{dace-fortran}, lifts unmodified production Fortran from ICON,
+CloudSC, and Quantum {ESPRESSO} into \cpf, which shows that the IR restrictions of \cpf admit production HPC codes
+(\Cref{ssec:eval-apps}).
 
 In summary, this paper makes three contributions:
 \begin{enumerate}[label=(\roman*),topsep=1pt,itemsep=1pt]
