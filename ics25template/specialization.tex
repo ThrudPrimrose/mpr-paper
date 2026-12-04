@@ -3,7 +3,7 @@
 \label{sec:specialization}
 
 One target-neutral \cpf IR serves two kinds of compilers (\Cref{sec:model,sec:canon}). Five stock C compilers compile
-simplified C with OpenMP (\Cref{ssec:eval-spellings}), while \dacecpf (our \dace auto-optimizer consuming \cpf,
+simplified C with OpenMP (\Cref{fig:e5-spellings}), while \dacecpf (our \dace auto-optimizer consuming \cpf,
 analogous to \dace \code|auto_optimize|) maps \cpf onto multicore CPUs and GPUs separately (\Cref{ssec:eval-compilers}). Hardware specialization selects target-specific
 schedules through cost-guided fusion of adjacent Parallel Loops,
 strip-mining, operator lowering, and thread, Single Instruction, Multiple Data (SIMD), or GPU-block mapping.
@@ -100,7 +100,7 @@ device-resident, and lowers lifted operators to block reductions, scans, or vend
 \paragraph{Stock-compiler lowering and target code generation}
 Static lowering expands lifted operators once, emitting flat 0-based \code|int64_t| loops with \code|restrict| pointers
 and plain kernel launches (\Cref{fig:rendered}). Stock C compilers then reach consistent SIMD performance across source
-variants (\Cref{ssec:eval-spellings}). Polyhedral auto-parallelizers reject 27\%--52\% of the loop-level reasoning
+variants (\Cref{fig:e5-spellings}). Polyhedral auto-parallelizers reject 27\%--52\% of the loop-level reasoning
 kernels and non-affine scatters, omit scan lifting and \code|nl| injectivity propagation, and emit nested
 \texttt{floord}/\texttt{ceild} bounds, and \dace \code|auto_optimize| starts $3.39\times$ (CPU) and $10.86\times$ (GPU)
 slower than \dacecpf (\Cref{ssec:eval-compilers}). Lowered \cpf leaves cache blocking, tiling, block shapes, fusion, and
