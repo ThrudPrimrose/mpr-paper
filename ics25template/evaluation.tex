@@ -11,42 +11,34 @@ tokens to the target speed-up, and performance over repeated agent runs.
 \label{ssec:setup}
 
 \paragraph{Platforms and kernels}
-CPU, GPU, and agent runs use \clusterA nodes with four AMD Instinct MI300A processors (24 Zen~4 cores and one GPU per
-processor, 96 CPU cores/node) in pinned containers (GCC~16.2, Clang~22.1 with Polly, ROCm~7.2.0, Pluto
-\texttt{dc462163}, PPCG \texttt{7cbf7852}, Python~3.12.3, Numba~0.68.0, Triton~3.6.0, Z3~5.1.0, islpy~2026.2.2, Claude
-Code~2.1.303, vLLM~0.28.0, and \dacecpf). Multi-compiler C runs use dual-socket AMD EPYC~7742 nodes (AVX2) with
-GCC~16.2, Clang~22.1, Intel ICX~2026.2, NVIDIA NVHPC~26.11, and AMD AOCC~6.0. Compiler evaluations span 441
-HPCAgent-Bench~\cite{budanaz_hpcagent-bench_2026} kernels: 262 loop-level reasoning (LLR) kernels (249 single-nest,
-combining TSVC~\cite{callahan_vectorizing_1988, maleki_evaluation_2011} with fusion, wavefront, scan, argmax,
-anti-dependence, and scatter patterns) and 179 scientific-computing kernels. Five-compiler evaluations span 45 LLR source variants of 17
-verified computations, and agent studies pair 40-kernel breadth (\texttt{llr40}, C and HIP) with the depth of 20 agent runs on two scientific-computing kernels (\texttt{gem} and \texttt{addusxx\_g}).
+CPU, GPU, and agent runs use \clusterA nodes with four AMD Instinct MI300A processors (24 Zen~4 cores and one GPU each)
+in pinned containers (GCC~16.2, Clang~22.1, ROCm~7.2). The five-compiler study runs GCC, Clang, Intel ICX, NVIDIA NVHPC,
+and AMD AOCC on dual-socket AMD EPYC~7742 nodes. We use 441 HPCAgent-Bench~\cite{budanaz_hpcagent-bench_2026} kernels:
+262 loop-level reasoning (LLR) kernels, built from TSVC~\cite{callahan_vectorizing_1988, maleki_evaluation_2011} and
+patterns such as wavefronts, scans, and scatters, and 179 scientific-computing kernels. The five-compiler study uses 45
+source variants of 17 LLR computations. The agent studies use 40 LLR kernels (\texttt{llr40}) and 20 runs on each of two
+scientific-computing kernels (\texttt{gem} and \texttt{addusxx\_g}).
 
 \paragraph{Baselines and validation}
-We compare \dacecpf against \dace \code|auto_optimize| and six external baselines: Numba~\cite{lam_numba_2015}
-(\texttt{parallel=True}, strict and \texttt{fastmath}, 24 cores, serving as the compiler denominator), GCC~\texttt{-O3}
-(1-thread and 24-core auto-parallel), Clang Polly~\cite{grosser_polly_2012} (\texttt{-polly-parallel}),
+We compare \dacecpf against \dace \code|auto_optimize|, Numba~\cite{lam_numba_2015} (24 cores, the speed-up
+denominator), GCC \texttt{-O3} (one thread and auto-parallel), Clang Polly~\cite{grosser_polly_2012},
 Pluto~\cite{bondhugula_practical_2008}, PPCG~\cite{Verdoolaege2013PPCG} (HIP), and hand-tuned
-Triton~\cite{tillet_triton_2019}. External LLR C/polyhedral baselines use stock \texttt{-O3}. Because
-lifted operators assume the floating-point policy of \Cref{sec:model} (reassociation, contraction, no NaNs, no signed
-zeros, no math errors or traps), all five C compilers (\Cref{fig:e5-spellings}) and Numba (\Cref{ssec:eval-compilers})
-also run with \texttt{-ffast-math} or \texttt{fastmath}, a superset of that policy. Runtimes are medians of 10 runs after warm-up, validated within
-$(10^{-9}\text{ rel}, 10^{-11}\text{ abs})$ (\texttt{fp64}) and $(10^{-3}, 10^{-5})$ (\texttt{fp32}), reporting
-geometric means over 24-core Numba with 95\% log-space CIs~\cite{hoefler_scientific_2015}.
+Triton~\cite{tillet_triton_2019}. Baselines use \texttt{-O3}. Because lifted operators assume the floating-point policy
+of \Cref{sec:model}, the C compilers and Numba also run with \texttt{-ffast-math}, a superset of that policy. Runtimes
+are medians of 10 runs, validated against fixed \texttt{fp64} and \texttt{fp32} tolerances, and reported as geometric
+means with 95\% CIs~\cite{hoefler_scientific_2015}.
 
 \paragraph{Agent protocol, cost, and statistics}
-Each agent \emph{run} is one Claude Code session under equal 16-hour per-suite wall-clock and 50M-token limits. Weighted token
-cost is $C^w = T_f + 0.1\,T_c + 5\,T_o$ over fresh input, cached input, and output (including reasoning) tokens under an
-ideal prompt cache. Re-pricing under four price ratios for fresh, cached, and output tokens ($(1,\{0.1,1\},\{1,5\})$) preserves every comparison
-(median OSS-120B $C^w$: \texttt{gem} HIP $0.54\times$--$0.60\times$, \texttt{addusxx\_g} HIP $1.24\times$--$1.37\times$).
-One-time CPU canonicalization
-($0.21$\,s LLR, $1.21$\,s scientific-computing median, zero GPU inference) amortizes to $<0.1$\,s per agent run ($<0.1\%$ of GPU
-inference). We also report the tokens needed to reach 90\% of the common target speed-up (\emph{tokens to 90\%}). Our NUMA-pinned
-rerun removes the pilot's NUMA noise by binding each worker to one NUMA node, running one thread per core, and giving
-\emph{source-only} and \cpf the same prompt. Final submissions are graded without rollback against the faster of 24-core
-Numba and single-core C \texttt{-O3} (selected by a Mann--Whitney test at $\alpha{=}0.1$, solved $S_k = \mathrm{GM}_j(r_j)$
-over per-input speed-ups $r_j$, unsolved $1$, unedited verified initial code counts as solved) and tested via TOST~\cite{schuirmann_comparison_1987} ($[1/1.2, 1.2]$ ratios, $\pm 10$ pp solve
-rate), using paired McNemar and Benjamini--Hochberg~\cite{benjamini_controlling_1995} sign-flip tests on \texttt{llr40}
-and Fisher, independent permutation, Welch/Newcombe TOST, and Holm Brown--Forsythe tests on cells of 20 agent runs.
+Each agent \emph{run} is one Claude Code session with equal wall-clock and token limits per suite. Weighted token cost
+is $C^w = T_f + 0.1\,T_c + 5\,T_o$ over fresh input, cached input, and output tokens, and other price ratios preserve
+every comparison. Canonicalization runs once per kernel and costs under 0.1\% of an agent run's inference time. We also
+report the tokens needed to reach 90\% of the common target speed-up (\emph{tokens to 90\%}). The NUMA-pinned rerun
+binds each worker to one NUMA node and gives \emph{source-only} and \cpf the same prompt. The judge grades final
+submissions (\Cref{sec:agents}) against the faster of 24-core Numba and single-core C \texttt{-O3}. An unsolved kernel
+scores $1\times$, and unedited verified initial code counts as solved. Equivalence uses TOST~\cite{schuirmann_comparison_1987}
+(margins $1.2\times$ and 10 points of solve rate). Differences use paired McNemar and sign-flip tests with
+Benjamini--Hochberg correction~\cite{benjamini_controlling_1995} on \texttt{llr40}, and Fisher and permutation tests on
+cells of 20 runs.
 
 \subsection{\dacecpf Auto-Optimization on CPU and GPU}
 \label{ssec:eval-compilers}
