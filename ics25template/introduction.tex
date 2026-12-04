@@ -2,7 +2,7 @@
 \section{Introduction}
 \label{sec:intro}
 
-Parallelism discovery is a deterministic compiler problem, whereas hardware tuning is a target-specific search problem.
+Parallelism discovery is a deterministic hardware-independent compiler problem, whereas hardware tuning is a target-specific search problem.
 Sequential-first intermediate representations (IRs) conflate the two: imperative loops in scientific computing carry scalar reuse,
 auxiliary induction variables, manual tiling, and implicit parallelism~\cite{chen_pcebench_2025,
 davis_parevalrepo_2025}, forcing stock compilers, heterogeneous backends, and coding
@@ -12,12 +12,12 @@ li_tritonbench_2025, lange_robustkbench_2025, wen_multikernelbench_2025}, provin
 loops can run in parallel is harder and riskier: conflating discovery with tuning stalls weaker models and risks silent data
 races~\cite{chen_pcebench_2025, taneja_llm-vectorizer_2024, deo_remarks_2026, qian_repoomp_2026}.
 
-Figure~\ref{fig:teaser}a illustrates these barriers in a short compressed-sparse-row (CSR) kernel. Reusing the scalar
+Figure~\ref{fig:teaser}a illustrates these barriers in a short CSR kernel. Reusing the scalar
 \code|s| creates false (anti- and output) dependences across independent rows, indirect CSR bounds \code|row_ptr[i]|
 fall outside the affine loop nests handled by polyhedral compilers, and for $i \ge K$, \code|y[i] = s + y[i-1]| forms
 a loop-carried recurrence. Before mapping this kernel to parallel hardware, a compiler or agent must separate
 storage reuse, algebraic recurrences, and true ordering constraints into an explicitly parallel form such as
-Figure~\ref{fig:teaser}b (deferring cross-nest fusion of \code|s| into \code|y| to specialization or agent tuning).
+Figure~\ref{fig:teaser}b.
 Replacing scalar reuse and manual schedules with explicit parallel scopes and high-level operators such as general matrix
 multiplication, reductions, or prefix scans makes the program easier for compilers and coding agents to
 analyze and optimize.
@@ -28,14 +28,12 @@ Parallelism legality also depends on input properties absent from source code. Q
 a premise neither stated nor checked in code. An agent unaware of this assumption risks writing a racing parallel loop
 that drops updates when indices repeat. We requested 20 single-turn C and 20 HIP optimizations per model without and
 with injectivity stated in the prompt (\Cref{sfig:e8-blind}, distinct from the multi-turn agent runs of
-\Cref{sec:agents,ssec:eval-agents}). For six models, the same compile and syntax-tree checks classified every answer as invalid, parallel, or sequential
-(240 answers without the assumption, 240 with it). Without the assumption, all 124 \emph{Par} answers protected the scatter (103 atomic/sync,
+\Cref{sec:agents,ssec:eval-agents}). For six models, the same compile and syntax-tree checks classified every answer as invalid, parallel, or sequential. Without the assumption, all 124 \emph{Par} answers protected the scatter (103 atomic/sync,
 19 runtime uniqueness checks, 2 privatized/ordered), whereas 15/240 compiling and 17/71 invalid answers parallelized it
 unprotected (32/240 unprotected attempts). With the assumption stated, injectivity makes G-vector scatters legal (\emph{Par}), no answer
-raced, and the 130 \emph{Par} answers without a star switched to atomic-free owner-computes code, yet 13/240 stayed over-synchronized (12/20 GPT-OSS-120B HIP atomics, 1 C array reduction),
-26/240 sequential, and 71/240 invalid (110/240 total). MI300A GPU runs confirm all 130/130 compiling HIP
-\emph{Par} answers match and 2/2 HIP \emph{Race} answers without the assumption corrupt \code|rhoc| on colliding inputs. Input
-assumptions therefore belong inside a compiler IR that lowers verified parallel code before agent tuning.
+raced, and the 130 \emph{Par} answers without a star switched to atomic-free code, yet 13/240 stayed over-synchronized (12/20 GPT-OSS-120B HIP atomics, 1 C array reduction),
+26/240 sequential, and 71/240 invalid (110/240 total). \textbf{Input
+assumptions and pre-conditions therefore belong inside a compiler IR that lowers verified parallel code before agent tuning.}
 
 \begin{figure}[t]
 \centering
