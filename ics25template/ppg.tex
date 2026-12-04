@@ -89,7 +89,7 @@ Flang HLFIR~\cite{flang_hlfir_2023,flang_fir_docs} & \featfull & \featfull & \fe
 \rowsep
 Halide~\cite{ragan-kelley_halide_2013} & \featfull & \featfull & \featfull & \featfull & \featabsent & schedules \\
 \rowsep
-Triton~\cite{tillet_triton_2019} & \featfull & \featfull & \featfull & \featfull & \featabsent & loop attributes \\
+Triton~\cite{tillet_triton_2019} & \featpart & \featfull & \featfull & \featpart & \featabsent & loop attributes \\
 \rowsep
 TensorIR~\cite{feng_tensorir_2023} & \featfull & \featfull & \featfull & \featfull & \featabsent & annotations \\
 \rowsep
@@ -99,8 +99,9 @@ TensorIR~\cite{feng_tensorir_2023} & \featfull & \featfull & \featfull & \featfu
 \bottable
 \end{tabularx}
 \caption{Scoped IR capabilities: \featfull{} available, \featpart{} partial, \featabsent{} outside the core dialect or path.
-Legality evidence is a per-loop classification with its proof, guard, or counterexample. LLVM marks parallel loops only
-through metadata.}
+Legality evidence is a per-loop classification recorded in the IR with its proof, guard, or counterexample. LLVM marks
+parallel loops only through metadata. Triton passes raw pointers (shapes only through block pointers or tensor
+descriptors) and runs programs in parallel over the launch grid, with sequential loops inside a program.}
 \label{tab:ir-compare}
 \end{table}
 
