@@ -5,7 +5,7 @@
 The same \cpf IR lowers into standalone, numerically verified C, CUDA, or HIP files with a one-line legality
 comment per loop (\Cref{fig:rendered}), which coding agents receive as their initial code. Agents then spend their
 search budget on target-specific schedules instead of on legality analysis. \dace's C/CUDA/HIP emitters generate
-self-contained units with stable C entry points that build with stock toolchains without \texttt{libdace} or external
+self-contained units with stable C entry points that build with toolchains without \texttt{libdace} or external
 BLAS dependencies. A held-out numerical judge (with no language model) validates all initial code and rejects
 out-of-bounds memory writes before an agent begins tuning.
 

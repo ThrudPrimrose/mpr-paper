@@ -44,6 +44,22 @@ level, and level three assigns the final classification.}
 \label{tab:levels}
 \end{table}
 
+Canonicalization maps sequential IRs to \cpf through three deterministic, target-neutral stages, with no language model or cost model, before any
+hardware mapping (\Cref{fig:pipeline}). \emph{Normalize} removes manual schedules and false storage
+dependences, \emph{Lift} replaces algebraic recurrences with high-level library operators, and \emph{Derive} classifies
+loops through a three-level \acd analysis (\Cref{tab:levels}). The individual normalization and affine passes build on established
+compiler theory~\cite{padua_advanced_1986, wolfe_optimizing_1990, tu_automatic_1994, griebl_splitting_2000,
+lamport_parallel_1974}. Our contribution is to apply them in a fixed order together with the non-affine \acd and
+persistent evidence, which spares compilers and agents from repeating dependence analysis. By composing the preservation
+results of the stages (\Cref{lem:acd-body} and \Cref{prop:lifting,prop:outcome}, \extref{thm:canon}), canonicalization
+preserves observable outputs. Front ends raise unstructured control flow to structured loops and branches and reject
+irreducible regions.
+
+
+
+
+
+
 \subsection{Normalize Statements}
 \label{ssec:normalize}
 
@@ -54,6 +70,36 @@ and fusion choices that distinguish equivalent source variants. On Figure~\ref{f
 \code|s| to \code|s[i]| and loop distribution separates \code|y[i]| from the CSR dot product. After Stage~3 classifies
 each nest, fusion recombines Parallel Loops maximally and moves loop-invariant guards out of the fused loops.
 
+
+Lift replaces imperative recurrences with operators of known parallel evaluation. Consumers then use that parallelism
+without rediscovering it.
+\emph{Core operators} are the library operators of \Cref{sec:model}. \emph{Composite operators} rewrite
+sequential control flow into core operators and \cpf loops, much as PyTorch decomposes its operators into a smaller
+set of primitive operators~\cite{ansel_pytorch_2024}. \emph{Find-first} turns an early-\texttt{break} loop into a
+parallel minimum-index reduction that finds the first exiting iteration. The rest of the body then runs on the
+iterations before it, $[0, \text{first})$, as an ordinary \cpf loop, which disappears when the body only captures the
+hit (\Cref{sfig:early-break}). \emph{Stream compaction} turns a filtered counter write into a predicate mask, an
+exclusive prefix scan, and a parallel scatter.
+Because find-first also evaluates the exit predicate after the first hit, the predicate must be trap-free and in
+bounds on all of $[0, N)$, beyond the \acd condition that it reads no loop-written state.
+
+Lifting matches semantics rather than syntax: one loop iteration must be symbolically equivalent to one step of the
+operator, including associative state-machine and affine scans~\cite{fisher_scans_1994, mytkowicz_data-parallel_2014}
+and sub-ranges exposed by index set splitting. Lifting also verifies bounds, initialization, parameter invariance, and
+accumulator exclusivity, which preserves \code|argmin|/\code|argmax| tie-breaking.
+
+\begin{proposition}\label[proposition]{prop:lifting}
+When a lifting rule's algebraic and whole-loop side conditions hold, replacing the loop with its library operator
+preserves observable outputs under the equivalence of \Cref{sec:model}.
+\end{proposition}
+\noindent\textit{Proof sketch.} Single-iteration symbolic equivalence and checked initialization ensure identical
+step-by-step updates, while accumulator exclusivity rules out interfering writes. Under the associativity (and
+distributivity for affine scans) permitted in \Cref{sec:model}, parallel evaluation produces an equivalent final state. \Extref{app:lifting}.
+
+\subsection{Derive Parallelism}
+\label{ssec:derive}
+
+Derive classifies the loops that remain after Lift through the three levels of \Cref{tab:levels}.
 
 \begin{figure*}[t]
 \centering
