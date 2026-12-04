@@ -39,7 +39,7 @@ Level & Loops examined & Analysis & Result \\
 3. \SMT & Remaining polynomial, indirect, or guarded \acd loops & Z3 nonlinear integer and array query (50M-step limit) & Parallel, Conditionally Parallel, Sequential, or Unknown \\
 \bottable
 \end{tabularx}
-\caption{Parallelism derivation escalates from inexpensive affine tests to \SMT. Unresolved loops advance to the next
+\caption{Parallelism derivation escalates from syntactic dependence tests to \SMT. Unresolved loops advance to the next
 level, and level three assigns the final classification.}
 \label{tab:levels}
 \end{table}
@@ -160,21 +160,20 @@ accumulator exclusivity, which preserves \code|argmin|/\code|argmax| tie-breakin
 
 \begin{proposition}\label[proposition]{prop:lifting}
 When a lifting rule's algebraic and whole-loop side conditions hold, replacing the loop with its library operator
-preserves observable outputs under the equivalence of \Cref{sec:model} (\extref{app:lifting}).
+preserves observable outputs under the equivalence of \Cref{sec:model}.
 \end{proposition}
 \noindent\textit{Proof sketch.} Single-iteration symbolic equivalence and checked initialization ensure identical
 step-by-step updates, while accumulator exclusivity rules out interfering writes. Under the associativity (and
-distributivity for affine scans) permitted in \Cref{sec:model}, parallel evaluation produces an equivalent final state.
+distributivity for affine scans) permitted in \Cref{sec:model}, parallel evaluation produces an equivalent final state. \Extref{app:lifting}.
 
 \subsection{Derive Parallelism}
 \label{ssec:derive}
 
-The three levels of \Cref{tab:levels} order the tests by cost: inexpensive tests clear routine loops before Z3 runs.
+Derive classifies the loops that remain after Lift through the three levels of \Cref{tab:levels}.
 Level one uses classical dependence tests~\cite{banerjee_dependence_1988} and clears the outer CSR loop of
 Figure~\ref{fig:teaser}b at once. Level two queries the Integer Set Library (\isl)~\cite{verdoolaege_isl_2010} over
 common skews~\cite{lamport_parallel_1974, wolf_loop_1991} and also records a legal tiling skew when rectangular tiling
-applies (\extref{app:outcome}). The implementation runs the Z3 query before the \isl skew search, which costs less
-compile time.
+applies (\extref{app:outcome}). The implementation runs the Z3 query before the \isl skew search.
 
 \paragraph{Level three: \SMT queries over \acds}
 Level three encodes each query under a deterministic step limit (\texttt{rlimit}) over mathematical integers and integer-indexed Z3 arrays (relying on declared overflow-free
@@ -203,9 +202,9 @@ For any side-effect-free loop $L$ in the \acd and admissible input $I$, a \emph{
 associative reduction, or wavefront diagonal) or \emph{Conditionally Parallel} classification preserves the observable outputs
 of sequential $L$ on $I$ (up to operator reassociation for reductions), while a \emph{Sequential} counterexample exhibits an
 admissible input (over interpreted arithmetic and live-in read-only arrays) on which two iterations conflict with at
-least one write under in-place \texttt{doall} execution (\extref{app:outcome,app:rewrites}).
+least one write under in-place \texttt{doall} execution.
 \end{proposition}
 \noindent\textit{Proof sketch.} By \Cref{lem:acd-body}, $C_L(\sigma)$ is independent of iteration order. An \unsat
 verdict under valid premises $\Pi$ (including any active entry guard $P$) guarantees disjoint write locations across
 distinct iterations. Any execution order then yields identical outputs. Conversely, a concrete counterexample satisfies
-every bound, guard, and index-equality constraint of $C_L$ directly.
+every bound, guard, and index-equality constraint of $C_L$ directly. \Extref{app:outcome,app:rewrites}.
