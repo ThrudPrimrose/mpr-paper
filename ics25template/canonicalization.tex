@@ -144,11 +144,14 @@ confidence intervals (CIs), speed-up vs.\ sequential C).}
 
 Lift replaces imperative recurrences with operators of known parallel evaluation. Consumers then use that parallelism
 without rediscovering it.
-\emph{Core operators} are the library operators of \Cref{sec:model}. \emph{Composite operators} rewrite sequential
-control flow into core operators and \cpf loops: \emph{find-first} turns an early-\texttt{break} loop into a parallel
-minimum-index reduction and a bounded prefix loop over $[0, \text{first})$ (\Cref{sfig:early-break}), and \emph{stream
-compaction} turns a filtered counter write into a predicate mask, an exclusive prefix scan, and a parallel scatter.
-Find-first requires an exit predicate that reads no loop-written state and is proven trap-free and in bounds.
+\emph{Core operators} are the library operators of \Cref{sec:model}. \emph{Composite operators} rewrite
+sequential control flow into core operators and \cpf loops. \emph{Find-first} turns an early-\texttt{break} loop into a
+parallel minimum-index reduction that finds the first exiting iteration. The rest of the body then runs on the
+iterations before it, $[0, \text{first})$, as an ordinary \cpf loop, which disappears when the body only captures the
+hit (\Cref{sfig:early-break}). \emph{Stream compaction} turns a filtered counter write into a predicate mask, an
+exclusive prefix scan, and a parallel scatter.
+Because find-first also evaluates the exit predicate after the first hit, the predicate must be trap-free and in
+bounds on all of $[0, N)$, beyond the \acd condition that it reads no loop-written state.
 
 Lifting matches semantics rather than syntax: one loop iteration must be symbolically equivalent to one step of the
 operator, including associative state-machine and affine scans~\cite{fisher_scans_1994, mytkowicz_data-parallel_2014}
