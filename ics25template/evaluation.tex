@@ -80,13 +80,15 @@ remaining gap to hand-tuned kernels motivates target-specific agent tuning on \c
 \includegraphics[width=\linewidth]{figs/e5-spellings}
 \caption{Four source variants of the sum computation (shapes) under five C compilers (colors), 1 thread,
 \texttt{-O3 -ffast-math}, EPYC~7742: even with reassociation allowed, some compiler and variant pairs run slow on the
-original source. After \cpf, all run fast.}
+original source (labeled by compiler). After \cpf, all run fast.}
 \label{fig:e5-spellings}
-\Description{Two columns of median runtimes in milliseconds on a log axis: original source on the left and
-CPF-lowered C on the right, each with 20 markers for five compilers (colors) and four source variants of the sum
+\Description{Two columns of median runtimes in milliseconds on a linear axis: original source on the left (hollow markers)
+and CPF-lowered C on the right (filled markers), each with 20 markers for five compilers (colors) and four source
+variants of the sum
 computation (shapes: a scalar accumulator, accumulation into the output in memory, a loop unrolled four times with a
 manual index counter, and eleven partial sums). Source runtimes range from
-0.78 to 1.96 ms, a 2.51 times spread, with only a few compiler and variant pairs fast. CPF runtimes range from 0.79 to
+0.78 to 1.96 ms, a 2.51 times spread, with four compiler and variant pairs slow and labeled: NVHPC twice, AOCC, and
+Clang. CPF runtimes range from 0.79 to
 0.90 ms, a 1.14 times spread.}
 \end{figure}
 
