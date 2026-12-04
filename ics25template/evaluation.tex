@@ -125,23 +125,17 @@ regions.}
 \Description{Left, box plots of build seconds per LLR kernel for GCC, GCC auto-parallel, Polly, Pluto, Numba, DaCe auto-optimize and DaCe-CPF on the CPU and PPCG, Triton, DaCe auto-optimize and DaCe-CPF on the GPU. Middle, box plots of canonicalization seconds for LLR and scientific-computing kernels. Right, a log-log scatter of canonicalization seconds against final loop regions, rising with region count, with WarpX gather, LULESH and CloudSC at the top right.}
 \end{figure}
 
-\subsection{Production Fortran Applicability (CPU)}
+\subsection{Production Fortran Applicability}
 \label{ssec:eval-apps}
 
-Our Fortran-to-\sdfg pipeline (\Cref{sec:model}) and \dacecpf lower three unmodified production Fortran kernels on 128-core AMD
-EPYC~7742: ICON velocity advection~\cite{icon1}, ECMWF CloudSC~\cite{muller_escape_2019,
-noauthor_ecmwf-ifsdwarf-p-cloudsc_2025}, and Quantum {ESPRESSO}'s \texttt{vexx}~\cite{giannozzi_qe_2017}. On ICON
-(\texttt{nproma}=20{,}480), \cpf verifies 61/61 input loops parallel (0.36\,s Z3, 132.5\,s canon., 40.9\,s spec.),
-matches all 174 arrays bit-for-bit, and \dacecpf runs in 719.0\,ms at 128 threads vs.\ 1{,}485.2\,ms sequential
-($2.07\times$) and 849.9\,ms for peak 16-thread hand-written OpenMP ($1.18\times$ faster). On CloudSC
-(\texttt{nproma}=128, \texttt{nblocks}=256), \cpf verifies 154/193 input loops parallel with 7 sequential counterexamples and
-5 unknown (27 lifted/collapsed, 1.81\,s Z3, 281.7\,s canon.), validates all 18 outputs (max rel.\ err.\
-$7.15\times 10^{-7}$), and \dacecpf runs in 147.1\,ms at 128 threads ($31.4\times$ over 4{,}617.7\,ms sequential
-\texttt{gfortran -O3}, within $1.16\times$ of 126.5\,ms hand-written OpenMP). On \texttt{vexx}, normalization expands
-145 input loops into 152 analyzed loops (133 parallel, 6 guarded, 6 sequential, 7 unknown, 9.43\,s Z3, lifting 2
-contractions and 3 conditional reductions), validates outputs (rel.\ $L_\infty$ error $3.34\times 10^{-15}$), and
-\dacecpf runs in 88.4\,ms at 16 threads (matching external FFTW serialization) vs.\ 128.9\,ms single-threaded
-\texttt{gfortran -O3} with FFTW ($1.46\times$).
+Our Fortran-to-\sdfg pipeline (\Cref{sec:model}) and \dacecpf lower three unmodified production Fortran codes, ICON
+velocity advection~\cite{icon1}, ECMWF CloudSC~\cite{muller_escape_2019, noauthor_ecmwf-ifsdwarf-p-cloudsc_2025}, and
+Quantum {ESPRESSO}'s \texttt{vexx}~\cite{giannozzi_qe_2017}, and validate every output on a 128-core AMD EPYC~7742 (ICON
+bit-for-bit, CloudSC and \texttt{vexx} within relative errors of $10^{-6}$ and $10^{-14}$). \cpf classifies 61 of 61 ICON,
+154 of 193 CloudSC, and 133 of 152 \texttt{vexx} loops as parallel. \dacecpf runs ICON $1.18\times$ faster than
+hand-written OpenMP, runs CloudSC within $1.16\times$ of hand-written OpenMP ($31.4\times$ over sequential
+\texttt{gfortran -O3}), and runs \texttt{vexx} $1.46\times$ faster than \texttt{gfortran -O3} with FFTW.
+\pending{Fortran CPU and GPU figure: runtimes against hand-written OpenMP and OpenACC, and loop classifications}
 
 \subsection{Coding Agents Consuming \cpf-Lowered Code}
 \label{ssec:eval-agents}
