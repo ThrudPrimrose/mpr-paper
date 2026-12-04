@@ -37,7 +37,7 @@ Unknown & Outside \acd, Z3 limit reached, or a conflict only for some parameter 
           properties record input assumptions such as bounds (\code|0 <= col[k] < N|), monotonicity (\code|row_ptr|), and
           injectivity (\code|nl|, \Cref{fig:qe-addus}).
     \item \textbf{Statements and subset edges.} A statement pairs a computation with accessed subsets,
-          $A_0[\Phi_0] \leftarrow f(A_1[\Phi_1], \dots)$, similar to the SOAP statement model~\cite{kwasniewski_pebbles_2021}, covering affine, polynomial, and indirect subscripts
+          $A_0[\Phi_0] \leftarrow f(A_1[\Phi_1], \dots)$ (following dataflow statement models~\cite{kwasniewski_pebbles_2021}), covering affine, polynomial, and indirect subscripts
           uniformly. Edges carry accessed subsets for data dependences or ordering edges for side effects (I/O,
           external calls, collective communication). Unconnected side-effect-free nodes run in any order, whereas
           side-effecting nodes preserve order and keep their directly enclosing loop \emph{Sequential}.
@@ -68,31 +68,31 @@ The \cpf contract is independent of its host IR. Our implementation instantiates
  & Sym. & Indir. & Struct. & Par. & Carried & Legality \\
 IR & shapes & index & loops & loops & state & evidence \\
 \midtable
-LLVM~\cite{lattner_llvm_2004,llvm_langref_2026} & \featabsent & \featfull & \featpart & \featpart & \featpart{} assume, metadata & \featabsent \\
+LLVM~\cite{lattner_llvm_2004,llvm_langref_2026} & \featabsent & \featfull & \featpart & \featpart & \featpart{} assume, alias/loop MD & \featabsent \\
 \rowsep
-MLIR \texttt{affine}~\cite{lattner_mlir_2021} & \featfull & \featabsent & \featfull & \featfull & \featpart{} parallel ops & \featabsent \\
+MLIR \texttt{affine}~\cite{lattner_mlir_2021} & \featfull & \featabsent & \featfull & \featfull & \featpart{} parallel/red.\ ops & \featabsent \\
 \rowsep
-Triton~\cite{tillet_triton_2019} & \featpart & \featfull & \featfull & \featpart & \featpart{} loop attributes & \featabsent \\
+Triton~\cite{tillet_triton_2019} & \featpart & \featfull & \featfull & \featpart & \featpart{} hints, loop attrs & \featabsent \\
 \rowsep
-MLIR \texttt{scf}/\texttt{linalg}~\cite{lattner_mlir_2021} & \featfull & \featfull & \featfull & \featfull & \featpart{} iterator types & \featabsent \\
+MLIR \texttt{scf}/\texttt{linalg}~\cite{lattner_mlir_2021} & \featfull & \featpart & \featfull & \featfull & \featpart{} iter.\ types, par.\ ops & \featabsent \\
 \rowsep
-Flang HLFIR~\cite{flang_hlfir_2023,flang_fir_docs} & \featfull & \featfull & \featfull & \featfull & \featpart{} FIR attributes & \featabsent \\
+Flang HLFIR~\cite{flang_hlfir_2023,flang_fir_docs,flang_do_concurrent_docs} & \featfull & \featfull & \featfull & \featfull & \featpart{} FIR ops, locality/red. & \featabsent \\
 \rowsep
-Halide~\cite{ragan-kelley_halide_2013} & \featfull & \featfull & \featfull & \featfull & \featpart{} schedules & \featabsent \\
+Halide~\cite{ragan-kelley_halide_2013} & \featfull & \featfull & \featfull & \featfull & \featpart{} schedules, \texttt{RDom}, \texttt{require} & \featabsent \\
 \rowsep
-TensorIR~\cite{feng_tensorir_2023} & \featfull & \featfull & \featfull & \featfull & \featpart{} annotations & \featabsent \\
+TensorIR~\cite{feng_tensorir_2023} & \featfull & \featfull & \featfull & \featfull & \featpart{} block R/W, iter.\ axes & \featabsent \\
 \rowsep
-\dace \sdfg~\cite{ben-nun_stateful_2020} & \featfull & \featfull & \featfull & \featfull & \featpart{} map metadata & \featabsent \\
+\dace \sdfg~\cite{ben-nun_stateful_2020} & \featfull & \featfull & \featfull & \featfull & \featpart{} memlets, WCR, maps & \featabsent \\
 \rowsep
 \cpf & \featfull & \featfull & \featfull & \featfull & \featfull{} classifications, assumptions, guards & \featfull \\
 \bottable
 \end{tabularx}
-\caption{Scoped IR capabilities: \featfull{} available, \featpart{} partial, \featabsent{} outside the core dialect or path. The Carried state column grades \featpart{} (some state, none of it legality evidence) or \featfull{} (classifications with their proofs, guards, and assumptions), and the Legality evidence column records whether any carried state is a per-loop classification with its proof, guard, or counterexample. No IR above \cpf records any: LLVM has no loop operations (natural loops recovered by LoopInfo, parallelism only hinted by metadata), MLIR \texttt{affine} admits only affine subscripts, Triton passes raw pointers (symbolic shapes only through block pointers or tensor descriptors) and parallelizes over the launch grid with sequential loops inside a program, and Flang marks \texttt{do concurrent} loops \texttt{unordered}.}
+\caption{Scoped IR capabilities: \featfull{} available, \featpart{} partial, \featabsent{} outside the core dialect or path. Carried state is \featpart{} for metadata, hints, regions, or schedules and \featfull{} for per-loop classifications with provenance, guards, and assumptions. Legality evidence means per-loop provenance, runtime guards, or conflict counterexamples, and no IR above \cpf carries it. LLVM hints parallelism only through unchecked metadata (\texttt{llvm.loop.parallel\_accesses}), \texttt{linalg} indexing maps are affine, and Flang lowers \texttt{do concurrent} to \texttt{fir.do\_concurrent} with locality and reduction operands.}
 \label{tab:ir-compare}
 \end{table}
 
 \paragraph{IR preconditions and admissible inputs}
-Four structural preconditions scope \cpf: dense scalar arrays without embedded pointers, non-aliasing array arguments, structured loops and branches, and fixed symbolic shapes per call. An input is \emph{admissible} when it is error-free, satisfies these preconditions, respects nonnegative bounds, and activates all entry guards. Admissibility is a proof obligation, not a given: every transformation that produces or rewrites \cpf state must re-establish each precondition it touches and state the proof with the affected loops and assumptions, from the Fortran-to-\sdfg front end that admits unmodified ICON, CloudSC, and Quantum {ESPRESSO} sources (\Cref{ssec:eval-apps}) to the invalidation rules below.
+Four structural preconditions scope \cpf: dense scalar arrays without embedded pointers, non-aliasing array arguments, structured loops and branches, and fixed symbolic shapes per call. An input is \emph{admissible} when it is error-free, satisfies these preconditions, respects nonnegative bounds, and activates all entry guards. Admissibility is an explicit IR contract, not a given: every transformation that produces or rewrites \cpf state must re-establish each precondition it touches and update the legality evidence on the affected loops and assumptions, from the Fortran-to-\sdfg front end that admits unmodified ICON, CloudSC, and Quantum {ESPRESSO} sources (\Cref{ssec:eval-apps}) to the invalidation rules below.
 
 
 \begin{table}[t]
@@ -104,20 +104,19 @@ Four structural preconditions scope \cpf: dense scalar arrays without embedded p
 \toptable
 Level & Loops examined & Analysis & Result \\
 \midtable
-1. Subscript & Affine index expressions & Syntactic, GCD, and linear dependence tests & Parallel Do-All when conflict-free \\
+1. Subscript & Affine index expressions & Syntactic, GCD, and linear dependence tests & \emph{Parallel} (\texttt{doall}) when conflict-free \\
 \rowsep
 2. Affine & Sequential 2D affine nests & Exact \isl dependences and six candidate skews & Diagonal wavefront when a candidate is legal \\
 \rowsep
-3. \SMT & Remaining polynomial, indirect, or guarded \acd loops & Z3 nonlinear integer and array query (50M-step limit) & Parallel, Conditionally Parallel, Sequential, or Unknown \\
+3. \SMT & Remaining polynomial, indirect, or guarded \acd loops & Z3 nonlinear integer and array query (50M-step limit) & \emph{Parallel}, \emph{Conditionally Parallel}, \emph{Sequential}, or \emph{Unknown} \\
 \bottable
 \end{tabularx}
-\caption{Parallelism derivation escalates from syntactic dependence tests to \SMT. Unresolved loops advance to the next
-level, and Level~3 assigns the final classification.}
+\caption{Stage~3 (\emph{Derive}) escalates from syntactic dependence tests to \SMT, and Level~3 assigns the final classification.}
 \label{tab:levels}
 \end{table}
 
 \paragraph{The Analyzable Control Domain}
-To analyze non-affine loops without tracking mutable loop state, \cpf defines the \emph{Analyzable Control Domain (\acd)}. A side-effect-free loop $L$ lies in the \acd when three conditions hold: (i)~$L$ is a counted loop with symbolic bounds $[\mathit{lo}, \mathit{hi})$ and nonzero symbolic step $\mathit{step}$ (made positive in Stage~1), (ii)~the bounds of $L$ and all enclosed loops, enclosed branch guards, and array subscripts are expressions over unmodified values (parameters, enclosing iterators, read-only arrays, and pure side-effect-free functions), and (iii)~no array or scalar written by $L$ is read by any of those bounds, guards, or subscripts. Normalization (\Cref{ssec:normalize}) converts any \texttt{while} loop with a recognized constant-step counter into a counted loop. Remaining \texttt{while} loops and unlifted early-exit loops lie outside the \acd and stay Sequential Loops. Unlike a polyhedral Static Control Part (SCoP), which restricts bounds, guards, and subscripts to affine functions, the \acd handles polynomial and indirect subscripts directly. Loop \code|i| in Figure~\ref{fig:teaser}a, for example, lies in the \acd despite its indirect bounds \code|row_ptr[i]| because \code|row_ptr| is read-only.
+To analyze non-affine loops without tracking mutable loop state, \cpf defines the \emph{Analyzable Control Domain (\acd)}. A side-effect-free loop $L$ lies in the \acd when three conditions hold: (i)~$L$ is a counted loop with symbolic bounds $[\mathit{lo}, \mathit{hi})$ and nonzero symbolic step $\mathit{step}$ (made positive in Stage~1), (ii)~the bounds of $L$ and all enclosed loops, enclosed branch guards, and array subscripts are expressions over unmodified values (parameters, enclosing iterators, read-only arrays, and pure side-effect-free functions), and (iii)~no array or scalar written by $L$ is read by any of those bounds, guards, or subscripts. Normalization (\Cref{ssec:normalize}) converts any \texttt{while} loop with a recognized constant-step counter into a counted loop. Remaining \texttt{while} loops and unlifted early-exit loops lie outside the \acd and stay \emph{Sequential} loops. Unlike a polyhedral Static Control Part (SCoP), which restricts bounds, guards, and subscripts to affine functions, the \acd handles polynomial and indirect subscripts directly. Loop \code|i| in Figure~\ref{fig:teaser}a, for example, lies in the \acd despite its indirect bounds \code|row_ptr[i]| because \code|row_ptr| is read-only.
 
 Two iterations \emph{conflict} when they access the same array element and at least one access is a write. The \acd ensures that querying for such a conflict does not depend on loop execution order.
 
@@ -152,7 +151,7 @@ Index set splitting~\cite{griebl_splitting_2000} & Splits monotone guards (\code
 \label{tab:norm-passes}
 \end{table}
 
-\Cref{lem:acd-body} makes the conflict query well-formed, while Z3~\cite{de_moura_z3_2008} tests, as the \SMT level of \Cref{tab:levels}, whether premises $\Pi$ allow $C_L(\sigma)$ under a resource limit. An \unsat result proves conflict-freedom (\emph{Parallel Loop}). Premises $\Pi$ encode bounds and pairwise array properties instantiated directly on queried access pairs (nondecreasing \code|row_ptr|: $i < i' \implies \texttt{row\_ptr}[i+1] \le \texttt{row\_ptr}[i']$, and injective \code|idx|: $i \neq i' \implies \texttt{idx}[i] \neq \texttt{idx}[i']$). Each premise carries a provenance tier: (i)~\emph{Proven} statically at zero runtime cost~\cite{bhosale_automatic_2021}, (ii)~\emph{Guarded} at entry via $O(1)$ scalar or $O(N)$ linear array checks (\code|inc != 0|, nondecreasing \code|row_ptr|~\cite{saltz_runtime_1991}), or (iii)~\emph{Declared} by the caller or language rules (C \code|restrict|, Fortran non-aliasing, overflow-free indexing, reassociation, and caller assertions such as line~2 of Figure~\ref{fig:teaser}a). A \sat result yields a counterexample, a runtime guard, or \emph{Unknown} (\Cref{ssec:derive}). Entry guards supply runtime premises statically without speculation or rollback.
+\Cref{lem:acd-body} makes the conflict query well-formed, while Z3~\cite{de_moura_z3_2008} tests, at Level~3 of \Cref{tab:levels}, whether premises $\Pi$ allow $C_L(\sigma)$ under a resource limit. An \unsat result establishes conflict-freedom under $\Pi$ (\emph{Parallel}). Premises $\Pi$ encode bounds and pairwise array properties instantiated directly on queried access pairs (nondecreasing \code|row_ptr|: $i < i' \implies \texttt{row\_ptr}[i+1] \le \texttt{row\_ptr}[i']$, and injective \code|idx|: $i \neq i' \implies \texttt{idx}[i] \neq \texttt{idx}[i']$). Each premise carries a provenance tier: (i)~\emph{Inferred} statically from producing code at zero runtime cost~\cite{bhosale_automatic_2021}, (ii)~\emph{Guarded} at entry via $O(1)$ scalar or $O(N)$ linear array checks (\code|inc != 0|, nondecreasing \code|row_ptr|~\cite{saltz_runtime_1991}), or (iii)~\emph{Declared} by the caller or language rules (C \code|restrict|, Fortran non-aliasing, overflow-free indexing, reassociation, and caller assertions such as line~2 of Figure~\ref{fig:teaser}a). A \sat result yields a counterexample, a runtime guard, or \emph{Unknown} (\Cref{ssec:derive}). Entry guards supply runtime premises before loop entry without speculation or rollback.
 
 
 \paragraph{CPF invariants and invalidation rules}

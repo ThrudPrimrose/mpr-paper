@@ -3,9 +3,5 @@
 \label{sec:conclusion}
 
 Separating parallelism discovery from schedule search simplifies compilation and agentic tuning and makes performance
-independent of how a program is written and who reads it. \cpf realizes this via a parallel-first IR over non-aliasing
-arrays and lifted operators. On \cpf-lowered C, five C compilers cut the 1-thread worst-to-best runtime
-ratio of equivalent source variants from $1.76\times$--$1.81\times$ to $1.05\times$--$1.14\times$ while running
-$1.47\times$--$1.55\times$ faster. Starting from \cpf-lowered code, two open-weight models narrow their gap in seven of
-eight repeated-run cells (within $1.02\times$--$1.87\times$ instead of $1.91\times$--$11.9\times$ on GEM and QE
-scatter). Fortran GPU offload and cross-vendor agents are future work.
+insensitive to how a program is written and which compiler or model reads it. \cpf realizes this split via a parallel-first, evidence-carrying IR over non-aliasing
+arrays, lifted operators, and non-affine \acd analysis. Lowering through \cpf cuts the single-thread worst-to-best runtime ratio of equivalent source variants under five stock C compilers from $1.76\times$--$1.81\times$ to $1.05\times$--$1.14\times$, feeds evidence-aware CPU and GPU auto-optimization in \dacecpf, admits unmodified production Fortran codes, and narrows the gap between two open-weight coding agents in seven of eight repeated-run cells ($1.02\times$--$1.87\times$ instead of $1.91\times$--$11.9\times$ on GEM and QE scatter) by supplying verified parallel code before hardware tuning starts. Fortran GPU offload and cross-vendor agent evaluation remain future work.

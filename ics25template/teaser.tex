@@ -46,14 +46,14 @@ for t in [0:T]:
 \caption{Canonicalization lifts the CSR kernel (a) to \cpf with per-loop evidence (b) for compilers and agents. On
 MI300A, \cpf-lowered C reaches $23.8\times$ and \dacecpf $114\times$ over GCC \texttt{-O3} (c). GPT-OSS-120B reaches
 $104\times$ from \cpf-lowered HIP and $53.2\times$ from source (geometric means of 20 agent runs, 95\% CIs, difference
-not significant). \pending{4-comp.\ est.}}
+not significant). \pending{4-comp.\ est.}\todo{Ensure finalized Fig.~1(c) CSR HIP agent bars align with Fig.~7 metric/batch.}}
 \label{fig:teaser}
 \Description{Three panels and a pipeline stacked top to bottom. (a) The sequential CSR SpMV plus recurrence input.
 Below it, step 1, Lift to Dataflow Graph, yields a sequential loop scope. Three stage bands follow top to bottom, each
 pointing at three gray sub-stage boxes read left to right: Normalize (reroll and untile, hoist induction variables and
 invariants, expand scalars and distribute), Lift (reductions and scans, bulk and library array operations, early exit
 and compaction), and Derive (subscript tests L1, exact isl wavefronts L2, Z3 SMT queries L3). Step 2, Lift to CPF,
-yields parallel do-all loops with evidence and leads to (b), the resulting Canonical Parallel Form with doall loops, a
+yields parallel doall loops with evidence and leads to (b), the resulting Canonical Parallel Form with doall loops, a
 lifted reduction and a lifted prefix scan shaded in gray and tagged, and per-loop legality comments. (c) Vertical
 log-scale speed-up bars over GCC -O3, one group per system: five C compilers without CPF at 1x and with CPF-lowered C
 near 22x to 24x (four estimated), Polly 1.22x, Pluto and PPCG rejected, DaCe auto-optimize 0.98x and DaCe-CPF 114x on
