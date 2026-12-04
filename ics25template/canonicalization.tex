@@ -12,7 +12,7 @@ specialization or agent lowering (\texttt{row(i)}, \texttt{v}, and \texttt{c} ab
 \Description{Diagram of the canonicalization and specialization pipeline from source to CPF and CPU/GPU code.}
 \end{figure*}
 
-Canonicalization maps sequential IRs to \cpf through three deterministic, target-neutral stages before any
+Canonicalization maps sequential IRs to \cpf through three deterministic, target-neutral stages, with no language model or cost model, before any
 hardware mapping (\Cref{fig:pipeline}). \emph{Normalize} removes manual schedules and false storage
 dependences, \emph{Lift} replaces algebraic recurrences with high-level library operators, and \emph{Derive} classifies
 loops through a three-level \acd analysis (\Cref{tab:levels}). The individual normalization and affine passes build on established
@@ -22,11 +22,6 @@ persistent evidence, so that compilers and agents do not repeat dependence analy
 results of the stages (\Cref{lem:acd-body} and \Cref{prop:lifting,prop:outcome}, \extref{thm:canon}), canonicalization
 preserves observable outputs. Front ends raise unstructured control flow to structured loops and branches and reject
 irreducible regions.
-
-\paragraph{Rebuilding \cpf}
-A reimplementation on another IR needs four parts: a host IR exposing each loop's iteration range and accessed
-elements, the passes of \Cref{ssec:normalize,ssec:lift}, the escalating check of \Cref{tab:levels}, and a per-loop record of
-classification and evidence. No part uses a language model or a cost model, so equal inputs yield equal \cpf.
 
 \begin{table}[t]
 \centering
@@ -53,8 +48,8 @@ level, and level three assigns the final classification.}
 \label{ssec:normalize}
 
 Stage~1 composes classical normalizations (\Cref{tab:norm-passes}) to undo manual schedules and isolate
-independent statements~\cite{bondhugula_practical_2008}. Its normal form distributes loops until each perfect nest holds
-one statement and moves each data-dependent condition next to the statement it guards, removing the unrolling, tiling,
+independent statements~\cite{bondhugula_practical_2008}. Its normal form distributes loops until each statement sits alone in the innermost body of its own
+loop nest, with no other statement between the loop headers (a \emph{perfect nest}, \Cref{fig:pipeline}), and moves each data-dependent condition next to the statement it guards, removing the unrolling, tiling,
 and fusion choices that distinguish equivalent source variants. On Figure~\ref{fig:teaser}a, scalar expansion promotes
 \code|s| to \code|s[i]| and loop distribution separates \code|y[i]| from the CSR dot product. After Stage~3 classifies
 each nest, fusion recombines Parallel Loops maximally and moves loop-invariant guards out of the fused loops;
