@@ -128,7 +128,7 @@ remaining gap to hand-tuned kernels motivates target-specific agent tuning on \c
 \subsection{Canonicalization Cost and Loop Classifications}
 \label{ssec:eval-cost}
 
-Python graph rewriting, not the solvers, dominates canonicalization time (\Cref{tab:cost-coverage}). Cached
+Python graph rewriting, not the solvers, dominates canonicalization time (\Cref{fig:cost}b). Cached
 once per kernel across targets and agent runs, full \dacecpf builds take a median of 11.1\,s on CPU and 18.9\,s on GPU
 (\Cref{fig:cost}a), adding 3.4\,s and 1.5\,s over plain \dace \code|auto_optimize| (7.7\,s and 17.4\,s), while native
 external compilers take 0.2--1.9\,s. Standalone canonicalization takes a median of 0.21\,s per LLR kernel and 1.21\,s per
@@ -141,37 +141,6 @@ achieves whole-kernel parallelization on 219/262 LLR kernels on CPU (83.6\%), 21
 CPU-only strided \texttt{LoopToScan} kernels plus 1 inner loop in \texttt{tsvc\_2\_s2102}), and 71/179 scientific-computing
 kernels (39.7\%, where 92.7\% of lowered regions clear Level~1 but sequential outer loops keep the whole kernel
 sequential).
-
-\begin{table}[tb]
-\centering
-\small
-\tablegridsetup
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabularx}{\linewidth}{@{}>{\RaggedRight\arraybackslash}X|c|c@{}}
-\toptable
-Metric & LLR (262) & Sci.\ Comp.\ (179) \\
-\midtable
-Optimize / codegen / compile, CPU total (s) & 2514 / 169 / 552 & \pending{E1/E2} \\
-\rowsep
-Optimize / codegen / compile, GPU total (s) & 3182 / 183 / 2210 & \pending{E1/E2} \\
-\midtable
-Lifted library operators (\%) & 47 (10.8) & 337 (3.2) \\
-\rowsep
-Source / analyzed loop regions & 390 / 437 & 1{,}330 / 10{,}560 \\
-\rowsep
-Level 1 / Level 2 / Level 3 parallel (\%) & 72.3 / 1.1 / 2.1 & 92.7 / 0.04 / 0.14 \\
-\rowsep
-Sequential: counterexample / pattern / structural / kept (\%) & 6.6 / 0.9 / 0.0 / 0.9 & 0.5 / 0.4 / 0.0 / 0.7 \\
-\rowsep
-Unknown: unresolved / unexamined, $n$ (\%) & 14 (3.2) / 0 (0.0) & 208 (2.0) / 19 (0.2) \\
-\rowsep
-Guarded parallel regions, $n$ (\%) & 9 (2.1) & 12 (0.1) \\
-\bottable
-\end{tabularx}
-\caption{Build timings on LLR kernels (MI300A) and CPU final loop classifications. Percentages divide by analyzed regions (including
-lowered array loops), and unexamined regions are uncounted \texttt{while} loops.}
-\label{tab:cost-coverage}
-\end{table}
 
 \begin{figure}[t]
 \centering
@@ -219,9 +188,11 @@ Tokens to 90\% fall to $0.42\times$--$0.49\times$ on Qwen3.8-27B and $0.56\times
 
 \paragraph{Depth across 20 repeated agent runs on scientific-computing kernels}
 Starting from \cpf, the two models land close together on \texttt{gem} and \texttt{addusxx\_g}
-(\Cref{fig:e3-model-gap}\ifsubmission\else, \Cref{app:e3-aa}\fi). In the pilot, the ratio of the two models' geometric-mean
+(\Cref{fig:e3-aa-cells}\ifsubmission\else, \Cref{app:e3-aa}\fi). In the pilot, the ratio of the two models' geometric-mean
 speed-ups falls from $1.91\times$--$11.9\times$ on \emph{source-only} to $1.02\times$--$1.87\times$ on \cpf, and the
-spread of log speed-ups across agent runs falls in 6 of 8 cells. The remaining $1.87\times$ on \texttt{addusxx\_g} C comes
+spread of log speed-ups across agent runs falls in 6 of 8 cells. On ICON velocity tendencies the gap falls from $4.88\times$ to $2.35\times$ on C and from
+$66.8\times$ to $5.92\times$ on HIP, and on the CSR running example from $2.60\times$ to $1.00\times$ on C, but it widens
+from $1.70\times$ to $3.61\times$ on CSR HIP, where GPT-OSS-120B ends slower from \cpf than from source. The remaining $1.87\times$ on \texttt{addusxx\_g} C comes
 from \cpf's fallback reduction without the injectivity assumption (see below). For Qwen3.8-27B, \cpf raises solve rates,
 raises speed-ups by $1.3\times$--$22.5\times$, and cuts mean $C^w$ in
 all four cells. For GPT-OSS-120B, \cpf cuts median tokens to first pass by $1.1\times$--$3.3\times$ in the
@@ -235,17 +206,23 @@ $0.57\times$ to $8.26\times$ on HIP and from $0.35\times$ to $1.01\times$ on C (
 parallel start GPT-OSS-120B does not reach from source. Qwen3.8-27B reaches $37.8\times$ from source and $48.9\times$ from
 \cpf on HIP, a difference that is not significant ($p{=}0.62$).
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\linewidth]{figs/e3-model-gap}
-\caption{Pilot speed-ups of two models (20 agent runs per cell; large marks: geometric means): from source they land up to
-$11.9\times$ apart, from \cpf within $1.87\times$.}
-\label{fig:e3-model-gap}
-\Description{Four cells on the x-axis (gem C, addusxx_g C, gem HIP, addusxx_g HIP), each with a source-only column (grey)
-and a CPF column (blue); circles are GPT-OSS-120B and triangles Qwen3.8-27B (large marks: geometric means, small marks: the
-20 agent runs per model), and a bar joins the two geometric means. The ratio of the two models' geometric means is printed above each column:
-3.40, 3.32, 1.91, and 11.86 on source-only against 1.07, 1.87, 1.11, and 1.02 on CPF.}
-\end{figure}
+\includegraphics[width=\linewidth]{figs/e3-aa-cells}
+\caption{Agent runs that start from source (grey) or from \emph{CPF-compact} (blue), 20 per column, for GPT-OSS-120B
+(OSS) and Qwen3.8-27B (Qwen) on 24 MI300A cores (C) and the MI300A GPU (HIP); \texttt{gem} and \texttt{addusxx\_g} are the
+pilot. (a)~Speed-up over the best baseline per run, with the geometric mean and its 95\% CI; above each cell, the ratio
+of the two models' geometric means from source and from \cpf. (b)~Solve rate with 95\% Wilson intervals. (c)~Weighted
+token cost $C^w$ per run in thousands. From \cpf the two models land closer together in seven of eight cells.}
+\label{fig:e3-aa-cells}
+\Description{Three rows of panels over eight cells (gem, addusxx_g, ICON velocity tendencies and the CSR running example,
+each in C and HIP), each cell with four columns: GPT-OSS-120B from source and from CPF, then Qwen3.8-27B from source and
+from CPF. Row (a) shows violins of speed-up on a log axis with geometric means and 95 percent intervals, and above each
+cell the ratio of the two models' geometric means from source and from CPF: gem C 3.4 to 1.1, addusxx_g C 3.3 to 1.9,
+ICON C 4.9 to 2.3, CSR C 2.6 to 1.0, gem HIP 1.9 to 1.1, addusxx_g HIP 11.9 to 1.0, ICON HIP 66.8 to 5.9, and CSR HIP
+1.7 to 3.6. Row (b) shows solve rates as bars with Wilson intervals. Row (c) shows violins of weighted token cost on a
+log axis.}
+\end{figure*}
 
 \paragraph{Parallel code from the IR versus inline comments}
 Agents benefit primarily from the parallel code that the IR generates (verified parallel loops, lifted operators, and
