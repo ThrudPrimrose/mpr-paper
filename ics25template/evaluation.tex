@@ -26,9 +26,10 @@ We compare \dacecpf against \dace \code|auto_optimize| and six external baseline
 (\texttt{parallel=True}, strict and \texttt{fastmath}, 24 cores, serving as the compiler denominator), GCC~\texttt{-O3}
 (1-thread and 24-core auto-parallel), Clang Polly~\cite{grosser_polly_2012} (\texttt{-polly-parallel}),
 Pluto~\cite{bondhugula_practical_2008}, PPCG~\cite{Verdoolaege2013PPCG} (HIP), and hand-tuned
-Triton~\cite{tillet_triton_2019}. External LLR C/polyhedral baselines use stock no-fast-math \texttt{-O3}, while matched
-\texttt{-ffast-math} sensitivity is checked across all five C compilers (\Cref{fig:e5-spellings}) and Numba
-\texttt{fastmath} (\Cref{ssec:eval-compilers}). Runtimes are medians of 10 runs after warm-up, validated within
+Triton~\cite{tillet_triton_2019}. External LLR C/polyhedral baselines use stock \texttt{-O3}. Because
+lifted operators assume the floating-point policy of \Cref{sec:model} (reassociation, contraction, no NaNs, no signed
+zeros, no math errors or traps), all five C compilers (\Cref{fig:e5-spellings}) and Numba (\Cref{ssec:eval-compilers})
+also run with \texttt{-ffast-math} or \texttt{fastmath}, a superset of that policy. Runtimes are medians of 10 runs after warm-up, validated within
 $(10^{-9}\text{ rel}, 10^{-11}\text{ abs})$ (\texttt{fp64}) and $(10^{-3}, 10^{-5})$ (\texttt{fp32}), reporting
 geometric means over 24-core Numba with 95\% log-space CIs~\cite{hoefler_scientific_2015}.
 
