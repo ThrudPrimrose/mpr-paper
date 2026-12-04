@@ -4,8 +4,8 @@
 
 We evaluate \cpf with compilers and coding agents. First, we measure five stock C compilers on \cpf-lowered C and \dacecpf
 (our \dace CPU/GPU auto-optimizer consuming \cpf), alongside canonicalization cost and production Fortran lowering.
-Second, we measure whether \cpf-lowered code (verified standalone C and HIP files) improves agent correctness,
-tokens to the target speed-up, and performance over repeated agent runs.
+Second, we measure whether \cpf-lowered code (verified standalone C and HIP files) improves agent correctness
+and performance over repeated agent runs.
 
 \subsection{Experimental Setup}
 \label{ssec:setup}
@@ -165,13 +165,11 @@ Starting from \cpf, the two models land close together on \texttt{gem} and \text
 speed-ups falls from $1.91\times$--$11.9\times$ on \emph{source-only} to $1.02\times$--$1.87\times$ on \cpf, and the
 spread of log speed-ups across agent runs falls in 6 of 8 cells. The gap also narrows on ICON velocity tendencies and on CSR C, but widens on CSR HIP, where GPT-OSS-120B ends
 slower from \cpf than from source. The remaining $1.87\times$ on \texttt{addusxx\_g} C comes
-from \cpf's fallback reduction without the injectivity assumption (see below). For Qwen3.8-27B, \cpf raises solve rates,
-raises speed-ups by $1.3\times$--$22.5\times$, and cuts mean $C^w$ in
-all four cells. For GPT-OSS-120B, \cpf cuts median tokens to first pass by $1.1\times$--$3.3\times$ in the
-pilot. In the NUMA rerun, \cpf raises speed-up on both C kernels (BH perm.\ $p{=}0.030$
-and $p{=}0.0048$) at $1.3\times$--$3.0\times$ higher $C^w$, and among solved runs it lowers the spread across agent runs
+from \cpf's fallback reduction without the injectivity assumption (see below). For Qwen3.8-27B, \cpf raises solve rates
+and speed-ups by $1.3\times$--$22.5\times$ in all four pilot cells. In the NUMA rerun, \cpf raises speed-up on both C kernels (BH perm.\ $p{=}0.030$
+and $p{=}0.0048$), and among solved runs it lowers the spread across agent runs
 in all eight comparisons (significant over all runs on \texttt{addusxx\_g} C, Holm Brown--Forsythe $p{=}0.0015$). On
-HIP, \emph{source-only} reaches the highest \texttt{addusxx\_g} speed-up at the lowest cost by fusing the 5-line scatter,
+HIP, \emph{source-only} reaches the highest \texttt{addusxx\_g} speed-up by fusing the 5-line scatter,
 and \emph{CPF-uncommented} beats \emph{source-only} on \texttt{gem}.
 On ICON velocity tendencies (20 agent runs per cell, over 24-core Numba), \cpf raises GPT-OSS-120B's speed-up from
 $0.57\times$ to $8.26\times$ on HIP and from $0.35\times$ to $1.01\times$ on C (BH perm.\ $p{=}0.0006$ for both), a
@@ -181,19 +179,19 @@ parallel start GPT-OSS-120B does not reach from source. Qwen3.8-27B reaches $37.
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/e3-aa-cells}
-\caption{Agent runs that start from source (grey) or from \emph{CPF-compact} (blue), 20 per column, for GPT-OSS-120B
-(OSS) and Qwen3.8-27B (Qwen) on 24 MI300A cores (C) and the MI300A GPU (HIP); \texttt{gem} and \texttt{addusxx\_g} are the
-pilot. (a)~Speed-up over the best baseline per run, with the geometric mean and its 95\% CI; above each cell, the ratio
-of the two models' geometric means from source and from \cpf. (b)~Solve rate with 95\% Wilson intervals. (c)~Weighted
-token cost $C^w$ per run in thousands. From \cpf the two models land closer together in seven of eight cells.}
+\caption{From \cpf, the two models land closer together in seven of eight cells. Agent runs start from source (grey)
+or from \emph{CPF-compact} (blue), 20 per column, for GPT-OSS-120B (OSS) and Qwen3.8-27B (Qwen). Violins show the
+speed-up over the best baseline per run with the geometric mean and its 95\% CI, and the number under each column counts
+solved runs. Above each cell, the gap between models is the ratio of the two models' geometric means from source and from
+\cpf. GEM (electrostatics) and QE Scatter (\texttt{addusxx\_g}, \Cref{fig:qe-addus}) are the pilot, and ICON VT is ICON
+velocity tendencies.}
 \label{fig:e3-aa-cells}
-\Description{Three rows of panels over eight cells (gem, addusxx_g, ICON velocity tendencies and the CSR running example,
-each in C and HIP), each cell with four columns: GPT-OSS-120B from source and from CPF, then Qwen3.8-27B from source and
-from CPF. Row (a) shows violins of speed-up on a log axis with geometric means and 95 percent intervals, and above each
-cell the ratio of the two models' geometric means from source and from CPF: gem C 3.4 to 1.1, addusxx_g C 3.3 to 1.9,
-ICON C 4.9 to 2.3, CSR C 2.6 to 1.0, gem HIP 1.9 to 1.1, addusxx_g HIP 11.9 to 1.0, ICON HIP 66.8 to 5.9, and CSR HIP
-1.7 to 3.6. Row (b) shows solve rates as bars with Wilson intervals. Row (c) shows violins of weighted token cost on a
-log axis.}
+\Description{Speed-up violins on a log axis over eight cells, GEM, QE Scatter, ICON VT and CSR, first in C on 24 MI300A
+CPU cores and then in HIP on the MI300A GPU. Each cell has four columns: GPT-OSS-120B from source and from CPF, then
+Qwen3.8-27B from source and from CPF, each with its geometric mean, 95 percent interval, and solved-run count out of 20.
+Above each cell, the gap between models from source and from CPF: GEM C 3.4 to 1.1, QE Scatter C 3.3 to 1.9, ICON VT C 4.9
+to 2.3, CSR C 2.6 to 1.0, GEM HIP 1.9 to 1.1, QE Scatter HIP 11.9 to 1.0, ICON VT HIP 66.8 to 5.9, and CSR HIP 1.7 to
+3.6.}
 \end{figure*}
 
 \paragraph{Parallel code from the IR versus inline comments}

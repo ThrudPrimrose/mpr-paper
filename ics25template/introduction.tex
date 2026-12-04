@@ -108,8 +108,7 @@ assumptions, and analysis or refutation evidence inside a parallel-first IR befo
 
 Conflating discovery with tuning makes performance depend on how the source is written and who reads it. Equivalent
 source variants run $1.76\times$--$1.81\times$ apart (worst-to-best) under five production C compilers with \texttt{-ffast-math}, two open-weight
-agents land up to $11.9\times$ apart on the same kernel, and agents spend $1.1\times$--$3.3\times$ more median tokens to
-reach a first numerically passing version while risking silent races. We therefore ask: \emph{can a single parallel-first IR carrying
+agents land up to $11.9\times$ apart on the same kernel while risking silent races. We therefore ask: \emph{can a single parallel-first IR carrying
 legality evidence from analysis serve stock compilers, heterogeneous backends, and coding agents without repeating dependence discovery and thereby make performance independent of the source variant or its reader?} We answer this question with the \emph{Canonical Parallel Form (\cpf)}, a target-neutral IR
 contract under explicit invalidation rules (\Cref{sec:model}). Built on established
 compiler analyses and instantiated over the Data-Centric Parallel Programming (\dace) dataflow lifting

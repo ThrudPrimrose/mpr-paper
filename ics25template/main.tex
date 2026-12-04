@@ -314,7 +314,7 @@
 
 \begin{abstract}
 Parallelism discovery is a deterministic compiler problem, whereas hardware tuning is a target-specific search problem.
-Conflating them in sequential-first intermediate representations (IRs) wastes compiler passes and agent tokens, risks
+Conflating them in sequential-first intermediate representations (IRs) wastes compiler passes and agent effort, risks
 silent races, and makes performance depend on how the source is written and which compiler or model reads it. We introduce the Canonical Parallel Form (\cpf), a parallel-first IR over non-aliasing
 arrays and lifted operators carrying per-loop classifications, input assumptions, runtime guards, and counterexamples refuting
 parallelism. A deterministic \texttt{Normalize $\to$ Lift $\to$ Derive} pipeline maps sequential loops to \cpf via the non-affine
@@ -324,8 +324,7 @@ speed-ups over 24-core Numba, while reaching $0.89\times$ of hand-tuned Triton r
 Five stock C compilers on \cpf-lowered C cut the 1-thread worst-to-best runtime ratio across 45 equivalent source
 variants of 17 computations from $1.76\times$--$1.81\times$ to $1.05\times$--$1.14\times$ under \texttt{-ffast-math}. For coding agents, \cpf-lowered
 code (verified C or HIP) brings two open-weight models within $1.02\times$--$1.87\times$ of each other on
-repeated scientific-computing kernels, down from $1.91\times$--$11.9\times$ apart on source, and cuts the tokens needed
-to reach the target speed-up by up to $5.5\times$.
+repeated scientific-computing kernels, down from $1.91\times$--$11.9\times$ apart on source.
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}
