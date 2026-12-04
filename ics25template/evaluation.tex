@@ -155,7 +155,8 @@ Tokens to 90\% fall to $0.42\times$--$0.49\times$ on Qwen3.8-27B and $0.56\times
 
 \paragraph{Depth across 20 repeated agent runs on scientific-computing kernels}
 Starting from \cpf, the two models land close together on \texttt{gem} and \texttt{addusxx\_g}
-(\Cref{fig:e3-aa-cells}\ifsubmission\else, \Cref{app:e3-aa}\fi). In the pilot, the ratio of the two models' geometric-mean
+(\Cref{fig:e3-aa-cells}\ifsubmission\else, \Cref{app:e3-aa}\fi), and \Cref{tab:e3-aa-cost} lists the token cost
+of every column. In the pilot, the ratio of the two models' geometric-mean
 speed-ups falls from $1.91\times$--$11.9\times$ on \emph{source-only} to $1.02\times$--$1.87\times$ on \cpf, and the
 spread of log speed-ups across agent runs falls in 6 of 8 cells. The gap also narrows on ICON velocity tendencies and on CSR C, but widens on CSR HIP, where GPT-OSS-120B ends
 slower from \cpf than from source. The remaining $1.87\times$ on \texttt{addusxx\_g} C comes
@@ -170,20 +171,22 @@ $0.57\times$ to $8.26\times$ on HIP and from $0.35\times$ to $1.01\times$ on C (
 parallel start GPT-OSS-120B does not reach from source. Qwen3.8-27B reaches $37.8\times$ from source and $48.9\times$ from
 \cpf on HIP, a difference that is not significant ($p{=}0.62$).
 
+\input{tables/e3-aa-cost}
+
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/e3-aa-cells}
 \caption{From \cpf, the two models land closer together in seven of eight cells. Agent runs start from source (grey)
-or from \emph{CPF-compact} (blue), 20 per column, for GPT-OSS-120B (OSS) and Qwen3.8-27B (Qwen). Violins show the
+or from \cpf (blue: \emph{CPF-compact}, \emph{CPF-verbose} in the pilot's C cells), 20 per column, for GPT-OSS-120B (OSS) and Qwen3.8-27B (Qwen). Violins show the
 speed-up over the best baseline per run with the geometric mean and its 95\% CI, and the number under each column counts
-solved runs. Above each cell, the gap between models is the ratio of the two models' geometric means from source and from
+solved runs. Above each cell, the model gap is the ratio of the two models' geometric means from source and from
 \cpf. GEM (electrostatics) and QE Scatter (\texttt{addusxx\_g}, \Cref{fig:qe-addus}) are the pilot, and ICON VT is ICON
 velocity tendencies.}
 \label{fig:e3-aa-cells}
 \Description{Speed-up violins on a log axis over eight cells, GEM, QE Scatter, ICON VT and CSR, first in C on 24 MI300A
 CPU cores and then in HIP on the MI300A GPU. Each cell has four columns: GPT-OSS-120B from source and from CPF, then
 Qwen3.8-27B from source and from CPF, each with its geometric mean, 95 percent interval, and solved-run count out of 20.
-Above each cell, the gap between models from source and from CPF: GEM C 3.4 to 1.1, QE Scatter C 3.3 to 1.9, ICON VT C 4.9
+Above each cell, the model gap from source and from CPF: GEM C 3.4 to 1.1, QE Scatter C 3.3 to 1.9, ICON VT C 4.9
 to 2.3, CSR C 2.6 to 1.0, GEM HIP 1.9 to 1.1, QE Scatter HIP 11.9 to 1.0, ICON VT HIP 66.8 to 5.9, and CSR HIP 1.7 to
 3.6.}
 \end{figure*}
