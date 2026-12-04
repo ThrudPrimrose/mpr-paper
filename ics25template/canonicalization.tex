@@ -49,7 +49,7 @@ level, and level three assigns the final classification.}
 
 Stage~1 composes classical normalizations (\Cref{tab:norm-passes}) to undo manual schedules and isolate
 independent statements~\cite{bondhugula_practical_2008}. Its normal form distributes loops until each statement sits alone in the innermost body of its own
-loop nest, with no other statement between the loop headers (a \emph{perfect nest}, \Cref{fig:pipeline}), and moves each data-dependent condition next to the statement it guards, removing the unrolling, tiling,
+loop nest, with no other statement between the loop headers (a \emph{perfect nest}~\cite{wolfe_optimizing_1990}, \Cref{fig:pipeline}), and moves each data-dependent condition next to the statement it guards, removing the unrolling, tiling,
 and fusion choices that distinguish equivalent source variants. On Figure~\ref{fig:teaser}a, scalar expansion promotes
 \code|s| to \code|s[i]| and loop distribution separates \code|y[i]| from the CSR dot product. After Stage~3 classifies
 each nest, fusion recombines Parallel Loops maximally and moves loop-invariant guards out of the fused loops;
@@ -142,17 +142,17 @@ confidence intervals (CIs), speed-up vs.\ sequential C).}
 \subsection{Lift Semantics}
 \label{ssec:lift}
 
-Semantic lifting replaces imperative loops with the first-class reductions, scans, and bulk or linear-algebra operators
-of \Cref{sec:model}, exposing algebraic parallelism across \raw recurrences. Two composite rewrites also turn sequential
-control flow into data-parallel operators: \emph{find-first} turns an early-\texttt{break} loop (whose exit predicate reads
-no loop-written state and is statically proven trap-free, division-safe, and within the bounds its array properties record over $[0, N)$) into
-a parallel minimum-index reduction plus a bounded prefix loop over $[0, \text{first})$ (elided when only scalar capture
-remains, \Cref{sfig:early-break}), and \emph{stream compaction} lowers a filtered counter write into a predicate mask,
-an exclusive prefix scan, and a parallel scatter. To handle equivalent source formulations beyond syntax templates,
-lifting checks single-iteration symbolic equivalence against each operator definition (including associative
-state-machine and affine scans~\cite{fisher_scans_1994, mytkowicz_data-parallel_2014} and sub-ranges exposed by index
-set splitting) and verifies exact bounds, initialization, parameter invariance, and accumulator exclusivity (preserving
-\code|argmin|/\code|argmax| tie-breaking).
+Lift replaces imperative recurrences with operators whose parallel evaluation is known, so no consumer rediscovers it.
+\emph{Core operators} are the library operators of \Cref{sec:model}. \emph{Composite operators} rewrite sequential
+control flow into core operators and \cpf loops: \emph{find-first} turns an early-\texttt{break} loop into a parallel
+minimum-index reduction and a bounded prefix loop over $[0, \text{first})$ (\Cref{sfig:early-break}), and \emph{stream
+compaction} turns a filtered counter write into a predicate mask, an exclusive prefix scan, and a parallel scatter.
+Find-first requires an exit predicate that reads no loop-written state and is proven trap-free and in bounds.
+
+Lifting matches semantics rather than syntax: one loop iteration must be symbolically equivalent to one step of the
+operator, including associative state-machine and affine scans~\cite{fisher_scans_1994, mytkowicz_data-parallel_2014}
+and sub-ranges exposed by index set splitting. Lifting also verifies bounds, initialization, parameter invariance, and
+accumulator exclusivity, which preserves \code|argmin|/\code|argmax| tie-breaking.
 
 \begin{proposition}\label[proposition]{prop:lifting}
 When a lifting rule's algebraic and whole-loop side conditions hold, replacing the loop with its library operator

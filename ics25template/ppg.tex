@@ -46,7 +46,7 @@ external proof checker: its evidence is the compiler-internal record of \Cref{ta
           properties record input facts such as bounds (\code|0 <= col[k] < N|), monotonicity (\code|row_ptr|), and
           injectivity (\code|nl|, \Cref{fig:qe-addus}).
     \item \textbf{Statements and subset edges.} A statement pairs a computation with accessed subsets,
-          $A_0[\Phi_0] \leftarrow f(A_1[\Phi_1], \dots)$, covering affine, polynomial, and indirect subscripts
+          $A_0[\Phi_0] \leftarrow f(A_1[\Phi_1], \dots)$, similar to the SOAP statement model~\cite{kwasniewski_pebbles_2021}, covering affine, polynomial, and indirect subscripts
           uniformly. Edges carry accessed subsets for data dependences or ordering edges for side effects (I/O,
           external calls, collective communication). Unconnected side-effect-free nodes run in any order, whereas
           side-effecting nodes preserve order and keep their directly enclosing loop \emph{Sequential}.
