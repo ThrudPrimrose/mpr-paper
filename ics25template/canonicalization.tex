@@ -176,7 +176,8 @@ Classical dependence tests~\cite{banerjee_dependence_1988} clear the outer CSR l
 
 \paragraph{Level two: \isl skews}
 The Integer Set Library (\isl)~\cite{verdoolaege_isl_2010} tests common skews~\cite{lamport_parallel_1974,
-wolf_loop_1991} and records a legal tiling skew when rectangular tiling applies (\extref{app:outcome}). The
+wolf_loop_1991} and records a legal tiling skew when rectangular tiling applies (\extref{app:outcome}). A skew may be legal only for nonnegative size
+parameters, which every admissible input satisfies (\Cref{sec:model}). The
 implementation runs the Z3 query before the \isl skew search.
 
 \paragraph{Level three: \SMT queries over \acds}
