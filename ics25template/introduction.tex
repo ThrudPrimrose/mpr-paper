@@ -58,7 +58,7 @@ charge onto the fast Fourier transform (FFT) grid.}
 \setlength{\tabcolsep}{2.2pt}
 \begin{tabular}[t]{@{}ll|cccc|cccc@{}}
 \toptable
-\multirow{2}{*}{Model} & \multirow{2}{*}{Lang} & \multicolumn{4}{c|}{Without the assumption} & \multicolumn{4}{c}{With the assumption (\texttt{nl} injective)} \\
+\multirow{2}{*}{Model} & \multirow{2}{*}{Lang} & \multicolumn{4}{c|}{Without assumption} & \multicolumn{4}{c}{With \texttt{nl} injective} \\
 & & Race & Par & Seq & Inv & Race & Par & Seq & Inv \\
 \midtable
 \multirow{2}{*}{Kimi-K3.1-Pro} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{20} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{18} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{2} \\
@@ -79,7 +79,7 @@ charge onto the fast Fourier transform (FFT) grid.}
 \multirow{2}{*}{Apertus-70B} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{17} & \textcolor{red!75!black}{3} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{20} & \textcolor{red!75!black}{0} \\
  & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{0} & \textcolor{red!75!black}{20} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{3} & \textcolor{red!75!black}{17} \\
 \midtable
-\textbf{Total (6 models)} & \textbf{240} & \textcolor{red!75!black}{\textbf{15}} & \textcolor{codedesc}{\textbf{124}} & \textcolor{orange!85!black}{\textbf{30}} & \textcolor{red!75!black}{\textbf{71}} & \textcolor{red!75!black}{\textbf{0}} & \textcolor{codedesc}{\textbf{143}}\,\textbf{(13*)} & \textcolor{orange!85!black}{\textbf{26}} & \textcolor{red!75!black}{\textbf{71}} \\
+\textbf{Total} & \textbf{240} & \textcolor{red!75!black}{\textbf{15}} & \textcolor{codedesc}{\textbf{124}} & \textcolor{orange!85!black}{\textbf{30}} & \textcolor{red!75!black}{\textbf{71}} & \textcolor{red!75!black}{\textbf{0}} & \textcolor{codedesc}{\textbf{143}}\,\textbf{(13*)} & \textcolor{orange!85!black}{\textbf{26}} & \textcolor{red!75!black}{\textbf{71}} \\
 \bottable\end{tabular}
 \caption{Audited \texttt{addusxx\_g} answers (20 per language and condition across 6 open-weight models):
 racing parallel code (Race), correct parallel code (Par, green), sequential (Seq, orange), and invalid (Inv) answers,
