@@ -152,8 +152,18 @@ Index set splitting~\cite{griebl_splitting_2000} & Splits monotone guards (\code
 \label{tab:norm-passes}
 \end{table}
 
+
+
+
 \Cref{lem:acd-body} makes the conflict query well-formed, while Z3~\cite{de_moura_z3_2008} tests, as the \SMT level of \Cref{tab:levels}, whether premises $\Pi$ allow $C_L(\sigma)$ under a resource limit. An \unsat result proves conflict-freedom (\emph{Parallel Loop}). Premises $\Pi$ encode bounds and pairwise array properties instantiated directly on queried access pairs (nondecreasing \code|row_ptr|: $i < i' \implies \texttt{row\_ptr}[i+1] \le \texttt{row\_ptr}[i']$, and injective \code|idx|: $i \neq i' \implies \texttt{idx}[i] \neq \texttt{idx}[i']$). Each premise carries a provenance tier: (i)~\emph{Proven} statically at zero runtime cost~\cite{bhosale_automatic_2021}, (ii)~\emph{Guarded} at entry via $O(1)$ scalar or $O(N)$ linear array checks (\code|inc != 0|, nondecreasing \code|row_ptr|~\cite{saltz_runtime_1991}), or (iii)~\emph{Declared} by the caller or language rules (C \code|restrict|, Fortran non-aliasing, overflow-free indexing, reassociation, and caller assertions such as line~2 of Figure~\ref{fig:teaser}a). A \sat result yields a counterexample, a runtime guard, or \emph{Unknown} (\Cref{ssec:derive}). Entry guards supply runtime premises statically without speculation or rollback.
 
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/cpf-pipeline}
+\caption{Target-neutral Stages 1--3 construct \cpf on one time step of Figure~\ref{fig:teaser}a before CPU/GPU specialization or agent lowering (\texttt{row(i)}, \texttt{v}, and \texttt{c} abbreviate \texttt{[row\_ptr[i]:row\_ptr[i+1]]}, \texttt{val}, and \texttt{col}, shown for $1 \le K < N$).}
+\label{fig:pipeline}
+\Description{Diagram of the canonicalization and specialization pipeline from source to CPF and CPU/GPU code.}
+\end{figure*}
 
 \paragraph{CPF invariants and invalidation rules}
 After canonicalization (\Cref{sec:canon}) and dead-code elimination, a graph is in \cpf when (i)~remaining orderings are true \raw dependences, \war/\waw outside array renaming, structural control, or unresolved sequential fallbacks, (ii)~every loop carries a classification of \Cref{tab:outcomes} with evidence, and (iii)~lifted operators satisfy their side conditions. A normal form that fixes loop order is not frozen: consumers may keep rewriting \cpf provided every rewritten loop still carries valid evidence, and the invalidation rules grade what each rewrite owes that evidence.

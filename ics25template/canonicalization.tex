@@ -2,13 +2,6 @@
 \section{Mapping Sequential IRs to \cpf}
 \label{sec:canon}
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{figs/cpf-pipeline}
-\caption{Target-neutral Stages 1--3 construct \cpf on one time step of Figure~\ref{fig:teaser}a before CPU/GPU specialization or agent lowering (\texttt{row(i)}, \texttt{v}, and \texttt{c} abbreviate \texttt{[row\_ptr[i]:row\_ptr[i+1]]}, \texttt{val}, and \texttt{col}, shown for $1 \le K < N$).}
-\label{fig:pipeline}
-\Description{Diagram of the canonicalization and specialization pipeline from source to CPF and CPU/GPU code.}
-\end{figure*}
 
 Canonicalization maps sequential IRs to \cpf through three deterministic, target-neutral stages, with no language model or cost model, before any hardware mapping (\Cref{fig:pipeline}). \emph{Normalize} removes manual schedules and false storage dependences, \emph{Lift} recognizes loop nests that implement a lifted operator (GEMM, FFT, reduction, scan) and replaces them with that operator, and \emph{Derive} classifies the remaining loops through a three-level \acd analysis (\Cref{tab:levels}). The individual normalization and affine passes build on established compiler theory~\cite{padua_advanced_1986, wolfe_optimizing_1990, tu_automatic_1994, griebl_splitting_2000, lamport_parallel_1974}. Our contribution is to apply them in a fixed order together with the non-affine \acd and persistent evidence, which spares compilers and agents from repeating dependence analysis. By composing the preservation results of the stages (\Cref{lem:acd-body} and \Cref{prop:lifting,prop:outcome}, \extref{thm:canon}), canonicalization preserves observable outputs. Front ends raise unstructured control flow to structured loops and branches and reject irreducible regions.
 
