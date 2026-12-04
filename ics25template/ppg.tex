@@ -64,7 +64,7 @@ for refuted loops, and explicit unresolved-access diagnostics for unknown loops.
           fill, transpose).
 \end{enumerate}
 
-The \cpf contract is independent of its host IR (and could equally be hosted as MLIR dialect interfaces). Our prototype
+The \cpf contract is independent of its host IR. Our implementation
 instantiates it on \dace's Stateful Dataflow multiGraph (\sdfg)~\cite{ben-nun_stateful_2020} and C-\dace's front-end
 lifting~\cite{calotoiu_lifting_2022}, adding assumption provenance, per-loop classifications, counterexamples, and \acd
 analysis.
