@@ -71,34 +71,36 @@ analysis.
 
 \begin{table}[t]
 \centering
-\small
+\footnotesize
 \tablegridsetup
-\setlength{\tabcolsep}{2pt}
-\begin{tabularx}{\linewidth}{@{}>{\RaggedRight\arraybackslash}p{0.24\linewidth}|>{\RaggedRight\arraybackslash}p{0.13\linewidth}|>{\RaggedRight\arraybackslash}p{0.16\linewidth}|>{\RaggedRight\arraybackslash}p{0.15\linewidth}|>{\RaggedRight\arraybackslash}X@{}}
+\setlength{\tabcolsep}{1.6pt}
+\begin{tabularx}{\linewidth}{@{}l|ccccc|>{\RaggedRight\arraybackslash}X@{}}
 \toptable
-IR & Symbolic shapes & Indirect indexing & Structured loops & Carried semantics and analysis state \\
+ & Sym. & Indir. & Struct. & Par. & Counter- & Carried \\
+IR & shapes & index & loops & loops & examples & state \\
 \midtable
-LLVM~\cite{lattner_llvm_2004,llvm_langref_2026} & \featabsent & \featfull\ computed pointers & \featpart\ recovered loops & \featpart\ assumptions and metadata \\
+LLVM~\cite{lattner_llvm_2004,llvm_langref_2026} & \featabsent & \featfull & \featpart & \featpart & \featabsent & assume, metadata \\
 \rowsep
-MLIR \texttt{affine}~\cite{lattner_mlir_2021} & \featfull & \featabsent & \featfull & \featpart\ parallel/reduction semantics \\
+MLIR \texttt{affine}~\cite{lattner_mlir_2021} & \featfull & \featabsent & \featfull & \featpart & \featabsent & parallel ops \\
 \rowsep
-\shortstack[l]{MLIR \texttt{scf+memref}\\\texttt{+linalg}~\cite{lattner_mlir_2021}} & \featfull & \featfull\ \texttt{memref} & \featfull & \featpart\ declared iterator semantics \\
+MLIR \texttt{scf}/\texttt{linalg}~\cite{lattner_mlir_2021} & \featfull & \featfull & \featfull & \featpart & \featabsent & iterator types \\
 \rowsep
-\shortstack[l]{Flang HLFIR/FIR\\\cite{flang_hlfir_2023,flang_fir_docs}} & \featfull & \featfull & \featfull & \featpart\ attributes and FIR flags \\
+Flang HLFIR~\cite{flang_hlfir_2023,flang_fir_docs} & \featfull & \featfull & \featfull & \featpart & \featabsent & FIR attributes \\
 \rowsep
-Halide~\cite{ragan-kelley_halide_2013} & \featfull & \featfull\ index expressions & \featfull\ lowered \texttt{For} & \featpart\ declared schedules \\
+Halide~\cite{ragan-kelley_halide_2013} & \featfull & \featfull & \featfull & \featpart & \featabsent & schedules \\
 \rowsep
-Triton~\cite{tillet_triton_2019} & \featfull & \featfull\ pointer tensors & \featfull & \featpart\ \texttt{tl.range} loop attributes \\
+Triton~\cite{tillet_triton_2019} & \featfull & \featfull & \featfull & \featpart & \featabsent & loop attributes \\
 \rowsep
-\shortstack[l]{TensorIR (TVM)~\\\cite{feng_tensorir_2023}} & \featfull & \featfull\ buffer indices & \featfull & \featpart\ declared annotations \\
+TensorIR~\cite{feng_tensorir_2023} & \featfull & \featfull & \featfull & \featpart & \featabsent & annotations \\
 \rowsep
-\dace \sdfg~\cite{ben-nun_stateful_2020} & \featfull & \featfull & \featfull & \featpart\ dataflow and map metadata \\
+\dace \sdfg~\cite{ben-nun_stateful_2020} & \featfull & \featfull & \featfull & \featpart & \featabsent & map metadata \\
 \rowsep
-\cpf & \featfull & \featfull & \featfull & \featfull\ classifications, guards, counterexamples, unresolved accesses \\
+\cpf & \featfull & \featfull & \featfull & \featfull & \featfull & classifications, assumptions, guards \\
 \bottable
 \end{tabularx}
-\caption{Scoped IR capabilities (\featfull{} available, \featpart{} partial, \featabsent{} outside core dialect/path
-without symbol promotion or pointer lowering). In the last column, \featpart{} denotes declared semantics or metadata.}
+\caption{Scoped IR capabilities: \featfull{} available, \featpart{} partial, \featabsent{} outside the core dialect or path.
+Parallel loops are \featpart{} when the user or front end declares them and \featfull{} when the compiler derives them
+with legality evidence.}
 \label{tab:ir-compare}
 \end{table}
 
