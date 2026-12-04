@@ -65,7 +65,7 @@ external proof checker: its evidence is the compiler-internal record of \Cref{ta
 
 The \cpf contract is independent of its host IR. Our implementation
 instantiates it on \dace's Stateful Dataflow multiGraph (\sdfg)~\cite{ben-nun_stateful_2020}, with \dace's NumPy front
-end~\cite{ziogas_datacentric_python_2021} and our Fortran front end, \texttt{dace-fortran}, adding assumption provenance, per-loop classifications, counterexamples, and \acd
+end~\cite{ziogas_datacentric_python_2021} and our Fortran-to-\sdfg pipeline, adding assumption provenance, per-loop classifications, counterexamples, and \acd
 analysis.
 
 \begin{table}[t]
@@ -104,7 +104,7 @@ without symbol promotion or pointer lowering). In the last column, \featpart{} d
 \paragraph{IR preconditions, Fortran front end, and assumption provenance}
 Four structural preconditions scope \cpf: dense scalar arrays without embedded pointers, non-aliasing array arguments,
 structured loops and branches, and fixed symbolic shapes per call. To confirm that production HPC applications fit these
-rules, \texttt{dace-fortran}, built on LLVM Flang's High-Level Fortran IR (HLFIR)~\cite{flang_hlfir_2023, brown_flang_2024},
+rules, our Fortran-to-\sdfg pipeline, built on LLVM Flang's High-Level Fortran IR (HLFIR)~\cite{flang_hlfir_2023, brown_flang_2024},
 lowers derived-type arrays of structures to structures of arrays, pads jagged arrays, and raises unstructured control
 flow (\Cref{ssec:eval-apps}). \emph{Observable outputs} comprise live-out arrays and ordered external events. Every
 rewrite preserves both on every \emph{admissible} input (error-free, satisfying preconditions, nonnegative bounds, and

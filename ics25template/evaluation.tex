@@ -125,7 +125,7 @@ regions.}
 \subsection{Production Fortran Applicability (CPU)}
 \label{ssec:eval-apps}
 
-\texttt{dace-fortran} (\Cref{sec:model}) and \dacecpf lower three unmodified production Fortran kernels on 128-core AMD
+Our Fortran-to-\sdfg pipeline (\Cref{sec:model}) and \dacecpf lower three unmodified production Fortran kernels on 128-core AMD
 EPYC~7742: ICON velocity advection~\cite{icon1}, ECMWF CloudSC~\cite{muller_escape_2019,
 noauthor_ecmwf-ifsdwarf-p-cloudsc_2025}, and Quantum {ESPRESSO}'s \texttt{vexx}~\cite{giannozzi_qe_2017}. On ICON
 (\texttt{nproma}=20{,}480), \cpf verifies 61/61 input loops parallel (0.36\,s Z3, 132.5\,s canon., 40.9\,s spec.),
