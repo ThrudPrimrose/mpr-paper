@@ -92,11 +92,11 @@ for i in [0:N]:
 \hfill
 \begin{minipage}[t][6\baselineskip][t]{0.63\linewidth}
 \begin{lstlisting}[style=codekernel,numbers=none,xleftmargin=0pt]
-# parallel -- distinct writes
+# CPF: parallel -- distinct writes
 if inc != 0:
   doall i in [0:N]:
     a[i*inc] += b[i]
-else: (*\codedesc{\# parallel {-}{-} + reduction}*)
+else: # CPF: parallel -- + reduction
   a[0] += reduce(+, b[0:N])
 \end{lstlisting}
 \end{minipage}
@@ -120,7 +120,7 @@ for i in [0:N]:
 \hfill
 \begin{minipage}[t][6\baselineskip][t]{0.51\linewidth}
 \begin{lstlisting}[style=codekernel,numbers=none,xleftmargin=0pt]
-(*\codedesc{\# CPF: find-first + capture}*)
+(*\codedesc{\# Lowered: find-first + capture}*)
 first, value = -1, -1
 first = find_first(
   a[0:N] > K, default=-1)

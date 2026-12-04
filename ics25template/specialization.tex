@@ -28,7 +28,7 @@ CPU chunks run $6.0\times$ faster and the GPU full copy runs $21.2\times$ faster
 \centering
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
-# f(x,y) = 0.5 * (x + y): a pure affine function
+(*\codedesc{\# f(x,y) = 0.5 * (x + y): a pure affine function}*)
 for i in [0:N-K]:
   A[i] = f(A[i], A[i+K])
 \end{lstlisting}
@@ -40,7 +40,7 @@ for i in [0:N-K]:
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
 snap[K:N] = A[K:N]
-# parallel -- reads the copy snap, not A[i+K]
+# CPF: parallel -- reads the copy snap, not A[i+K]
 doall i in [0:N-K]:
   A[i] = f(A[i], snap[i+K])
 \end{lstlisting}
@@ -51,10 +51,7 @@ doall i in [0:N-K]:
 \subfigsep
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
-(*\codedesc{\# W > K when N-K > K*(T+1), safe for small N}*)
-(*\codedesc{\# W = max(K, ceil((N-2K)/T))}*)
-(*\codedesc{\# start(c) = min(K + c*W, N-K)}*)
-(*\codedesc{\# save K original cells at each chunk start}*)
+(*\codedesc{\# T+1 chunks of width W >= K, each saves its first K cells}*)
 doall c in [0:T+1]:
   buffer[c] = A[start(c) : start(c)+K]
 (*\codedesc{\# prologue [0:K) in parallel, chunks parallel, inner seq.}*)
