@@ -2,7 +2,7 @@
 \section{Introduction}
 \label{sec:intro}
 
-Parallelism discovery is a deterministic hardware-independent compiler problem, whereas hardware tuning is a target-specific search problem.
+Which loops may run in parallel depends only on the program, whereas how to run them depends on the target hardware.
 Sequential-first intermediate representations (IRs) conflate the two: imperative loops in scientific computing carry scalar reuse,
 auxiliary induction variables, manual tiling, and implicit parallelism~\cite{chen_pcebench_2025,
 davis_parevalrepo_2025}, forcing stock compilers, heterogeneous backends, and coding
@@ -113,13 +113,12 @@ agents land up to $11.9\times$ apart on the same kernel, and agents spend $1.1\t
 reach a first numerically passing version while risking silent races. We therefore ask: \emph{can a single parallel-first IR carrying
 legality evidence from analysis serve stock compilers, heterogeneous backends, and coding agents without repeating
 dependence discovery, so that performance no longer depends on the source variant or its reader?} We answer this question with the \emph{Canonical Parallel Form (\cpf)}, a target-neutral IR
-contract over non-aliasing arrays under explicit invalidation rules (\Cref{sec:model}). Built on established
+contract under explicit invalidation rules (\Cref{sec:model}). Built on established
 compiler analyses and instantiated over the Data-Centric Parallel Programming (\dace) dataflow lifting
 infrastructure~\cite{ben-nun_stateful_2020, calotoiu_lifting_2022}, \cpf introduces the \emph{Analyzable Control Domain
-(\acd)} and a deterministic \texttt{Normalize $\to$ Lift $\to$ Derive} pipeline (\Cref{sec:canon}). An \acd covers
-counted loops whose bounds, guards, and subscripts read only unmodified state; it generalizes the polyhedral Static
-Control Part (SCoP) beyond affine subscripts, enabling order-independent Satisfiability Modulo Theories (\SMT) conflict
-queries over affine, polynomial, and indirect subscripts uniformly. Each loop carries a
+(\acd)} and a deterministic \texttt{Normalize $\to$ Lift $\to$ Derive} pipeline (\Cref{sec:canon}). The \acd extends
+the polyhedral model to polynomial and indirect subscripts, so one Satisfiability Modulo Theories (\SMT) query decides
+whether iterations conflict. Each loop carries a
 persistent classification (\emph{Parallel}, \emph{Conditionally Parallel}, \emph{Sequential} with a concrete counterexample,
 or \emph{Unknown} with a sequential fallback) that feeds stock C compilers, our \dacecpf CPU/GPU auto-optimizer
 (\Cref{sec:specialization}), and coding agents that receive \cpf-lowered verified C, CUDA, or HIP code

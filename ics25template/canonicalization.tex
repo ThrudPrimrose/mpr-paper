@@ -24,16 +24,9 @@ preserves observable outputs. Front ends raise unstructured control flow to stru
 irreducible regions.
 
 \paragraph{Rebuilding \cpf}
-A reimplementation on another IR needs four parts. The first is a host IR that states, for every loop, its iteration
-range and the array elements each statement reads and writes, so that a dependence question can be asked directly (we
-use the \dace \sdfg, \Cref{sec:model}). The second is a fixed sequence of normalizing passes, each of which keeps the
-program's outputs and leaves simpler loops behind (\Cref{ssec:normalize,ssec:lift}). The third is a dependence check
-that escalates from subscript tests to \isl and then to Z3 and stops at the first level that decides
-(\Cref{tab:levels}, \Cref{ssec:derive}). The fourth is a record on every loop that stores its classification with the
-evidence behind it: the level that proved it, its guard, or its counterexample. No part uses a language model or a cost
-model, so equal inputs yield equal \cpf. Compilers then read the record instead of repeating the analysis and check
-again only the loops they create by fusion (\Cref{sec:specialization}), and agents read it as one comment per loop
-(\Cref{sec:agents}).
+A reimplementation on another IR needs four parts: a host IR exposing each loop's iteration range and accessed
+elements, the passes of \Cref{ssec:normalize,ssec:lift}, the escalating check of \Cref{tab:levels}, and a per-loop record of
+classification and evidence. No part uses a language model or a cost model, so equal inputs yield equal \cpf.
 
 \begin{table}[t]
 \centering
@@ -44,7 +37,7 @@ again only the loops they create by fusion (\Cref{sec:specialization}), and agen
 \toptable
 Level & Loops examined & Analysis & Result \\
 \midtable
-1. Subscript & Affine index expressions & Syntactic, greatest-common-divisor (GCD), and linear dependence tests & Parallel Do-All when conflict-free \\
+1. Subscript & Affine index expressions & Syntactic, GCD, and linear dependence tests & Parallel Do-All when conflict-free \\
 \rowsep
 2. Affine & Sequential 2D affine nests & Exact \isl dependences and six candidate skews & Diagonal wavefront when a candidate is legal \\
 \rowsep
@@ -177,18 +170,15 @@ distributivity for affine scans) permitted in \Cref{sec:model}, parallel evaluat
 \subsection{Derive Parallelism}
 \label{ssec:derive}
 
-Remaining loops enter the three-level derivation pipeline over \acds (\Cref{tab:levels}) so inexpensive affine tests
-clear routine loops before invoking Z3. Level one runs classical syntactic, GCD, and linear
-dependence tests~\cite{banerjee_dependence_1988} (immediately clearing the outer CSR loop of Figure~\ref{fig:teaser}b).
-Level two searches 2D nests for a legal wavefront skew, using exact affine dependences in the Integer Set Library
-(\isl)~\cite{verdoolaege_isl_2010} over six common skews~\cite{lamport_parallel_1974, wolf_loop_1991}, and records a
-legal tiling skew when rectangular tiling applies (\extref{app:outcome}). The levels are ordered by analytical
-power, while the implementation tries the level-three Z3 query before the \isl wavefront skew because that order costs
-less compile time.
+Remaining loops pass the three levels of \Cref{tab:levels}, so inexpensive tests clear routine loops before Z3 runs.
+Level one uses classical dependence tests~\cite{banerjee_dependence_1988} and clears the outer CSR loop of
+Figure~\ref{fig:teaser}b at once. Level two queries the Integer Set Library (\isl)~\cite{verdoolaege_isl_2010} over
+common skews~\cite{lamport_parallel_1974, wolf_loop_1991} and also records a legal tiling skew when rectangular tiling
+applies (\extref{app:outcome}). The implementation runs the Z3 query before the \isl skew search, which costs less
+compile time.
 
 \paragraph{Level three: \SMT queries over \acds}
-Remaining polynomial, indirect, and guarded \acd loops escalate to Z3 under a deterministic 50M-step limit
-(\texttt{rlimit}), encoded over mathematical integers and integer-indexed Z3 arrays (relying on declared overflow-free
+Level three encodes each query under a deterministic step limit (\texttt{rlimit}) over mathematical integers and integer-indexed Z3 arrays (relying on declared overflow-free
 indexing, with C99/Fortran truncated \code|/|, \code|%| modeled via exact sign-aware truncation-toward-zero constraints)
 and quantifier-free pairwise instantiations of monotonicity and
 injectivity. Premises come from properties proven on the code, stated assumptions (injective \code|nl|, or an $O(N{+}M)$ bitset
@@ -206,7 +196,7 @@ subscripts and bounds (with interpreted guards and live-in read-only arrays) yie
 \emph{counterexample} refuting unrestricted in-place \texttt{doall} execution, such as $(N{=}1, T{=}2, K{=}1, t{=}0,1)$
 on Figure~\ref{fig:teaser}b's outer time loop, whereas parameter-dependent recurrences (\code|a[i] = a[i-k]|) attempt
 guard synthesis or exit as \emph{Unknown}. Structurally sequential loops record their cause (side effects, early exit,
-fallback, or outer wavefront), while non-\acd loops, indirect-subscript or uninterpreted-function conflicts, and timeouts
+fallback, or outer wavefront), while non-\acd loops, conflicts through indirect subscripts, computed index arrays, or uninterpreted functions, and timeouts
 exit as \emph{Unknown} with their unresolved access and sequential fallback.
 
 \begin{proposition}\label[proposition]{prop:outcome}
