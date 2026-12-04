@@ -36,7 +36,7 @@ $C_L(\sigma) = \bigvee_{(a, b)} \exists i \neq i' \in D_L(\sigma),\, \mathbf{j} 
 \mathbf{j}' \in D_b(i',\sigma).\; g_a(i,\mathbf{j},\sigma) \land g_b(i',\mathbf{j}',\sigma) \land
 \Phi_a(i,\mathbf{j},\sigma) = \Phi_b(i',\mathbf{j}',\sigma)$,
 over pairs $(a, b)$ with $X_a = X_b$ and a write among them. Each term is in $\mathcal{A}$ and reads only values that no
-iteration of $L$ changes, so on a fixed admissible input its value is identical in every order. A guard or subscript
+iteration of $L$ changes. On a fixed admissible input, its value is thus identical in every order. A guard or subscript
 that reads an array $L$ writes denotes a value of earlier iterations, which no order-independent formula over
 $\sigma$ states. Such a loop lies outside the \acd and stays \emph{Unknown}.
 \end{proof}
@@ -59,7 +59,7 @@ Levels one and three mark a loop parallel only if the conflict query is \unsat.
 With negative strides already normalized to positive steps, level one decides a pair of accesses without the solver when
 one dimension carries the same index $a\,i + b$ with $a \ne 0$ on both sides, when a greatest-common-divisor test over
 the loop's start and step proves the two subscripts disjoint~\cite{banerjee_dependence_1988}, or when a linear bound on
-$i-i'$, combined with subscript equality, forces $i=i'$, so equality holds
+$i-i'$, combined with subscript equality, forces $i=i'$. Equality then holds
 only for equal iterations. Each makes the pair's disjunct of $C_L$ false for $i \ne i'$. Level three passes the
 remaining pairs to the solver and marks the loop parallel only when every pair is \unsat. Level two derives a wavefront
 instead of an independent \texttt{doall}, and the wavefront case of \Cref{prop:outcome}'s proof establishes the Parallel
@@ -71,20 +71,20 @@ classification for points on each diagonal.
 
 \begin{proof}
 By \Cref{lem:acd}, $C_L$ states the accesses of every iteration exactly, independent of the order.
-\emph{Parallel.} For an independent \texttt{doall}, the conflict query is \unsat (\Cref{lem:levels}), so no admissible
-input admits two conflicting iterations, and any two iterations meet Bernstein's conditions~\cite{bernstein_analysis_1966}.
-Every order is a product of swaps of adjacent, commuting iterations, so every order yields the final state of the
+\emph{Parallel.} For an independent \texttt{doall}, the conflict query is \unsat (\Cref{lem:levels}). No admissible
+input then admits two conflicting iterations, and any two iterations meet Bernstein's conditions~\cite{bernstein_analysis_1966}.
+Every order is a product of swaps of adjacent, commuting iterations. Every order therefore yields the final state of the
 sequential order. A wavefront applies this argument to the points along each skew line. Level two keeps a skew only when
-no two points on a line conflict and every dependence runs strictly forward to a later line, so executing lines in order
-and points within each line in parallel respects all dependences.
-\emph{Reduction.} Every conflict lies on an accumulator that is read nowhere else, so only its final value is
-observed. That value folds the iterations' contributions with a recognized associative and commutative operator, so
-every order and association yields it up to reassociation.
+no two points on a line conflict and every dependence runs strictly forward to a later line. Executing lines in order
+and points within each line in parallel thus respects all dependences.
+\emph{Reduction.} Every conflict lies on an accumulator that is read nowhere else. Only its final value is
+observed. That value folds the iterations' contributions with a recognized associative and commutative operator. Every order and
+association therefore yields it up to reassociation.
 \emph{Conditionally Parallel.} The entry check evaluates the predicate on the input. If it holds, the conflict query with
 the predicate as a premise is \unsat and the parallel case applies. Otherwise, the original loop runs.
 \emph{Sequential.} A model of the counterexample query gives sizes and iterations $i \ne i'$ whose accesses reach one
 element, one of them a write. Those accesses run on every iteration and their subscripts depend only on iteration
-variables and sizes, so whenever both iterations run, both accesses reach that element, refuting unrestricted do-all
+variables and sizes. Whenever both iterations run, both accesses then reach that element, refuting unrestricted do-all
 legality. The two matched patterns (constant-offset array and loop-carried scalar dependences) admit only accesses and assignments outside
 every branch: a write and a read whose subscripts differ by a constant in $i$ reach one element in iterations separated
 by that constant, and a symbol assigned on every iteration is read by the next one.
@@ -95,7 +95,7 @@ which trivially preserves outputs.
 For rectangular tiling, let the unimodular coordinates be $(i, w)$ and every dependence satisfy
 $\Delta i, \Delta w \ge 0$, with at least one component nonzero. For any positive integer extents $B_i, B_w \ge 1$,
 define $t_i = \lfloor i/B_i \rfloor$ and $t_w = \lfloor w/B_w \rfloor$. A cross-tile dependence has nonnegative tile
-deltas and strictly increases $d = t_i + t_w$, so no dependence joins distinct tiles on one diagonal. Executing
+deltas and strictly increases $d = t_i + t_w$. No dependence thus joins distinct tiles on one diagonal. Executing
 diagonals in increasing $d$ and tiles within each diagonal in parallel respects every cross-tile dependence.
 Lexicographic $(i, w)$ order within each tile respects every internal dependence. Unit tiles recover the element-level
 schedule $d = i + w$.
@@ -136,7 +136,7 @@ On every admissible input, canonicalization preserves the observable outputs und
 
 \begin{proof}
 Every rewrite preserves live-out arrays and the ordered external-event trace. Explicit ordering edges keep
-side-effecting statements in their original order, with every directly enclosing loop Sequential, so no rewrite exchanges
+side-effecting statements in their original order, with every directly enclosing loop Sequential. No rewrite therefore exchanges
 external events. The remaining obligations concern arrays. Normalization replaces terms by equal terms, rerolls or
 coalesces manually tiled loops while keeping the same ordered iteration sequence, and normalizes negative-stride headers to positive-stride
 headers over that sequence.
@@ -153,7 +153,7 @@ applies only when the fused loop's conflict query is \unsat.
 \begin{proof}
 For the three core library-operator families and two composite control-flow rewrites in \Cref{ssec:lift}, ``equal''
 means equal up to reassociation of the recognized operators.
-\emph{Reduce.} The contributions do not read the accumulator, which is read nowhere else, so the loop's value is
+\emph{Reduce.} The contributions do not read the accumulator, which is read nowhere else. The loop's value is therefore
 $x_s \oplus a_1 \oplus \dots \oplus a_n$ in some bracketing, equal to every other. A conditional accumulation adds the
 identity where its test fails, which the rule makes safe by requiring a total (defined on every admissible input) and
 trap-free (raising no floating-point exception) contribution. Argmin and argmax reduce (value, index) pairs by the
@@ -165,16 +165,16 @@ scan~\cite{ladner_parallel_1980, blelloch_scans_1989}. A dependence distance $d$
 indices into $d$ residue classes, each such a recurrence. For a \emph{finite-state scan},
 $s_n = (f_{d_{n-1}} \circ \dots \circ f_{d_0})(s_0)$ and composition is
 associative~\cite{kogge_parallel_1973, fisher_scans_1994, mytkowicz_data-parallel_2014}. The solver proves that
-compositions stay within a finite table of end states or an affine map over $\mathbb{R}$ or $\mathrm{GF}(2)$, so block
-summaries (per-block state-transition functions) compose in order.
+compositions stay within a finite table of end states or an affine map over $\mathbb{R}$ or $\mathrm{GF}(2)$. Block
+summaries (per-block state-transition functions) thus compose in order.
 \emph{Bulk and library array operators.} The symbolic check proves that every stored element equals the operator's
-definition over values no iteration changes, so loop and operator compute the same function.
+definition over values no iteration changes. Loop and operator therefore compute the same function.
 \emph{Composite rewrites.} For \emph{find-first}, the exit predicate reads nothing the loop writes and is
-side-effect-free and memory-safe over $[0, N)$, so the first hit is the minimum firing index over fixed values. If the prefix iterations are conflict-free, the bounded Parallel Loop writes
+side-effect-free and memory-safe over $[0, N)$. The first hit is thus the minimum firing index over fixed values. If the prefix iterations are conflict-free, the bounded Parallel Loop writes
 exactly the elements the sequential prefix writes, and otherwise the bounded loop retains its sequential schedule. The
 min-index reduction reproduces the sequential exit value. For \emph{stream compaction}, by induction the cursor at
-iteration $i$ equals its initial value plus the step times the exclusive prefix sum of earlier taken predicates, so each
-taken iteration writes its exact sequential slot and distinct taken iterations write disjoint slots.
+iteration $i$ equals its initial value plus the step times the exclusive prefix sum of earlier taken predicates. Each
+taken iteration therefore writes its exact sequential slot and distinct taken iterations write disjoint slots.
 \end{proof}
 
 \subsection{The Chunked Anti-Dependence}
@@ -182,7 +182,7 @@ taken iteration writes its exact sequential slot and distinct taken iterations w
 
 \begin{lemma}\label[lemma]{lem:chunks}
 Let $1 \le K \le N$, $T \ge 1$, and $N-K>K(T+1)$. Set $W=\max(K,\lceil (N-2K)/T \rceil)$ and
-$\operatorname{start}(c)=\min(K+cW,N-K)$ for $c=0,\dots,T$, so that
+$\operatorname{start}(c)=\min(K+cW,N-K)$ for $c=0,\dots,T$. Then
 $K=\operatorname{start}(0)\le\operatorname{start}(1)\le\dots\le\operatorname{start}(T)=N-K$. Let
 \Cref{sfig:spec-cpu} save row $c$ of \texttt{buffer} as $A[\operatorname{start}(c)],\dots,A[\operatorname{start}(c)+K-1]$ for
 every $c\in[0,T]$, run the prologue $[0,K)$ and the $T$ outer chunks
@@ -194,14 +194,14 @@ equal those of \Cref{sfig:spec-input}.
 \end{lemma}
 
 \begin{proof}
-The guard gives $N-K>K(T+1)\ge2K$ and keeps every saved buffer row within $A$, so $\operatorname{start}(0)=K$. The chunk
+The guard gives $N-K>K(T+1)\ge2K$ which keeps every saved buffer row within $A$ and yields $\operatorname{start}(0)=K$. The chunk
 width gives $TW\ge N-2K$, hence $\operatorname{start}(T)=N-K$, and every intermediate boundary lies in $[K,N-K]$ by
-construction. In the sequential loop, iteration $i$ reads $A[i+K]$ before iteration $i+K>i$ writes it, so it sees the
-value held before the loop. In the prologue $[0,K)$, $i+K\in[K,2K)$ is the range saved in $\texttt{buffer}[0]$, so every
-read comes from that copy. Inside chunk $c$, if $i+K<\operatorname{start}(c+1)$, iteration $i+K$ lies later in the
+construction. In the sequential loop, iteration $i$ reads $A[i+K]$ before iteration $i+K>i$ writes it and therefore sees the
+value held before the loop. In the prologue $[0,K)$, $i+K\in[K,2K)$ is the range saved in $\texttt{buffer}[0]$. Every
+read thus comes from that copy. Inside chunk $c$, if $i+K<\operatorname{start}(c+1)$, iteration $i+K$ lies later in the
 same chunk and has not run. Otherwise, $\operatorname{start}(c+1)\le i+K<\operatorname{start}(c+1)+K$, which was
 saved in $\texttt{buffer}[c+1]$ before any write. The prologue and chunks partition $[0,N-K)$, and each iteration writes
-only its own index, so distinct iterations write distinct elements and outer parallel execution introduces no
+only its own index. Distinct iterations thus write distinct elements, and outer parallel execution introduces no
 conflicts. Induction within each sequential chunk therefore reproduces the original updates, and every cross-chunk
 read uses the saved value from before the loop.
 \end{proof}

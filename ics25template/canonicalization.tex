@@ -144,7 +144,8 @@ confidence intervals (CIs), speed-up vs.\ sequential C).}
 Lift replaces imperative recurrences with operators of known parallel evaluation. Consumers then use that parallelism
 without rediscovering it.
 \emph{Core operators} are the library operators of \Cref{sec:model}. \emph{Composite operators} rewrite
-sequential control flow into core operators and \cpf loops. \emph{Find-first} turns an early-\texttt{break} loop into a
+sequential control flow into core operators and \cpf loops, much as PyTorch~2 decomposes its operators into a smaller
+set of primitive operators~\cite{ansel_pytorch_2024}. \emph{Find-first} turns an early-\texttt{break} loop into a
 parallel minimum-index reduction that finds the first exiting iteration. The rest of the body then runs on the
 iterations before it, $[0, \text{first})$, as an ordinary \cpf loop, which disappears when the body only captures the
 hit (\Cref{sfig:early-break}). \emph{Stream compaction} turns a filtered counter write into a predicate mask, an
