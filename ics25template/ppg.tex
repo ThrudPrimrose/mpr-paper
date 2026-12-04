@@ -29,10 +29,31 @@ Unknown & Outside \acd, Z3 limit reached, or a conflict only for some parameter 
 \paragraph{Core IR components}
 \cpf builds on four core constructs (Figure~\ref{fig:teaser}b):
 \begin{enumerate}[label=(\roman*),topsep=1pt,itemsep=1pt]
-    \item \textbf{Non-aliasing arrays with properties.} Arrays keep multidimensional symbolic shapes, and distinct arrays do not alias under source rules (C \code|restrict|, Fortran arguments). Pointers into one buffer (\code|&A[i]|, \code|&A[2*i]|) stay subsets of one array so dependence analysis decides overlap directly without delinearization~\cite{maslov_delinearization_1992, grosser_delinearization_2015} or pointer-provenance recovery~\cite{lee_reconciling_2018, weber_relaxing_2025} (\Cref{tab:ir-compare}). Array properties record input facts such as bounds (\code|0 <= col[k] < N|), monotonicity (\code|row_ptr|), and injectivity (\code|nl|, \Cref{fig:qe-addus}).
-    \item \textbf{Statements and subset edges.} A statement pairs a computation with accessed subsets, $A_0[\Phi_0] \leftarrow f(A_1[\Phi_1], \dots)$, similar to the SOAP statement model~\cite{kwasniewski_pebbles_2021}, covering affine, polynomial, and indirect subscripts uniformly. Edges carry accessed subsets for data dependences or ordering edges for side effects (I/O, external calls, collective communication). Unconnected side-effect-free nodes run in any order, whereas side-effecting nodes preserve order and keep their directly enclosing loop \emph{Sequential}.
-    \item \textbf{Control-flow scopes and classified loops.} Each nested dataflow scope is a \emph{Branch} or a loop carrying one of the four classifications of \Cref{tab:outcomes}. \emph{Parallel} loops (\texttt{doall}, reduction, or wavefront) run in parallel. \emph{Sequential} loops (true dependences, uncounted \texttt{while}/early-exit loops outside \acd) and \emph{Unknown} loops run in order. A \emph{Conditionally Parallel} loop holds one body with entry guard $P$, lowered via loop versioning (\Cref{sec:specialization}).
-    \item \textbf{Library operators.} First-class nodes represent \emph{Reductions} ($+$, $\times$, $\min$, $\max$, bitwise/logical, conditional, \code|argmin|/\code|argmax|), \emph{Scans} (prefix scans~\cite{blelloch_scans_1989} and affine or finite-state recurrences over $\mathbb{R}$ or $\mathrm{GF}(2)$~\cite{kogge_parallel_1973, ladner_parallel_1980, fisher_scans_1994, mytkowicz_data-parallel_2014}), and \emph{Bulk/BLAS operators} (\code|einsum|, dense linear algebra, FFT, copy, fill, transpose).
+    \item \textbf{Non-aliasing arrays with properties.} Arrays keep multidimensional symbolic shapes, and distinct
+          arrays do not alias under source rules (C \code|restrict|, Fortran arguments). Pointers into one buffer
+          (\code|&A[i]|, \code|&A[2*i]|) stay subsets of one array so dependence analysis decides overlap
+          directly without delinearization~\cite{maslov_delinearization_1992, grosser_delinearization_2015} or
+          pointer-provenance recovery~\cite{lee_reconciling_2018, weber_relaxing_2025} (\Cref{tab:ir-compare}). Array
+          properties record input facts such as bounds (\code|0 <= col[k] < N|), monotonicity (\code|row_ptr|), and
+          injectivity (\code|nl|, \Cref{fig:qe-addus}).
+    \item \textbf{Statements and subset edges.} A statement pairs a computation with accessed subsets,
+          $A_0[\Phi_0] \leftarrow f(A_1[\Phi_1], \dots)$, similar to the SOAP statement model~\cite{kwasniewski_pebbles_2021}, covering affine, polynomial, and indirect subscripts
+          uniformly. Edges carry accessed subsets for data dependences or ordering edges for side effects (I/O,
+          external calls, collective communication). Unconnected side-effect-free nodes run in any order, whereas
+          side-effecting nodes preserve order and keep their directly enclosing loop \emph{Sequential}.
+    \item \textbf{Control-flow scopes and classified loops.} Each nested dataflow scope is a \emph{Branch} or a loop
+          carrying one of the four classifications of \Cref{tab:outcomes}. \emph{Parallel} loops (\texttt{doall},
+          reduction, or wavefront) run in parallel. \emph{Sequential} loops (true dependences, uncounted
+          \texttt{while}/early-exit loops outside \acd) and \emph{Unknown} loops run in order. A
+          \emph{Conditionally Parallel} loop holds one body with entry guard $P$, lowered via loop versioning
+          (\Cref{sec:specialization}).
+    \item \textbf{Library operators.} A fixed catalog of first-class operator nodes with declared parallel evaluation
+          semantics, not calls into external libraries: \emph{Reductions} ($+$, $\times$, $\min$, $\max$,
+          bitwise/logical, conditional, \code|argmin|/\code|argmax|), \emph{Scans} (prefix
+          scans~\cite{blelloch_scans_1989} and affine or finite-state recurrences over $\mathbb{R}$ or
+          $\mathrm{GF}(2)$~\cite{kogge_parallel_1973, ladner_parallel_1980, fisher_scans_1994,
+          mytkowicz_data-parallel_2014}), and \emph{Bulk/BLAS operators} (\code|einsum|, dense linear algebra, FFT,
+          copy, fill, transpose). Stage~2 lifting recognizes these operators in imperative loop nests (\Cref{ssec:lift}).
 \end{enumerate}
 
 The \cpf contract is independent of its host IR. Our implementation instantiates it on \dace's Stateful Dataflow multiGraph (\sdfg)~\cite{ben-nun_stateful_2020}, with \dace's NumPy front end~\cite{ziogas_datacentric_python_2021} and our Fortran-to-\sdfg pipeline, adding assumption provenance, per-loop classifications, counterexamples, and \acd analysis.

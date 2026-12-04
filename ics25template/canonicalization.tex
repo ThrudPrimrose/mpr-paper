@@ -12,6 +12,17 @@ specialization or agent lowering (\texttt{row(i)}, \texttt{v}, and \texttt{c} ab
 \Description{Diagram of the canonicalization and specialization pipeline from source to CPF and CPU/GPU code.}
 \end{figure*}
 
+Canonicalization maps sequential IRs to \cpf through three deterministic, target-neutral stages, with no language model or cost model, before any
+hardware mapping (\Cref{fig:pipeline}). \emph{Normalize} removes manual schedules and false storage
+dependences, \emph{Lift} recognizes loop nests that implement a library operator (GEMM, FFT, reduction, scan) and
+replaces them with that operator, and \emph{Derive} classifies the remaining loops through a three-level \acd analysis (\Cref{tab:levels}). The individual normalization and affine passes build on established
+compiler theory~\cite{padua_advanced_1986, wolfe_optimizing_1990, tu_automatic_1994, griebl_splitting_2000,
+lamport_parallel_1974}. Our contribution is to apply them in a fixed order together with the non-affine \acd and
+persistent evidence, which spares compilers and agents from repeating dependence analysis. By composing the preservation
+results of the stages (\Cref{lem:acd-body} and \Cref{prop:lifting,prop:outcome}, \extref{thm:canon}), canonicalization
+preserves observable outputs. Front ends raise unstructured control flow to structured loops and branches and reject
+irreducible regions.
+
 \begin{table}[t]
 \centering
 \small
@@ -47,29 +58,6 @@ irreducible regions.
 
 
 
-\begin{table}[t]
-\centering
-\small
-\tablegridsetup
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabularx}{\linewidth}{@{}>{\RaggedRight\arraybackslash}p{0.34\linewidth}|>{\RaggedRight\arraybackslash}X@{}}
-\toptable
-Pass (classical basis) & Complexity removed for \cpf \\
-\midtable
-Rerolling, untiling, header normalization & Undoes fixed unrolling and manual tiling, makes strides positive, and rebases loops to 0, preserving order. \\
-\rowsep
-IV substitution and LICM & Removes auxiliary induction variables and hoists invariants into the \acd. \\
-\rowsep
-Scalar expansion and renaming~\cite{tu_automatic_1994, schaad_inductive_2026} & Removes false \war/\waw reuse without altering values (anti-dependence snapshots in Stage~3). \\
-\rowsep
-Distribution and interchange~\cite{wolfe_optimizing_1990, padua_advanced_1986} & Isolates recurrences into perfect nests and moves unit-stride loops innermost when legal. \\
-\rowsep
-Index set splitting~\cite{griebl_splitting_2000} & Splits monotone guards (\code|i*i < N| at integer ceiling $K{=}\lceil\sqrt{N}\rceil$, exact via \texttt{isqrt}) in Stage~3, re-lifting sub-ranges. \\
-\bottable
-\end{tabularx}
-\caption{Classical normalizations composed deterministically before lifting and \acd derivation (index set splitting inside Stage~3).}
-\label{tab:norm-passes}
-\end{table}
 
 
 \subsection{Normalize Statements}
@@ -175,6 +163,65 @@ confidence intervals (CIs), speed-up vs.\ sequential C).}
 
 \subsection{Lift Semantics}
 \label{ssec:lift}
+
+Lift recognizes loop nests whose iteration order and accesses implement a library operator and replaces the nest with
+that operator node, so consumers inherit its parallel evaluation instead of rediscovering it: the perfect \code|i,j,k|
+nest accumulating \code|C[i,j] += A[i,k]*B[k,j]| implements GEMM, a scalar accumulator implements a \emph{Reduction}, a
+carried recurrence with per-iteration output implements a \emph{Scan}, and a butterfly of twiddle multiplies implements
+the FFT bulk operator.
+
+\begin{table}[t]
+\centering
+\small
+\tablegridsetup
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\linewidth}{@{}>{\RaggedRight\arraybackslash}p{0.34\linewidth}|>{\RaggedRight\arraybackslash}X@{}}
+\toptable
+Pass (classical basis) & Complexity removed for \cpf \\
+\midtable
+Rerolling, untiling, header normalization & Undoes fixed unrolling and manual tiling, makes strides positive, and rebases loops to 0, preserving order. \\
+\rowsep
+IV substitution and LICM & Removes auxiliary induction variables and hoists invariants into the \acd. \\
+\rowsep
+Scalar expansion and renaming~\cite{tu_automatic_1994, schaad_inductive_2026} & Removes false \war/\waw reuse without altering values (anti-dependence snapshots in Stage~3). \\
+\rowsep
+Distribution and interchange~\cite{wolfe_optimizing_1990, padua_advanced_1986} & Isolates recurrences into perfect nests and moves unit-stride loops innermost when legal. \\
+\rowsep
+Index set splitting~\cite{griebl_splitting_2000} & Splits monotone guards (\code|i*i < N| at integer ceiling $K{=}\lceil\sqrt{N}\rceil$, exact via \texttt{isqrt}) in Stage~3, re-lifting sub-ranges. \\
+\bottable
+\end{tabularx}
+\caption{Classical normalizations composed deterministically before lifting and \acd derivation (index set splitting inside Stage~3).}
+\label{tab:norm-passes}
+\end{table}
+\emph{Core operators} are the library operators of \Cref{sec:model}: first-class \emph{Reduction}, \emph{Scan}, and
+\emph{Bulk/BLAS} nodes (\code|einsum|, dense linear algebra, FFT, copy, fill, transpose), each carrying its declared
+parallel evaluation semantics. \emph{Composite operators} rewrite
+sequential control flow into core operators and \cpf loops, much as PyTorch decomposes its operators into a smaller
+set of primitive operators~\cite{ansel_pytorch_2024}. \emph{Find-first} turns an early-\texttt{break} loop into a
+parallel minimum-index reduction that finds the first exiting iteration. The rest of the body then runs on the
+iterations before it, $[0, \text{first})$, as an ordinary \cpf loop, which disappears when the body only captures the
+hit (\Cref{sfig:early-break}). \emph{Stream compaction} turns a filtered counter write into a predicate mask, an
+exclusive prefix scan, and a parallel scatter.
+Because find-first also evaluates the exit predicate after the first hit, the predicate must be trap-free and in
+bounds on all of $[0, N)$, beyond the \acd condition that it reads no loop-written state.
+
+Lifting matches semantics rather than syntax: one loop iteration must be symbolically equivalent to one step of the
+operator, including associative state-machine and affine scans~\cite{fisher_scans_1994, mytkowicz_data-parallel_2014}
+and sub-ranges exposed by index set splitting. Lifting also verifies bounds, initialization, parameter invariance, and
+accumulator exclusivity, which preserves \code|argmin|/\code|argmax| tie-breaking.
+
+\begin{proposition}\label[proposition]{prop:lifting}
+When a lifting rule's algebraic and whole-loop side conditions hold, replacing the loop with its library operator
+preserves observable outputs under the equivalence of \Cref{sec:model}.
+\end{proposition}
+\noindent\textit{Proof sketch.} Single-iteration symbolic equivalence and checked initialization ensure identical
+step-by-step updates, while accumulator exclusivity rules out interfering writes. Under the associativity (and
+distributivity for affine scans) permitted in \Cref{sec:model}, parallel evaluation produces an equivalent final state. \Extref{app:lifting}.
+
+\subsection{Derive Parallelism}
+\label{ssec:derive}
+
+Derive classifies the loops that remain after Lift through the three levels of \Cref{tab:levels}.
 
 \paragraph{Level one: dependence tests}
 Classical dependence tests~\cite{banerjee_dependence_1988} clear the outer CSR loop of Figure~\ref{fig:teaser}b at once.
