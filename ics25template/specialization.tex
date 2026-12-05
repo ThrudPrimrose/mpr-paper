@@ -7,8 +7,8 @@ One target-neutral \cpf IR serves both stock compilers and an evidence-aware aut
 \paragraph{Evidence-aware CPU and GPU specialization}
 \dacecpf uses carried \cpf legality evidence to choose target schedules without repeating dependence analysis: (i)~mapping \emph{Parallel} loops to collapsed OpenMP outer loops, \code|simd| inner loops, and \code|guided| scheduling for data-dependent trips on CPUs, or to GPU kernels with per-block inner reductions (small loops serialized for profitability keep their \emph{Parallel} classification), (ii)~lowering lifted operators to privatized arrays on CPUs, block reductions and scans on GPUs, and vendor BLAS for contractions, and (iii)~exploiting injective index maps via an \emph{owner-computes} schedule that interchanges the owner axis outside reduction loops so each thread accumulates in a private register without atomics (whereas without injectivity \cpf falls back to full-grid privatization or atomics). In the QE scatter (\Cref{fig:qe-addus}), injective \code|nl| lifts G-vector blocks outside the atom loop so each owner thread sums atoms locally without atomics.
 
-\paragraph{Target-divergent lowering of one canonical form}
-A loop-carried anti-dependence (\Cref{sfig:spec-input}) shows how recording which copy array broke an anti-dependence (\emph{snapshot provenance}) enables distinct CPU and GPU lowerings from one \cpf graph (\Cref{fig:specialize-antidep}). Canonicalization copies \code|A[K:N]| into \code|snap| so all iterations become independent (\Cref{sfig:spec-snap}). GPU specialization retains this full copy to expose work for thousands of threads, whereas CPU specialization reads the snapshot provenance and, guarded by $N - K > K(T+1)$ (falling back to the full copy otherwise), splits the loop into $T$ parallel chunks saving only $K(T+1)$ boundary values, independent of $N$ (\Cref{sfig:spec-cpu}\ifsubmission\else, \Cref{app:chunks}\fi). On MI300A, each device wins with its own lowering (\Cref{sfig:spec-perf}): CPU chunks run $6.0\times$ faster and the GPU full copy $21.2\times$ faster than the faster baseline (sequential C).
+\paragraph{One canonical form, specialized per target}
+A loop-carried anti-dependence (\Cref{sfig:spec-input}) shows how one \cpf form serves both targets (\Cref{fig:specialize-antidep}). Canonicalization copies \code|A[K:N]| into \code|snap| so all iterations become independent, and records which copy array broke the anti-dependence (\emph{snapshot provenance}, \Cref{sfig:spec-snap}). This \cpf form already suits the GPU: the full copy exposes work for thousands of threads, so GPU specialization maps the loop to a kernel and keeps the copy. CPU specialization reads the snapshot provenance and, guarded by $N - K > K(T+1)$ (keeping the \cpf form otherwise), splits the loop into $T$ parallel chunks that save only $K(T+1)$ boundary values, independent of $N$ (\Cref{sfig:spec-cpu}\ifsubmission\else, \Cref{app:chunks}\fi). On MI300A (\Cref{sfig:spec-perf}), the CPU requires specialization, which raises its speedup over the faster baseline (sequential C) from $1.8\times$ to $6.0\times$. The \cpf form is already the better variant on the GPU: $21.2\times$, against $5.9\times$ with CPU specialization.
 
 \begin{figure}[t]
 \centering
@@ -30,7 +30,7 @@ snap[K:N] = A[K:N]
 doall i in [0:N-K]:
   A[i] = f(A[i], snap[i+K])
 \end{lstlisting}
-\caption{GPU lowering with a full copy of the values read ahead ($N - K$ elements).}
+\caption{\cpf form with a full copy of the values read ahead ($N - K$ elements), which GPU specialization keeps.}
 \label{sfig:spec-snap}
 \end{subfigure}
 
@@ -48,7 +48,7 @@ doall c in [0:T]:
     A[i] = f(A[i], A[i+K] if i+K < start(c+1)
                    else buffer[c+1][i+K-start(c+1)])
 \end{lstlisting}
-\caption{CPU lowering with a prologue and parallel chunks, saving $K(T+1)$ boundary values in \texttt{buffer}.}
+\caption{\cpf with CPU specialization: a prologue and parallel chunks, saving $K(T+1)$ boundary values in \texttt{buffer}.}
 \label{sfig:spec-cpu}
 \end{subfigure}
 \subfigsep
@@ -58,7 +58,7 @@ doall c in [0:T]:
 \caption{MI300A runtimes ($N=64$M, $K=8$, medians of 20 runs, 95\% CIs, speed-up vs.\ faster baseline).}
 \label{sfig:spec-perf}
 \end{subfigure}
-\caption{Target-divergent lowering of a loop-carried anti-dependence ($1\le K\le N$, with CPU chunking guarded by $N-K > K(T+1)$): full copy for GPU (b), bounded prologue and chunks for CPU (c), and measured MI300A runtimes (d).}
+\caption{One \cpf form of a loop-carried anti-dependence ($1\le K\le N$): the full copy of the \cpf form, which the GPU runs (b), CPU specialization into a bounded prologue and chunks guarded by $N-K > K(T+1)$ (c), and measured MI300A runtimes (d).}
 \label{fig:specialize-antidep}
-\Description{Pseudocode of an anti-dependence as input, with a full copy of the values read ahead for GPU lowering, and with a CPU prologue plus parallel chunks, followed by a bar chart of CPU and GPU runtimes against Numba and sequential C.}
+\Description{Pseudocode of an anti-dependence as input, its CPF form with a full copy of the values read ahead that the GPU runs, and its CPU specialization into a prologue plus parallel chunks, followed by a bar chart of CPU and GPU runtimes against Numba and sequential C.}
 \end{figure}
