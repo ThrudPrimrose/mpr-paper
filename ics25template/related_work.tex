@@ -6,38 +6,45 @@
 Source-level parallelizers~\cite{blume_polaris_1995, hall_maximizing_1996, dave_cetus_2009} and interactive
 tools~\cite{kennedy_parascope_1991, liao_suifexplorer_1999} established \texttt{doall}/\texttt{doacross} theory,
 wavefronts, and index set splitting~\cite{ftnautovec, lamport_parallel_1974, wolf_loop_1991, feautrier_affine_1992b,
-lim_maximizing_1997, griebl_splitting_2000}. Polygeist feeds C to Pluto~\cite{moses_polygeist_2021}, and Halide~\cite{ragan-kelley_halide_2013},
-Tiramisu~\cite{baghdadi_tiramisu_2019}, and Exo~\cite{ikarashi_exo_2022} decouple algorithms from schedules (with Exo statically checking user-written imperative rewrites). Unlike affine parallelizers emitting one
-fixed build (rejecting 27\%--52\% of LLR kernels and non-affine scatters), scheduling languages requiring manual
-schedules, or stock compilers sensitive to source phrasing~\cite{gong_stability_2018, theodoridis_refined_2024}, \cpf automatically derives a target-neutral parallel form. Tr\"umper et al.~\cite{trumper_normalization_2025} normalize SDFG loop nests before automatic scheduling, and \cpf continues past normalization with non-affine \acd classification and keeps the legality evidence in the IR.
+lim_maximizing_1997, griebl_splitting_2000}, and Polygeist feeds C to Pluto~\cite{moses_polygeist_2021}.
+Halide~\cite{ragan-kelley_halide_2013}, Tiramisu~\cite{baghdadi_tiramisu_2019}, Exo~\cite{ikarashi_exo_2022,
+ikarashi_exo2_2025}, and RISE/ELEVATE~\cite{hagedorn_rise_2020} decouple algorithms from user-written schedules. Unlike
+affine parallelizers emitting one fixed build (rejecting 27\%--52\% of LLR kernels), manual scheduling languages, or
+stock compilers sensitive to source phrasing~\cite{gong_stability_2018, theodoridis_refined_2024}, \cpf derives a
+target-neutral parallel form automatically. Tr\"umper et al.\ normalize SDFG loop nests before
+scheduling~\cite{trumper_normalization_2025}, and \cpf adds non-affine \acd classification and persistent evidence.
 
 \paragraph{Parallel IRs and analysis evidence}
-Parallel IRs~\cite{pdg, sarkar_parallel_1994, schardl_tapir_2017}, MLIR
-dialects~\cite{lattner_mlir_2021, chelini_progressive_2021}, HLFIR~\cite{flang_hlfir_2023, brown_flang_2024},
-\sdfg{}s~\cite{ben-nun_stateful_2020, ziogas_datacentric_python_2021}, and C-\dace~\cite{calotoiu_lifting_2022} keep
-structured loops or non-aliasing arrays. NOELLE~\cite{matni_noelle_2022} and PS-PDG~\cite{su_parallel-semantics_2026} enrich compiler dependence graphs to re-plan shared-memory execution, and \cpf adds non-affine \acd analysis whose evidence persists in the IR. LLVM attaches \code|llvm.assume| and alias/parallel
-metadata~\cite{llvm_langref_2026}, TensorIR checks schedules via block read/write regions~\cite{feng_tensorir_2023}, Liu et al.\ verify array
+Parallel IRs~\cite{pdg, sarkar_parallel_1994, schardl_tapir_2017}, MLIR dialects~\cite{lattner_mlir_2021,
+chelini_progressive_2021}, HLFIR~\cite{flang_hlfir_2023, brown_flang_2024}, \sdfg{}s~\cite{ben-nun_stateful_2020,
+ziogas_datacentric_python_2021}, C-\dace~\cite{calotoiu_lifting_2022}, and Futhark~\cite{henriksen_futhark_2017} keep
+structured loops, non-aliasing arrays, or nested parallelism, and NOELLE~\cite{matni_noelle_2022} and
+PS-PDG~\cite{su_parallel-semantics_2026} enrich dependence graphs to re-plan shared-memory execution. LLVM
+metadata~\cite{llvm_langref_2026}, TensorIR block regions~\cite{feng_tensorir_2023}, verified array
 rewrites~\cite{liu_verified_2022}, and proof-carrying or certifying compilers~\cite{necula_proof-carrying_1997,
-necula_certifying_1998, pnueli_translation_1998, necula_translation_2000} check external proofs. \cpf persists
-per-loop classifications, guards, counterexamples, and unresolved accesses.
-
-\paragraph{Operator lifting and non-affine dependence analysis}
-Privatization~\cite{tu_automatic_1994}, array SSA~\cite{knobe_array_1998}, constraint-based and verified
-lifters~\cite{ginsbach_reductions_2017, ginsbach_idl_2018, carvalho_kernelfarer_2021, qiu_tenspiler_2024, li_guided_2025}, and associative/state-machine
-scans~\cite{kogge_parallel_1973, ladner_parallel_1980, fisher_scans_1994, mytkowicz_data-parallel_2014,
-raychev_parallelizing_2015, farzan_synthesis_2017} recover algebraic parallelism. Polyhedral frameworks handle affine
+necula_certifying_1998, pnueli_translation_1998, necula_translation_2000} attach or check legality claims, and equality
+saturation explores rewrites non-destructively~\cite{willsey_egg_2021, wang_spores_2020, merckx_eqsat_2025,
+zhan_equiforge_2026}.
+Privatization~\cite{tu_automatic_1994}, array SSA~\cite{knobe_array_1998}, lifters~\cite{ginsbach_reductions_2017,
+ginsbach_idl_2018, carvalho_kernelfarer_2021, qiu_tenspiler_2024, li_guided_2025}, and associative
+scans~\cite{kogge_parallel_1973, fisher_scans_1994, mytkowicz_data-parallel_2014} recover algebraic parallelism. Polyhedral frameworks handle affine
 loops~\cite{banerjee_dependence_1988, goff_practical_1991, pugh_omega_1991, bondhugula_practical_2008,
-grosser_polly_2012, Verdoolaege2013PPCG, doerfert_optimistic_2017}, while sparse polyhedral~\cite{strout_sparse_2018},
+grosser_polly_2012, Verdoolaege2013PPCG, doerfert_optimistic_2017} and, with exit predicates, data-dependent
+control~\cite{benabderrahmane_polyhedral_2010}, while sparse polyhedral~\cite{strout_sparse_2018},
 \SMT/array-property~\cite{mohammadi_sparse_2019, mohammadi_extending_2019, bhosale_automatic_2021,
-bhosale_recurrence_2024}, and inspector-executor methods~\cite{saltz_runtime_1991,
-rauchwerger_lrpd_1995, rus_hybrid_2003} handle indirect accesses. FaialAA checks GPUs~\cite{liew_sound_2024}, Cetus
-targets CPU OpenMP~\cite{bhosale_automatic_2021, bhosale_recurrence_2024}, and Hinnerskov et al.~\cite{hinnerskov_verifying_2026} verify array properties in pure data-parallel programs. \cpf targets imperative loops for both CPUs and GPUs in one \acd.
+bhosale_recurrence_2024}, and inspector-executor methods~\cite{saltz_runtime_1991, rauchwerger_lrpd_1995,
+rus_hybrid_2003} handle indirect accesses on GPUs~\cite{liew_sound_2024}, CPUs, or pure data-parallel
+programs~\cite{hinnerskov_verifying_2026}. \cpf rewrites imperative loops in one fixed order, covers CPUs and GPUs in
+one \acd, and persists per-loop classifications, guards, counterexamples, and unresolved accesses.
 
 \paragraph{Coding agents for performance optimization}
 Agent benchmarks measure correctness, speed, variance, and token cost~\cite{ouyang_kernelbench_2025,
 wang_kernelbenchx_2026, nichols_can_2024, chen_pcebench_2025, davis_parevalrepo_2025, rabanser_reliability_2026,
-bai_tokens_2026, dai_cudaagent_2026, erol_costofpass_2026, lumer_cache_2026}. Compiler-guided agents pass graph
-predictions~\cite{mahmud_autoparllm_2025}, hotspot dependences~\cite{qian_repoomp_2026}, compiler and polyhedral analysis for C-to-Triton translation~\cite{qin_tritonpilot_2026}, hierarchical IR diagnosis~\cite{chen_hierarchical_2026}, LLM rewrites of compiler-flagged unvectorized regions~\cite{zheng_vectrans_2025}, compiler remarks~\cite{deo_remarks_2026}, or static repository anchors~\cite{ma_deterministic_2026}. Agent-system interfaces and DSLs guide tuning~\cite{wei_asi_2025, hari_ucutlass_2026}, ComPilot checks
-schedules~\cite{merouani_agentic_2025}, ParaCodex scaffolds an agent with hotspot analysis, data planning, and correctness gating for OpenMP offload~\cite{kaplan_paracodex_2026}, and others study learned flags~\cite{cummins_large_2023,
-cummins_llmcompiler_2025} or OpenMP/CUDA/Kokkos translation~\cite{bhattacharjee_ompilot_2025, dearing_lassi_2024,
-gupta_kokkos_2026}. CuBridge~\cite{ma_cubridge_2026} lifts CUDA attention kernels into an executable IR before an LLM tunes them, and \cpf covers general loop nests and records legality evidence in its IR. Rather than handing diagnostics alongside sequential code, \cpf completes parallelism discovery deterministically before the agent starts.
+bai_tokens_2026, dai_cudaagent_2026, erol_costofpass_2026, lumer_cache_2026}. Agents receive graph
+predictions~\cite{mahmud_autoparllm_2025}, hotspot dependences~\cite{qian_repoomp_2026}, polyhedral
+analysis~\cite{qin_tritonpilot_2026}, IR diagnoses~\cite{chen_hierarchical_2026}, flagged
+regions~\cite{zheng_vectrans_2025}, remarks~\cite{deo_remarks_2026}, or repository anchors~\cite{ma_deterministic_2026},
+and interfaces, DSLs, IRs, and agent teams guide kernel tuning~\cite{wei_asi_2025, hari_ucutlass_2026,
+merouani_agentic_2025, kaplan_paracodex_2026, ma_cubridge_2026, dong_stark_2026, tariq_peak_2025}. CoV, LLM-VeriOpt, Verified Learning, and IntOpt check LLM rewrites afterwards
+with Alive2 or runtime checks~\cite{kwon_cov_2026, fang_veriopt_2026, singh_verified_2026, qiu_intopt_2026}. \cpf
+instead completes parallelism discovery deterministically before the agent starts.

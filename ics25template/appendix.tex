@@ -48,7 +48,7 @@ conflict query without the accesses to accumulators matched by the \texttt{Reduc
 run on every iteration and whose subscripts and bounds name iteration variables and sizes. A model gives sizes and two
 conflicting iterations refuting unrestricted \texttt{doall} legality.
 
-\subsection{The Levels Decide the Conflict Query}
+\subsection{Soundness of the Levels}
 \label{app:levels}
 
 \begin{lemma}\label[lemma]{lem:levels}
@@ -88,8 +88,8 @@ variables and sizes. Whenever both iterations run, both accesses then reach that
 legality. The two matched patterns (constant-offset array and loop-carried scalar dependences) admit only accesses and assignments outside
 every branch: a write and a read whose subscripts differ by a constant in $i$ reach one element in iterations separated
 by that constant, and a symbol assigned on every iteration is read by the next one.
-\emph{Unknown.} When a loop lies outside the \acd or no classification is decided within budget, it remains a \emph{Sequential} loop,
-which trivially preserves outputs.
+\emph{Unknown.} When a loop lies outside the \acd or no classification is decided within budget, it keeps its
+sequential fallback, which trivially preserves outputs.
 \end{proof}
 
 For rectangular tiling, let the unimodular coordinates be $(i, w)$ and every dependence satisfy

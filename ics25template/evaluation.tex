@@ -76,7 +76,7 @@ cells of 20 runs.
 external compilers, \dacecpf outperforms Pluto by $3.03\times$ paired on Pluto's 191/\nLLR{} validated affine
 cases (27\% rejected), auto-parallel GCC by $4.07\times$, single-threaded GCC \texttt{-O3} by
 $8.29\times$, and Clang Polly by $7.69\times$ (where SCoP rejections and thread fork-join overhead hold Polly below Numba).
-Four reassociation controls confirm that floating-point policy does not explain these gains: Numba \code|fastmath| ($1.03\times$) and auto-parallel GCC \texttt{-ffast-math} ($1.06\times$) leave \dacecpf $4.76\times$ ($n{=}260$) and $3.20\times$ ($n{=}261$) faster paired,
+Four reassociation controls confirm that floating-point policy does not explain these gains: in one control sweep, Numba \code|fastmath| ($0.99\times$ over strict Numba) and auto-parallel GCC \texttt{-ffast-math} ($1.06\times$ over auto-parallel GCC) leave \dacecpf $5.36\times$ ($n{=}260$) and $3.20\times$ ($n{=}261$) faster paired,
 \dacecpf beats \dace \code|auto_optimize| by $3.39\times$ under identical flags, and the five-compiler worst-to-best ratio under
 \texttt{-ffast-math} drops $1.57\times$--$1.70\times$ (\Cref{tab:e5}).
 
@@ -108,7 +108,7 @@ Python graph rewriting, not the solvers, dominates canonicalization time (\Cref{
 once per kernel across targets and agent runs, full \dacecpf builds add 3.4\,s (CPU) and 1.5\,s (GPU) over plain \dace
 \code|auto_optimize| (\Cref{fig:cost}a). Tail latency scales linearly with analyzed loop regions (\Cref{fig:cost}c): the five slowest scientific-computing kernels (724--2{,}866 regions, expanded from
 bulk array operations by normalization) take 137--487\,s in Python subgraph matching, with at most 5.29\,s in Z3
-(LULESH) and 0\,s in Z3/\isl on \texttt{warpx\_field\_gather} (486.7\,s). Counting single-map kernels as parallel, \cpf
+(LULESH) and 0\,s in Z3/\isl on \texttt{warpx\_field\_gather} (486.7\,s). Counting kernels that lower to a single \texttt{doall} loop as parallel, \cpf
 achieves whole-kernel parallelization on 219/\nLLR{} LLR kernels on CPU (83.6\%), 215/\nLLR{} on GPU (82.1\%, differing by 3
 CPU-only strided \texttt{LoopToScan} kernels plus 1 inner loop in \texttt{tsvc\_2\_s2102}), and 71/\nSciComp{} scientific-computing
 kernels (39.7\%, where 92.7\% of lowered regions clear Level~1 but sequential outer loops keep the whole kernel
@@ -145,13 +145,14 @@ GPT-OSS-120B, and $3.39\times$ vs.\ $2.96\times$, paired $1.15\times$ on Qwen3.8
 ($5.5\times$ fewer, $[0.10, 0.34]$) on Qwen3.8-27B and $0.50\times$--$0.68\times$ on GPT-OSS-120B, solving \nLLRAgent/\nLLRAgent{} on both
 (vs.\ \nLLRAgent/\nLLRAgent{} and 38/\nLLRAgent). On HIP, GPT-OSS-120B solves \nLLRAgent/\nLLRAgent{} (vs.\ 39/\nLLRAgent) and raises speed-up from
 $17.2\times$ to $33.9\times$ (paired $1.97\times$, $[1.30, 3.01]$, 17 wins vs.\ 6 losses), while Qwen3.8-27B
-solves 39/\nLLRAgent{} (vs.\ 37/\nLLRAgent) at $49.3\times$ vs.\ $35.9\times$ (paired $1.37\times$, $[1.00, 2.10]$).
-Tokens to 90\% fall to $0.42\times$--$0.49\times$ on Qwen3.8-27B and $0.56\times$ on GPT-OSS-120B
-\emph{CPF-uncommented}, although GPT-OSS-120B spends $1.32\times$--$1.51\times$ more total tokens on extra HIP tuning.
+solves 38/\nLLRAgent{} (vs.\ 39/\nLLRAgent) at $48.0\times$ vs.\ $43.7\times$ (paired $1.10\times$, $[0.85, 1.43]$).
+Tokens to 90\% fall to $0.49\times$ on Qwen3.8-27B and $0.56\times$ on GPT-OSS-120B
+\emph{CPF-uncommented} ($1.09\times$ with comments), although GPT-OSS-120B spends $1.32\times$--$1.51\times$ more total tokens on extra HIP tuning.
 
 \paragraph{Depth across 20 repeated agent runs}
 Starting from \emph{\cpf}, the two models land closer together in seven of eight cells
-(\Cref{fig:e3-aa-cells}\ifsubmission\else, \Cref{app:e3-aa}\fi, median $C^w$ in \Cref{tab:e3-aa-cost}). In the assumptions-off pilot on GEM and QE scatter, the ratio of the two models' geometric-mean
+(\Cref{fig:e3-aa-cells}\ifsubmission\else, \Cref{app:e3-aa}\fi, median $C^w$ in \Cref{tab:e3-aa-cost}). \cpf lowers median $C^w$ for Qwen3.8-27B in all eight cells and raises it for
+GPT-OSS-120B in six, which from \emph{source-only} spends $4\times$--$69\times$ fewer tokens than Qwen3.8-27B. In the assumptions-off pilot on GEM and QE scatter, the ratio of the two models' geometric-mean
 speed-ups falls from $1.91\times$--$11.9\times$ on \emph{source-only} to $1.02\times$--$1.87\times$ on \emph{\cpf}, and the
 spread of log speed-ups across agent runs falls in 6 of 8 cells. The gap also narrows on ICON VT and CSR C, but widens on CSR HIP, where GPT-OSS-120B ends
 slower from \emph{\cpf} than from \emph{source-only}. The remaining $1.87\times$ gap on QE scatter C comes
@@ -188,8 +189,8 @@ to 2.3, CSR C 2.6 to 1.0, GEM HIP 1.9 to 1.1, QE Scatter HIP 11.9 to 1.0, ICON V
 
 \paragraph{Parallel code from the IR versus inline comments}
 Whether the per-loop legality comments help agents is inconclusive (\Cref{tab:e3-comments}). Stripping them moves
-the speed-up in both directions, and every pair of 95\% CIs overlaps. On \texttt{llr40}, the paired speed-up ratio of
-commented over uncommented code is $0.95\times$ on C and $0.93\times$ in the first HIP round. Agents read the
+the speed-up in both directions, and every pair of 95\% CIs overlaps. On \texttt{llr40}, comments lower GPT-OSS-120B's paired speed-up ratio to $0.95\times$ on C but raise its HIP
+speed-up, and Qwen3.8-27B runs faster with comments on both C and HIP. Agents read the
 legality from the parallel code itself (verified OpenMP loops, parallel kernels, lifted operators, and owner-computes
 code), so the comments are not needed. Input assumptions in the IR show a contrast within one row on QE scatter C. With the injectivity assumption
 enabled (NUMA-pinned, assumptions-on study), owner-computes code raises the all-20 speed-up $1.75\times$--$1.87\times$ ($1.97\times$ on solved runs),

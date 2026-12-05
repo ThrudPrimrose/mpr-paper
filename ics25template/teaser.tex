@@ -25,17 +25,17 @@ for t in [0:T]:
 \figgap
 \figpanel{(b) Canonical Parallel Form with per-loop evidence}
 \begin{lstlisting}[style=codeteaser]
-# CPF: sequential: counterexample N=1,T=2,K=1, t=0,1
+# CPF: sequential (counterexample N=1,T=2,K=1, t=0,1)
 for t in [0:T]:
-  # CPF: parallel (ACD): each i writes only s[i]
+  # CPF: parallel (ACD: independent rows s[i])
   doall i in [0:N]:
     s[i] = 0
 (*\codehlline[Lifted Reduction]*)    @reduce(+, s[i])
 (*\codehlline*)    doall k in [row_ptr[i]:row_ptr[i+1]]:
 (*\codehlline*)      s[i] += val[k] * x[col[k]]
-  # CPF: parallel (L1): independent copy
+  # CPF: parallel (L1: independent copy)
   y[0:min(K,N)] = s[0:min(K,N)]
-  # CPF: parallel (lifted): prefix scan, i >= K
+  # CPF: parallel (lifted prefix scan, K >= 1)
 (*\codehlline[Lifted Scan]*)  if K < N:
 (*\codehlline*)    y[K:N] = scan(+, s[K:N], seed=y[K-1])
   x[:] = y
@@ -43,10 +43,11 @@ for t in [0:T]:
 \figgap
 \figpanel{(c) Speed-up of the running example}
 \includegraphics[width=\columnwidth]{figs/fig1-speedups}
-\caption{\pending{STUB NUMBERS in (c) update later} Canonicalization lifts the CSR kernel (a) to \cpf with per-loop evidence (b) for compilers and agents. On
-MI300A, \cpf-lowered C reaches $23.8\times$ and \dacecpf $114\times$ over GCC \texttt{-O3} (c). GPT-OSS-120B reaches
-$104\times$ from \cpf-lowered HIP and $53.2\times$ from source (geometric means of 20 agent runs, 95\% CIs, difference
-not significant). \pending{4-comp.\ est.}\todo{Ensure finalized Fig.~1(c) CSR HIP agent bars align with Fig.~7 metric/batch.}}
+\caption{Canonicalization lifts the CSR kernel (a) to \cpf with per-loop evidence (b) for compilers and agents. On
+MI300A (c), \cpf-lowered C reaches $23.8\times$ and \dacecpf $114\times$ over GCC \texttt{-O3}. Starting from \cpf, the
+two agents converge on C ($20.4\times$ and $20.3\times$, vs.\ $20.6\times$ and $7.92\times$ from source), while on HIP
+Qwen3.8-27B rises to $223\times$ and GPT-OSS-120B falls to $61.9\times$ (geometric means of 20 agent runs with 95\% CIs,
+\Cref{fig:e3-aa-cells}). \pending{Clang and NVHPC est.}}
 \label{fig:teaser}
 \Description{Three panels and a pipeline stacked top to bottom. (a) The sequential CSR SpMV plus recurrence input.
 Below it, step 1, Lift to Dataflow Graph, yields a sequential loop scope. Three stage bands follow top to bottom, each
@@ -55,7 +56,8 @@ invariants, expand scalars and distribute), Lift (reductions and scans, bulk and
 and compaction), and Derive (subscript tests L1, exact isl wavefronts L2, Z3 SMT queries L3). Step 2, Lift to CPF,
 yields parallel doall loops with evidence and leads to (b), the resulting Canonical Parallel Form with doall loops, a
 lifted reduction and a lifted prefix scan shaded in gray and tagged, and per-loop legality comments. (c) Vertical
-log-scale speed-up bars over GCC -O3, one group per system: five C compilers without CPF at 1x and with CPF-lowered C
-near 22x to 24x (four estimated), Polly 1.22x, Pluto and PPCG rejected, DaCe auto-optimize 0.98x and DaCe-CPF 114x on
-the GPU, and GPU agent bars with 95\% confidence intervals, 53.2x from source and 104x from CPF-lowered code.}
+log-scale speed-up bars over GCC -O3, one group per system: GCC, Clang, and NVHPC without CPF at 1x and with CPF-lowered C
+near 22x to 24x (Clang and NVHPC estimated), Polly 1.22x, Pluto and PPCG rejected, DaCe auto-optimize 0.98x and DaCe-CPF 114x on
+the GPU, and agent bars with 95\% confidence intervals for GPT-OSS-120B and Qwen3.8-27B: on C 20.6x and 7.92x from
+source, 20.4x and 20.3x from CPF, and on HIP 151x and 88.5x from source, 61.9x and 223x from CPF.}
 \end{figure}

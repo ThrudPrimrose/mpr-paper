@@ -24,7 +24,7 @@ analyze and optimize.
 
 Parallelism legality also depends on input properties absent from source code. Quantum
 {ESPRESSO}~\cite{giannozzi_qe_2017} parallelizes the scatter loop of \Cref{fig:qe-addus} across G-vector blocks because
-\code|nl| is injective \pending{TODO: double check if any other condition applies on QE code} (each thread sums atoms into its own cells because distinct G vectors map to distinct grid entries),
+\code|nl| is injective (the blocks partition the G vectors, and distinct G vectors map to distinct grid entries),
 a premise neither stated nor checked in code. An agent unaware of this assumption risks writing a racing parallel loop
 that drops updates when indices repeat. We requested 20 single-turn C and 20 HIP optimizations per model without and
 with injectivity stated in the prompt (\Cref{sfig:e8-blind}). For six models, the same compile and syntax-tree checks classified every answer as invalid, parallel, or sequential. Without the assumption, all 124 \emph{Par} answers protected the scatter (103 atomic/sync,
@@ -45,8 +45,9 @@ for iblock in [0:numblock]:
       (*\codedesc{\# assumes (unstated): nl injective (no conflict)}*)
 (*\codehlline*)      rhoc[nl[ig]] += aux[na,ig]*eigts1[na,mill[ig,0]+nr1]
 \end{lstlisting}
-\caption{QE scatter (Quantum {ESPRESSO}~7.6, \texttt{PW/src/us\_exx.f90}) scatters ultrasoft augmentation
-charge onto the fast Fourier transform (FFT) grid.}
+\caption{QE scatter, simplified from Quantum {ESPRESSO}~7.6 (\texttt{addusxx\_g} in \texttt{PW/src/us\_exx.f90},
+species, projector, and \texttt{eigts2}/\texttt{eigts3} factors elided), scatters ultrasoft augmentation charge onto
+the fast Fourier transform (FFT) grid.}
 \label{fig:qe-addus}
 \end{subfigure}
 \par\medskip
