@@ -17,9 +17,6 @@ fall outside the affine loop nests handled by polyhedral compilers, and for $i \
 a loop-carried recurrence. Before mapping this kernel to parallel hardware, a compiler or agent must separate
 storage reuse, algebraic recurrences, and true ordering constraints into an explicitly parallel form such as
 Figure~\ref{fig:teaser}b.
-Replacing scalar reuse and manual schedules with explicit parallel scopes and lifted operators such as general matrix
-multiplication, reductions, or prefix scans makes the program easier for compilers and coding agents to
-analyze and optimize.
 
 Parallelism legality also depends on input properties absent from source code. Quantum
 {ESPRESSO} (QE)~\cite{giannozzi_qe_2017} parallelizes the scatter loop of \Cref{fig:qe-addus} across G-vector blocks because
@@ -106,22 +103,13 @@ individual ingredients: \soap~\cite{kwasniewski_pebbles_2021} models per-stateme
 bounds, loop-nest normalization~\cite{trumper_normalization_2025} canonicalizes affine Stateful Dataflow Multigraph (\sdfg) loop structure before
 scheduling, uninterpreted-function and Satisfiability Modulo Theories (\SMT) analyses~\cite{pugh_constraint_1998, mohammadi_extending_2019,
 bhosale_automatic_2021} test non-affine dependences per loop, and optimistic guards~\cite{doerfert_optimistic_2017}
-version individual loops. We unify these ingredients into the Classified Parallel Form (\cpf), a target-neutral parallel IR, and implement \cpf together with a target-specific CPU/GPU optimization backend (\dacecpf) inside \dace~\cite{ben-nun_stateful_2020, calotoiu_lifting_2022}, a data-centric parallel compiler built on \sdfg{}s (\Cref{sec:model}). \cpf discharges parallelism legality once before any target is chosen by pairing
-per-statement loop normalization with the non-affine \emph{Analyzable Control Domain (\acd)}, semantic operator
-lifting, and a deterministic \emph{Normalize $\to$ Lift $\to$ Derive} pipeline (\Cref{sec:canon}, \Cref{tab:blocks}).
-Every loop leaves canonicalization in one of four structural classifications (\emph{Parallel}, \emph{Conditionally
-Parallel}, \emph{Sequential} with a counterexample, or \emph{Unknown}) that later rewrites preserve. Flow-sensitive
-premises then govern the quality of the lowered parallel code across unmodified C compilers, our \dacecpf CPU/GPU
-backend (\Cref{sec:specialization}), and coding agents receiving validated parallel code (\Cref{sec:agents}),
-while a Fortran-to-\sdfg front end admits unmodified production codes from ICON~\cite{icon1},
-CloudSC~\cite{muller_escape_2019, noauthor_ecmwf-ifsdwarf-p-cloudsc_2025}, and Quantum
-{ESPRESSO}~\cite{giannozzi_qe_2017} (\Cref{ssec:eval-apps}). This paper makes three contributions:
+version individual loops. We unify these ingredients into the Classified Parallel Form (\cpf), a target-neutral parallel IR, and implement \cpf alongside a CPU/GPU optimization backend (\dacecpf) inside \dace~\cite{ben-nun_stateful_2020, calotoiu_lifting_2022}, a data-centric parallel compiler built on \sdfg{}s (\Cref{sec:model}). \cpf discharges parallelism legality once before any target is chosen via a deterministic \emph{Normalize $\to$ Lift $\to$ Derive} pipeline over per-statement accessed subsets and the non-affine \emph{Analyzable Control Domain (\acd)} (\Cref{sec:canon}, \Cref{tab:blocks}), then feeds unmodified C compilers, \dacecpf (\Cref{sec:specialization}), and coding agents (\Cref{sec:agents}). This paper makes three contributions:
 \begin{enumerate}[label=(\roman*),topsep=1pt,itemsep=1pt]
     \item \textbf{Premise-driven structural classification governing lowered code quality} (\Cref{sec:model,ssec:eval-evidence}):
           four-way structural loop classifications and flow-sensitive premises tagged by provenance (\emph{Proven},
           \emph{Guarded}, \emph{Declared}) determine whether lowering produces owner-computes maps and zero-cost static
-          proofs over atomic reductions or $O(N{+}M)$ runtime guards (eliminating 90\% of guarded LLR loops and
-          avoiding a $17.9\times$ CPU / $2{,}287\times$ GPU slowdown on QE scatter).
+          proofs over atomic reductions or $O(N{+}M)$ runtime guards (turning 90\% of guarded LLR loops into static
+          proofs and avoiding a $17.9\times$ CPU / $2{,}287\times$ GPU slowdown on QE scatter).
     \item \textbf{Target-neutral legality classification over accessed subsets and the non-affine \acd}
           (\Cref{sec:model,sec:canon,sec:specialization}, \Cref{fig:s171}): per-statement accessed subsets,
           order-independent \acd conflict queries, composite lifting, and loop versioning expose 12 loop-level reasoning (LLR) and 88
@@ -133,6 +121,6 @@ CloudSC~\cite{muller_escape_2019, noauthor_ecmwf-ifsdwarf-p-cloudsc_2025}, and Q
           ratio, persisting without SIMD pragmas) and \dacecpf on MI300A ($3.39\times$ CPU / $10.86\times$ GPU over
           \dace's \code|auto_optimize| on \nLLR{} LLR kernels, $0.89\times$ of hand-tuned Triton, $3.13\times$ / $3.64\times$
           on \nSciComp{} scientific-computing kernels, and higher coverage than Pluto, PPCG, and Cetus). We further
-          lower and validate three unmodified Fortran codes on CPU and run controlled agent studies separating
+          lower and validate unmodified production Fortran codes from ICON~\cite{icon1}, CloudSC~\cite{muller_escape_2019, noauthor_ecmwf-ifsdwarf-p-cloudsc_2025}, and Quantum {ESPRESSO}~\cite{giannozzi_qe_2017} on CPU and run controlled agent studies separating
           starting-code gain from agent edits (\pending{finalize data, add GLM-5.3-Flash and Kimi-K3.1-Pro}).
 \end{enumerate}
