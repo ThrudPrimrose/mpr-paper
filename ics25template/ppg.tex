@@ -3,10 +3,8 @@
 \label{sec:model}
 
 What IR contract lets a compiler discharge loop legality once without knowing the target hardware? \cpf answers this
-question with a target-neutral parallel IR: every loop carries one of four structural classifications
-(\Cref{tab:outcomes}), and flow-sensitive premises govern lowered code quality and emitted legality comments. Unlike
-proof-carrying code~\cite{necula_proof-carrying_1997}, \cpf emits no external \unsat certificates, keeping its evidence
-as the compiler-internal record of \Cref{tab:outcomes}.
+question with a target-neutral parallel IR in which every loop carries one of four structural classifications
+(\Cref{tab:outcomes}), and flow-sensitive premises govern which parallel schedules and specializations are legal across targets. Whereas proof-carrying code~\cite{necula_proof-carrying_1997} packages external safety proofs for an untrusted binary loader, \cpf targets multi-target scheduling by keeping dependence evidence, provenance, and refutation witnesses inside the IR.
 
 \begin{table}[t]
 \centering
@@ -32,10 +30,10 @@ Unknown & Outside \acd, Z3 limit, or conditional conflict with no guard & Cause 
 \end{table}
 
 \paragraph{Program model}
-\cpf is an IR-level semantic contract independent of any specific compiler infrastructure: we instantiate it over \dace \sdfg{}s~\cite{ben-nun_stateful_2020, ziogas_datacentric_python_2021} (with a Fortran-to-\sdfg front end over Flang's High-Level Fortran IR, HLFIR) for native symbolic subsets, though the same contract can be realized in MLIR or any structured loop IR. Adapting \soap's per-statement accessed-subset model~\cite{kwasniewski_pebbles_2021} (Figure~\ref{fig:teaser}b), \cpf rests on four constructs. First, non-aliasing multidimensional symbolic arrays avoid
+\cpf defines an IR-level semantic contract independent of any specific compiler backend. We instantiate it over \dace \sdfg{}s~\cite{ben-nun_stateful_2020, ziogas_datacentric_python_2021}. Generalizing \soap's per-statement accessed-subset model~\cite{kwasniewski_pebbles_2021} beyond affine indexing to non-affine, path-guarded writes, and lifted operators (\Cref{fig:teaser}b), \cpf rests on four constructs. First, non-aliasing multidimensional symbolic arrays avoid
 delinearization~\cite{maslov_delinearization_1992, grosser_delinearization_2015} and pointer-provenance
 recovery~\cite{lee_reconciling_2018}, while carrying flow-sensitive array properties such as bounds, monotonicity, and
-injectivity\ifsubmission\else~(\Cref{tab:ir-compare})\fi. Second, statements $A_0[\Phi_0] \leftarrow f(A_1[\Phi_1],
+injectivity~(\Cref{tab:ir-compare}). Second, statements $A_0[\Phi_0] \leftarrow f(A_1[\Phi_1],
 \dots)$ pair computations with affine, polynomial, or indirect accessed subsets, using ordering edges only for side
 effects. Third, structured branches and loops encode the four classifications of \Cref{tab:outcomes} directly in IR
 structure. Fourth, a fixed catalog of parallel lifted operators replaces imperative nests with reductions ($+$,
@@ -43,48 +41,45 @@ $\times$, $\min$, $\max$, bitwise/logical, conditional, \code|argmin|/\code|argm
 scans~\cite{blelloch_scans_1989, kogge_parallel_1973, fisher_scans_1994, mytkowicz_data-parallel_2014}, and Bulk/BLAS
 operators (\code|einsum|, GEMM, contractions, symmetric/rank-$k$ updates, unpivoted LU, copy, fill, transpose, FFT).
 
-\ifsubmission\else
 \begin{table}[t]
 \centering
 \footnotesize
 \tablegridsetup
-\setlength{\tabcolsep}{1.6pt}
-\begin{tabularx}{\linewidth}{@{}lGcIcIcIcG>{\RaggedRight\arraybackslash}XIc@{}}
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabularx}{\linewidth}{@{}lGcIcIcIcIc@{}}
 \toptable
- & Sym. & Indir. & Struct. & Par. & Carried & Legality \\
-IR & shapes & index & loops & loops & state & evidence \\
+IR & Non-affine & Discharges & Premises & Witness & Rewrites \\
 \midtable
-LLVM~\cite{lattner_llvm_2004,llvm_langref_2026} & \featabsent & \featfull & \featpart & \featpart & \featpart{} assume, alias/loop MD & \featabsent \\
+LLVM~\cite{lattner_llvm_2004,llvm_langref_2026} & \featfull & \featabsent & \featpart & \featabsent & \featabsent \\
 \rowsep
-MLIR \texttt{affine}~\cite{lattner_mlir_2021} & \featfull & \featabsent & \featfull & \featfull & \featpart{} parallel/red.\ ops & \featabsent \\
+MLIR \texttt{affine}~\cite{lattner_mlir_2021} & \featabsent & \featabsent & \featabsent & \featabsent & \featpart \\
 \rowsep
-Triton~\cite{tillet_triton_2019} & \featpart & \featfull & \featfull & \featpart & \featpart{} hints, loop attrs & \featabsent \\
+Polly (Opt.)~\cite{grosser_polly_2012,doerfert_optimistic_2017} % check key
+& \featpart & \featpart & \featpart & \featpart & \featpart \\
 \rowsep
-MLIR \texttt{scf}/\texttt{linalg}~\cite{lattner_mlir_2021} & \featfull & \featpart & \featfull & \featfull & \featpart{} iter.\ types, par.\ ops & \featabsent \\
+MLIR \texttt{scf}/\texttt{linalg}~\cite{lattner_mlir_2021} & \featpart & \featabsent & \featabsent & \featabsent & \featpart \\
 \rowsep
-Flang HLFIR~\cite{flang_hlfir_2023,flang_fir_docs,flang_do_concurrent_docs} & \featfull & \featfull & \featfull & \featfull & \featpart{} FIR ops, locality/red. & \featabsent \\
+Flang HLFIR~\cite{flang_hlfir_2023,flang_fir_docs,flang_do_concurrent_docs} & \featfull & \featabsent & \featabsent & \featabsent & \featabsent \\
 \rowsep
-Halide~\cite{ragan-kelley_halide_2013} & \featfull & \featfull & \featfull & \featfull & \featpart{} schedules, \texttt{RDom}, \texttt{require} & \featabsent \\
+PS-PDG~\cite{su_pspdg_2026} % check key
+& \featfull & \featabsent & \featpart & \featabsent & \featfull \\
 \rowsep
-TensorIR~\cite{feng_tensorir_2023} & \featfull & \featfull & \featfull & \featfull & \featpart{} block R/W, iter.\ axes & \featabsent \\
+\dace \sdfg~\cite{ben-nun_stateful_2020} & \featfull & \featpart & \featpart & \featabsent & \featpart \\
 \rowsep
-\dace \sdfg~\cite{ben-nun_stateful_2020} & \featfull & \featfull & \featfull & \featfull & \featpart{} memlets, reductions, maps & \featabsent \\
-\rowsep
-\cpf & \featfull & \featfull & \featfull & \featfull & \featfull{} classifications, guards, fallbacks & \featfull \\
+\cpf & \featfull & \featfull & \featfull & \featfull & \featfull \\
 \bottable
 \end{tabularx}
-\caption{Scoped IR capabilities: \featfull{} available, \featpart{} partial, \featabsent{} outside the core dialect or path. Carried state is \featpart{} for metadata, hints, regions, or schedules and \featfull{} for a per-loop classification with its runtime guard or sequential fallback. Legality evidence means per-loop premises with provenance, runtime guards, or conflict counterexamples.}
+\caption{Comparison across parallel and analyzable IRs (\featfull{} supported, \featpart{} partial or restricted, \featabsent{} unsupported). Partial support reflects affine-only SCoPs and fallback without witnesses (Polly Opt.), already-parallel OpenMP/Cilk inputs without runtime guards (PS-PDG), or symbolic subsets without SMT discharge, provenance, or rewrite invalidation (\dace \sdfg).}
 \label{tab:ir-compare}
 \end{table}
-\fi
 
 \paragraph{IR preconditions and floating-point contract}
-Four structural preconditions scope \cpf: contiguous primitive numeric arrays (no embedded pointers), non-aliasing array arguments, structured loops and branches, and fixed scalar shapes per call. An input is \emph{admissible} when accesses stay in bounds, loop bounds are nonnegative, and inputs satisfy these preconditions plus optional caller-declared assumptions (89.0\% of LLR and 92.7\% of scientific-computing loops parallelize with zero assumptions). \cpf separates \emph{program preconditions} (all admissible inputs), \emph{optimization guards} (selecting equivalent versions, \Cref{ssec:derive}), and \emph{local facts} (one program point). Two programs are \emph{equivalent} when they write identical live-out arrays on every admissible input under relaxed algebraic semantics: on NaN- and infinity-free inputs, \cpf may reassociate reductions/scans, distribute products over sums in affine scans, and replace Bulk/BLAS operators by same-real-function implementations (allowing blocking or fused multiply-add (FMA) rounding differences), verified within fixed \texttt{fp64}/\texttt{fp32} tolerances (\Cref{ssec:setup}). Every rewrite preserves these preconditions and updates affected classifications.
+Four structural preconditions scope \cpf: contiguous primitive numeric arrays (no embedded pointers), non-aliasing array arguments, structured loops and branches, and fixed scalar shapes per call. An input is \emph{admissible} when array extents are nonnegative, accesses stay in bounds, and inputs satisfy these preconditions plus optional caller-declared assumptions. \cpf separates \emph{program preconditions} (all admissible inputs), \emph{optimization guards} (selecting equivalent versions, \Cref{ssec:derive}), and \emph{local facts} (one program point). Two programs are \emph{equivalent} when on every admissible NaN- and infinity-free input they produce identical live-out integer and boolean values and agree on floating-point values under relaxed algebraic semantics: \cpf may reassociate reductions and scans, distribute products over sums in affine scans, and replace Bulk/BLAS operators by same-real-function implementations (allowing blocking or FMA rounding differences), verified within fixed \texttt{fp64}/\texttt{fp32} tolerances (\Cref{ssec:setup}). Every rewrite preserves these preconditions and updates affected classifications.
 
 \paragraph{Analyzable Control Domain and conflict queries}
-Unlike affine Static Control Parts (SCoPs), the \acd unifies read-only index-array dependence conditions~\cite{pugh_constraint_1998, strout_sparse_2018, mohammadi_extending_2019} into one order-independent IR region over which normalization, semantic lifting, three-tier dependence analysis, and runtime guard synthesis compose. A side-effect-free loop $L$ lies in the \acd when: (i)~$L$ is a counted loop over $[\mathit{lo}, \mathit{hi})$ with a nonzero step of known sign (made positive in Stage~1), (ii)~all bounds, enclosed branch guards, and array subscripts depend only on values unmodified by $L$ (parameters, enclosing iterators, read-only arrays, and pure functions), and (iii)~no array or scalar written by $L$ is read by any bound, guard, or subscript. Remaining \texttt{while} loops, unlifted early-exit loops, and loops with unknown step sign stay outside the \acd as \emph{Unknown}. Loop \code|i| in Figure~\ref{fig:teaser}a lies in the \acd despite indirect bounds \code|row_ptr[i]| because \code|row_ptr| is read-only.
+Unlike affine Static Control Parts (SCoPs), the \acd unifies read-only index-array dependence conditions~\cite{pugh_constraint_1998, strout_sparse_2018, mohammadi_extending_2019} into one order-independent IR region over which normalization, semantic lifting, three-tier dependence analysis, and runtime guard synthesis compose. After Stage~1 scalar and induction-variable substitution, a side-effect-free loop $L$ lies in the \acd when: (i)~$L$ is a counted loop over $[\mathit{lo}, \mathit{hi})$ with a nonzero step of known sign (made positive in Stage~1), (ii)~all bounds, enclosed branch guards, and array subscripts depend only on values unmodified by $L$ (parameters, enclosing iterators, read-only arrays, and pure functions), and (iii)~no array or scalar written by $L$ is read by any bound, guard, or subscript. Remaining \texttt{while} loops, unlifted early-exit loops, and loops with unknown step sign stay outside the \acd as \emph{Unknown}. Loop \code|i| in \Cref{fig:teaser}a lies in the \acd despite indirect bounds \code|row_ptr[i]| because \code|row_ptr| is read-only.
 
-Two iterations \emph{conflict} when they access the same array element and at least one access is a write. Because every bound, path guard $g_a$, and subscript $\Phi_a$ in an \acd loop $L$ reads only unmodified state $\sigma$, the conflict predicate over same-array access pairs $(a, b)$ with at least one write,
+Two iterations \emph{conflict} when they access the same array element and at least one access is a write. Because every bound, path guard $g_a$, and subscript $\Phi_a$ in an \acd loop $L$ reads only unmodified state $\sigma$, the conflict predicate over same-array access pairs $(a, b)$ with at least one write (including self-pairs $a = b$ for writes),
 \begin{equation}\label{eq:conflict}
 \begin{aligned}
 C_L(\sigma) &\equiv \bigvee_{(a,b)} \exists\, i \neq i' \in D_L(\sigma),\, \mathbf{j} \in D_a(i,\sigma),\, \mathbf{j}' \in D_b(i',\sigma). \\
@@ -93,34 +88,34 @@ C_L(\sigma) &\equiv \bigvee_{(a,b)} \exists\, i \neq i' \in D_L(\sigma),\, \math
 \end{equation}
 evaluates identically on a fixed admissible input under any execution order\ifsubmission\else~(\Cref{lem:acd})\fi. Z3~\cite{de_moura_z3_2008} tests whether premises $\Pi$ permit $C_L(\sigma)$ (\Cref{tab:levels}): an \unsat verdict proves conflict-freedom (\emph{Parallel}), whereas a \sat model yields a counterexample under the replay rules of \Cref{ssec:derive} or triggers guard synthesis.
 
-\paragraph{Two-axis premise provenance lattice and flow-sensitive transfer}
-Premises $\Pi$ comprise \textbf{algebraic scalar premises} (\code|inc != 0|, $N \ge 1$) and \textbf{array facts} instantiated on queried access pairs (nondecreasing \code|row_ptr|: $i < i' \implies \texttt{row\_ptr}[i+1] \le \texttt{row\_ptr}[i']$, and injective \code|idx|: $i \neq i' \implies \texttt{idx}[i] \neq \texttt{idx}[i']$). Each premise carries a \textbf{provenance} positioned along two orthogonal axes, \emph{runtime cost} and \emph{trust boundary}: \emph{Proven} ($0$ cost, compiler-verified statically~\cite{bhosale_automatic_2021}), \emph{Declared} ($0$ cost, caller-trusted input or language precondition such as line~2 of Figure~\ref{fig:teaser}a), and \emph{Guarded} ($O(1)$ scalar test, or an $O(N)$-time, $O(M)$-space uninitialized tag-table uniqueness check where $N$ is the scatter-loop trip count and $M$ is the target array's index-domain size, compiler-verified without speculation or rollback~\cite{saltz_runtime_1991}).
+\paragraph{Premise provenance and flow-sensitive transfer}
+Premises $\Pi$ comprise algebraic scalar premises (\code|inc != 0|, $N \ge 1$) and array facts instantiated on queried access pairs (nondecreasing \code|row_ptr|: $i < i' \implies \texttt{row\_ptr}[i+1] \le \texttt{row\_ptr}[i']$, and injective \code|idx|: $i \neq i' \implies \texttt{idx}[i] \neq \texttt{idx}[i']$). Each premise carries a \textbf{provenance} along two orthogonal axes, \emph{runtime cost} and \emph{trust boundary}: \emph{Proven} ($0$ cost, compiler-verified statically~\cite{bhosale_automatic_2021}), \emph{Declared} ($0$ cost, caller-trusted input or language precondition such as line~2 of \Cref{fig:teaser}a, optional in practice since 89.0\% of LLR and 92.7\% of scientific-computing loops parallelize without them), and \emph{Guarded} (runtime check, compiler-verified without speculation or rollback~\cite{saltz_runtime_1991}). An indirect guard on write $A[\phi(i)]$ checks at loop entry whether all $N$ scatter iterations write distinct locations within the accessed index domain of size $M$ (the extent of the indexed slice of $A$) using an $O(M)$-space owner table in $O(N + M)$ time with per-call resets (or $O(N)$ time with epoch stamps).
 
-Scalar parameters remain fixed per call and stay invariant across all program points, whereas array facts propagate flow-sensitively across structured statements $s$, branch joins, and loop headers $L$:
+Scalar parameters stay fixed per call and remain valid everywhere, whereas array facts propagate flow-sensitively across statements $s$, branch joins, and loop headers $L$ (well-defined under non-aliasing):
 \begin{align}
 \Pi_{\text{out}}(s) &= (\Pi_{\text{in}}(s) \setminus \mathrm{Kill}(s)) \cup \mathrm{Gen}(s), \quad
 \Pi_{\text{join}} = \Pi_1 \cap \Pi_2, \label{eq:transfer} \\
-\Pi_{\text{hdr}}(L) &= \{p \in \Pi_{\text{in}}(L) \mid \mathrm{arr}(p) \notin \mathrm{WriteSet}(L)\}. \label{eq:loop-hdr}
+\Pi_{\text{hdr}}(L) &= \{p \in \Pi_{\text{in}}(L) \mid \mathrm{refs}(p) \cap \mathrm{WriteSet}(L) = \emptyset\}. \label{eq:loop-hdr}
 \end{align}
-Here $\mathrm{Kill}(s)$ drops every fact referencing an array written by $s$, and $\mathrm{Gen}(s)$ introduces only facts verified by Z3 from the writer's semantics (for example, monotonicity after a prefix scan with nonnegative increments, or injectivity after a constant fill followed by an injective scatter). A declared fact therefore reaches an inner loop only along write-free paths from entry.
+Here $\mathrm{Kill}(s)$ drops every fact referencing an array written by $s$, and $\mathrm{Gen}(s)$ adds only facts verified by Z3 from the writer's semantics (for example, monotonicity after a prefix scan with nonnegative increments, or injectivity after a constant fill followed by an injective scatter). Because \Cref{eq:loop-hdr} checks $\mathrm{WriteSet}(L)$ across the entire body of $L$, a declared fact reaches an inner loop only along write-free paths from program entry and cannot survive across iterations after a loop-body write.
 
 \paragraph{Minimal Conflict-Witness Guard Projection}
-When a \sat conflict involves a symbolic stride or an indirect write $A[\dots, \Phi_d(k), \dots]$, \cpf synthesizes a non-speculative entry guard from two templates (scalar inequality or linear uniqueness check) and versions the loop. For multidimensional writes over crossed parallel axes, naively packing every axis into the uniqueness key inflates key cardinality and owner-table footprint by the product of axis extents. Under \emph{Minimal Conflict-Witness Guard Projection}, whenever dimension $d$ of a multidimensional write is statically affine and injective along an enclosing or inner loop axis $k$ (for instance, an independent vertical level axis \code|NLEV|), \cpf projects out all statically disjoint affine axes before constructing the runtime uniqueness key, reducing table size by the projected extent. When an inner dispatch-mode scatter guard sits inside a sequential enclosing loop whose fallback already exposes inner parallel maps, \cpf gates guard execution behind a minimum work-per-invocation amortization threshold so small, repeatedly colliding inner loops avoid redundant owner-table resets (\Cref{ssec:eval-evidence}).
+When a \sat conflict involves a symbolic stride or an indirect write $A[\Phi_1, \dots, \Phi_m]$, \cpf synthesizes a non-speculative entry guard from two templates (scalar inequality or linear uniqueness check) and versions the loop. For multidimensional writes over crossed parallel axes, packing every dimension into the uniqueness key inflates the index-domain size $M$ by the product of all axis extents. Under \emph{Minimal Conflict-Witness Guard Projection}, whenever dimension $d$ of a multidimensional write is statically affine and injective along an enclosing or inner loop axis (for instance, an independent vertical-level axis \code|NLEV|), distinct iterations along that axis cannot collide regardless of the remaining dimensions. \cpf projects out all statically disjoint affine axes before constructing the uniqueness key, dividing $M$ by the product of the projected extents. When a scatter guard sits inside a sequential enclosing loop whose fallback already exposes inner parallelism, \cpf gates the guard behind a minimum work-per-invocation threshold so small, repeatedly colliding inner loops skip redundant owner-table resets (\Cref{ssec:eval-evidence}).
 
 \ifsubmission\else
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figs/cpf-pipeline}
-\caption{Stages~1--3 lower one time step of Figure~\ref{fig:teaser}a into \cpf before CPU/GPU specialization or agent lowering (\texttt{row(i)}, \texttt{v}, \texttt{c} abbreviate \texttt{[row\_ptr[i]:row\_ptr[i+1]]}, \texttt{val}, \texttt{col}, shown for $1 \le K < N$).}
+\caption{Stages~1--3 lower one time step of \Cref{fig:teaser}a into \cpf before CPU/GPU specialization or agent lowering (\texttt{row(i)}, \texttt{v}, \texttt{c} abbreviate \texttt{[row\_ptr[i]:row\_ptr[i+1]]}, \texttt{val}, \texttt{col}, shown for $1 \le K < N$).}
 \label{fig:pipeline}
 \Description{Diagram of the canonicalization and specialization pipeline from source to CPF and CPU/GPU code.}
 \end{figure*}
 \fi
 
 \paragraph{Persisted IR evidence and rewrite-preservation rules}
-After canonicalization (\Cref{sec:canon}), structural loop classifications, provenance-tiered premises $\Pi$, entry-guard versions, wavefront skews, and dependence-breaking copy tags are \textbf{persisted and updated directly in IR state} across downstream rewrites under the contract summarized in \Cref{tab:evidence-rules}:
+After canonicalization (\Cref{sec:canon}), structural loop classifications, provenance-tiered premises $\Pi$, entry-guard versions, wavefront skews, and dependence-breaking copy tags are persisted and updated directly in IR state across downstream rewrites under the rules of \Cref{tab:evidence-rules}:
 \begin{itemize}[topsep=1pt,itemsep=1pt]
     \item \textbf{Kept:} thread/block mapping, strip-mining of \texttt{doall} and reduction axes, parallel interchange, and wavefront tiling preserve parallel scopes, copy tags, and active premises without re-running dependence analysis.
-    \item \textbf{Re-classified:} fusion (conjoining entry guards) and sequential interchange check legality first (refusing fusion-preventing dependences) and then re-run dependence classification (\Cref{ssec:derive}) on the resulting loops.
-    \item \textbf{Formatted at emission:} only human-readable diagnostic comments and concrete counterexample witnesses are formatted (and re-verified against the persisted $\Pi$ and current subscripts) during code emission, keeping emitted comments consistent with IR state.
+    \item \textbf{Re-classified:} fusion (conjoining entry guards) and sequential interchange check legality first (refusing fusion-preventing dependences), propagate $\Pi$ via \Cref{eq:transfer}, and re-run dependence classification (\Cref{ssec:derive}) on the resulting loops.
+    \item \textbf{Formatted at emission:} only human-readable diagnostic comments are formatted during code emission, while stored counterexample witnesses are re-validated against the persisted $\Pi$ and current subscripts so emitted annotations stay consistent with IR state.
 \end{itemize}
