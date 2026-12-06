@@ -34,7 +34,7 @@ snap[K:N] = A[K:N]
 doall i in [0:N-K]:
   A[i] = f(A[i], snap[i+K])
 \end{lstlisting}
-\caption{\cpf form with a full copy of the values read ahead ($N - K$ elements), which GPU specialization keeps.}
+\caption{Full copy of values read ahead ($N - K$ elements), kept by GPU specialization.}
 \label{sfig:spec-snap}
 \end{subfigure}
 
@@ -53,17 +53,17 @@ doall c in [0:T]:
     A[i] = f(A[i], A[i+K] if i+K < start(c+1)
                    else buffer[c+1][i+K-start(c+1)])
 \end{lstlisting}
-\caption{CPU specialization splits the loop into a prologue and parallel chunks, saving $K(T+1)$ boundary values in \texttt{buffer}.}
+\caption{CPU specialization splits into prologue and parallel chunks, saving $K(T{+}1)$ boundary cells.}
 \label{sfig:spec-cpu}
 \end{subfigure}
 \subfigsep
 \begin{subfigure}{\linewidth}
 \centering
 \includegraphics[width=\linewidth]{figs/microbench-antidep-affine-k8}
-\caption{MI300A runtimes ($N=64$M, $K=8$, medians of 20 runs, 95\% CIs, speed-up vs.\ faster baseline).}
+\caption{MI300A runtimes ($N{=}64$M, $K{=}8$, medians of 20 runs, 95\% CIs).}
 \label{sfig:spec-perf}
 \end{subfigure}
-\caption{One \cpf snapshot form serves both targets on a loop-carried anti-dependence ($1\le K\le N$): the GPU keeps the full copy (b, $21.2\times$), whereas CPU specialization chunks it into $K(T+1)$ boundary values guarded by $N-K > K(T+1)$ (c), raising CPU speed-up from $1.8\times$ to $6.0\times$ on MI300A (d).}
+\caption{One \cpf snapshot form serves both targets ($1\le K\le N$): GPU keeps the full copy (b, $21.2\times$), whereas CPU chunks it under $N{-}K > K(T{+}1)$ (c), raising CPU speed-up from $1.8\times$ to $6.0\times$ on MI300A (d).}
 \label{fig:specialize-antidep}
 \Description{Pseudocode of an anti-dependence as input, its CPF form with a full copy of the values read ahead that the GPU runs, and its CPU specialization into a prologue plus parallel chunks, followed by a bar chart of CPU and GPU runtimes against Numba and sequential C.}
 \end{figure}

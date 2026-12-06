@@ -116,7 +116,7 @@
 % Float spacing, set once for the whole paper (user 11-29): caption gaps, the gap between stacked subfigures
 % (\subfigsep, used instead of ad-hoc \vspace), and the gaps between floats and the text around them. \floatgapscale
 % scales every one of them (0.5 = half the base values written below).
-\newcommand{\floatgapscale}{0.38}
+\newcommand{\floatgapscale}{0.75}
 \newcommand{\scaledgap}[1]{\floatgapscale\dimexpr #1\relax}
 \newlength{\subcapgap}\setlength{\subcapgap}{\scaledgap{2pt}}
 \newlength{\capgap}\setlength{\capgap}{\scaledgap{4pt}}
@@ -260,12 +260,16 @@
 \newcommand{\strikeblock}[1]{\par\sout{\parbox{\linewidth}{#1}}\par}
 \newenvironment{draftfade}{\par\color{gray!50}}{\par}
 
-% Table grid helpers: dark outer/header rules, lighter internal row and column rules, no outer side borders.
+% Two-tier table grid: darker/thicker rules for outer/group dividers, lighter/thinner rules for inner rows & columns.
+\newcolumntype{G}{!{\color{black!55}\vrule width 0.65pt}}
+\newcolumntype{I}{!{\color{codeln!75}\vrule width 0.35pt}}
 \newcommand{\toptable}{\arrayrulecolor{black}\toprule\arrayrulecolor{codeln}}
 \newcommand{\midtable}{\arrayrulecolor{black}\midrule\arrayrulecolor{codeln}}
 \newcommand{\bottable}{\arrayrulecolor{black}\bottomrule\arrayrulecolor{black}}
-\newcommand{\rowsep}{\arrayrulecolor{codeln}\hline}
-\newcommand{\tablegridsetup}{\setlength{\aboverulesep}{0pt}\setlength{\belowrulesep}{0pt}\renewcommand{\arraystretch}{1.18}\arrayrulecolor{codeln}}
+\newcommand{\groupsep}{\arrayrulecolor{black!55}\specialrule{0.6pt}{0pt}{0pt}\arrayrulecolor{codeln}}
+\newcommand{\rowsep}{\arrayrulecolor{codeln!75}\specialrule{0.35pt}{0pt}{0pt}\arrayrulecolor{codeln}}
+\newcommand{\subrowsep}{\arrayrulecolor{codeln!55}\cline{2-10}\arrayrulecolor{codeln}}
+\newcommand{\tablegridsetup}{\setlength{\aboverulesep}{0pt}\setlength{\belowrulesep}{0pt}\renewcommand{\arraystretch}{1.16}\arrayrulecolor{codeln}}
 % Symbols carry table meaning independently of color; bold green marks a better value in a stated direction.
 \newcommand{\featfull}{\textcolor{codedesc}{\ding{51}}}
 \newcommand{\featpart}{\textcolor{orange!85!black}{\raisebox{0.12ex}{\boldmath$\circ$}}}
@@ -325,17 +329,17 @@ Sequential-first intermediate representations (IRs) omit this information, forci
 rediscover legality, leaving performance sensitive to source phrasing, and risking silent races. We introduce the
 Classified Parallel Form (\cpf), an evidence-carrying, target-neutral parallel IR that discharges loop legality once
 before target selection. Pairing per-statement accessed subsets, lifted algebraic operators, and a non-affine
-Analyzable Control Domain (\acd), \cpf classifies every loop structurally (\emph{Parallel}, \emph{Conditionally
+Analyzable Control Domain, \cpf classifies every loop structurally (\emph{Parallel}, \emph{Conditionally
 Parallel}, \emph{Sequential} with a witness, or \emph{Unknown}) while retaining flow-sensitive premises. With all
 premises and guards disabled, \cpf proves 89.0\% of loop-level reasoning (LLR) and 92.7\% of scientific-computing loops
 parallel, while retained array facts turn 90\% of guarded LLR loops into static proofs and avoid a $2{,}287\times$ GPU
 slowdown on Quantum {ESPRESSO} scatter. Implemented in \dace with a CPU/GPU backend, \cpf adds $3.87\times$ CPU and
 $8.44\times$ GPU beyond normalization on GH200, cuts five-compiler variant runtime ratios from $1.76\times$--$1.81\times$
 to $1.05\times$--$1.14\times$, beats \dace \code|auto_optimize| ($3.39\times$ CPU / $10.86\times$ GPU), Pluto
-($3.03\times$), auto-parallel GCC ($4.07\times$), and PPCG ($1.53\times$) on MI300A, reaches $0.89\times$ of hand-tuned
+($3.03\times$), auto-parallel GCC ($4.07\times$), and polyhedral PPCG ($1.53\times$) on MI300A, reaches $0.89\times$ of hand-tuned
 Triton on LLR ($1.21\times$ on scientific kernels), and parallelizes $2\times$ as many C kernels end-to-end as Cetus.
 Its validated parallel code also lifts smaller open-weight agents (up to $8.70\times$ faster at $3.5\times$ fewer tokens
-on QE \texttt{vexx} C and $10\times$ higher HIP solve rate, \pending{no-agent control and race-checking regrade}).
+on Quantum {ESPRESSO} \texttt{vexx} C and $10\times$ higher HIP solve rate, \pending{no-agent control and race regrade}).
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}

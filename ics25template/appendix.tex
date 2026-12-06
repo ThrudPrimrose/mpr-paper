@@ -238,39 +238,69 @@ product over a sum and may introduce rounding differences beyond reassociation.
 \section{Repeated Agent-Run Results}
 \label{app:e3-aa}
 
-\Cref{tab:e3-aa} lists the solve rates, speed-ups, and token costs behind the assumptions-off pilot cells of \Cref{fig:e3-aa-cells} and the assumptions-on premise study of
-\Cref{ssec:eval-agents}. \pending{add ICON VT and SpMV + Scan rows, and report $C^w$ as a median in millions as in \Cref{tab:e3-aa-cost}}.
+\Cref{tab:e3-aa} lists the solve rates, geometric-mean speed-ups, and median weighted token costs ($C^w$, millions) behind the cells of \Cref{fig:e3-aa-cells}, the assumptions-on premise study, and the multi-loop scientific-kernel runs of \Cref{ssec:eval-agents}.
 
 \begin{table*}[t]
 \centering
 \footnotesize
 \tablegridsetup
+\renewcommand{\arraystretch}{1.06}
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}l|ll|c|c|c@{}}
+\begin{tabular}{@{}lGlIlGcIcIc@{}}
 \toptable
 Study & Model / Lang & Kernel & \emph{Source-only} & \cpf & \emph{CPF-uncommented} \\
 \midtable
-\multirow{8}{*}{\shortstack[l]{Pilot\\(assumptions\\off)}} & \multirow{2}{*}{Qwen C} & GEM & 14 / 0.81 / 1451 & \tabbest{18 / 2.88 / 1321} & -- \\
-& & QE Scat. & 17 / 1.07 / 1469 & \tabbest{18 / 3.48 / 1357} & -- \\
+\multirow{8}{*}{\shortstack[l]{Pilot\\(assumptions\\off)}} & \multirow{2}{*}{Qwen C} & GEM & 14 / 0.81 / 1.50 & \tabbest{18 / 2.88 / 1.34} & -- \\
+\arrayrulecolor{codeln!65}\cline{3-6}\arrayrulecolor{codeln}
+& & QE Scat. & 17 / 1.07 / 1.52 & \tabbest{18 / 3.48 / 1.42} & -- \\
 \rowsep
-& \multirow{2}{*}{Qwen HIP} & GEM & 16 / 18.6 / 1479 & \tabbest{18 / 23.6 / 1439} & -- \\
-& & QE Scat. & 10 / 13.1 / 1581 & \tabbest{20 / 295 / 1450} & -- \\
+& \multirow{2}{*}{Qwen HIP} & GEM & 16 / 18.6 / 1.50 & \tabbest{18 / 23.6 / 1.45} & -- \\
+\arrayrulecolor{codeln!65}\cline{3-6}\arrayrulecolor{codeln}
+& & QE Scat. & 10 / 13.1 / 1.58 & \tabbest{20 / 295 / 1.46} & -- \\
 \rowsep
-& \multirow{2}{*}{OSS C} & GEM & 20 / 2.75 / \tabbest{81} & 19 / \tabbest{3.08} / 175 & -- \\
-& & QE Scat. & 18 / \tabbest{3.54} / \tabbest{213} & 20 / 1.86 / 283 & -- \\
+& \multirow{2}{*}{OSS C} & GEM & 20 / 2.75 / \tabbest{0.08} & 19 / \tabbest{3.08} / 0.16 & -- \\
+\arrayrulecolor{codeln!65}\cline{3-6}\arrayrulecolor{codeln}
+& & QE Scat. & 18 / \tabbest{3.54} / \tabbest{0.14} & 20 / 1.86 / 0.25 & -- \\
 \rowsep
-& \multirow{2}{*}{OSS HIP} & GEM & 19 / \tabbest{35.5} / 325 & 20 / 26.3 / \tabbest{272} & -- \\
-& & QE Scat. & 18 / 156 / \tabbest{184} & 20 / \tabbest{288} / 258 & -- \\
-\midtable
-\multirow{4}{*}{\shortstack[l]{Assumptions\\on}} & \multirow{2}{*}{OSS C} & GEM & 20 / 2.86 / \tabbest{112} & 19 / 3.11 / 144 & 19 / \tabbest{3.25} / 152 \\
-& & QE Scat. & 20 / 5.09 / \tabbest{242} & 19 / 8.93 / 719 & \tabbest{20 / 9.54} / 463 \\
+& \multirow{2}{*}{OSS HIP} & GEM & 19 / \tabbest{35.5} / 0.36 & 20 / 26.3 / \tabbest{0.21} & -- \\
+\arrayrulecolor{codeln!65}\cline{3-6}\arrayrulecolor{codeln}
+& & QE Scat. & 18 / 156 / \tabbest{0.15} & 20 / \tabbest{288} / 0.20 & -- \\
+\groupsep
+\multirow{8}{*}{\shortstack[l]{Paired\\A/A\\(\Cref{fig:e3-aa-cells})}} & \multirow{2}{*}{Qwen C} & ICON VT & 19 / 1.68 / 8.85 & 17 / \tabbest{2.38 / 8.03} & -- \\
+\arrayrulecolor{codeln!65}\cline{3-6}\arrayrulecolor{codeln}
+& & SpMV + Scan & 20 / 7.92 / 5.53 & 19 / \tabbest{20.3 / 3.58} & -- \\
 \rowsep
-& \multirow{2}{*}{OSS HIP} & GEM & 15 / 17.8 / \tabbest{186} & 12 / 10.2 / 431 & \tabbest{17 / 26.3} / 394 \\
-& & QE Scat. & \tabbest{20 / 264 / 325} & 20 / 233 / 523 & 18 / 146 / 398 \\
+& \multirow{2}{*}{Qwen HIP} & ICON VT & 16 / 37.8 / 5.94 & \tabbest{18 / 48.9 / 5.73} & -- \\
+\arrayrulecolor{codeln!65}\cline{3-6}\arrayrulecolor{codeln}
+& & SpMV + Scan & 19 / 88.5 / 3.88 & \tabbest{20 / 223 / 3.03} & -- \\
+\rowsep
+& \multirow{2}{*}{OSS C} & ICON VT & 17 / 0.34 / \tabbest{1.13} & \tabbest{19 / 1.01} / 1.16 & -- \\
+\arrayrulecolor{codeln!65}\cline{3-6}\arrayrulecolor{codeln}
+& & SpMV + Scan & \tabbest{20 / 20.6 / 0.08} & 19 / 20.4 / 0.25 & -- \\
+\rowsep
+& \multirow{2}{*}{OSS HIP} & ICON VT & 9 / 0.57 / 0.77 & \tabbest{15 / 8.26 / 0.68} & -- \\
+\arrayrulecolor{codeln!65}\cline{3-6}\arrayrulecolor{codeln}
+& & SpMV + Scan & \tabbest{20 / 151 / 0.14} & 17 / 61.9 / 0.26 & -- \\
+\groupsep
+\multirow{4}{*}{\shortstack[l]{Assumptions\\on}} & \multirow{2}{*}{OSS C} & GEM & 20 / 2.86 / \tabbest{0.09} & 19 / 3.11 / 0.10 & 19 / \tabbest{3.25} / 0.13 \\
+\arrayrulecolor{codeln!65}\cline{3-6}\arrayrulecolor{codeln}
+& & QE Scat. & 20 / 5.09 / \tabbest{0.16} & 19 / 8.93 / 0.57 & \tabbest{20 / 9.54} / 0.42 \\
+\rowsep
+& \multirow{2}{*}{OSS HIP} & GEM & 15 / 17.8 / \tabbest{0.16} & 12 / 10.2 / 0.29 & \tabbest{17 / 26.3} / 0.38 \\
+\arrayrulecolor{codeln!65}\cline{3-6}\arrayrulecolor{codeln}
+& & QE Scat. & \tabbest{20 / 264 / 0.19} & 20 / 233 / 0.53 & 18 / 146 / 0.40 \\
+\groupsep
+\multirow{4}{*}{\shortstack[l]{Multi-loop\\SciComp}} & \multirow{2}{*}{OSS C} & QE \texttt{vexx} & 16 / 0.67 / 1.49 & \tabbest{17 / 5.87 / 0.42} & -- \\
+\arrayrulecolor{codeln!65}\cline{3-6}\arrayrulecolor{codeln}
+& & CloudSC & 5 / 0.85 / -- & 2 / \tabbest{0.99} / -- & -- \\
+\rowsep
+& \multirow{2}{*}{OSS HIP} & QE \texttt{vexx} & 1 / 0.97 / 0.88 & \tabbest{10 / 3.01 / 0.62} & -- \\
+\arrayrulecolor{codeln!65}\cline{3-6}\arrayrulecolor{codeln}
+& & CloudSC & 1 / 0.97 / 1.08 & \tabbest{4 / 1.51 / 0.48} & -- \\
 \bottable
 \end{tabular}
-\caption{Repeated agent-run results (20 agent runs per cell) for Qwen3.8-27B (Qwen) and GPT-OSS-120B (OSS):
-\texttt{solved / geo.\ mean speed-up / mean $C^w$ (k)} (unsolved $= 1.0\times$). The assumptions-on rows (120/120 C \& HIP) add
+\caption{Repeated agent-run results (20 runs per cell) for Qwen3.8-27B (Qwen) and GPT-OSS-120B (OSS):
+\texttt{solved / geo.\ mean speed-up / median $C^w$ (M)} (unsolved $= 1.0\times$). The assumptions-on rows add
 \texttt{nl} injectivity (initial code: GEM $3.1\times$ C/$41\times$ HIP, QE scatter
 $10.4\times$--$11.4\times$ C/$258\times$--$262\times$ HIP).}
 \label{tab:e3-aa}

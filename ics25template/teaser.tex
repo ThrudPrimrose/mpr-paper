@@ -43,21 +43,7 @@ for t in [0:T]:
 \figgap
 \figpanel{(c) Speed-up of the running example}
 \includegraphics[width=\columnwidth]{figs/fig1-speedups}
-\caption{Canonicalization lifts the SpMV + Scan kernel (a), a CSR sparse matrix-vector product followed by a prefix scan, repeated for $T{=}4$ steps, to \cpf with per-loop evidence (b) for compilers and agents. On
-MI300A (c), \cpf-lowered C reaches $23.8\times$ and \dacecpf $114\times$ over GCC \texttt{-O3}. Starting from \cpf, the
-two agents converge on C ($20.4\times$ and $20.3\times$, vs.\ $20.6\times$ and $7.92\times$ from source), while on HIP
-Qwen3.8-27B rises to $223\times$ and GPT-OSS-120B falls to $61.9\times$ (geometric means of 20 agent runs with 95\% CIs,
-\Cref{fig:e3-aa-cells}). \pending{Clang and NVHPC est.}}
+\caption{Canonicalization lifts SpMV + Scan (a, $T{=}4$ steps) to \cpf with per-loop evidence (b). On MI300A (c), \cpf-lowered C reaches $23.8\times$ and \dacecpf $114\times$ over GCC \texttt{-O3}. From \cpf, agents converge on C ($20.4\times$/$20.3\times$ vs.\ $20.6\times$/$7.92\times$ from source), while on HIP Qwen3.8-27B rises to $223\times$ and GPT-OSS-120B drops to $61.9\times$ (20-run geomeans, 95\% CIs, \Cref{fig:e3-aa-cells}). \pending{Clang/NVHPC est.}}
 \label{fig:teaser}
-\Description{Three panels and a pipeline stacked top to bottom. (a) The sequential SpMV + Scan input.
-Below it, step 1, Lift to Dataflow Graph, yields a sequential loop scope. Three stage bands follow top to bottom, each
-pointing at three gray sub-stage boxes read left to right: Normalize (reroll and untile, hoist induction variables and
-invariants, expand scalars and distribute), Lift (reductions and scans, bulk and library array operations, early exit
-and compaction), and Derive (subscript tests L1, exact isl wavefronts L2, Z3 SMT queries L3). Step 2, Lift to CPF,
-yields parallel doall loops with evidence and leads to (b), the resulting Classified Parallel Form with doall loops, a
-lifted reduction and a lifted prefix scan shaded in gray and tagged, and per-loop legality comments. (c) Vertical
-log-scale speed-up bars over GCC -O3, one group per system: GCC, Clang, and NVHPC without CPF at 1x and with CPF-lowered C
-near 22x to 24x (Clang and NVHPC estimated), Polly 1.22x, Pluto and PPCG rejected, DaCe auto-optimize 0.98x and DaCe-CPF 114x on
-the GPU, and agent bars with 95\% confidence intervals for GPT-OSS-120B and Qwen3.8-27B: on C 20.6x and 7.92x from
-source, 20.4x and 20.3x from CPF, and on HIP 151x and 88.5x from source, 61.9x and 223x from CPF.}
+\Description{Three panels and a compact horizontal three-stage pipeline stacked top to bottom. (a) Sequential SpMV + Scan input. Below it, a horizontal three-stage chevron strip: 1 Normalize (untile, hoist IVs, expand and distribute), 2 Lift (reduce, scan, bulk, early-exit and compact), and 3 Derive (L1 Subscript, L2 Z3 SMT, L3 isl wavefront), leading to (b) Classified Parallel Form with doall loops, lifted reduction and prefix scan shaded and tagged, and per-loop legality comments. (c) Log-scale speed-up bars over GCC -O3 for CPU compilers, GPU compilers, C agents, and HIP agents.}
 \end{figure}

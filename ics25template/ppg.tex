@@ -10,28 +10,29 @@ as the compiler-internal record of \Cref{tab:outcomes}.
 
 \begin{table}[t]
 \centering
-\small
+\footnotesize
 \tablegridsetup
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabularx}{\linewidth}{@{}>{\RaggedRight\arraybackslash}p{2.6cm}|>{\RaggedRight\arraybackslash}X|>{\RaggedRight\arraybackslash}X@{}}
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.3pt}
+\begin{tabularx}{\linewidth}{@{}lG>{\RaggedRight\arraybackslash}XI>{\RaggedRight\arraybackslash}X@{}}
 \toptable
 Classification & Condition & Evidence attached \\
 \midtable
-Parallel & Conflict-free (\texttt{doall}), associative reduction, or skewed wavefront & Analysis level (subscript test or \SMT), reduction operator, or wavefront skew \\
+Parallel & Conflict-free (\texttt{doall}), associative reduction, or skewed wavefront & Analysis level (subscript or \SMT), reduction op, or wavefront skew \\
 \rowsep
-Conditionally\newline Parallel & Conflict-free under entry guard $P$ & Runtime predicate $P$ \\
+\makecell[tl]{Conditionally\\Parallel} & Conflict-free under entry guard $P$ & Runtime predicate $P$ \\
 \rowsep
-Sequential & \texttt{doall} legality refuted or structural order & Counterexample and dependence kind, or structural cause \\
+Sequential & \texttt{doall} refuted or structural order & Counterexample and dependence kind, or structural cause \\
 \rowsep
-Unknown & Outside \acd, Z3 limit reached, or a conflict only for some parameter values or branches, with no guard found & Cause and unresolved access (sequential fallback) \\
+Unknown & Outside \acd, Z3 limit, or conditional conflict with no guard & Cause and unresolved access (sequential fallback) \\
 \bottable
 \end{tabularx}
-\caption{The four \cpf loop classifications, their conditions, and attached analysis evidence.}
+\caption{The four \cpf loop classifications, conditions, and attached evidence.}
 \label{tab:outcomes}
 \end{table}
 
 \paragraph{Program model}
-Instantiated over \dace \sdfg{}s~\cite{ben-nun_stateful_2020, ziogas_datacentric_python_2021} with our Fortran-to-\sdfg front end, \cpf adapts \soap's per-statement accessed-subset model~\cite{kwasniewski_pebbles_2021} into a target-neutral parallel IR (Figure~\ref{fig:teaser}b). It rests on four constructs. First, non-aliasing multidimensional symbolic arrays avoid
+Instantiated over \dace \sdfg{}s~\cite{ben-nun_stateful_2020, ziogas_datacentric_python_2021} with our Fortran-to-\sdfg front end over Flang's High-Level Fortran IR (HLFIR), \cpf adapts \soap's per-statement accessed-subset model~\cite{kwasniewski_pebbles_2021} into a target-neutral parallel IR (Figure~\ref{fig:teaser}b). It rests on four constructs. First, non-aliasing multidimensional symbolic arrays avoid
 delinearization~\cite{maslov_delinearization_1992, grosser_delinearization_2015} and pointer-provenance
 recovery~\cite{lee_reconciling_2018}, while carrying flow-sensitive array properties such as bounds, monotonicity, and
 injectivity\ifsubmission\else~(\Cref{tab:ir-compare})\fi. Second, statements $A_0[\Phi_0] \leftarrow f(A_1[\Phi_1],
@@ -48,7 +49,7 @@ operators (\code|einsum|, GEMM, contractions, symmetric/rank-$k$ updates, unpivo
 \footnotesize
 \tablegridsetup
 \setlength{\tabcolsep}{1.6pt}
-\begin{tabularx}{\linewidth}{@{}l|cccc|>{\RaggedRight\arraybackslash}X|c@{}}
+\begin{tabularx}{\linewidth}{@{}lGcIcIcIcG>{\RaggedRight\arraybackslash}XIc@{}}
 \toptable
  & Sym. & Indir. & Struct. & Par. & Carried & Legality \\
 IR & shapes & index & loops & loops & state & evidence \\
@@ -67,7 +68,7 @@ Halide~\cite{ragan-kelley_halide_2013} & \featfull & \featfull & \featfull & \fe
 \rowsep
 TensorIR~\cite{feng_tensorir_2023} & \featfull & \featfull & \featfull & \featfull & \featpart{} block R/W, iter.\ axes & \featabsent \\
 \rowsep
-\dace \sdfg~\cite{ben-nun_stateful_2020} & \featfull & \featfull & \featfull & \featfull & \featpart{} memlets, WCR, maps & \featabsent \\
+\dace \sdfg~\cite{ben-nun_stateful_2020} & \featfull & \featfull & \featfull & \featfull & \featpart{} memlets, reductions, maps & \featabsent \\
 \rowsep
 \cpf & \featfull & \featfull & \featfull & \featfull & \featfull{} classifications, guards, fallbacks & \featfull \\
 \bottable
@@ -78,7 +79,7 @@ TensorIR~\cite{feng_tensorir_2023} & \featfull & \featfull & \featfull & \featfu
 \fi
 
 \paragraph{IR preconditions and floating-point contract}
-Four structural preconditions scope \cpf: contiguous arrays of primitive numeric types (without embedded pointers), non-aliasing array arguments, structured loops and branches, and fixed scalar shapes per call. An input is \emph{admissible} when every array access stays in bounds, loop bounds are nonnegative, and the input satisfies these structural preconditions together with any optional caller-declared assumptions (89.0\% of LLR and 92.7\% of scientific-computing loops parallelize with zero assumptions). \cpf separates \emph{program preconditions} (true on every admissible input), \emph{optimization guards} (which select between equivalent loop versions, \Cref{ssec:derive}), and \emph{local facts} (true at one program point). Two programs are \emph{equivalent} when they write the same live-out arrays on every admissible input under relaxed algebraic semantics: on NaN- and infinity-free inputs, \cpf may reassociate recognized reductions and scans, distribute products over sums in affine scans, and replace a Bulk/BLAS operator by an implementation of the same real-valued function (whose blocking or fused multiply-add (FMA) contraction may round differently). It applies no other rewrite that changes rounding, and our evaluation verifies outputs within fixed \texttt{fp64} and \texttt{fp32} tolerances (\Cref{ssec:setup}). Every transformation must preserve these preconditions and update affected classifications.
+Four structural preconditions scope \cpf: contiguous primitive numeric arrays (no embedded pointers), non-aliasing array arguments, structured loops and branches, and fixed scalar shapes per call. An input is \emph{admissible} when accesses stay in bounds, loop bounds are nonnegative, and inputs satisfy these preconditions plus optional caller-declared assumptions (89.0\% of LLR and 92.7\% of scientific-computing loops parallelize with zero assumptions). \cpf separates \emph{program preconditions} (all admissible inputs), \emph{optimization guards} (selecting equivalent versions, \Cref{ssec:derive}), and \emph{local facts} (one program point). Two programs are \emph{equivalent} when they write identical live-out arrays on every admissible input under relaxed algebraic semantics: on NaN- and infinity-free inputs, \cpf may reassociate reductions/scans, distribute products over sums in affine scans, and replace Bulk/BLAS operators by same-real-function implementations (allowing blocking or fused multiply-add (FMA) rounding differences), verified within fixed \texttt{fp64}/\texttt{fp32} tolerances (\Cref{ssec:setup}). Every rewrite preserves these preconditions and updates affected classifications.
 
 \paragraph{Analyzable Control Domain}
 Unlike affine Static Control Parts (SCoPs), the \acd unifies read-only index-array dependence conditions~\cite{pugh_constraint_1998, strout_sparse_2018, mohammadi_extending_2019} into one order-independent IR region. Normalization, semantic lifting, three-tier dependence analysis, and runtime guard synthesis all compose over this region. A side-effect-free loop $L$ lies in the
@@ -103,13 +104,15 @@ Iterations $i \neq i'$ conflict if and only if two dynamic accesses to the same 
 
 Guards are synthesized from two templates whenever a \sat conflict involves a symbolic stride or an indirect write index array. Guards execute once at loop entry without speculation or rollback, running the parallel version when the guard holds and the fallback otherwise (\Cref{ssec:eval-evidence}).
 
+\ifsubmission\else
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figs/cpf-pipeline}
-\caption{Target-neutral Stages 1--3 lower one time step of Figure~\ref{fig:teaser}a into \cpf, separating scalar reuse, reductions, and prefix scans before CPU/GPU specialization or agent lowering (\texttt{row(i)}, \texttt{v}, and \texttt{c} abbreviate \texttt{[row\_ptr[i]:row\_ptr[i+1]]}, \texttt{val}, and \texttt{col}, shown for $1 \le K < N$).}
+\caption{Stages~1--3 lower one time step of Figure~\ref{fig:teaser}a into \cpf before CPU/GPU specialization or agent lowering (\texttt{row(i)}, \texttt{v}, \texttt{c} abbreviate \texttt{[row\_ptr[i]:row\_ptr[i+1]]}, \texttt{val}, \texttt{col}, shown for $1 \le K < N$).}
 \label{fig:pipeline}
 \Description{Diagram of the canonicalization and specialization pipeline from source to CPF and CPU/GPU code.}
 \end{figure*}
+\fi
 
 \paragraph{CPF invariants and rewrite rules}
 After canonicalization (\Cref{sec:canon}), each classification in \Cref{tab:outcomes} lives directly in IR structure as a \texttt{doall} or reduction scope, a guarded branch, or a sequential loop. Downstream consumers rewrite \cpf under three rules:

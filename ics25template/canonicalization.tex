@@ -5,7 +5,7 @@
 
 Prior loop-normalization and auto-parallelization passes (\Cref{tab:blocks}) establish each individual rewrite and
 dependence test. \cpf's canonicalization composes them into three deterministic, target-neutral stages without a
-language model or cost model (\Cref{fig:pipeline}): Stage~1 (\emph{Normalize}), Stage~2 (\emph{Lift}), and Stage~3
+language model or cost model (\ifsubmission Figure~\ref{fig:teaser}\else\Cref{fig:pipeline}\fi): Stage~1 (\emph{Normalize}), Stage~2 (\emph{Lift}), and Stage~3
 (\emph{Derive}), producing an IR whose structure encodes every loop's legality classification and premises for all
 downstream consumers. \emph{Canonicalization} names this fixed rewrite order (with variant convergence measured in \Cref{tab:e5}). Composing per-stage preservation (\Cref{lem:acd-body},
 \Cref{prop:lifting,prop:outcome}, \extref{thm:canon}) establishes output preservation under the preconditions of
@@ -15,8 +15,9 @@ downstream consumers. \emph{Canonicalization} names this fixed rewrite order (wi
 \centering
 \footnotesize
 \tablegridsetup
-\setlength{\tabcolsep}{3pt}
-\begin{tabularx}{\linewidth}{@{}>{\RaggedRight\arraybackslash}p{4.3cm}|>{\RaggedRight\arraybackslash}X@{}}
+\renewcommand{\arraystretch}{1.05}
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabularx}{\linewidth}{@{}>{\RaggedRight\arraybackslash}p{4.3cm}G>{\RaggedRight\arraybackslash}X@{}}
 \toptable
 Building block (prior work) & Evidence retained in \cpf \\
 \midtable
@@ -37,7 +38,7 @@ Runtime inspection and guards~\cite{saltz_runtime_1991, rauchwerger_lrpd_1995, r
 Reduction~\cite{ginsbach_reductions_2017, ginsbach_idl_2018, morihata_semiring_2021} and scan~\cite{blelloch_scans_1989, mytkowicz_data-parallel_2014} recognition & Lifted operators carry their algebraic premises \\
 \bottable
 \end{tabularx}
-\caption{Canonicalization composes established passes (left) into one target-neutral IR (right): instead of discarding analysis results after emitting a single schedule, \cpf records loop classifications, premise provenances, array-copy annotations, and hoisted guards in IR state so later compilers and agents specialize without re-proving legality.}
+\caption{Canonicalization composes established passes (left) into one target-neutral IR (right), retaining loop classifications, premise provenances, copy annotations, and hoisted guards in IR state for downstream compilers and agents.}
 \label{tab:blocks}
 \end{table}
 
@@ -50,7 +51,7 @@ Stages~1 and~2 compose the standard pre-passes and single-nest lifters in \Cref{
     \item \textbf{Statement-level perfect-nest form and post-Stage-3 fusion:} Stage~1 isolates each statement
           $A_0[\Phi_0] \leftarrow f(\dots)$ with its innermost guard inside its own perfect nest so
           \acd conflict queries operate directly on per-statement subsets without manual tiling, unrolling, or fusion
-          artifacts (\Cref{fig:pipeline}). After Stage~3 classifies every loop, a cleanup phase maximally re-fuses
+          artifacts (\ifsubmission Figure~\ref{fig:teaser}\else\Cref{fig:pipeline}\fi). After Stage~3 classifies every loop, a cleanup phase maximally re-fuses
           adjacent \emph{Parallel} loops, contracts private temporaries back into scalars, and hoists loop-invariant
           guards.
     \item \textbf{Priority-ordered algebraic and composite control-flow lifting:} Stage~2 runs in fixed priority order
@@ -93,7 +94,7 @@ if first >= 0:
 \end{lstlisting}
 \end{minipage}
 \includegraphics[width=0.92\linewidth]{figs/microbench-early-break}
-\caption{An early-break loop lowered to parallel \texttt{find\_first} plus scalar capture: its full-scan min-reduction lowering outperforms sequential C on MI300A whenever the first hit is not near the start ($N=64$M, medians of 20 runs, 95\% confidence intervals (CIs)).}
+\caption{Early-break loop lowered to parallel \texttt{find\_first} plus scalar capture: full-scan min-reduction beats sequential C on MI300A unless the first hit is near the start ($N{=}64$M, medians of 20 runs, 95\% confidence intervals (CIs)).}
 \label{fig:s171}
 \Description{Baseline early-break loop and lowered find-first plus scalar capture pseudocode placed side by side above a runtime bar chart comparing sequential C against DaCe-CPF on CPU and GPU with the first hit at 1 percent, 50 percent, 90 percent of N, or absent.}
 \end{figure}
@@ -103,25 +104,26 @@ if first >= 0:
 
 \begin{table}[t]
 \centering
-\small
+\footnotesize
 \tablegridsetup
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabularx}{\linewidth}{@{}l|>{\RaggedRight\arraybackslash}X|>{\RaggedRight\arraybackslash}X|>{\RaggedRight\arraybackslash}X@{}}
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.3pt}
+\begin{tabularx}{\linewidth}{@{}lG>{\RaggedRight\arraybackslash}XI>{\RaggedRight\arraybackslash}XI>{\RaggedRight\arraybackslash}X@{}}
 \toptable
 Level & Loops examined & Analysis & Result \\
 \midtable
-1. Subscript & Affine index expressions & Syntactic, GCD, and linear dependence tests & \emph{Parallel} (\texttt{doall}) when conflict-free \\
+1. Subscript & Affine index expressions & Syntactic, GCD, linear dependence tests & \emph{Parallel} (\texttt{doall}) when conflict-free \\
 \rowsep
-2. \SMT & Remaining polynomial, indirect, or guarded \acd loops & Z3 nonlinear integer and array query (50M-step limit) & \emph{Parallel}, \emph{Conditionally Parallel}, \emph{Sequential}, or \emph{Unknown} \\
+2. \SMT & Polynomial, indirect, or guarded \acd loops & Z3 nonlinear int/array query (50M steps) & \emph{Parallel}, \emph{Cond.\ Parallel}, \emph{Sequential}, \emph{Unknown} \\
 \rowsep
-3. Wavefront & 2D affine nests left \emph{Sequential} by Levels~1--2 & Exact \isl dependences and six candidate skews & Diagonal wavefront when a candidate is legal \\
+3. Wavefront & 2D affine nests left \emph{Sequential} & Exact \isl dependences and six skews & Diagonal wavefront when legal \\
 \bottable
 \end{tabularx}
-\caption{Stage~3 (\emph{Derive}) runs in order from Level~1 to Level~3: fast syntactic tests and \SMT run first so \texttt{doall} loops take precedence, and Level~3 skews only 2D affine nests left \emph{Sequential}.}
+\caption{Stage~3 (\emph{Derive}) runs Levels~1--3 in order so \texttt{doall} proofs take precedence and Level~3 skews only 2D affine nests left \emph{Sequential}.}
 \label{tab:levels}
 \end{table}
 
-Stage~3 (\emph{Derive}) classifies remaining loops in order through the three tiers of \Cref{tab:levels}, preferring \texttt{doall} parallelism before wavefront skewing~\cite{banerjee_dependence_1988, verdoolaege_isl_2010, lamport_parallel_1974, wolf_loop_1991}. Under Level~2 (\SMT), polynomial guards (\code|i*i < N|) and symbolic-stride loops such as Test Suite for Vectorizing Compilers (TSVC)~\cite{callahan_vectorizing_1988, maleki_evaluation_2011} \texttt{s171} (\code|for i in [0:N]: a[i*inc] += b[i]|) resolve via loop versioning or index set splitting (which re-invokes Stage~2 on split sub-ranges). Knowing whether \code|inc != 0| changes the parallel form itself: with the entry guard, \code|inc != 0| runs as a plain \texttt{doall} ($5.4\times$ over sequential C on MI300A CPU, $55.0\times$ on GPU at $N{=}64$M) and \code|inc == 0| lifts to a parallel reduction \code|a[0] += reduce(+, b[0:N])| ($83.2\times$ CPU, $984\times$ GPU), whereas an unguarded build would have to fall back to atomic accumulation. On \texttt{find\_first} (\Cref{fig:s171}), the full-scan min-reduction lowering outperforms sequential C on both CPU and GPU whenever the first hit is not near the start, because it scans all $N$ elements whereas sequential execution stops at the hit. To avoid scanning past an early hit, \dacecpf's CPU emitter lowers \texttt{find\_first} to a chunked cancelling search.
+Stage~3 (\emph{Derive}) classifies remaining loops in order through the three tiers of \Cref{tab:levels}, preferring \texttt{doall} parallelism before wavefront skewing~\cite{banerjee_dependence_1988, verdoolaege_isl_2010, lamport_parallel_1974, wolf_loop_1991}. Under Level~2 (\SMT), polynomial guards (\code|i*i < N|) and symbolic-stride loops such as TSVC~\cite{callahan_vectorizing_1988, maleki_evaluation_2011} \texttt{s171} (\code|for i in [0:N]: a[i*inc] += b[i]|) resolve via loop versioning or index set splitting (which re-invokes Stage~2 on split sub-ranges). Knowing whether \code|inc != 0| changes the parallel form itself: with the entry guard, \code|inc != 0| runs as a plain \texttt{doall} ($5.4\times$ over sequential C on MI300A CPU, $55.0\times$ on GPU at $N{=}64$M) and \code|inc == 0| lifts to a parallel reduction \code|a[0] += reduce(+, b[0:N])| ($83.2\times$ CPU, $984\times$ GPU), whereas an unguarded build would have to fall back to atomic accumulation. On \texttt{find\_first} (\Cref{fig:s171}), the full-scan min-reduction lowering outperforms sequential C on both CPU and GPU whenever the first hit is not near the start, because it scans all $N$ elements whereas sequential execution stops at the hit. To avoid scanning past an early hit, \dacecpf's CPU emitter lowers \texttt{find\_first} to a chunked cancelling search.
 
 \paragraph{Classifications and concrete counterexamples}
 A \sat model becomes a concrete \emph{counterexample} only when it names an admissible run. The model may choose only size parameters (each at least~1), iterations, and read-only guard array entries, with all accesses in bounds and all declared assumptions satisfied. Non-size parameters must conflict for every value, and computed arrays must conflict for every content allowed by their facts. On Figure~\ref{fig:teaser}b's outer time loop, $(N{=}1, T{=}2, K{=}1, t{=}0,1)$ meets these rules, whereas \code|a[i] = a[i-k]| does not (since $k = 0$ has no conflict) and exits guarded or \emph{Unknown}. A counterexample refutes in-place \texttt{doall} execution only: a \emph{Sequential} loop records a witnessed conflict, and consumers may still parallelize it via a scan, privatization, wavefront, or synchronization.

@@ -5,14 +5,18 @@
 \footnotesize
 \tablegridsetup
 \setlength{\tabcolsep}{1.6pt}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l|cccc|cccc@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lGcIcIcIcGcIcIcIc@{}}
 \toptable
- & \multicolumn{4}{c|}{C (24 CPU cores)} & \multicolumn{4}{c}{HIP (GPU)} \\
+ & \multicolumn{4}{cG}{C (24 CPU cores)} & \multicolumn{4}{c}{HIP (GPU)} \\
+\arrayrulecolor{codeln!75}\cline{2-9}\arrayrulecolor{codeln}
 Start & \shortstack{GEM\\Elec.} & \shortstack{QE\\Scat.} & \shortstack{ICON\\VT} & \shortstack{SpMV +\\Scan} & \shortstack{GEM\\Elec.} & \shortstack{QE\\Scat.} & \shortstack{ICON\\VT} & \shortstack{SpMV +\\Scan} \\
 \midtable
 OSS Source & 0.08 & 0.14 & 1.13 & 0.08 & 0.36 & 0.15 & 0.77 & 0.14 \\
+\rowsep
 OSS \cpf & 0.16 & 0.25 & 1.16 & 0.25 & 0.21 & 0.20 & 0.68 & 0.26 \\
+\groupsep
 Qwen Source & 1.50 & 1.52 & 8.85 & 5.53 & 1.50 & 1.58 & 5.94 & 3.88 \\
+\rowsep
 Qwen \cpf & 1.34 & 1.42 & 8.03 & 3.58 & 1.45 & 1.46 & 5.73 & 3.03 \\
 \bottable
 \end{tabular*}
