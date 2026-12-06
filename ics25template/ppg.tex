@@ -2,7 +2,11 @@
 \section{The Classified Parallel Form}
 \label{sec:model}
 
-\cpf decides once, before any target is chosen, whether each loop may run in parallel, records that classification in the structure of the IR, and names in the emitted code the premises each decision rests on. It simplifies compilation and agent tuning along four axes: normalized loop headers remove auxiliary induction variables and negative strides (\Cref{ssec:normalize}), non-aliasing arrays keep overlapping slices explicit, lifted operators replace complex imperative nests, and every loop carries one of four classifications with its runtime guard or sequential fallback (\Cref{tab:outcomes}). Unlike proof-carrying code~\cite{necula_proof-carrying_1997}, \cpf emits no standalone \unsat certificates for an external proof checker: its evidence is the compiler-internal record of \Cref{tab:outcomes}.
+What IR contract lets a compiler discharge loop legality once without knowing the target hardware? \cpf answers this
+question with a target-neutral legality-normalization IR: every loop carries one of four structural classifications
+(\Cref{tab:outcomes}), and program-point premises govern lowering quality and emitted legality comments. Unlike
+proof-carrying code~\cite{necula_proof-carrying_1997}, \cpf emits no external \unsat certificates, keeping its evidence
+as the compiler-internal record of \Cref{tab:outcomes}.
 
 \begin{table}[t]
 \centering
@@ -26,38 +30,22 @@ Unknown & Outside \acd, Z3 limit reached, or a conflict only for some parameter 
 \label{tab:outcomes}
 \end{table}
 
-\paragraph{Core IR components}
-\cpf builds on four core constructs (Figure~\ref{fig:teaser}b):
-\begin{enumerate}[label=(\roman*),topsep=1pt,itemsep=1pt]
-    \item \textbf{Non-aliasing arrays with properties.} Arrays keep multidimensional symbolic shapes, and distinct
-          arrays do not alias under source rules (C \code|restrict|, Fortran arguments). Pointers into one buffer
-          (\code|&A[i]|, \code|&A[2*i]|) stay subsets of one array so dependence analysis decides overlap
-          directly without delinearization~\cite{maslov_delinearization_1992, grosser_delinearization_2015} or
-          pointer-provenance recovery~\cite{lee_reconciling_2018, weber_relaxing_2025} (\Cref{tab:ir-compare}). Array
-          properties record input assumptions such as bounds (\code|0 <= col[k] < N|), monotonicity (\code|row_ptr|), and
-          injectivity (\code|nl|, \Cref{fig:qe-addus}).
-    \item \textbf{Statements and subset edges.} A statement pairs a computation with accessed subsets,
-          $A_0[\Phi_0] \leftarrow f(A_1[\Phi_1], \dots)$ (following dataflow statement models~\cite{kwasniewski_pebbles_2021}), covering affine, polynomial, and indirect subscripts
-          uniformly. Edges carry accessed subsets for data dependences or ordering edges for side effects (I/O,
-          external calls, collective communication). Unconnected side-effect-free nodes run in any order, whereas
-          side-effecting nodes preserve order and keep their directly enclosing loop \emph{Sequential}.
-    \item \textbf{Control-flow scopes and classified loops.} Each nested dataflow scope is a \emph{Branch} or a loop
-          carrying one of the four classifications of \Cref{tab:outcomes}. \emph{Parallel} loops (\texttt{doall},
-          reduction, or wavefront) run in parallel. \emph{Sequential} loops (a witnessed dependence) and \emph{Unknown} loops (outside the \acd, such as
-          uncounted \texttt{while} and unlifted early-exit loops, or unresolved) run in order. A
-          \emph{Conditionally Parallel} loop holds one body with entry guard $P$, lowered via loop versioning
-          (\Cref{sec:specialization}).
-    \item \textbf{Lifted operators.} A fixed catalog of first-class operator nodes with declared parallel evaluation
-          semantics, not calls into external libraries: \emph{Reductions} ($+$, $\times$, $\min$, $\max$,
-          bitwise/logical, conditional, \code|argmin|/\code|argmax|), \emph{Scans} (prefix
-          scans~\cite{blelloch_scans_1989} and affine or finite-state recurrences over $\mathbb{R}$ or
-          $\mathrm{GF}(2)$~\cite{kogge_parallel_1973, ladner_parallel_1980, fisher_scans_1994,
-          mytkowicz_data-parallel_2014}), and \emph{Bulk/BLAS operators} (\code|einsum|, dense linear algebra, FFT,
-          copy, fill, transpose). Stage~2 lifting recognizes these operators in imperative loop nests (\Cref{ssec:lift}).
-\end{enumerate}
+\paragraph{Program model}
+Building on \dace \sdfg{}s~\cite{ben-nun_stateful_2020, ziogas_datacentric_python_2021} and \soap's
+statement-and-subset abstraction~\cite{kwasniewski_pebbles_2021} (originally introduced for I/O lower bounds), \cpf
+adapts that representation into a non-affine legality-normalization IR (Figure~\ref{fig:teaser}b, with our
+Fortran-to-\sdfg front end). It rests on four constructs. First, non-aliasing multidimensional symbolic arrays avoid
+delinearization~\cite{maslov_delinearization_1992, grosser_delinearization_2015} and pointer-provenance
+recovery~\cite{lee_reconciling_2018}, while carrying program-point array properties such as bounds, monotonicity, and
+injectivity\ifsubmission\else~(\Cref{tab:ir-compare})\fi. Second, statements $A_0[\Phi_0] \leftarrow f(A_1[\Phi_1],
+\dots)$ pair computations with affine, polynomial, or indirect accessed subsets, using ordering edges only for side
+effects. Third, structured branches and loops encode the four classifications of \Cref{tab:outcomes} directly in IR
+structure. Fourth, a fixed catalog of parallel lifted operators replaces imperative nests with reductions ($+$,
+$\times$, $\min$, $\max$, bitwise/logical, conditional, \code|argmin|/\code|argmax|), prefix, affine, and finite-state
+scans~\cite{blelloch_scans_1989, kogge_parallel_1973, fisher_scans_1994, mytkowicz_data-parallel_2014}, and Bulk/BLAS
+operators (\code|einsum|, GEMM, contractions, symmetric/rank-$k$ updates, unpivoted LU, copy, fill, transpose).
 
-The \cpf contract is independent of its host IR. Our implementation instantiates it on \dace's Stateful Dataflow multiGraph (\sdfg)~\cite{ben-nun_stateful_2020}, with \dace's NumPy front end~\cite{ziogas_datacentric_python_2021} and our Fortran-to-\sdfg pipeline, adding assumption provenance, per-loop classifications, counterexamples, and \acd analysis.
-
+\ifsubmission\else
 \begin{table}[t]
 \centering
 \footnotesize
@@ -87,36 +75,26 @@ TensorIR~\cite{feng_tensorir_2023} & \featfull & \featfull & \featfull & \featfu
 \cpf & \featfull & \featfull & \featfull & \featfull & \featfull{} classifications, guards, fallbacks & \featfull \\
 \bottable
 \end{tabularx}
-\caption{Scoped IR capabilities: \featfull{} available, \featpart{} partial, \featabsent{} outside the core dialect or path. Carried state is \featpart{} for metadata, hints, regions, or schedules and \featfull{} for a per-loop classification with its runtime guard or sequential fallback. Legality evidence means per-loop premises with provenance, runtime guards, or conflict counterexamples. The columns follow \cpf's own definition: LLVM runtime checks with parallel-access metadata, or PS-PDG~\cite{su_parallel-semantics_2026}, can encode conditional parallelism, but none of these IRs classifies every loop into the four classes of \Cref{tab:outcomes} or names the premises of each decision. LLVM hints parallelism only through unchecked metadata (\texttt{llvm.loop.parallel\_accesses}), \texttt{linalg} indexing maps are affine, and Flang lowers \texttt{do concurrent} to \texttt{fir.do\_concurrent} with locality and reduction operands.}
+\caption{Scoped IR capabilities: \featfull{} available, \featpart{} partial, \featabsent{} outside the core dialect or path. Carried state is \featpart{} for metadata, hints, regions, or schedules and \featfull{} for a per-loop classification with its runtime guard or sequential fallback. Legality evidence means per-loop premises with provenance, runtime guards, or conflict counterexamples.}
 \label{tab:ir-compare}
 \end{table}
+\fi
 
-\paragraph{IR preconditions and admissible inputs}
-Four structural preconditions scope \cpf: dense scalar arrays without embedded pointers, non-aliasing array arguments, structured loops and branches, and fixed symbolic shapes per call. An input is \emph{admissible} when it is error-free (in particular, every access stays inside its array), satisfies these preconditions, respects nonnegative bounds, and satisfies every declared caller assumption. Every correctness claim ranges over all admissible inputs. Three kinds of condition stay apart: \emph{program preconditions} hold on every admissible input, \emph{optimization guards} only select which version of a loop runs (both branches of \Cref{sfig:s171-versioned} are correct, and \code|inc == 0| is as admissible as \code|inc != 0|), and \emph{local facts} hold only at one program point (rewrite rules below). Two programs are \emph{equivalent} when they write the same live-out arrays on every admissible input under \cpf's floating-point contract. The contract is relaxed algebraic semantics: on NaN- and infinity-free inputs, \cpf may reassociate recognized reductions and scans, distribute products over sums in affine scans, and replace a recognized Bulk/BLAS operator by an implementation of the same real-valued function (a tiled kernel, a BLAS or FFT library call), whose blocking, fused multiply-add contraction, or factorization may round differently. It applies no other rewrite that changes rounding. \cpf therefore does not preserve strict IEEE~754 results, and our evaluation checks numerical agreement within fixed \texttt{fp64} and \texttt{fp32} tolerances (\Cref{ssec:setup}). Admissibility is an explicit IR contract, not a given: every transformation that produces or rewrites \cpf state must re-establish each precondition it touches and update the legality evidence on the affected loops and assumptions, from the Fortran-to-\sdfg front end that admits unmodified ICON, CloudSC, and Quantum {ESPRESSO} sources (\Cref{ssec:eval-apps}) to the rewrite rules below.
-
-
-\begin{table}[t]
-\centering
-\small
-\tablegridsetup
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabularx}{\linewidth}{@{}l|>{\RaggedRight\arraybackslash}X|>{\RaggedRight\arraybackslash}X|>{\RaggedRight\arraybackslash}X@{}}
-\toptable
-Level & Loops examined & Analysis & Result \\
-\midtable
-1. Subscript & Affine index expressions & Syntactic, GCD, and linear dependence tests & \emph{Parallel} (\texttt{doall}) when conflict-free \\
-\rowsep
-2. Affine & Sequential 2D affine nests & Exact \isl dependences and six candidate skews & Diagonal wavefront when a candidate is legal \\
-\rowsep
-3. \SMT & Remaining polynomial, indirect, or guarded \acd loops & Z3 nonlinear integer and array query (50M-step limit) & \emph{Parallel}, \emph{Conditionally Parallel}, \emph{Sequential}, or \emph{Unknown} \\
-\bottable
-\end{tabularx}
-\caption{Stage~3 (\emph{Derive}) escalates from syntactic dependence tests to \SMT. Levels~1 and~3 run first, and Level~2 skews only the 2D nests they leave \emph{Sequential}, so \texttt{doall} loops take precedence over wavefronts.}
-\label{tab:levels}
-\end{table}
+\paragraph{IR preconditions and floating-point contract}
+Four structural preconditions scope \cpf: dense scalar arrays without embedded pointers, non-aliasing array arguments, structured loops and branches, and fixed symbolic shapes per call. An input is \emph{admissible} when it is error-free (every access stays in bounds), satisfies these preconditions, respects nonnegative bounds, and satisfies every declared caller assumption. \cpf separates \emph{program preconditions} (true on every admissible input), \emph{optimization guards} (which only select between equivalent loop versions, such as \code|inc != 0| vs.\ \code|inc == 0| in \Cref{sfig:s171-versioned}), and \emph{local facts} (true at one program point). Two programs are \emph{equivalent} when they write the same live-out arrays on every admissible input under relaxed algebraic semantics: on NaN- and infinity-free inputs, \cpf may reassociate recognized reductions and scans, distribute products over sums in affine scans, and replace a Bulk/BLAS operator by an implementation of the same real-valued function (whose blocking or FMA contraction may round differently). It applies no other rewrite that changes rounding, and our evaluation verifies outputs within fixed \texttt{fp64} and \texttt{fp32} tolerances (\Cref{ssec:setup}). Every front end and transformation must preserve these preconditions and update affected classifications.
 
 \paragraph{Analyzable Control Domain}
-To analyze non-affine loops without tracking mutable loop state, \cpf defines the \emph{Analyzable Control Domain (\acd)}. A side-effect-free loop $L$ lies in the \acd when three conditions hold: (i)~$L$ is a counted loop with symbolic bounds $[\mathit{lo}, \mathit{hi})$ and a nonzero step $\mathit{step}$ of known sign (made positive in Stage~1), (ii)~the bounds of $L$ and all enclosed loops, enclosed branch guards, and array subscripts are expressions over unmodified values (parameters, enclosing iterators, read-only arrays, and pure side-effect-free functions), and (iii)~no array or scalar written by $L$ is read by any of those bounds, guards, or subscripts. Normalization (\Cref{ssec:normalize}) converts any \texttt{while} loop with a recognized constant-step counter into a counted loop. Remaining \texttt{while} loops, unlifted early-exit loops, and loops whose step has unknown sign lie outside the \acd and stay \emph{Unknown}, with their sequential fallback. A polyhedral Static Control Part (SCoP) restricts bounds, guards, and subscripts to affine functions. Uninterpreted-function and \SMT dependence analyses already admit read-only index arrays~\cite{pugh_constraint_1998, strout_sparse_2018, mohammadi_extending_2019, mohammadi_sparse_2019}, and the order independence of \Cref{lem:acd-body} is the standard basis of static dependence testing. The \acd states these conditions once for affine, polynomial, and indirect subscripts under branch guards, so the subscript tests, operator lifting, the \SMT query, and runtime guards all decide loops over one domain, and every loop leaves the analysis with one of the four classifications and the premises it used. Loop \code|i| in Figure~\ref{fig:teaser}a, for example, lies in the \acd despite its indirect bounds \code|row_ptr[i]| because \code|row_ptr| is read-only.
+Polyhedral Static Control Parts (SCoPs) restrict loop expressions to affine functions, while prior uninterpreted-function
+and \SMT dependence analyses~\cite{pugh_constraint_1998, strout_sparse_2018, mohammadi_extending_2019} already admit
+read-only index arrays for individual dependence queries. \cpf unifies these conditions into one IR domain, the
+\emph{Analyzable Control Domain (\acd)}, so that normalization, semantic lifting, three-tier dependence analysis, and
+runtime guard synthesis all compose over the same order-independent region. A side-effect-free loop $L$ lies in the
+\acd when: (i)~$L$ is a counted loop over $[\mathit{lo}, \mathit{hi})$ with a nonzero step of known sign (made positive
+in Stage~1), (ii)~all bounds, enclosed branch guards, and array subscripts depend only on values unmodified by $L$
+(parameters, enclosing iterators, read-only arrays, and pure functions), and (iii)~no array or scalar written by $L$ is
+read by any bound, guard, or subscript. Remaining \texttt{while} loops, unlifted early-exit loops, and loops with
+unknown step sign stay outside the \acd as \emph{Unknown}. Loop \code|i| in Figure~\ref{fig:teaser}a lies in the \acd
+despite indirect bounds \code|row_ptr[i]| because \code|row_ptr| is read-only.
 
 Two iterations \emph{conflict} when they access the same array element and at least one access is a write. The \acd ensures that querying for such a conflict does not depend on loop execution order.
 
@@ -128,7 +106,9 @@ Iterations $i \neq i'$ conflict if and only if two dynamic accesses to the same 
 \end{proof}
 
 
-\Cref{lem:acd-body} makes the conflict query well-formed, while Z3~\cite{de_moura_z3_2008} tests, as the \SMT level of \Cref{tab:levels}, whether premises $\Pi$ allow $C_L(\sigma)$ under a resource limit. An \unsat result proves conflict-freedom (\emph{Parallel Loop}). A \textbf{premise} is a condition the proof of a loop rests on, and the premises $\Pi$ come in two kinds. \textbf{Algebraic premises} constrain scalars and sizes, such as \code|inc != 0| or $N \ge 1$. \textbf{Array facts} constrain array contents and enter the query instantiated on the queried access pairs (nondecreasing \code|row_ptr|: $i < i' \implies \texttt{row\_ptr}[i+1] \le \texttt{row\_ptr}[i']$, and injective \code|idx|: $i \neq i' \implies \texttt{idx}[i] \neq \texttt{idx}[i']$). The \textbf{provenance} of a premise records how \cpf discharges it: (i)~\emph{Proven} statically at zero runtime cost~\cite{bhosale_automatic_2021}, (ii)~\emph{Guarded} at entry via $O(1)$ scalar checks or an $O(N+M)$ bitset duplicate check over an index array of length $N$ and codomain size $M$ (\code|inc != 0|, distinct \code|idx|~\cite{saltz_runtime_1991}), or (iii)~\emph{Declared} by the caller or language rules (C \code|restrict|, Fortran non-aliasing, overflow-free indexing, reassociation, distributivity, nondecreasing CSR row pointers, and caller assertions such as line~2 of Figure~\ref{fig:teaser}a). The \textbf{evidence} of a loop is its classification together with its premises and their provenance. Because $\Pi$ instantiates each array property only on the queried pairs, $\Pi$ is weaker than the full input contract. An \unsat result therefore carries over to every admissible input, whereas a \sat model may violate an uninstantiated pair and proves nothing by itself. A \sat result therefore yields a counterexample only under the replay conditions of \Cref{ssec:derive}, and otherwise a runtime guard or \emph{Unknown}. Guards come from two templates, each sufficient for conflict-freedom by construction: a nonzero symbolic stride coefficient makes \code|a[i*inc]| injective, and a duplicate check on an index array makes indirect writes distinct. Each guard reads only live-in scalars and read-only arrays, is evaluated once at loop entry, and falls back to the sequential loop when it fails, with no speculation or rollback. Nondecreasing segment bounds, which confine each iteration of a CSR-style loop to its own segment, are a declared premise: they define which inputs are admissible, and no version of the loop runs on an input that violates them. A guarded loop pays the cost of the guard on every call, and \Cref{ssec:eval-evidence} reports which loops rest on guards and which rest on declared assumptions.
+\Cref{lem:acd-body} makes the conflict query well-formed, while Z3~\cite{de_moura_z3_2008} tests whether premises $\Pi$ allow $C_L(\sigma)$ under a 50M-step limit (\Cref{tab:levels}). An \unsat result proves conflict-freedom (\emph{Parallel}). Premises $\Pi$ comprise \textbf{algebraic premises} over scalars (\code|inc != 0|, $N \ge 1$) and \textbf{array facts} instantiated on the queried access pairs (nondecreasing \code|row_ptr|: $i < i' \implies \texttt{row\_ptr}[i+1] \le \texttt{row\_ptr}[i']$, and injective \code|idx|: $i \neq i' \implies \texttt{idx}[i] \neq \texttt{idx}[i']$). Each premise carries a \textbf{provenance}: (i)~\emph{Proven} statically at zero runtime cost~\cite{bhosale_automatic_2021}, (ii)~\emph{Guarded} at entry via an $O(1)$ scalar check or an $O(N+M)$ bitset duplicate check over an index array of length $N$ and codomain size $M$~\cite{saltz_runtime_1991}, or (iii)~\emph{Declared} by the caller or language preconditions (overflow-free indexing, nondecreasing CSR row pointers, or caller assertions such as line~2 of Figure~\ref{fig:teaser}a). Because $\Pi$ instantiates array facts only on queried pairs, an \unsat verdict holds on every admissible input, whereas a \sat model yields a counterexample only under the replay conditions of \Cref{ssec:derive} and otherwise triggers guard synthesis or \emph{Unknown}.
+
+Guards are synthesized from two templates whenever a \sat conflict involves a symbolic stride (proposing \code|inc != 0|) or an indirect write index array (proposing an $O(N+M)$ bitset duplicate check). Each candidate guard $G$ must read only live-in scalars and read-only arrays without trapping, and Stage~3 confirms via a second Z3 query that $\Pi \land G \land C_L$ is \unsat before emitting a \emph{Conditionally Parallel} loop. Guards execute once at loop entry and fall back sequentially without speculation or rollback, though the check can outweigh parallelism on tiny inner loops (\Cref{ssec:eval-evidence}).
 
 \begin{figure*}[t]
 \centering
@@ -139,11 +119,10 @@ Iterations $i \neq i'$ conflict if and only if two dynamic accesses to the same 
 \end{figure*}
 
 \paragraph{CPF invariants and rewrite rules}
-After canonicalization (\Cref{sec:canon}) and dead-code elimination, a graph is in \cpf when (i)~remaining orderings are true \raw dependences, \war/\waw outside array renaming, structural control, or unresolved sequential fallbacks, (ii)~every loop carries a classification of \Cref{tab:outcomes} with evidence, and (iii)~lifted operators satisfy their side conditions. The classification lives in the structure of the IR, not in annotations beside it: a \emph{Parallel} loop is a \texttt{doall} scope, a reduction writes through an associative write-conflict resolution, a \emph{Conditionally Parallel} loop is a branch on $P$ whose other side holds the sequential loop, and \emph{Sequential} and \emph{Unknown} loops stay pinned sequential. A later rewrite therefore keeps a classification exactly when it respects the dataflow semantics of these constructs, and consumers may keep rewriting \cpf under three rules.
+After canonicalization (\Cref{sec:canon}), every loop's classification lives in the IR structure: a \emph{Parallel} loop is a \texttt{doall} scope or associative reduction, a \emph{Conditionally Parallel} loop is a branch on $P$ with its sequential fallback, and \emph{Sequential} and \emph{Unknown} loops stay pinned sequential. Downstream consumers rewrite \cpf under three rules:
 \begin{itemize}[topsep=1pt,itemsep=1pt]
-    \item \textbf{Kept:} thread/block mapping, strip-mining of \texttt{doall} and reduction axes, parallel interchange, and tiling of wavefronts along their skew move the parallel scopes without changing them.
-    \item \textbf{Re-classified:} fusion (conjoining entry guards) and sequential interchange first check that the rewrite preserves the computation (fusion refuses a fusion-preventing dependence, such as a second loop reading \code|A[i+1]| that the first loop writes in a later iteration, and interchange refuses a reversed dependence direction) and then run Stage~3 again on the loops they produce.
-    \item \textbf{Re-derived:} premises and counterexamples are not stored beside the loop. Emission derives them again from the current subscripts and facts, so after a layout or subscript rewrite the emitted code names the premises of the rewritten subscripts.
+    \item \textbf{Kept:} thread/block mapping, strip-mining of \texttt{doall} and reduction axes, parallel interchange, and wavefront tiling move parallel scopes without altering them.
+    \item \textbf{Re-classified:} fusion (conjoining entry guards) and sequential interchange check legality first (refusing fusion-preventing dependences or reversed dependence directions) and then re-run Stage~3 on the resulting loops.
+    \item \textbf{Re-derived:} premises and counterexamples are re-derived at emission from the current subscripts and facts, so layout or subscript rewrites cannot leave stale comments.
 \end{itemize}
-Each array fact holds at a program point, not for an array object. A declared fact holds on entry to the program, and \cpf applies it to a loop only when the loop's entry is reached from the program entry along a single path of blocks none of which writes the array. A loop nested in another loop reaches its entry from the enclosing body's back edge as well, so inside a loop \cpf applies a declared fact only when the program writes the array nowhere. After a write, only a fact that the writer itself establishes holds, with its side conditions checked by the solver: a scatter after a constant fill makes the entries distinct apart from the fill value when the stored value is injective in the iterator and never equals the fill constant, and a prefix scan makes an array nondecreasing when every increment is nonnegative. Symbolic parameters stay fixed per call (\Cref{sec:model}), and a fact over them therefore cannot go stale inside a call.
-When \cpf lowers to C, CUDA, or HIP, per-loop legality comments summarize this evidence, and in our agent studies (\Cref{sec:agents}) an external numerical judge validates agent submissions on held-out fuzzed inputs.
+Each array fact holds at a program point, not globally on an array object. A declared fact holds at entry and applies to a loop only when the loop is reached along a write-free path from program entry (so inside an enclosing loop, only if the program never writes the array). After a write, only facts established by the writer itself hold, with side conditions checked by Z3 (for example, an injective scatter after a constant fill, or a prefix scan with nonnegative increments). Symbolic parameters stay fixed per call and therefore never go stale.

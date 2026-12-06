@@ -11,8 +11,7 @@ Halide~\cite{ragan-kelley_halide_2013}, Tiramisu~\cite{baghdadi_tiramisu_2019}, 
 ikarashi_exo2_2025}, and RISE/ELEVATE~\cite{hagedorn_rise_2020} decouple algorithms from user-written schedules. Unlike
 affine parallelizers emitting one fixed build (rejecting 27\%--52\% of LLR kernels), manual scheduling languages, or
 production compilers sensitive to source phrasing~\cite{gong_stability_2018, theodoridis_refined_2024}, \cpf derives a
-target-neutral parallel form automatically. Tr\"umper et al.\ normalize SDFG loop nests before
-scheduling~\cite{trumper_normalization_2025}, and \cpf adds non-affine \acd classification and persistent evidence.
+target-neutral parallel form automatically. \soap~\cite{kwasniewski_pebbles_2021} models statement subsets for I/O lower bounds, and Tr\"umper et al.\ normalize \sdfg loop nests syntactically before scheduling~\cite{trumper_normalization_2025}. \cpf pairs a statement-and-subset normal form with non-affine \acd classification, operator lifting, and premise-driven lowering (gaining $3.87\times$ CPU and $8.44\times$ GPU beyond Stage~1 normalization alone on GH200).
 
 \paragraph{Parallel IRs and analysis evidence}
 Parallel IRs~\cite{pdg, sarkar_parallel_1994, schardl_tapir_2017}, MLIR dialects~\cite{lattner_mlir_2021,
@@ -34,13 +33,7 @@ control~\cite{benabderrahmane_polyhedral_2010}, while sparse polyhedral~\cite{st
 \SMT/array-property~\cite{mohammadi_sparse_2019, mohammadi_extending_2019, bhosale_automatic_2021,
 bhosale_recurrence_2024}, and inspector-executor methods~\cite{saltz_runtime_1991, rauchwerger_lrpd_1995,
 rus_hybrid_2003} handle indirect accesses on GPUs~\cite{liew_sound_2024}, CPUs, or pure data-parallel
-programs~\cite{hinnerskov_verifying_2026}. These analyses prove, infer, or check index-array properties for one parallelization decision, and Polly's
-optimistic assumptions become a runtime check consumed by one pass~\cite{doerfert_optimistic_2017}. \cpf reuses their query forms and differs in coverage and in what follows. Subscript tests, operator lifting, \SMT
-queries, and runtime guards decide every loop over one domain, so each loop leaves the analysis \emph{Parallel},
-\emph{Conditionally Parallel}, \emph{Sequential} with a counterexample, or \emph{Unknown} with its unresolved access.
-The classification is held in the IR structure for every later pass and backend on CPUs and GPUs, the premises keep
-their provenance (proven, guarded, or declared), and compilers and backends consume them during lowering, whereas
-agents receive the code lowered with them.
+programs~\cite{hinnerskov_verifying_2026}. These analyses prove, infer, or check index-array properties for individual parallelization decisions, and Polly turns optimistic assumptions into a runtime check for one pass~\cite{doerfert_optimistic_2017}. \cpf reuses these query forms but unifies subscript tests, operator lifting, \SMT queries, and runtime guards over one non-affine domain so every loop leaves canonicalization structurally classified, with program-point premises governing lowering quality across CPUs, GPUs, and emitted agent code.
 
 \paragraph{Coding agents for performance optimization}
 Agent benchmarks measure correctness, speed, variance, and token cost~\cite{ouyang_kernelbench_2025,

@@ -2,7 +2,18 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-Deciding once, before any target is chosen, whether each loop may run in parallel, holding that classification in the IR structure, and naming the premises behind it
-lets compilers and coding agents start from the same parallel form instead of rediscovering it. \cpf builds this form over
-non-aliasing arrays, lifted operators, and non-affine \acd analysis, and on our kernels it makes performance less
-sensitive to how a program is written and which compiler or model reads it. Lowering through \cpf cuts the single-thread worst-to-best runtime ratio of equivalent source variants under five C compilers from $1.76\times$--$1.81\times$ to $1.05\times$--$1.14\times$, feeds evidence-aware CPU and GPU auto-optimization in \dacecpf, admits unmodified production Fortran codes, and gives coding agents numerically validated parallel code before hardware tuning starts. The premises decide the quality of that parallel code: without the injectivity of an index array, a scatter that runs as owner-computes code must fall back to a reduction. Agents tuning code guided by compiler remarks, and agents on hardware of other vendors, remain to be compared.
+Loop parallelism legality and its input premises are properties of a program and its admissible inputs, not of the
+target hardware. \cpf turns that observation into a target-neutral legality-normalization IR: it pairs
+statement-and-subset normalization with the non-affine \acd, semantic lifting, and four-way structural loop
+classification so compilers and coding agents start from one classified parallel form instead of rediscovering legality
+separately. Across five unmodified C compilers, heterogeneous CPU/GPU auto-optimization in \dacecpf, three unmodified
+production Fortran codes, and coding agents, deciding legality once removes sensitivity to source phrasing, drives
+multi-fold speed-ups beyond syntactic loop-nest normalization alone, and lifts weaker agent models.
+
+Our ablations also show a broader lesson for parallel IR design: retaining program-point premises governs the
+\emph{quality} of parallel code, not only whether a loop parallelizes. Static parallel loop coverage stays unchanged
+when declared array facts are dropped, yet losing owner-computes schedules and zero-cost static proofs costs orders of
+magnitude at runtime on irregular scatters. Within the scope of our tested platforms (MI300A, GH200, EPYC~7742) and
+open-weight models, \cpf establishes a clean division of labor between deterministic compiler legality analysis and
+downstream hardware tuning. Interactive compiler-checked agent edits on \cpf, remark-guided agent comparisons, and
+hardware of other vendors remain future work.
