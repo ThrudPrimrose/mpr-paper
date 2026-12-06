@@ -327,7 +327,7 @@ model reads it. We introduce the Classified Parallel Form (\cpf), a parallel for
 operators in which every loop is classified as parallel, conditionally parallel, sequential, or unknown, and the
 emitted code names the premises each decision rests on (input assumptions, runtime guards, and counterexamples refuting
 parallelism). A deterministic \emph{Normalize $\to$ Lift $\to$ Derive} pipeline maps sequential loops to \cpf via the
-non-affine Analyzable Control Domain (\acd) and \SMT conflict queries. The \acd, operator lifting, and runtime guards expose parallel loops that affine analysis leaves sequential in \pending{E-A affine-only: kernels of 262 LLR and 179 SciComp}. On \nLLR{} loop-level reasoning kernels on AMD Instinct MI300A,
+non-affine Analyzable Control Domain (\acd) and \SMT conflict queries. The \acd, operator lifting, and runtime guards expose parallel loops that affine analysis leaves sequential in 11 loop-level reasoning and 27 scientific-computing kernels (12 and 99 loops). On \nLLR{} loop-level reasoning kernels on AMD Instinct MI300A,
 \dacecpf (a \cpf-driven auto-optimizer built on \dace) reaches $4.95\times$ CPU and $43.7\times$ GPU geometric-mean
 speed-ups over 24-core Numba, reaching $0.89\times$ of hand-tuned Triton reference kernels on the GPU.
 Five C compilers on \cpf-lowered C cut the single-thread worst-to-best runtime ratio across \nVariants{} equivalent source
