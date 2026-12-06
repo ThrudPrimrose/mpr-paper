@@ -100,19 +100,20 @@ As a result, equivalent source variants run $1.76\times$--$1.81\times$ apart und
 
 Our insight is that loop parallelism legality and its premises depend on the program and its admissible inputs rather than target hardware. Prior work supplies the
 individual ingredients: \soap~\cite{kwasniewski_pebbles_2021} models per-statement accessed subsets for I/O lower
-bounds, loop-nest normalization~\cite{trumper_normalization_2025} canonicalizes affine Stateful Dataflow Multigraph (\sdfg) loop structure before
+bounds, loop-nest normalization~\cite{trumper_normalization_2025} canonicalizes affine LLVM IR loop structure before
 scheduling, uninterpreted-function and Satisfiability Modulo Theories (\SMT) analyses~\cite{pugh_constraint_1998, mohammadi_extending_2019,
 bhosale_automatic_2021} test non-affine dependences per loop, and optimistic guards~\cite{doerfert_optimistic_2017}
-version individual loops. We unify these ingredients into the Classified Parallel Form (\cpf), a target-neutral parallel IR, and implement \cpf alongside a CPU/GPU optimization backend (\dacecpf) inside \dace~\cite{ben-nun_stateful_2020, calotoiu_lifting_2022}, a data-centric parallel compiler built on \sdfg{}s (\Cref{sec:model}). \cpf discharges parallelism legality once before any target is chosen via a deterministic \emph{Normalize $\to$ Lift $\to$ Derive} pipeline over per-statement accessed subsets and the non-affine \emph{Analyzable Control Domain (\acd)} (\Cref{sec:canon}, \Cref{tab:blocks}), then feeds unmodified C compilers, \dacecpf (\Cref{sec:specialization}), and coding agents (\Cref{sec:agents}). This paper makes three contributions:
+version individual loops. We unify these ingredients into the Classified Parallel Form (\cpf), an evidence-carrying, target-neutral parallel IR, and implement \cpf alongside a CPU/GPU optimization backend (\dacecpf) inside \dace~\cite{ben-nun_stateful_2020, calotoiu_lifting_2022}, a data-centric parallel compiler built on Stateful Dataflow Multigraphs (\sdfg{}s) (\Cref{sec:model}). \cpf discharges parallelism legality once before any target is chosen via a deterministic \emph{Normalize $\to$ Lift $\to$ Derive} pipeline over per-statement accessed subsets and the non-affine \emph{Analyzable Control Domain (\acd)} (\Cref{sec:canon}, \Cref{tab:blocks}), then feeds unmodified C compilers, \dacecpf (\Cref{sec:specialization}), and coding agents (\Cref{sec:agents}). This paper makes three contributions:
 \begin{enumerate}[label=(\roman*),topsep=1pt,itemsep=1pt]
     \item \textbf{Premise-driven structural classification governing lowered code quality} (\Cref{sec:model,ssec:eval-evidence}):
           four-way structural loop classifications and flow-sensitive premises tagged by provenance (\emph{Proven},
-          \emph{Guarded}, \emph{Declared}) determine whether lowering produces owner-computes maps and zero-cost static
-          proofs over atomic reductions or runtime guards (turning 90\% of guarded loop from loop-level reasoning benchmarks \pending{Add tsvc as example?} into static
-          proofs, avoiding up to $17.9\times$ CPU and $2{,}287\times$ GPU slowdown.
+          \emph{Guarded}, \emph{Declared}) prove 89.0\% of loop-level reasoning (LLR, e.g., TSVC) and 92.7\% of
+          scientific-computing loops parallel even with all premises and guards disabled, while retained facts turn 90\%
+          of guarded LLR loops into zero-cost static proofs and avoid up to $17.9\times$ CPU and $2{,}287\times$ GPU
+          slowdown on QE scatter.
     \item \textbf{Target-neutral legality classification over accessed subsets and the non-affine \acd}
           (\Cref{sec:model,sec:canon,sec:specialization}, \Cref{fig:s171}): per-statement accessed subsets,
-          order-independent \acd conflict queries, composite lifting, and loop versioning expose 12 loop-level reasoning (LLR) and 88
+          order-independent \acd conflict queries, composite lifting, and loop versioning expose 12 LLR and 88
           scientific-computing parallel loops missed by affine tests, add $3.87\times$ CPU and $8.44\times$ GPU beyond
           Stage~1 normalization on GH200, and save $41.1\%$ of total CPU+GPU pipeline time across \nSciComp{}
           scientific-computing kernels.
