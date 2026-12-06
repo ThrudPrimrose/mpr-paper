@@ -6,8 +6,8 @@ Every \acd loop query is a first-order formula whose truth on any fixed admissib
 order. The proofs assume the model of
 \Cref{sec:model} (non-aliasing arrays, structured loops and branches, overflow-free index arithmetic, and
 admissible inputs) and sound \unsat answers and models from Z3~\cite{de_moura_z3_2008}.
-\Cref{lem:levels,lem:renaming,lem:split} restate classical results for this model. \Cref{prop:outcome,prop:lifting} are
-proved in \Cref{app:outcome,app:lifting}, and \Cref{lem:acd,lem:chunks} are specific to \cpf.
+\Cref{lem:levels,lem:renaming,lem:split} restate classical results for this model. Expanded proofs of \Cref{thm:soundness} appear
+in \Cref{app:outcome,app:lifting}, and \Cref{lem:acd,lem:chunks} are specific to \cpf.
 
 \subsection{The Analyzable Control Domain and Its Queries}
 \label{app:queries}
@@ -66,7 +66,7 @@ the loop's start and step proves the two subscripts disjoint~\cite{banerjee_depe
 $i-i'$, combined with subscript equality, forces $i=i'$. Equality then holds
 only for equal iterations. Each makes the pair's disjunct of $C_L$ false for $i \ne i'$. Level~2 passes the
 remaining pairs to the solver and marks the loop parallel only when every pair is \unsat. Level~3 derives a wavefront
-instead of an independent \texttt{doall}, and the wavefront case of \Cref{prop:outcome}'s proof establishes the Parallel
+instead of an independent \texttt{doall}, and the wavefront case of \Cref{thm:soundness} establishes the Parallel
 classification for points on each diagonal.
 \end{proof}
 
@@ -76,7 +76,7 @@ C99/Fortran truncated \code|/| and \code|%| with exact sign-aware truncation-tow
 injectivity enter as quantifier-free pairwise instantiations on the queried access pairs, and a guarded injectivity
 premise costs an $O(N{+}M)$ bitset check over codomain size $M$.
 
-\subsection{Proof of \texorpdfstring{\Cref{prop:outcome}}{Proposition 2}}
+\subsection{Expanded Outcome Proof for \texorpdfstring{\Cref{thm:soundness}}{Theorem 1}}
 \label{app:outcome}
 
 \begin{proof}
@@ -160,11 +160,11 @@ headers over that sequence.
 Loop interchange requires dependence vectors to stay lexicographically positive and parallelism to be preserved. Array
 renaming and index set splitting preserve outputs by \Cref{lem:renaming,lem:split}. Loop distribution preserves outputs
 because its statement graph keeps every pair its tests cannot separate~\cite{wolfe_optimizing_1990}. Lifting preserves
-outputs by \Cref{prop:lifting}. The classifications and loop fusion preserve outputs by \Cref{prop:outcome}, since loop fusion
+outputs by the lifting case of \Cref{thm:soundness}. The classifications and loop fusion preserve outputs by the Stage~3 case of \Cref{thm:soundness}, since loop fusion
 applies only when the fused loop's conflict query is \unsat.
 \end{proof}
 
-\subsection{Proof of \texorpdfstring{\Cref{prop:lifting}}{Proposition 1}}
+\subsection{Expanded Lifting Proof for \texorpdfstring{\Cref{thm:soundness}}{Theorem 1}}
 \label{app:lifting}
 
 \begin{proof}

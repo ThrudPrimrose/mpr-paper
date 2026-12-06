@@ -9,23 +9,23 @@
 \toptable
 Runs & Cell & With comments & Without comments \\
 \midtable
-\multirow{4}{*}{\texttt{llr40}} & OSS C & 40/40, $2.86\times$ (2.86$\times$) & 39/40, $3.00\times$ (3.08$\times$) \\
+\multirow{4}{*}{\texttt{llr40}} & OSS C & 40/40, $2.86\times$ & 39/40, $3.08\times$ \\
 \arrayrulecolor{codeln!65}\cline{2-4}\arrayrulecolor{codeln}
- & Qwen C & 40/40, $3.39\times$ (3.39$\times$) & 37/40, $3.15\times$ (3.46$\times$) \\
+ & Qwen C & 40/40, $3.39\times$ & 37/40, $3.46\times$ \\
 \arrayrulecolor{codeln!65}\cline{2-4}\arrayrulecolor{codeln}
- & OSS HIP & 40/40, $33.9\times$ (33.9$\times$) & 39/40, $30.3\times$ (33.1$\times$) \\
+ & OSS HIP & 40/40, $33.9\times$ & 39/40, $33.1\times$ \\
 \arrayrulecolor{codeln!65}\cline{2-4}\arrayrulecolor{codeln}
- & Qwen HIP & 38/40, $48.0\times$ (58.9$\times$) & 39/40, $46.8\times$ (51.7$\times$) \\
+ & Qwen HIP & 38/40, $58.9\times$ & 39/40, $51.7\times$ \\
 \groupsep
-\multirow{4}{*}{\shortstack[l]{Assumptions on\\OSS}} & GEM C & 19/20, $3.11\times$ (3.30$\times$) & 19/20, $3.25\times$ (3.46$\times$) \\
+\multirow{4}{*}{\shortstack[l]{Assumptions on\\OSS}} & GEM C & 19/20, $3.30\times$ & 19/20, $3.46\times$ \\
 \arrayrulecolor{codeln!65}\cline{2-4}\arrayrulecolor{codeln}
- & QE Scat. C & 19/20, $8.93\times$ (10.0$\times$) & 20/20, $9.54\times$ (9.54$\times$) \\
+ & QE Scat. C & 19/20, $10.0\times$ & 20/20, $9.54\times$ \\
 \arrayrulecolor{codeln!65}\cline{2-4}\arrayrulecolor{codeln}
- & GEM HIP & 12/20, $10.2\times$ (47.7$\times$) & 17/20, $26.3\times$ (46.8$\times$) \\
+ & GEM HIP & 12/20, $47.7\times$ & 17/20, $46.8\times$ \\
 \arrayrulecolor{codeln!65}\cline{2-4}\arrayrulecolor{codeln}
- & QE Scat. HIP & 20/20, $233\times$ (233$\times$) & 18/20, $146\times$ (253$\times$) \\
+ & QE Scat. HIP & 20/20, $233\times$ & 18/20, $253\times$ \\
 \bottable
 \end{tabular*}
-\caption{Agent runs from \cpf with vs.\ without legality comments (40 \texttt{llr40} kernels, 20 assumptions-on runs each, OSS = GPT-OSS-120B, Qwen = Qwen3.8-27B): solved runs, all-runs geomean, and (solved-only geomean).}
+\caption{Agent runs from \cpf with vs.\ without legality comments (40 \texttt{llr40} kernels, 20 assumptions-on runs each, OSS = GPT-OSS-120B, Qwen = Qwen3.8-27B): solve rate and pass-to-pass solved-run geometric-mean speed-up.}
 \label{tab:e3-comments}
 \end{table}
