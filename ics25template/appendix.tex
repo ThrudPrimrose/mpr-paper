@@ -44,9 +44,13 @@ $\sigma$ states. Such a loop lies outside the \acd and stays \emph{Unknown}.
 With premises $\Pi$ (the predicates checked at entry, declared preconditions, properties derived statically from the producing code,
 and the predicate of a \emph{Conditionally Parallel} version), the stage asks three queries. The \emph{conflict query}
 $\exists \sigma.\; \Pi(\sigma) \land C_L(\sigma)$ makes $L$ \emph{Parallel} when \unsat. The \emph{reduction query} is the
-conflict query without the accesses to accumulators matched by the \texttt{Reduce} rules. The \emph{counterexample query} keeps only the accesses that
-run on every iteration and whose subscripts and bounds name iteration variables and sizes. A model gives sizes and two
-conflicting iterations refuting unrestricted \texttt{doall} legality.
+conflict query without the accesses to accumulators matched by the \texttt{Reduce} rules. The \emph{counterexample query} is the conflict query restricted to what a concrete run can fix. Its free variables
+are the two iterations, size parameters (each at least~1), and the elements of input arrays that the two accesses'
+guards read. Each access holds under its own guard, both accesses lie inside the array extents, no write of the same
+iteration overwrites the element before the later access, and the model satisfies every declared assumption on the
+chosen elements. A parameter other than a size enters only when the conflict holds for every value of it, and an
+array the program computes before the loop only when the conflict holds for every content its facts allow. A model
+gives sizes, guard-array elements, and two conflicting iterations refuting unrestricted \texttt{doall} legality.
 
 \subsection{Soundness of the Levels}
 \label{app:levels}
@@ -66,6 +70,12 @@ instead of an independent \texttt{doall}, and the wavefront case of \Cref{prop:o
 classification for points on each diagonal.
 \end{proof}
 
+\emph{Level~3 encoding.} Level~3 encodes each query over mathematical integers and integer-indexed Z3 arrays under
+Z3's deterministic step limit (\texttt{rlimit}). The encoding relies on declared overflow-free indexing and models
+C99/Fortran truncated \code|/| and \code|%| with exact sign-aware truncation-toward-zero constraints. Monotonicity and
+injectivity enter as quantifier-free pairwise instantiations on the queried access pairs, and a guarded injectivity
+premise costs an $O(N{+}M)$ bitset check over codomain size $M$.
+
 \subsection{Proof of \texorpdfstring{\Cref{prop:outcome}}{Proposition 2}}
 \label{app:outcome}
 
@@ -82,12 +92,17 @@ observed. That value folds the iterations' contributions with a recognized assoc
 association therefore yields it up to reassociation.
 \emph{Conditionally Parallel.} The entry check evaluates the predicate on the input. If it holds, the conflict query with
 the predicate as a premise is \unsat and the parallel case applies. Otherwise, the original loop runs.
-\emph{Sequential.} A model of the counterexample query gives sizes and iterations $i \ne i'$ whose accesses reach one
-element, one of them a write. Those accesses run on every iteration and their subscripts depend only on iteration
-variables and sizes. Whenever both iterations run, both accesses then reach that element, refuting unrestricted \texttt{doall}
-legality. The two matched patterns (constant-offset array and loop-carried scalar dependences) admit only accesses and assignments outside
-every branch: a write and a read whose subscripts differ by a constant in $i$ reach one element in iterations separated
-by that constant, and a symbol assigned on every iteration is read by the next one.
+\emph{Sequential.} A model of the counterexample query gives sizes, guard-array elements, and iterations $i \ne i'$
+whose accesses reach one element, one of them a write. An input with these sizes and elements is admissible: every
+access stays inside its array by the input contract of \Cref{sec:model}, the remaining elements of each guard array
+are filled to satisfy its declared facts (nondecreasing, nonnegative, and injective facts extend from the chosen
+elements when the array's value range is not bounded by its length, and the solver checks the facts on the chosen
+pairs), and every other parameter or computed array conflicts for each of its values. On that input both guards hold,
+both iterations run, and both accesses reach the element, refuting unrestricted \texttt{doall} legality. The two matched
+patterns (constant-offset array and loop-carried scalar dependences) admit only accesses and assignments outside every
+branch: a write and a read whose subscripts differ by a constant $c$ in $i$ reach one element in iterations $c$ apart
+when the step divides $c$ and the trip count exceeds $c/\mathit{step}$, and a symbol assigned on every iteration is
+read by the next one when the loop runs at least two iterations.
 \emph{Unknown.} When a loop lies outside the \acd or no classification is decided within budget, it keeps its
 sequential fallback, which trivially preserves outputs.
 \end{proof}
@@ -106,14 +121,15 @@ schedule $d = i + w$.
 \Cref{lem:renaming} restates privatization and array renaming~\cite{tu_automatic_1994} for reads that look ahead.
 
 \begin{lemma}[Array renaming]\label[lemma]{lem:renaming}
-If no iteration before $i$ writes the element $X[\psi(i)]$ that iteration $i$ reads, reading it from a copy of $X$
-taken before $L$ preserves the outputs.
+If neither an iteration before $i$ nor a statement of iteration $i$ that runs before the read writes the element
+$X[\psi(i)]$ that iteration $i$ reads, reading it from a copy of $X$ taken before $L$ preserves the outputs.
 \end{lemma}
 
 \begin{proof}
 The sequential read of iteration $i$ sees the value held before $L$, which the copy holds. For a read at
-$\psi(i) = i + K$ against the writes $X[i']$, the hypothesis holds when $K \ge 0$. The emitted guard requires $K \ge 1$,
-since $K=0$ is the same-iteration case and needs no renaming. Scalar expansion is the case of a scalar written before it
+$\psi(i) = i + K$ against the writes $X[i']$, earlier iterations write only $X[i']$ with $i' < i \le i + K$ when
+$K \ge 1$, and the emitted guard requires $K \ge 1$. The case $K = 0$ reads the element its own iteration writes, so the
+hypothesis holds only when the read precedes the write in the body, and the rewrite then needs no copy. Scalar expansion is the case of a scalar written before it
 is read in every iteration.
 \end{proof}
 
@@ -130,8 +146,9 @@ $i \ge K$ satisfies $i^2 \ge N$ (guard false).
 \end{proof}
 
 \begin{theorem}\label[theorem]{thm:canon}
-On every admissible input, canonicalization preserves the observable outputs under the equivalence of
-\Cref{sec:model}.
+On every admissible input, canonicalization (Stages~1--3 with fusion and contraction) preserves the observable outputs
+under the equivalence of \Cref{sec:model}. The theorem covers this fixed pipeline. Rewrites applied after
+canonicalization follow the rules of \Cref{sec:model} and are outside its scope.
 \end{theorem}
 
 \begin{proof}
@@ -152,7 +169,8 @@ applies only when the fused loop's conflict query is \unsat.
 
 \begin{proof}
 For the three core library-operator families and two composite control-flow rewrites in \Cref{ssec:lift}, ``equal''
-means equal up to reassociation of the recognized operators.
+means equal under the floating-point contract of \Cref{sec:model}: up to reassociation of the recognized operators,
+distribution of products over sums in affine scans, and, for Bulk/BLAS operators, equal as real-valued functions.
 \emph{Reduce.} The contributions do not read the accumulator, which is read nowhere else. The loop's value is therefore
 $x_s \oplus a_1 \oplus \dots \oplus a_n$ in some bracketing, equal to every other. A conditional accumulation adds the
 identity where its test fails, which the rule makes safe by requiring a total (defined on every admissible input) and
@@ -168,13 +186,16 @@ associative~\cite{kogge_parallel_1973, fisher_scans_1994, mytkowicz_data-paralle
 compositions stay within a finite table of end states or an affine map over $\mathbb{R}$ or $\mathrm{GF}(2)$. Block
 summaries (per-block state-transition functions) thus compose in order.
 \emph{Bulk and library array operators.} The symbolic check verifies that every stored element equals the operator's
-definition over values no iteration changes. Loop and operator therefore compute the same function.
+definition over values no iteration changes. Loop and operator therefore compute the same real-valued function, and
+an implementation of the operator may round differently, as the contract permits.
 \emph{Composite rewrites.} For \emph{find-first}, the exit predicate reads nothing the loop writes and is
 side-effect-free and memory-safe over $[0, N)$. The first hit is thus the minimum firing index over fixed values. If the prefix iterations are conflict-free, the bounded \emph{Parallel} loop writes
 exactly the elements the sequential prefix writes, and otherwise the bounded loop retains its sequential schedule. The
-min-index reduction reproduces the sequential exit value. For \emph{stream compaction}, by induction the cursor at
-iteration $i$ equals its initial value plus the step times the exclusive prefix sum of earlier taken predicates. Each
-taken iteration therefore writes its exact sequential slot and distinct taken iterations write disjoint slots.
+min-index reduction reproduces the sequential exit value. For \emph{stream compaction}, the rule requires a nonzero cursor step, and a filter predicate and stored value that
+are side-effect-free, read nothing the loop writes (the output array and the cursor included), and are memory-safe
+over $[0, N)$. By induction the cursor at iteration $i$ then equals its initial value plus the step times the exclusive
+prefix sum of earlier taken predicates. Each taken iteration therefore writes its exact sequential slot, and because
+the step is nonzero, distinct taken iterations write disjoint slots.
 \end{proof}
 
 \subsection{The Chunked Anti-Dependence}
@@ -218,8 +239,8 @@ product over a sum and may introduce rounding differences beyond reassociation.
 \section{Repeated Agent-Run Results}
 \label{app:e3-aa}
 
-\Cref{tab:e3-aa} lists the solve rates, speed-ups, and token costs behind the assumptions-off pilot cells of \Cref{fig:e3-aa-cells} and the NUMA-pinned, assumptions-on study of
-\Cref{ssec:eval-agents}.
+\Cref{tab:e3-aa} lists the solve rates, speed-ups, and token costs behind the assumptions-off pilot cells of \Cref{fig:e3-aa-cells} and the assumptions-on study of
+\Cref{ssec:eval-agents}. \pending{add ICON VT and SpMV + Scan rows, and report $C^w$ as a median in millions as in \Cref{tab:e3-aa-cost}}.
 
 \begin{table*}[t]
 \centering
@@ -242,7 +263,7 @@ Study & Model / Lang & Kernel & \emph{Source-only} & \cpf & \emph{CPF-uncommente
 & \multirow{2}{*}{OSS HIP} & GEM & 19 / \tabbest{35.5} / 325 & 20 / 26.3 / \tabbest{272} & -- \\
 & & QE Scat. & 18 / 156 / \tabbest{184} & 20 / \tabbest{288} / 258 & -- \\
 \midtable
-\multirow{4}{*}{\shortstack[l]{NUMA\\(assumptions\\on)}} & \multirow{2}{*}{OSS C} & GEM & 20 / 2.86 / \tabbest{112} & 19 / 3.11 / 144 & 19 / \tabbest{3.25} / 152 \\
+\multirow{4}{*}{\shortstack[l]{Assumptions\\on}} & \multirow{2}{*}{OSS C} & GEM & 20 / 2.86 / \tabbest{112} & 19 / 3.11 / 144 & 19 / \tabbest{3.25} / 152 \\
 & & QE Scat. & 20 / 5.09 / \tabbest{242} & 19 / 8.93 / 719 & \tabbest{20 / 9.54} / 463 \\
 \rowsep
 & \multirow{2}{*}{OSS HIP} & GEM & 15 / 17.8 / \tabbest{186} & 12 / 10.2 / 431 & \tabbest{17 / 26.3} / 394 \\
@@ -250,7 +271,7 @@ Study & Model / Lang & Kernel & \emph{Source-only} & \cpf & \emph{CPF-uncommente
 \bottable
 \end{tabular}
 \caption{Repeated agent-run results (20 agent runs per cell) for Qwen3.8-27B (Qwen) and GPT-OSS-120B (OSS):
-\texttt{solved / geo.\ mean speed-up / mean $C^w$ (k)} (unsolved $= 1.0\times$). NUMA (120/120 C \& HIP) adds
+\texttt{solved / geo.\ mean speed-up / mean $C^w$ (k)} (unsolved $= 1.0\times$). The assumptions-on rows (120/120 C \& HIP) add
 \texttt{nl} injectivity (initial code: GEM $3.1\times$ C/$41\times$ HIP, QE scatter
 $10.4\times$--$11.4\times$ C/$258\times$--$262\times$ HIP).}
 \label{tab:e3-aa}

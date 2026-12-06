@@ -5,12 +5,12 @@
 \paragraph{Auto-parallelizers and scheduling languages}
 Source-level parallelizers~\cite{blume_polaris_1995, hall_maximizing_1996, dave_cetus_2009} and interactive
 tools~\cite{kennedy_parascope_1991, liao_suifexplorer_1999} established \texttt{doall}/\texttt{doacross} theory,
-wavefronts, and index set splitting~\cite{ftnautovec, lamport_parallel_1974, wolf_loop_1991, feautrier_affine_1992b,
+wavefronts, and index set splitting~\cite{allen_automatic_1987, lamport_parallel_1974, wolf_loop_1991, feautrier_affine_1992b,
 lim_maximizing_1997, griebl_splitting_2000}, and Polygeist feeds C to Pluto~\cite{moses_polygeist_2021}.
 Halide~\cite{ragan-kelley_halide_2013}, Tiramisu~\cite{baghdadi_tiramisu_2019}, Exo~\cite{ikarashi_exo_2022,
 ikarashi_exo2_2025}, and RISE/ELEVATE~\cite{hagedorn_rise_2020} decouple algorithms from user-written schedules. Unlike
 affine parallelizers emitting one fixed build (rejecting 27\%--52\% of LLR kernels), manual scheduling languages, or
-stock compilers sensitive to source phrasing~\cite{gong_stability_2018, theodoridis_refined_2024}, \cpf derives a
+production compilers sensitive to source phrasing~\cite{gong_stability_2018, theodoridis_refined_2024}, \cpf derives a
 target-neutral parallel form automatically. Tr\"umper et al.\ normalize SDFG loop nests before
 scheduling~\cite{trumper_normalization_2025}, and \cpf adds non-affine \acd classification and persistent evidence.
 
@@ -34,8 +34,13 @@ control~\cite{benabderrahmane_polyhedral_2010}, while sparse polyhedral~\cite{st
 \SMT/array-property~\cite{mohammadi_sparse_2019, mohammadi_extending_2019, bhosale_automatic_2021,
 bhosale_recurrence_2024}, and inspector-executor methods~\cite{saltz_runtime_1991, rauchwerger_lrpd_1995,
 rus_hybrid_2003} handle indirect accesses on GPUs~\cite{liew_sound_2024}, CPUs, or pure data-parallel
-programs~\cite{hinnerskov_verifying_2026}. \cpf rewrites imperative loops in one fixed order, covers CPUs and GPUs in
-one \acd, and persists per-loop classifications, guards, counterexamples, and unresolved accesses.
+programs~\cite{hinnerskov_verifying_2026}. These analyses prove, infer, or check index-array properties for one parallelization decision, and Polly's
+optimistic assumptions become a runtime check consumed by one pass~\cite{doerfert_optimistic_2017}. \cpf reuses their query forms and differs in coverage and in what follows. Subscript tests, operator lifting, \SMT
+queries, and runtime guards decide every loop over one domain, so each loop leaves the analysis \emph{Parallel},
+\emph{Conditionally Parallel}, \emph{Sequential} with a counterexample, or \emph{Unknown} with its unresolved access.
+The classification is held in the IR structure for every later pass and backend on CPUs and GPUs, the premises keep
+their provenance (proven, guarded, or declared), and compilers and backends consume them during lowering, whereas
+agents receive the code lowered with them.
 
 \paragraph{Coding agents for performance optimization}
 Agent benchmarks measure correctness, speed, variance, and token cost~\cite{ouyang_kernelbench_2025,
@@ -47,4 +52,5 @@ regions~\cite{zheng_vectrans_2025}, remarks~\cite{deo_remarks_2026}, or reposito
 and interfaces, DSLs, IRs, and agent teams guide kernel tuning~\cite{wei_asi_2025, hari_ucutlass_2026,
 merouani_agentic_2025, kaplan_paracodex_2026, ma_cubridge_2026, dong_stark_2026, tariq_peak_2025}. CoV, LLM-VeriOpt, Verified Learning, and IntOpt check LLM rewrites afterwards
 with Alive2 or runtime checks~\cite{kwon_cov_2026, fang_veriopt_2026, singh_verified_2026, qiu_intopt_2026}. \cpf
-instead completes parallelism discovery deterministically before the agent starts.
+instead completes parallelism discovery deterministically before the agent starts. We compare against agents given
+source code and \dace \code|auto_optimize| code, not against remark-guided agents (\Cref{ssec:eval-agents}).

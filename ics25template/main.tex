@@ -279,7 +279,7 @@
 %%
 %% The "title" command has an optional parameter,
 %% allowing the author to define a "short title" to be used in page headers.
-\title[A Parallel-First, Evidence-Carrying IR for Compilers and Coding Agents]{A Parallel-First, Evidence-Carrying IR\texorpdfstring{\\}{ }for Compilers and Coding Agents}
+\title[Deciding Loop Parallelism Once]{Deciding Loop Parallelism Once: Target-Independent Classification\texorpdfstring{\\}{ }for Compilers and Coding Agents}
 
 \author{Yakup Koray Budanaz}
 \email{yakupkoray.budanaz@inf.ethz.ch}
@@ -320,16 +320,18 @@
 \renewcommand{\shortauthors}{Y. K. Budanaz, P. Mazumder, A. Calotoiu, T. Hoefler}
 
 \begin{abstract}
-Parallelism discovery is a deterministic compiler problem, whereas hardware tuning is a target-specific search problem.
-Conflating them in sequential-first intermediate representations (IRs) wastes compiler passes and agent effort, risks
-silent races, and makes performance depend on how the source is written and which compiler or model reads it. We introduce the Canonical Parallel Form (\cpf), a parallel-first IR over non-aliasing
-arrays and lifted operators carrying per-loop legality evidence (classifications, input assumptions, runtime guards, and counterexamples refuting
-parallelism). A deterministic \emph{Normalize $\to$ Lift $\to$ Derive} pipeline maps sequential loops to \cpf via the non-affine
-Analyzable Control Domain (\acd) and \SMT conflict queries. On \nLLR{} loop-level reasoning kernels on AMD Instinct MI300A,
+Many parallelization opportunities, and the premises that make them legal, do not depend on the target hardware.
+Sequential-first intermediate representations (IRs) still leave every compiler pass and coding agent to rediscover them,
+which wastes effort, risks silent races, and makes performance depend on how the source is written and which compiler or
+model reads it. We introduce the Classified Parallel Form (\cpf), a parallel form over non-aliasing arrays and lifted
+operators in which every loop is classified as parallel, conditionally parallel, sequential, or unknown, and the
+emitted code names the premises each decision rests on (input assumptions, runtime guards, and counterexamples refuting
+parallelism). A deterministic \emph{Normalize $\to$ Lift $\to$ Derive} pipeline maps sequential loops to \cpf via the
+non-affine Analyzable Control Domain (\acd) and \SMT conflict queries. The \acd, operator lifting, and runtime guards expose parallel loops that affine analysis leaves sequential in \pending{E-A affine-only: kernels of 262 LLR and 179 SciComp}. On \nLLR{} loop-level reasoning kernels on AMD Instinct MI300A,
 \dacecpf (a \cpf-driven auto-optimizer built on \dace) reaches $4.95\times$ CPU and $43.7\times$ GPU geometric-mean
 speed-ups over 24-core Numba, reaching $0.89\times$ of hand-tuned Triton reference kernels on the GPU.
 Five C compilers on \cpf-lowered C cut the single-thread worst-to-best runtime ratio across \nVariants{} equivalent source
-variants of \nVariantFamilies{} computations from $1.76\times$--$1.81\times$ to $1.05\times$--$1.14\times$ under \texttt{-ffast-math}. For coding agents, \cpf-lowered code (verified C or HIP) narrows the gap between two open-weight models in seven of eight repeated-run cells, bringing them within $1.02\times$--$1.87\times$ on GEM and Quantum {ESPRESSO} scatter (down from $1.91\times$--$11.9\times$ on \emph{source-only} code).
+variants of \nVariantFamilies{} computations from $1.76\times$--$1.81\times$ to $1.05\times$--$1.14\times$ under \texttt{-ffast-math}. For coding agents, we separate what \cpf-lowered code (numerically validated C or HIP) gives as a starting point from what agents add on top of it (\pending{no-agent control and race-checking regrade}). Without the injectivity of an index array, \dacecpf must lower a Quantum {ESPRESSO} scatter as a reduction, which runs up to \pending{E-P: max nofacts/all ratio} slower than the owner-computes code the premise allows.
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}

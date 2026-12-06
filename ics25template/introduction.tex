@@ -2,14 +2,14 @@
 \section{Introduction}
 \label{sec:intro}
 
-Which loops may run in parallel depends only on the program, whereas how to run them depends on the target hardware.
-Sequential-first intermediate representations (IRs) conflate the two: imperative loops in scientific computing carry scalar reuse,
+Many parallelization opportunities, and the premises that make them legal, depend on the program and its inputs, not on
+the target hardware. Sequential-first intermediate representations (IRs) do not record them: imperative loops in scientific computing carry scalar reuse,
 auxiliary induction variables, manual tiling, and implicit parallelism~\cite{chen_pcebench_2025,
-davis_parevalrepo_2025}, forcing stock compilers, heterogeneous backends, and coding
+davis_parevalrepo_2025}, forcing compilers, heterogeneous backends, and coding
 agents~\cite{ouyang_kernelbench_2025, merouani_agentic_2025} to repeatedly recover dependences, aliasing, and algebraic
 idioms before tuning. While agents excel on already-parallel PyTorch operators~\cite{ouyang_kernelbench_2025,
 li_tritonbench_2025, lange_robustkbench_2025, wen_multikernelbench_2025}, establishing whether imperative
-loops can run in parallel is harder and riskier: conflating discovery with tuning makes performance sensitive to how code is written, stalls weaker models, and risks silent data
+loops can run in parallel is harder and riskier: rediscovering legality during tuning makes performance sensitive to how code is written, stalls weaker models, and risks silent data
 races~\cite{chen_pcebench_2025, taneja_llm-vectorizer_2024, deo_remarks_2026, qian_repoomp_2026}.
 
 Figure~\ref{fig:teaser}a illustrates these barriers in a short compressed-sparse-row (CSR) kernel. Reusing the scalar
@@ -30,8 +30,7 @@ that drops updates when indices repeat. We requested 20 single-turn C and 20 HIP
 with injectivity stated in the prompt (\Cref{sfig:e8-blind}). For six models, the same compile and syntax-tree checks classified every answer as invalid, parallel, or sequential. Without the assumption, all 124 \emph{Par} answers protected the scatter (103 atomic/sync,
 19 runtime uniqueness checks, 2 privatized/ordered), whereas some compiling and invalid answers parallelized it
 unprotected. With the assumption stated, no answer raced, yet
-12/20 GPT-OSS-120B HIP answers kept the atomics the assumption makes unnecessary. \emph{Input
-assumptions and preconditions belong inside a compiler IR to enable targeted optimizations.}
+39 of 240 answers stayed sequential or kept synchronization the assumption makes unnecessary (12/20 GPT-OSS-120B HIP answers kept atomics), and 71 of 240 answers were invalid in both conditions. Even Kimi-K3.1-Pro, the strongest model, produced two invalid C answers: one applied an index offset twice, and one called a nonexistent AVX2 intrinsic. In this single-turn audit, stating the premise in prose removed races but did not make models apply it. \emph{A compiler IR that holds the premise can apply it deterministically.}
 
 \begin{figure}[t]
 \centering
@@ -108,31 +107,37 @@ assumptions, and analysis or refutation evidence inside a parallel-first IR befo
 
 Conflating discovery with tuning makes performance depend on how the source is written and who reads it: equivalent
 source variants run $1.76\times$--$1.81\times$ apart under five production C compilers even with \texttt{-ffast-math}, and two open-weight
-agents land up to $66.8\times$ apart on the same kernel while risking silent races. We therefore ask: \emph{can a single parallel-first IR carrying
-legality evidence serve both compilers and coding agents without repeating dependence discovery, reducing sensitivity to source phrasing and consumer choice?} We answer this question with the \emph{Canonical Parallel Form (\cpf)}, a target-neutral IR
-contract governed by explicit invalidation rules (\Cref{sec:model}). Built on established
-compiler analyses and instantiated over the Data-Centric Parallel Programming (\dace) dataflow framework~\cite{ben-nun_stateful_2020, calotoiu_lifting_2022}, \cpf introduces the \emph{Analyzable Control Domain
-(\acd)} and a deterministic \emph{Normalize $\to$ Lift $\to$ Derive} pipeline (\Cref{sec:canon}). Extending the polyhedral model to polynomial and indirect subscripts, the \acd lets one Satisfiability Modulo
-Theories (\SMT) query decide whether iterations conflict. Each loop carries a
-persistent classification (\emph{Parallel}, \emph{Conditionally Parallel}, \emph{Sequential} with a concrete counterexample,
-or \emph{Unknown} with a sequential fallback) that feeds stock C compilers, our evidence-aware \dacecpf CPU/GPU auto-optimizer
-(\Cref{sec:specialization}), and coding agents receiving \cpf-lowered verified C, CUDA, or HIP code
+agents land up to $66.8\times$ apart on the same kernel while risking silent races. We therefore ask: \emph{can a parallel form that decides each loop's parallelism once, before any target is chosen, serve both compilers and coding
+agents without repeating dependence discovery, reducing sensitivity to source phrasing and consumer choice?} Our insight is that whether a loop may run in parallel,
+and which input premises make it so, depends on the program and its admissible inputs, not on the hardware. A compiler
+can therefore decide it once, before any target is chosen, and hand the decision and its premises to every consumer.
+The premises decide how much of that parallelism a consumer can use: with the injectivity of \code|nl| retained, the scatter of
+\Cref{fig:qe-addus} runs as owner-computes code, and without it every consumer must fall back to a reduction. We answer this question with the \emph{Classified Parallel Form (\cpf)}, a target-neutral IR
+contract governed by explicit rewrite rules (\Cref{sec:model}). Built on established
+compiler analyses and instantiated over the Data-Centric Parallel Programming (\dace) dataflow framework~\cite{ben-nun_stateful_2020, calotoiu_lifting_2022}, \cpf defines the \emph{Analyzable Control Domain
+(\acd)} and a deterministic \emph{Normalize $\to$ Lift $\to$ Derive} pipeline (\Cref{sec:canon}). Building on
+uninterpreted-function and \SMT dependence analysis~\cite{pugh_constraint_1998, mohammadi_extending_2019}, the \acd lets
+a Satisfiability Modulo Theories (\SMT) query test whether iterations conflict across affine, polynomial, and indirect
+subscripts. Each loop carries a
+classification (\emph{Parallel}, \emph{Conditionally Parallel}, \emph{Sequential} with a concrete counterexample,
+or \emph{Unknown} with a sequential fallback) that feeds unmodified C compilers, our evidence-aware \dacecpf CPU/GPU auto-optimizer
+(\Cref{sec:specialization}), and coding agents receiving \cpf-lowered, numerically validated C, CUDA, or HIP code
 (\Cref{sec:agents}). A Fortran-to-\sdfg front end lifts unmodified production Fortran
 from ICON~\cite{icon1}, CloudSC~\cite{muller_escape_2019, noauthor_ecmwf-ifsdwarf-p-cloudsc_2025}, and Quantum {ESPRESSO}~\cite{giannozzi_qe_2017} into \cpf, showing that \cpf's preconditions admit production HPC codes
-(\Cref{ssec:eval-apps}). This paper makes three contributions:
+(\Cref{ssec:eval-apps}). The dependence tests \cpf runs are classical: subscript tests~\cite{banerjee_dependence_1988}, the Integer Set Library~\cite{verdoolaege_isl_2010}, and \SMT~\cite{de_moura_z3_2008}. So are the rewrites (\Cref{tab:blocks}). \cpf contributes their combination into one classified form: subscript tests, operator lifting, \SMT queries, and runtime guards decide affine, polynomial, and indirect subscripts under branch guards over one domain, every loop leaves canonicalization with one of four classifications held in the IR structure that later rewrites keep (a parallel loop stays a \texttt{doall} scope, a guarded loop keeps its sequential fallback), and the emitted code names the premises and counterexamples behind each decision. This combination exposes parallel loops that affine analysis leaves sequential in \pending{E-A affine-only: kernels of \nLLR{} LLR and \nSciComp{} SciComp} (\Cref{ssec:eval-evidence}). This paper makes three contributions:
 \begin{enumerate}[label=(\roman*),topsep=1pt,itemsep=1pt]
-    \item \textbf{A parallel-first, evidence-carrying IR} (\Cref{sec:model}, \Cref{ssec:eval-cost}): non-aliasing
-          arrays with properties, lifted operators, and provenance-tracked assumptions support four-way loop
-          classification, hoisted guards, and concrete counterexamples under explicit invalidation rules.
+    \item \textbf{A classified parallel form} (\Cref{sec:model}, \Cref{ssec:eval-evidence}): non-aliasing
+          arrays with properties, lifted operators, and provenance-tracked assumptions support a four-way loop
+          classification with hoisted guards and concrete counterexamples, held in IR structure that later rewrites keep.
     \item \textbf{Non-affine \acd analysis for compilers and agents} (\Cref{sec:canon,sec:specialization,sec:agents},
           \Cref{fig:s171} and \Cref{ssec:eval-compilers}): an order-independent \acd query and deterministic
-          \emph{Normalize $\to$ Lift $\to$ Derive} pipeline feed five stock C compilers, \dacecpf CPU/GPU
+          \emph{Normalize $\to$ Lift $\to$ Derive} pipeline feed five unmodified C compilers, \dacecpf CPU/GPU
           auto-optimization, and \cpf-lowered C and HIP code for coding agents.
     \item \textbf{Multi-consumer evaluation} (\Cref{sec:evaluation}): five C compilers on \nVariantFamilies{} computations written as \nVariants{}
           equivalent source variants at one thread ($1.57\times$--$1.70\times$ smaller worst-to-best runtime ratio,
           $1.47\times$--$1.55\times$ speed-up),
           \dacecpf CPU ($4.95\times$) and GPU ($43.7\times$) auto-optimization over \nLLR{} MI300A cases, three
-          production Fortran codes lowered automatically and validated on CPU, and controlled agent studies that narrow the cross-model gap in
-          seven of eight cells ($1.02\times$--$1.87\times$ vs.\ $1.91\times$--$11.9\times$ from source on GEM and QE scatter) while separating parallel IR structure from inline comments (\pending{finalize data, add GLM-5.3-Flash and
+          production Fortran codes lowered automatically and validated on CPU, and controlled agent studies that separate the gain of the \cpf-lowered starting code from what agents add,
+          and parallel IR structure from inline comments (\pending{finalize data, add GLM-5.3-Flash and
           Kimi-K3.1-Pro}).
 \end{enumerate}
