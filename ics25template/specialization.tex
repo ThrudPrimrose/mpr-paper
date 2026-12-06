@@ -41,7 +41,7 @@ doall i in [0:N-K]:
 \subfigsep
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
-(*\codedesc{\# W = ceil((N-2*K)/T) > K, start(c) = min(K+c*W, N-K)}*)
+(*\codedesc{\# W = max(K, ceil((N-2*K)/T)), start(c) = min(K+c*W, N-K)}*)
 (*\codedesc{\# save K cells at each of the T+1 boundaries}*)
 doall c in [0:T+1]:
   buffer[c] = A[start(c) : start(c)+K]

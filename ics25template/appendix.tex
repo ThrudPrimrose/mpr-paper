@@ -56,7 +56,7 @@ gives sizes, guard-array elements, and two conflicting iterations refuting unres
 \label{app:levels}
 
 \begin{lemma}\label[lemma]{lem:levels}
-Levels~1 and~3 mark a loop parallel only if the conflict query is \unsat.
+Levels~1 and~2 mark a loop parallel only if the conflict query is \unsat.
 \end{lemma}
 
 \begin{proof}
@@ -64,13 +64,13 @@ With negative strides already normalized to positive steps, Level~1 decides a pa
 one dimension carries the same index $a\,i + b$ with $a \ne 0$ on both sides, when a greatest-common-divisor test over
 the loop's start and step proves the two subscripts disjoint~\cite{banerjee_dependence_1988}, or when a linear bound on
 $i-i'$, combined with subscript equality, forces $i=i'$. Equality then holds
-only for equal iterations. Each makes the pair's disjunct of $C_L$ false for $i \ne i'$. Level~3 passes the
-remaining pairs to the solver and marks the loop parallel only when every pair is \unsat. Level~2 derives a wavefront
+only for equal iterations. Each makes the pair's disjunct of $C_L$ false for $i \ne i'$. Level~2 passes the
+remaining pairs to the solver and marks the loop parallel only when every pair is \unsat. Level~3 derives a wavefront
 instead of an independent \texttt{doall}, and the wavefront case of \Cref{prop:outcome}'s proof establishes the Parallel
 classification for points on each diagonal.
 \end{proof}
 
-\emph{Level~3 encoding.} Level~3 encodes each query over mathematical integers and integer-indexed Z3 arrays under
+\emph{Level~2 encoding.} Level~2 encodes each query over mathematical integers and integer-indexed Z3 arrays under
 Z3's deterministic step limit (\texttt{rlimit}). The encoding relies on declared overflow-free indexing and models
 C99/Fortran truncated \code|/| and \code|%| with exact sign-aware truncation-toward-zero constraints. Monotonicity and
 injectivity enter as quantifier-free pairwise instantiations on the queried access pairs, and a guarded injectivity
@@ -84,7 +84,7 @@ By \Cref{lem:acd}, $C_L$ states the accesses of every iteration exactly, indepen
 \emph{Parallel.} For an independent \texttt{doall}, the conflict query is \unsat (\Cref{lem:levels}). No admissible
 input then admits two conflicting iterations, and any two iterations meet Bernstein's conditions~\cite{bernstein_analysis_1966}.
 Every order is a product of swaps of adjacent, commuting iterations. Every order therefore yields the final state of the
-sequential order. A wavefront applies this argument to the points along each skew line. Level~2 keeps a skew only when
+sequential order. A wavefront applies this argument to the points along each skew line. Level~3 keeps a skew only when
 no two points on a line conflict and every dependence runs strictly forward to a later line. Executing lines in order
 and points within each line in parallel thus respects all dependences.
 \emph{Reduction.} Every conflict lies on an accumulator that is read nowhere else. Only its final value is

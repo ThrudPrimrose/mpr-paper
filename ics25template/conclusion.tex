@@ -3,17 +3,22 @@
 \label{sec:conclusion}
 
 Loop parallelism legality and its input premises are properties of a program and its admissible inputs rather than
-target hardware. \cpf turns that observation into a target-neutral parallel IR: it pairs
+target hardware. \cpf turns that observation into an evidence-carrying, target-neutral parallel IR: it pairs
 per-statement loop normalization with the non-affine \acd, semantic lifting, and four-way structural loop
 classification so compilers and coding agents start from one classified parallel form without rediscovering legality
 separately. Across five unmodified C compilers, heterogeneous CPU/GPU auto-optimization in \dacecpf, three unmodified
 production Fortran codes, and coding agents, deciding legality once removes sensitivity to source phrasing, delivers
-multi-fold speed-ups beyond syntactic loop-nest normalization alone, and lifts weaker agent models.
+multi-fold speed-ups beyond syntactic loop-nest normalization and external auto-parallelizers, and lifts smaller
+open-weight models.
 
-Our ablations also show a broader lesson for parallel IR design: retaining flow-sensitive premises governs the
-\emph{quality} of parallel code beyond whether a loop parallelizes. Static parallel loop coverage stays unchanged
-when declared array facts are dropped, yet losing owner-computes schedules and zero-cost static proofs restores runtime guards on 90\% of guarded LLR loops and costs orders of
-magnitude at runtime on irregular scatters. Within the scope of our tested platforms (MI300A, GH200, EPYC~7742) and
-open-weight models, \cpf establishes a clean division of labor between deterministic compiler legality analysis and
-downstream hardware tuning. Interactive compiler-checked agent edits on \cpf, remark-guided agent comparisons, and
-hardware of other vendors remain future work.
+Our ablations yield two broader lessons for parallel IR and agent-compiler co-design. First, retaining flow-sensitive
+premises governs the \emph{quality} of parallel code beyond binary parallelizability: static coverage stays unchanged
+when declared array facts are dropped, yet losing owner-computes schedules and zero-cost static proofs restores runtime
+guards on 90\% of guarded LLR loops and costs orders of magnitude on irregular scatters. Second, while top frontier
+models handle isolated single-loop prose premises reliably, smaller and on-premise models show a sharp capability cliff
+(from sequential collapse and GPU races on Claude Haiku~5.5 to 32/200 unprotected attempts across open-weight models).
+Giving those models validated parallel code raises solve rates and speeds on multi-loop scientific kernels
+(up to $8.70\times$ C and $10\times$ HIP solve rate on QE \texttt{vexx}), though multi-kernel starting code can also
+anchor an agent near a local schedule optimum when a monolithic rewrite is faster. Extending persistent GPU megakernel
+specialization across lifted library scans, interactive compiler-checked agent edits on \cpf, remark-guided agent
+comparisons, and additional hardware vendors remain future work.

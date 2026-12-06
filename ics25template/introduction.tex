@@ -22,7 +22,7 @@ Parallelism legality also depends on input properties absent from source code. Q
 {ESPRESSO} (QE)~\cite{giannozzi_qe_2017} parallelizes the scatter loop of \Cref{fig:qe-addus} across G-vector blocks because
 \code|nl| is injective (the blocks partition the G vectors, and distinct G vectors map to distinct grid entries),
 a premise neither stated nor checked in code. An agent unaware of this assumption risks writing a racing parallel loop
-that drops updates when indices repeat. In a single-turn audit of 20 C and 20 HIP prompts per model across six open-weight models (\Cref{sfig:e8-blind}), 32 of 240 attempts without the assumption omitted protection (15 compiling races, 17 invalid). Stating injectivity in the prompt eliminated races (0/240), yet 110 of 240 answers stayed over-synchronized (including 12/20 GPT-OSS-120B HIP answers keeping atomics), sequential, or invalid. Stating a premise in prose removes races without ensuring that models apply it. \emph{A compiler IR holding the premise applies it deterministically.}
+that drops updates when indices repeat. In a single-turn audit of 20 C and 20 HIP prompts per model across three frontier Claude~5.5 models and six open-weight models (\Cref{sfig:e8-blind}), top frontier models (Claude Opus~5.5, Sonnet~5.5, and Kimi-K3.1-Pro) handle this isolated loop reliably (0 races without the assumption, lock-free parallel when stated). Dropping one tier within the same family to Claude Haiku~5.5 collapses CPU parallelization to 20/20 sequential and emits 1/20 unprotected GPU race (explicitly assuming \code|nl| distinct despite the prompt contract) without the assumption, while the five remaining on-premise open-weight models emit 32/200 unprotected attempts without it (15 compiling races, 17 invalid). Stating injectivity in the prompt removes races (0/360), yet 110 of 240 open-weight answers stay over-synchronized (including 12/20 GPT-OSS-120B HIP answers keeping atomics), sequential, or invalid. Stating a premise in prose does not ensure smaller models apply it. \emph{A compiler IR holding the premise applies it deterministically at zero inference cost.}
 
 \begin{figure}[t]
 \centering
@@ -37,7 +37,7 @@ for iblock in [0:numblock]:
 (*\codehlline*)      rhoc[nl[ig]] += aux[na,ig]*eigts1[na,mill[ig,0]+nr1]
 \end{lstlisting}
 \caption{QE scatter, simplified from Quantum {ESPRESSO}~7.6 (\texttt{addusxx\_g} in \texttt{PW/src/us\_exx.f90},
-species, projector, and \texttt{eigts2}/\texttt{eigts3} factors elided), scatters ultrasoft augmentation charge onto
+species, projector, \texttt{eigts2}/\texttt{eigts3}, and $\Gamma$-only \texttt{nlm} factors elided), scatters ultrasoft augmentation charge onto
 the fast Fourier transform grid.}
 \label{fig:qe-addus}
 \end{subfigure}
@@ -51,6 +51,15 @@ the fast Fourier transform grid.}
 \toptable
 \multirow{2}{*}{Model} & \multirow{2}{*}{Lang} & \multicolumn{4}{c|}{Without assumption} & \multicolumn{4}{c}{With \texttt{nl} injective} \\
 & & Race & Par & Seq & Inv & Race & Par & Seq/Sync & Inv \\
+\midtable
+\multirow{2}{*}{Claude Opus~5.5} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{20} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{20} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
+ & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{20} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{20} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
+\rowsep
+\multirow{2}{*}{Claude Sonnet~5.5} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{20} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{20} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
+ & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{20} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{20} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
+\rowsep
+\multirow{2}{*}{Claude Haiku~5.5} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{20} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{20} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
+ & HIP & \textcolor{red!75!black}{1} & \textcolor{codedesc}{19} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{20} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
 \midtable
 \multirow{2}{*}{Kimi-K3.1-Pro} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{20} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{18} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{2} \\
  & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{20} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{20} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
@@ -70,22 +79,20 @@ the fast Fourier transform grid.}
 \multirow{2}{*}{Apertus-70B} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{17} & \textcolor{cpfmuted}{3} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{20} & \textcolor{cpfmuted}{0} \\
  & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{20} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{3} & \textcolor{cpfmuted}{17} \\
 \midtable
-\textbf{Total} & \textbf{240} & \textcolor{red!75!black}{\textbf{15}} & \textcolor{codedesc}{\textbf{124}} & \textcolor{orange!85!black}{\textbf{30}} & \textcolor{cpfmuted}{\textbf{71}} & \textcolor{red!75!black}{\textbf{0}} & \textcolor{codedesc}{\textbf{130}} & \textcolor{orange!85!black}{\textbf{39}} & \textcolor{cpfmuted}{\textbf{71}} \\
+\textbf{Total} & \textbf{360} & \textcolor{red!75!black}{\textbf{16}} & \textcolor{codedesc}{\textbf{223}} & \textcolor{orange!85!black}{\textbf{50}} & \textcolor{cpfmuted}{\textbf{71}} & \textcolor{red!75!black}{\textbf{0}} & \textcolor{codedesc}{\textbf{250}} & \textcolor{orange!85!black}{\textbf{39}} & \textcolor{cpfmuted}{\textbf{71}} \\
 \bottable\end{tabular}
-\caption{Audited QE scatter answers (20 per language and condition across 6 open-weight models):
+\caption{Audited QE scatter answers (20 per language and condition across 3 frontier closed models and 6 open-weight models):
 racing parallel code (Race, red), correct parallel code (Par, green), sequential (Seq, orange), and invalid (Inv,
 gray) answers. With the assumption, Seq/Sync also counts over-synchronized answers that keep
 atomic updates or array reductions the assumption makes unnecessary.}
 \label{sfig:e8-blind}
 \end{subfigure}
 \caption{Quantum {ESPRESSO}'s block loop (a) is race-free across G vectors only when \texttt{nl} is
-injective~\cite{giannozzi_qe_2017}. Under identical checks (b), 32/240 attempts without the assumption omit protection (15 compiling,
-17 invalid), while stating injectivity in the prompt makes G-vector scatters legal (0/240 races) yet leaves 110/240 over-synchronized,
-sequential, or invalid.\shriram{Maybe a separate column with num parameters?}}
+injective~\cite{giannozzi_qe_2017}. Under identical checks (b), top frontier models handle the single loop reliably, whereas Claude Haiku~5.5 drops to 20/20 sequential on C and 1/20 GPU race without the assumption, and open-weight models emit 32/240 unprotected attempts without it (15 compiling, 17 invalid) while leaving 110/240 over-synchronized, sequential, or invalid even when injectivity is stated.\shriram{Maybe a separate column with num parameters?}}
 \label{fig:qe-e8}
 \Description{(a) Python-like loop nest: blocks of G vectors (parallel in QE), atoms, and the G vectors of a block,
 adding each atom's charge to the FFT grid through the index map nl, with the scatter line highlighted. (b) A paired
-table of six models checked identically under C and HIP, comparing answers without the assumption against answers with
+table of nine models (three Claude 5.5 models and six open-weight models) checked identically under C and HIP, comparing answers without the assumption against answers with
 the assumption stated by racing, correct parallel, sequential (with the assumption, also over-synchronized), and invalid counts.}
 \end{figure}
 
@@ -100,19 +107,20 @@ As a result, equivalent source variants run $1.76\times$--$1.81\times$ apart und
 
 Our insight is that loop parallelism legality and its premises depend on the program and its admissible inputs rather than target hardware. Prior work supplies the
 individual ingredients: \soap~\cite{kwasniewski_pebbles_2021} models per-statement accessed subsets for I/O lower
-bounds, loop-nest normalization~\cite{trumper_normalization_2025} canonicalizes affine Stateful Dataflow Multigraph (\sdfg) loop structure before
+bounds, loop-nest normalization~\cite{trumper_normalization_2025} canonicalizes affine LLVM IR loop structure before
 scheduling, uninterpreted-function and Satisfiability Modulo Theories (\SMT) analyses~\cite{pugh_constraint_1998, mohammadi_extending_2019,
 bhosale_automatic_2021} test non-affine dependences per loop, and optimistic guards~\cite{doerfert_optimistic_2017}
-version individual loops. We unify these ingredients into the Classified Parallel Form (\cpf), a target-neutral parallel IR, and implement \cpf alongside a CPU/GPU optimization backend (\dacecpf) inside \dace~\cite{ben-nun_stateful_2020, calotoiu_lifting_2022}, a data-centric parallel compiler built on \sdfg{}s (\Cref{sec:model}). \cpf discharges parallelism legality once before any target is chosen via a deterministic \emph{Normalize $\to$ Lift $\to$ Derive} pipeline over per-statement accessed subsets and the non-affine \emph{Analyzable Control Domain (\acd)} (\Cref{sec:canon}, \Cref{tab:blocks}), then feeds unmodified C compilers, \dacecpf (\Cref{sec:specialization}), and coding agents (\Cref{sec:agents}). This paper makes three contributions:
+version individual loops. We unify these ingredients into the Classified Parallel Form (\cpf), an evidence-carrying, target-neutral parallel IR, and implement \cpf alongside a CPU/GPU optimization backend (\dacecpf) inside \dace~\cite{ben-nun_stateful_2020, calotoiu_lifting_2022}, a data-centric parallel compiler built on Stateful Dataflow Multigraphs (\sdfg{}s) (\Cref{sec:model}). \cpf discharges parallelism legality once before any target is chosen via a deterministic \emph{Normalize $\to$ Lift $\to$ Derive} pipeline over per-statement accessed subsets and the non-affine \emph{Analyzable Control Domain (\acd)} (\Cref{sec:canon}, \Cref{tab:blocks}), then feeds unmodified C compilers, \dacecpf (\Cref{sec:specialization}), and coding agents (\Cref{sec:agents}). This paper makes three contributions:
 \begin{enumerate}[label=(\roman*),topsep=1pt,itemsep=1pt]
     \item \textbf{Premise-driven structural classification governing lowered code quality} (\Cref{sec:model,ssec:eval-evidence}):
           four-way structural loop classifications and flow-sensitive premises tagged by provenance (\emph{Proven},
-          \emph{Guarded}, \emph{Declared}) determine whether lowering produces owner-computes maps and zero-cost static
-          proofs over atomic reductions or runtime guards (turning 90\% of guarded loop from loop-level reasoning benchmarks \pending{Add tsvc as example?} into static
-          proofs, avoiding up to $17.9\times$ CPU and $2{,}287\times$ GPU slowdown.
+          \emph{Guarded}, \emph{Declared}) prove 89.0\% of loop-level reasoning (LLR, e.g., TSVC) and 92.7\% of
+          scientific-computing loops parallel even with all premises and guards disabled, while retained facts turn 90\%
+          of guarded LLR loops into zero-cost static proofs and avoid up to $17.9\times$ CPU and $2{,}287\times$ GPU
+          slowdown on QE scatter.
     \item \textbf{Target-neutral legality classification over accessed subsets and the non-affine \acd}
           (\Cref{sec:model,sec:canon,sec:specialization}, \Cref{fig:s171}): per-statement accessed subsets,
-          order-independent \acd conflict queries, composite lifting, and loop versioning expose 12 loop-level reasoning (LLR) and 88
+          order-independent \acd conflict queries, composite lifting, and loop versioning expose 12 LLR and 88
           scientific-computing parallel loops missed by affine tests, add $3.87\times$ CPU and $8.44\times$ GPU beyond
           Stage~1 normalization on GH200, and save $41.1\%$ of total CPU+GPU pipeline time across \nSciComp{}
           scientific-computing kernels.
@@ -121,6 +129,5 @@ version individual loops. We unify these ingredients into the Classified Paralle
           ratio, persisting without SIMD pragmas) and \dacecpf on MI300A ($3.39\times$ CPU / $10.86\times$ GPU over
           \dace's \code|auto_optimize| on \nLLR{} LLR kernels, $0.89\times$ of hand-tuned Triton, $3.13\times$ / $3.64\times$
           on \nSciComp{} scientific-computing kernels, and higher coverage than Pluto, PPCG, and Cetus). We further
-          lower and validate unmodified production Fortran codes from ICON~\cite{icon1}, CloudSC~\cite{muller_escape_2019, noauthor_ecmwf-ifsdwarf-p-cloudsc_2025}, and Quantum {ESPRESSO}~\cite{giannozzi_qe_2017} on CPU and run controlled agent studies separating
-          starting-code gain from agent edits (\pending{finalize data, add GLM-5.3-Flash and Kimi-K3.1-Pro}).
+          lower and validate unmodified production Fortran codes from ICON~\cite{icon1}, CloudSC~\cite{muller_escape_2019, noauthor_ecmwf-ifsdwarf-p-cloudsc_2025}, and Quantum {ESPRESSO}~\cite{giannozzi_qe_2017} on CPU and evaluate smaller open-weight agents across \texttt{llr40}, repeated cells, and multi-loop scientific kernels (lifting GPT-OSS-120B by $8.70\times$ C and from 1/20 to 10/20 HIP solve rate on QE \texttt{vexx}, and Qwen3.8-27B to $223\times$ on SpMV + Scan HIP, while characterizing a schedule-anchoring trade-off, \pending{finalize data, add GLM-5.3-Flash and Kimi-K3.1-Pro}).
 \end{enumerate}

@@ -199,8 +199,8 @@
 \newcommand{\clusterA}{Swiss National Supercomputing Centre (CSCS) Alps\xspace}
 \newcommand{\clusterB}{CSCS Alps\xspace}
 \fi
-\newcommand{\extref}[1]{\ifsubmission proof in the extended version\else\Cref{#1}\fi}
-\newcommand{\Extref}[1]{\ifsubmission Full proof in the extended version\else Full proof in \Cref{#1}\fi}
+\newcommand{\extref}[1]{\ifsubmission proof omitted for space\else\Cref{#1}\fi}
+\newcommand{\Extref}[1]{\ifsubmission Full proof omitted for space\else Full proof in \Cref{#1}\fi}
 \newcommand{\todo}[1]{\ifdraftnotes\textcolor{red}{\textbf{TODO:} #1}\fi}
 % A measured value to be refreshed from reruns: red in the draft, plain in the submission.
 \newcommand{\rerun}[1]{\ifdraftnotes\textcolor{red}{#1}\else #1\fi}
@@ -279,7 +279,7 @@
 %%
 %% The "title" command has an optional parameter,
 %% allowing the author to define a "short title" to be used in page headers.
-\title[Deciding Loop Parallelism Once]{Deciding Loop Parallelism Once: Target-Independent Classification for Compilers and Coding Agents}
+\title[Deciding Loop Parallelism Once]{Deciding Loop Parallelism Once: An Evidence-Carrying Parallel IR for Compilers and Coding Agents}
 
 \author{Yakup Koray Budanaz}
 \email{yakupkoray.budanaz@inf.ethz.ch}
@@ -320,20 +320,22 @@
 \renewcommand{\shortauthors}{Y. K. Budanaz, P. Mazumder, A. Calotoiu, T. Hoefler}
 
 \begin{abstract}
-Whether a loop may run in parallel, and which input premises make it fast and race-free, depends on the program and its
-inputs rather than target hardware. Sequential-first intermediate representations (IRs) omit this information, forcing
-every compiler backend and coding agent to rediscover legality, leaving performance sensitive to source phrasing, and
-risking silent races. We introduce the Classified Parallel Form (\cpf), a target-neutral parallel IR that discharges
-loop legality once before target selection. Combining per-statement accessed subsets, lifted algebraic operators, and a
-non-affine Analyzable Control Domain (\acd), \cpf classifies every loop structurally (\emph{Parallel}, \emph{Conditionally
-Parallel}, \emph{Sequential} with a witness, or \emph{Unknown}) while retaining flow-sensitive premises that govern
-lowered code quality beyond static coverage. Beyond syntactic normalization alone, \cpf's analysis and specialization
-add $3.87\times$ CPU and $8.44\times$ GPU on GH200, while declared array facts turn 90\% of guarded loop-level loops
-into static proofs and avoid a $2{,}287\times$ GPU reduction fallback on a Quantum {ESPRESSO} scatter. Implemented in
-the \dace data-centric compiler with a target-specific CPU/GPU backend, \cpf cuts five-compiler runtime ratios across
-equivalent source variants from $1.76\times$--$1.81\times$ to $1.05\times$--$1.14\times$, accelerates \dace's
-\code|auto_optimize| pipeline by $3.39\times$ CPU and $10.86\times$ GPU on MI300A, and gives coding agents validated
-parallel code (\pending{no-agent control and race-checking regrade}) so tuning focuses on target schedules.
+Loop parallelism legality and its input premises depend on the program and its inputs rather than target hardware.
+Sequential-first intermediate representations (IRs) omit this information, forcing compilers and coding agents to
+rediscover legality, leaving performance sensitive to source phrasing, and risking silent races. We introduce the
+Classified Parallel Form (\cpf), an evidence-carrying, target-neutral parallel IR that discharges loop legality once
+before target selection. Pairing per-statement accessed subsets, lifted algebraic operators, and a non-affine
+Analyzable Control Domain (\acd), \cpf classifies every loop structurally (\emph{Parallel}, \emph{Conditionally
+Parallel}, \emph{Sequential} with a witness, or \emph{Unknown}) while retaining flow-sensitive premises. With all
+premises and guards disabled, \cpf proves 89.0\% of loop-level reasoning (LLR) and 92.7\% of scientific-computing loops
+parallel, while retained array facts turn 90\% of guarded LLR loops into static proofs and avoid a $2{,}287\times$ GPU
+slowdown on Quantum {ESPRESSO} scatter. Implemented in \dace with a CPU/GPU backend, \cpf adds $3.87\times$ CPU and
+$8.44\times$ GPU beyond normalization on GH200, cuts five-compiler variant runtime ratios from $1.76\times$--$1.81\times$
+to $1.05\times$--$1.14\times$, beats \dace \code|auto_optimize| ($3.39\times$ CPU / $10.86\times$ GPU), Pluto
+($3.03\times$), auto-parallel GCC ($4.07\times$), and PPCG ($1.53\times$) on MI300A, reaches $0.89\times$ of hand-tuned
+Triton on LLR ($1.21\times$ on scientific kernels), and parallelizes $2\times$ as many C kernels end-to-end as Cetus.
+Its validated parallel code also lifts smaller open-weight agents (up to $8.70\times$ faster at $3.5\times$ fewer tokens
+on QE \texttt{vexx} C and $10\times$ higher HIP solve rate, \pending{no-agent control and race-checking regrade}).
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}
