@@ -9,10 +9,10 @@ classifications, guards, skews, and assumptions directly to specialize for multi
 (\Cref{ssec:eval-compilers}).
 
 \paragraph{Evidence-aware CPU and GPU specialization}
-\dacecpf maps \emph{Parallel} loops to OpenMP loops on CPUs or kernels on GPUs, lowers lifted operators to privatized arrays, block reductions and scans, or vendor BLAS, tiles wavefronts along their recorded skew (\extref{app:outcome}), and lowers \emph{Conditionally Parallel} loops via loop versioning (collapsing statically whenever the guard is known). Crucially, premises determine execution quality, not only parallelizability: a loop whose writes a premise proves distinct runs as a plain \texttt{doall} (such as the \code|inc != 0| branch of \Cref{sfig:s171-versioned}), whereas without that premise an accumulating loop falls back to atomics or full-grid privatization. In particular, an injective index map enables an \emph{owner-computes} schedule that moves the owner axis outside the reduction loops so each thread accumulates into a private register without atomics (as on QE scatter, \Cref{fig:qe-addus}).
+Premises govern execution quality in \dacecpf beyond binary parallelizability. \dacecpf maps \emph{Parallel} loops to OpenMP or GPU kernels, lowers lifted operators to privatized arrays, block reductions/scans, or vendor BLAS, tiles wavefronts along their recorded skew (\extref{app:outcome}), and versions \emph{Conditionally Parallel} loops (collapsing statically whenever the guard is known). When a premise proves writes distinct, \dacecpf emits a plain \texttt{doall}, whereas an accumulating loop without that premise falls back to atomics or full-grid privatization. In particular, an injective index map enables an \emph{owner-computes} schedule that moves the owner axis outside the reduction loops so each thread accumulates into a private register without atomics (as on QE scatter, \Cref{fig:qe-addus}).
 
 \paragraph{Per-target specialization of one canonical form}
-A loop-carried anti-dependence (\Cref{sfig:spec-input}) shows how one \cpf form serves both targets (\Cref{fig:specialize-antidep}). Canonicalization copies \code|A[K:N]| into \code|snap| so all iterations become independent, and records which copy array broke the anti-dependence (\emph{snapshot provenance}, \Cref{sfig:spec-snap}). This \cpf form already suits the GPU: the full copy exposes work for thousands of threads, so GPU specialization maps the loop to a kernel and keeps the copy. CPU specialization reads the snapshot provenance and, guarded by $N - K > K(T+1)$ (keeping the \cpf form otherwise), splits the loop into $T$ parallel chunks that save only $K(T+1)$ boundary values, independent of $N$ (\Cref{sfig:spec-cpu}\ifsubmission\else, \Cref{app:chunks}\fi). On MI300A (\Cref{sfig:spec-perf}), the CPU requires specialization, which raises its speed-up over the faster baseline (sequential C) from $1.8\times$ to $6.0\times$. The \cpf form is already the better variant on the GPU: $21.2\times$, against $5.9\times$ with CPU specialization.
+A loop-carried anti-dependence (\Cref{sfig:spec-input}) shows how one \cpf form serves both targets (\Cref{fig:specialize-antidep}). Canonicalization copies \code|A[K:N]| into \code|snap| so all iterations become independent, and annotates the copy with the anti-dependence it broke (\Cref{sfig:spec-snap}). This \cpf form already suits the GPU: the full copy exposes work for thousands of threads, so GPU specialization maps the loop to a kernel and keeps the copy. CPU specialization reads that copy annotation and, guarded by $N - K > K(T+1)$ (keeping the \cpf form otherwise), splits the loop into $T$ parallel chunks that save only $K(T+1)$ boundary values, independent of $N$ (\Cref{sfig:spec-cpu}\ifsubmission\else, \Cref{app:chunks}\fi, emitted branchlessly by splitting each chunk's interior from its $K$-element boundary tail). On MI300A (\Cref{sfig:spec-perf}), the CPU requires specialization, which raises its speed-up over the faster baseline (sequential C) from $1.8\times$ to $6.0\times$. The \cpf form is already the better variant on the GPU: $21.2\times$, against $5.9\times$ with CPU specialization.
 
 \begin{figure}[t]
 \centering
@@ -22,7 +22,7 @@ A loop-carried anti-dependence (\Cref{sfig:spec-input}) shows how one \cpf form 
 for i in [0:N-K]:
   A[i] = f(A[i], A[i+K])
 \end{lstlisting}
-\caption{Input reading \texttt{A[i+K]} before iteration $i+K$ overwrites it.}
+\caption{Input loop reads \texttt{A[i+K]} before iteration $i+K$ overwrites it.}
 \label{sfig:spec-input}
 \end{subfigure}
 
@@ -41,7 +41,7 @@ doall i in [0:N-K]:
 \subfigsep
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
-(*\codedesc{\# T chunks of width W >= K: start(c) = min(K+c*W, N-K)}*)
+(*\codedesc{\# W = ceil((N-2*K)/T) > K, start(c) = min(K+c*W, N-K)}*)
 (*\codedesc{\# save K cells at each of the T+1 boundaries}*)
 doall c in [0:T+1]:
   buffer[c] = A[start(c) : start(c)+K]
@@ -53,7 +53,7 @@ doall c in [0:T]:
     A[i] = f(A[i], A[i+K] if i+K < start(c+1)
                    else buffer[c+1][i+K-start(c+1)])
 \end{lstlisting}
-\caption{\cpf with CPU specialization: a prologue and parallel chunks, saving $K(T+1)$ boundary values in \texttt{buffer}.}
+\caption{CPU specialization splits the loop into a prologue and parallel chunks, saving $K(T+1)$ boundary values in \texttt{buffer}.}
 \label{sfig:spec-cpu}
 \end{subfigure}
 \subfigsep
@@ -63,7 +63,7 @@ doall c in [0:T]:
 \caption{MI300A runtimes ($N=64$M, $K=8$, medians of 20 runs, 95\% CIs, speed-up vs.\ faster baseline).}
 \label{sfig:spec-perf}
 \end{subfigure}
-\caption{One \cpf form of a loop-carried anti-dependence ($1\le K\le N$): the full copy of the \cpf form, which the GPU runs (b), CPU specialization into a bounded prologue and chunks guarded by $N-K > K(T+1)$ (c), and measured MI300A runtimes (d).}
+\caption{One \cpf snapshot form serves both targets on a loop-carried anti-dependence ($1\le K\le N$): the GPU keeps the full copy (b, $21.2\times$), whereas CPU specialization chunks it into $K(T+1)$ boundary values guarded by $N-K > K(T+1)$ (c), raising CPU speed-up from $1.8\times$ to $6.0\times$ on MI300A (d).}
 \label{fig:specialize-antidep}
 \Description{Pseudocode of an anti-dependence as input, its CPF form with a full copy of the values read ahead that the GPU runs, and its CPU specialization into a prologue plus parallel chunks, followed by a bar chart of CPU and GPU runtimes against Numba and sequential C.}
 \end{figure}

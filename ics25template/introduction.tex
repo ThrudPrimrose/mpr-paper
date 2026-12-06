@@ -2,8 +2,7 @@
 \section{Introduction}
 \label{sec:intro}
 
-Many parallelization opportunities, and the premises that make them legal, depend on the program and its inputs, not on
-the target hardware. Sequential-first intermediate representations (IRs) do not record them: imperative loops in scientific computing carry scalar reuse,
+Sequential-first intermediate representations (IRs) do not record loop parallelism or the input premises that make it legal. Imperative loops in scientific computing carry scalar reuse,
 auxiliary induction variables, manual tiling, and implicit parallelism~\cite{chen_pcebench_2025,
 davis_parevalrepo_2025}, forcing compilers, heterogeneous backends, and coding
 agents~\cite{ouyang_kernelbench_2025, merouani_agentic_2025} to repeatedly recover dependences, aliasing, and algebraic
@@ -23,14 +22,10 @@ multiplication, reductions, or prefix scans makes the program easier for compile
 analyze and optimize.
 
 Parallelism legality also depends on input properties absent from source code. Quantum
-{ESPRESSO}~\cite{giannozzi_qe_2017} parallelizes the scatter loop of \Cref{fig:qe-addus} across G-vector blocks because
+{ESPRESSO} (QE)~\cite{giannozzi_qe_2017} parallelizes the scatter loop of \Cref{fig:qe-addus} across G-vector blocks because
 \code|nl| is injective (the blocks partition the G vectors, and distinct G vectors map to distinct grid entries),
 a premise neither stated nor checked in code. An agent unaware of this assumption risks writing a racing parallel loop
-that drops updates when indices repeat. We requested 20 single-turn C and 20 HIP optimizations per model without and
-with injectivity stated in the prompt (\Cref{sfig:e8-blind}). For six models, the same compile and syntax-tree checks classified every answer as invalid, parallel, or sequential. Without the assumption, all 124 \emph{Par} answers protected the scatter (103 atomic/sync,
-19 runtime uniqueness checks, 2 privatized/ordered), whereas some compiling and invalid answers parallelized it
-unprotected. With the assumption stated, no answer raced, yet
-39 of 240 answers stayed sequential or kept synchronization the assumption makes unnecessary (12/20 GPT-OSS-120B HIP answers kept atomics), and 71 of 240 answers were invalid in both conditions. Even Kimi-K3.1-Pro, the strongest model, produced two invalid C answers: one applied an index offset twice, and one called a nonexistent AVX2 intrinsic. In this single-turn audit, stating the premise in prose removed races but did not make models apply it. \emph{A compiler IR that holds the premise can apply it deterministically.}
+that drops updates when indices repeat. In a single-turn audit of 20 C and 20 HIP prompts per model across six open-weight models (\Cref{sfig:e8-blind}), 32 of 240 attempts without the assumption omitted protection (15 compiling races, 17 invalid). Stating injectivity in the prompt eliminated races (0/240), yet 110 of 240 answers stayed over-synchronized (including 12/20 GPT-OSS-120B HIP answers keeping atomics), sequential, or invalid. Stating a premise in prose removes races without ensuring that models apply it. \emph{A compiler IR holding the premise applies it deterministically.}
 
 \begin{figure}[t]
 \centering
@@ -46,7 +41,7 @@ for iblock in [0:numblock]:
 \end{lstlisting}
 \caption{QE scatter, simplified from Quantum {ESPRESSO}~7.6 (\texttt{addusxx\_g} in \texttt{PW/src/us\_exx.f90},
 species, projector, and \texttt{eigts2}/\texttt{eigts3} factors elided), scatters ultrasoft augmentation charge onto
-the fast Fourier transform (FFT) grid.}
+the fast Fourier transform grid.}
 \label{fig:qe-addus}
 \end{subfigure}
 \par\medskip
@@ -106,40 +101,37 @@ leaving the agent to hand-implement scalar expansion, index set splitting, and p
 As a result, equivalent source variants run $1.76\times$--$1.81\times$ apart under five C compilers even with
 \texttt{-ffast-math}, and two open-weight agents land up to $66.8\times$ apart on the same kernel.
 
-Our insight is that whether a loop may run in parallel, and which input premises govern how efficiently it can be
-parallelized, depends on the program and its admissible inputs rather than the target hardware. Prior work supplies the
+Our insight is that loop parallelism legality and its premises depend on the program and its admissible inputs rather than target hardware. Prior work supplies the
 individual ingredients: \soap~\cite{kwasniewski_pebbles_2021} models per-statement accessed subsets for I/O lower
-bounds, loop-nest normalization~\cite{trumper_normalization_2025} canonicalizes affine \sdfg loop structure before
-scheduling, uninterpreted-function and array-property analyses~\cite{pugh_constraint_1998, mohammadi_extending_2019,
+bounds, loop-nest normalization~\cite{trumper_normalization_2025} canonicalizes affine Stateful Dataflow Multigraph (\sdfg) loop structure before
+scheduling, uninterpreted-function and Satisfiability Modulo Theories (\SMT) analyses~\cite{pugh_constraint_1998, mohammadi_extending_2019,
 bhosale_automatic_2021} test non-affine dependences per loop, and optimistic guards~\cite{doerfert_optimistic_2017}
-version individual loops. \cpf's contribution is to unify these ingredients into a single target-neutral
-legality-normalization IR instantiated over \dace's \sdfg~\cite{ben-nun_stateful_2020, calotoiu_lifting_2022}
-(\Cref{sec:model}). \cpf discharges parallelism legality once before any target is chosen by pairing
-statement-and-subset normalization with the non-affine \emph{Analyzable Control Domain (\acd)}, semantic operator
+version individual loops. We unify these ingredients into the Classified Parallel Form (\cpf), a target-neutral parallel IR, and implement \cpf together with a target-specific CPU/GPU optimization backend (\dacecpf) inside \dace~\cite{ben-nun_stateful_2020, calotoiu_lifting_2022}, a data-centric parallel compiler built on \sdfg{}s (\Cref{sec:model}). \cpf discharges parallelism legality once before any target is chosen by pairing
+per-statement loop normalization with the non-affine \emph{Analyzable Control Domain (\acd)}, semantic operator
 lifting, and a deterministic \emph{Normalize $\to$ Lift $\to$ Derive} pipeline (\Cref{sec:canon}, \Cref{tab:blocks}).
 Every loop leaves canonicalization in one of four structural classifications (\emph{Parallel}, \emph{Conditionally
-Parallel}, \emph{Sequential} with a counterexample, or \emph{Unknown}) that later rewrites preserve. Program-point
+Parallel}, \emph{Sequential} with a counterexample, or \emph{Unknown}) that later rewrites preserve. Flow-sensitive
 premises then govern the quality of the lowered parallel code across unmodified C compilers, our \dacecpf CPU/GPU
-auto-optimizer (\Cref{sec:specialization}), and coding agents receiving validated parallel code (\Cref{sec:agents}),
+backend (\Cref{sec:specialization}), and coding agents receiving validated parallel code (\Cref{sec:agents}),
 while a Fortran-to-\sdfg front end admits unmodified production codes from ICON~\cite{icon1},
 CloudSC~\cite{muller_escape_2019, noauthor_ecmwf-ifsdwarf-p-cloudsc_2025}, and Quantum
 {ESPRESSO}~\cite{giannozzi_qe_2017} (\Cref{ssec:eval-apps}). This paper makes three contributions:
 \begin{enumerate}[label=(\roman*),topsep=1pt,itemsep=1pt]
-    \item \textbf{Premise-driven structural classification governing parallelism quality} (\Cref{sec:model,ssec:eval-evidence}):
-          four-way structural loop classifications and provenance-tracked program-point premises (\emph{Proven},
+    \item \textbf{Premise-driven structural classification governing lowered code quality} (\Cref{sec:model,ssec:eval-evidence}):
+          four-way structural loop classifications and flow-sensitive premises tagged by provenance (\emph{Proven},
           \emph{Guarded}, \emph{Declared}) determine whether lowering produces owner-computes maps and zero-cost static
-          proofs rather than atomic reductions or $O(N{+}M)$ runtime guards (up to $17.9\times$ CPU and $2{,}287\times$
-          GPU slowdown when declared array facts are dropped).
-    \item \textbf{Target-neutral legality normalization over statement subsets and the non-affine \acd}
+          proofs over atomic reductions or $O(N{+}M)$ runtime guards (eliminating 90\% of guarded LLR loops and
+          avoiding a $17.9\times$ CPU / $2{,}287\times$ GPU slowdown on QE scatter).
+    \item \textbf{Target-neutral legality classification over accessed subsets and the non-affine \acd}
           (\Cref{sec:model,sec:canon,sec:specialization}, \Cref{fig:s171}): per-statement accessed subsets,
-          order-independent \acd conflict queries, composite lifting, and loop versioning expose 12 LLR and 88
+          order-independent \acd conflict queries, composite lifting, and loop versioning expose 12 loop-level reasoning (LLR) and 88
           scientific-computing parallel loops missed by affine tests, add $3.87\times$ CPU and $8.44\times$ GPU beyond
           Stage~1 normalization on GH200, and save $41.1\%$ of total CPU+GPU pipeline time across \nSciComp{}
           scientific-computing kernels.
     \item \textbf{Multi-consumer compiler and coding-agent evaluation} (\Cref{sec:agents,sec:evaluation}): we evaluate
           five unmodified C compilers on \nVariants{} source variants ($1.57\times$--$1.70\times$ smaller runtime
-          spread, persisting without SIMD pragmas) and \dacecpf on MI300A ($3.39\times$ CPU / $10.86\times$ GPU over
-          \code|auto_optimize| on \nLLR{} LLR kernels, $0.89\times$ of hand-tuned Triton, $3.13\times$ / $3.64\times$
+          ratio, persisting without SIMD pragmas) and \dacecpf on MI300A ($3.39\times$ CPU / $10.86\times$ GPU over
+          \dace's \code|auto_optimize| on \nLLR{} LLR kernels, $0.89\times$ of hand-tuned Triton, $3.13\times$ / $3.64\times$
           on \nSciComp{} scientific-computing kernels, and higher coverage than Pluto, PPCG, and Cetus). We further
           lower and validate three unmodified Fortran codes on CPU and run controlled agent studies separating
           starting-code gain from agent edits (\pending{finalize data, add GLM-5.3-Flash and Kimi-K3.1-Pro}).
