@@ -108,8 +108,8 @@ version individual loops. We unify these ingredients into the Classified Paralle
     \item \textbf{Premise-driven structural classification governing lowered code quality} (\Cref{sec:model,ssec:eval-evidence}):
           four-way structural loop classifications and flow-sensitive premises tagged by provenance (\emph{Proven},
           \emph{Guarded}, \emph{Declared}) determine whether lowering produces owner-computes maps and zero-cost static
-          proofs over atomic reductions or $O(N{+}M)$ runtime guards (turning 90\% of guarded LLR loops into static
-          proofs and avoiding a $17.9\times$ CPU / $2{,}287\times$ GPU slowdown on QE scatter).
+          proofs over atomic reductions or runtime guards (turning 90\% of guarded loop from loop-level reasoning benchmarks \pending{Add tsvc as example?} into static
+          proofs, avoiding up to $17.9\times$ CPU and $2{,}287\times$ GPU slowdown.
     \item \textbf{Target-neutral legality classification over accessed subsets and the non-affine \acd}
           (\Cref{sec:model,sec:canon,sec:specialization}, \Cref{fig:s171}): per-statement accessed subsets,
           order-independent \acd conflict queries, composite lifting, and loop versioning expose 12 loop-level reasoning (LLR) and 88
