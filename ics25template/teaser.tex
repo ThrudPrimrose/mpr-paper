@@ -33,7 +33,7 @@ for t in [0:T]:
 (*\codehlline[Lifted Reduction]*)    @reduce(+, s[i])
 (*\codehlline*)    doall k in [row_ptr[i]:row_ptr[i+1]]:
 (*\codehlline*)      s[i] += val[k] * x[col[k]]
-  # CPF: parallel (L1: independent copy)
+  # CPF: parallel (independent copy)
   y[0:min(K,N)] = s[0:min(K,N)]
   # CPF: parallel (lifted prefix scan, K >= 1)
 (*\codehlline[Lifted Scan]*)  if K < N:

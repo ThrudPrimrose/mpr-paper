@@ -2,7 +2,7 @@
 \section{Mapping Sequential IRs to \cpf}
 \label{sec:canon}
 
-\cpf canonicalization lowers sequential IRs into evidence-carrying parallel form via three deterministic, target-neutral stages without a language model or cost model (\ifsubmission Figure~\ref{fig:teaser}\else\Cref{fig:pipeline}\fi): Stage~1 (\emph{Normalize}), Stage~2 (\emph{Lift}), and Stage~3 (\emph{Derive}). \emph{Canonicalization} names this fixed rewrite order (variant convergence is measured in \Cref{tab:e5}), building on established loop-normalization and dependence-analysis primitives (header normalization, induction-variable substitution, scalar expansion/privatization, distribution, index-set splitting, subscript/\isl/\SMT tests, and algebraic reduction/scan recognition~\cite{padua_advanced_1986, allen_automatic_1987, wolfe_optimizing_1990, tu_automatic_1994, griebl_splitting_2000, rocha_loop_2022, banerjee_dependence_1988, goff_practical_1991, pugh_omega_1991, verdoolaege_isl_2010, blume_nonlinear_1998, pugh_constraint_1998, strout_sparse_2018, mohammadi_extending_2019, bhosale_automatic_2021, ginsbach_reductions_2017, morihata_semiring_2021, blelloch_scans_1989}) while persisting every evidence artifact in IR state (\Cref{tab:evidence-rules}). Front ends raise structured control flow and reject irreducible regions.
+\cpf canonicalization lowers sequential IRs into evidence-carrying parallel form via three deterministic, target-neutral stages without a language model or cost model (\ifsubmission Figure~\ref{fig:teaser}\else\Cref{fig:pipeline}\fi): Stage~1 (\emph{Normalize}), Stage~2 (\emph{Lift}), and Stage~3 (\emph{Derive}). \emph{Canonicalization} names this fixed rewrite order (variant convergence is measured in \Cref{tab:e5}), building on established loop-normalization and dependence-analysis primitives: header normalization~\cite{wolfe_optimizing_1990}, induction-variable substitution~\cite{padua_advanced_1986}, rerolling~\cite{rocha_loop_2022}, scalar expansion and privatization~\cite{tu_automatic_1994}, distribution~\cite{allen_automatic_1987}, index-set splitting~\cite{griebl_splitting_2000}, subscript~\cite{banerjee_dependence_1988, goff_practical_1991, pugh_omega_1991}, \isl~\cite{verdoolaege_isl_2010}, nonlinear and \SMT~\cite{blume_nonlinear_1998, pugh_constraint_1998, strout_sparse_2018, mohammadi_extending_2019, bhosale_automatic_2021} tests, and algebraic reduction/scan recognition~\cite{blelloch_scans_1989, ginsbach_reductions_2017, morihata_semiring_2021}, while persisting every evidence artifact in IR state (\Cref{tab:evidence-rules}). Front ends raise structured control flow and reject irreducible regions.
 
 \begin{table}[t]
 \centering
@@ -31,28 +31,15 @@ Lifted op + algebraic fact & SymPy/Z3-checked ($0$ cost) & Vendor BLAS, block sc
 \label{tab:evidence-rules}
 \end{table}
 
-\subsection{Stages~1--2: Statement Normalization and Semantic Lifting}
+\subsection{Stage~1: Statement Normalization}
 \label{ssec:normalize}
+
+Stage~1 runs standard pre-passes (entering bound facts into $\Pi$ and tagging anti-dependence copies, \Cref{fig:specialize-antidep}) and isolates each statement $A_0[\Phi_0] \leftarrow f(\dots)$ with its innermost guard inside its own perfect nest so \acd conflict queries operate directly on per-statement subsets without manual tiling, unrolling, or fusion artifacts (\ifsubmission Figure~\ref{fig:teaser}\else\Cref{fig:pipeline}\fi). After Stage~3 classifies every loop, a cleanup phase maximally re-fuses adjacent \emph{Parallel} loops, contracts private temporaries back into scalars, and hoists loop-invariant guards.
+
+\subsection{Stage~2: Semantic Lifting}
 \label{ssec:lift}
 
-Stages~1 and~2 run standard pre-passes and single-nest lifters (entering bound facts into $\Pi$ and tagging anti-dependence copies, \Cref{fig:specialize-antidep}) together with two \cpf-specific mechanisms:
-\begin{enumerate}[label=(\roman*),topsep=1pt,itemsep=1pt]
-    \item \textbf{Statement-level perfect-nest form and post-Stage-3 fusion:} Stage~1 isolates each statement
-          $A_0[\Phi_0] \leftarrow f(\dots)$ with its innermost guard inside its own perfect nest so
-          \acd conflict queries operate directly on per-statement subsets without manual tiling, unrolling, or fusion
-          artifacts (\ifsubmission Figure~\ref{fig:teaser}\else\Cref{fig:pipeline}\fi). After Stage~3 classifies every loop, a cleanup phase maximally re-fuses
-          adjacent \emph{Parallel} loops, contracts private temporaries back into scalars, and hoists loop-invariant
-          guards.
-    \item \textbf{Priority-ordered algebraic and composite control-flow lifting:} Stage~2 runs in fixed priority order
-          (bulk linear-algebra and contraction nests, then scans, then reductions, then control-flow rewrites) to avoid
-          ambiguity. Beyond basic nests, \emph{composite rules} decompose sequential control flow into parallel
-          primitives~\cite{ansel_pytorch_2024}: \emph{find-first} turns an early-\texttt{break} loop into a parallel
-          minimum-index reduction plus a standard \cpf loop over $[0, \text{first})$ (lowered on CPU to a chunked cancelling search to avoid full scans when the first hit is early, and on GPU to a parallel min-reduction\ifsubmission\else, \Cref{fig:s171}\fi), and
-          \emph{stream compaction} turns a filtered counter write into a predicate mask, an exclusive prefix scan, and
-          a parallel scatter. Each rule verifies single-iteration algebraic equivalence with SymPy and Z3 (covering
-          associative state-machine and affine scans~\cite{fisher_scans_1994, mytkowicz_data-parallel_2014} and split
-          sub-ranges) together with bounds, initialization, and accumulator exclusivity before rewriting.
-\end{enumerate}
+Stage~2 runs in fixed priority order (bulk linear-algebra and contraction nests, then scans, then reductions, then control-flow rewrites) to avoid ambiguity. Conceptually, canonicalization follows the $1 \to 2 \to 3$ order (our implementation may also re-invoke Stage~2 on split sub-ranges or after Stage~3 for compile-time speed without altering canonical semantics). Beyond single-nest operators, \emph{composite rules} decompose sequential control flow into parallel primitives~\cite{ansel_pytorch_2024}: \emph{find-first} turns an early-\texttt{break} loop into a parallel minimum-index reduction plus a standard \cpf loop over $[0, \text{first})$ (lowered on CPU to a chunked cancelling search to avoid full scans when the first hit is early, and on GPU to a parallel min-reduction\ifsubmission\else, \Cref{fig:s171}\fi), and \emph{stream compaction} turns a filtered counter write into a predicate mask, an exclusive prefix scan, and a parallel scatter. Each rule verifies single-iteration algebraic equivalence with SymPy and Z3 (covering associative state-machine and affine scans~\cite{fisher_scans_1994, mytkowicz_data-parallel_2014} and split sub-ranges) together with bounds, initialization, and accumulator exclusivity before rewriting.
 
 \ifsubmission\else
 \begin{figure}[t]

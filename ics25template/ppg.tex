@@ -85,25 +85,27 @@ Four structural preconditions scope \cpf: contiguous primitive numeric arrays (n
 Unlike affine Static Control Parts (SCoPs), the \acd unifies read-only index-array dependence conditions~\cite{pugh_constraint_1998, strout_sparse_2018, mohammadi_extending_2019} into one order-independent IR region over which normalization, semantic lifting, three-tier dependence analysis, and runtime guard synthesis compose. A side-effect-free loop $L$ lies in the \acd when: (i)~$L$ is a counted loop over $[\mathit{lo}, \mathit{hi})$ with a nonzero step of known sign (made positive in Stage~1), (ii)~all bounds, enclosed branch guards, and array subscripts depend only on values unmodified by $L$ (parameters, enclosing iterators, read-only arrays, and pure functions), and (iii)~no array or scalar written by $L$ is read by any bound, guard, or subscript. Remaining \texttt{while} loops, unlifted early-exit loops, and loops with unknown step sign stay outside the \acd as \emph{Unknown}. Loop \code|i| in Figure~\ref{fig:teaser}a lies in the \acd despite indirect bounds \code|row_ptr[i]| because \code|row_ptr| is read-only.
 
 Two iterations \emph{conflict} when they access the same array element and at least one access is a write. Because every bound, path guard $g_a$, and subscript $\Phi_a$ in an \acd loop $L$ reads only unmodified state $\sigma$, the conflict predicate over same-array access pairs $(a, b)$ with at least one write,
-\begin{align*}
+\begin{equation}\label{eq:conflict}
+\begin{aligned}
 C_L(\sigma) &\equiv \bigvee_{(a,b)} \exists\, i \neq i' \in D_L(\sigma),\, \mathbf{j} \in D_a(i,\sigma),\, \mathbf{j}' \in D_b(i',\sigma). \\
 &\quad g_a(i,\mathbf{j},\sigma) \land g_b(i',\mathbf{j}',\sigma) \land \Phi_a(i,\mathbf{j},\sigma) = \Phi_b(i',\mathbf{j}',\sigma),
-\end{align*}
+\end{aligned}
+\end{equation}
 evaluates identically on a fixed admissible input under any execution order\ifsubmission\else~(\Cref{lem:acd})\fi. Z3~\cite{de_moura_z3_2008} tests whether premises $\Pi$ permit $C_L(\sigma)$ (\Cref{tab:levels}): an \unsat verdict proves conflict-freedom (\emph{Parallel}), whereas a \sat model yields a counterexample under the replay rules of \Cref{ssec:derive} or triggers guard synthesis.
 
 \paragraph{Two-axis premise provenance lattice and flow-sensitive transfer}
 Premises $\Pi$ comprise \textbf{algebraic scalar premises} (\code|inc != 0|, $N \ge 1$) and \textbf{array facts} instantiated on queried access pairs (nondecreasing \code|row_ptr|: $i < i' \implies \texttt{row\_ptr}[i+1] \le \texttt{row\_ptr}[i']$, and injective \code|idx|: $i \neq i' \implies \texttt{idx}[i] \neq \texttt{idx}[i']$). Each premise carries a \textbf{provenance} positioned along two orthogonal axes, \emph{runtime cost} and \emph{trust boundary}: \emph{Proven} ($0$ cost, compiler-verified statically~\cite{bhosale_automatic_2021}), \emph{Declared} ($0$ cost, caller-trusted input or language precondition such as line~2 of Figure~\ref{fig:teaser}a), and \emph{Guarded} ($O(1)$ scalar test, or an $O(N)$-time, $O(M)$-space uninitialized tag-table uniqueness check where $N$ is the scatter-loop trip count and $M$ is the target array's index-domain size, compiler-verified without speculation or rollback~\cite{saltz_runtime_1991}).
 
-Scalar parameters remain fixed per call and never go stale, whereas array facts propagate flow-sensitively across structured statements $s$, branch joins, and loop headers $L$:
-\begin{align*}
-\Pi_{\text{out}}(s) &= (\Pi_{\text{in}}(s) \setminus \mathrm{Kill}(s)) \cup \mathrm{Gen}(s), \qquad
-\Pi_{\text{join}} = \Pi_1 \cap \Pi_2, \\
-\Pi_{\text{hdr}}(L) &= \{p \in \Pi_{\text{in}}(L) \mid \mathrm{arr}(p) \notin \mathrm{WriteSet}(L)\}.
-\end{align*}
+Scalar parameters remain fixed per call and stay invariant across all program points, whereas array facts propagate flow-sensitively across structured statements $s$, branch joins, and loop headers $L$:
+\begin{align}
+\Pi_{\text{out}}(s) &= (\Pi_{\text{in}}(s) \setminus \mathrm{Kill}(s)) \cup \mathrm{Gen}(s), \quad
+\Pi_{\text{join}} = \Pi_1 \cap \Pi_2, \label{eq:transfer} \\
+\Pi_{\text{hdr}}(L) &= \{p \in \Pi_{\text{in}}(L) \mid \mathrm{arr}(p) \notin \mathrm{WriteSet}(L)\}. \label{eq:loop-hdr}
+\end{align}
 Here $\mathrm{Kill}(s)$ drops every fact referencing an array written by $s$, and $\mathrm{Gen}(s)$ introduces only facts verified by Z3 from the writer's semantics (for example, monotonicity after a prefix scan with nonnegative increments, or injectivity after a constant fill followed by an injective scatter). A declared fact therefore reaches an inner loop only along write-free paths from entry.
 
 \paragraph{Minimal Conflict-Witness Guard Projection}
-When a \sat conflict involves a symbolic stride or an indirect write $A[\dots, \Phi_d(k), \dots]$, \cpf synthesizes a non-speculative entry guard from two templates (scalar inequality or linear uniqueness check) and versions the loop. For multidimensional writes over crossed parallel axes, naively packing every axis into the uniqueness key inflates key cardinality and owner-table footprint by the product of axis extents. Under \emph{Minimal Conflict-Witness Guard Projection}, whenever dimension $d$ of a multidimensional write is statically affine and injective along an enclosing or inner loop axis $k$ (for instance, an independent vertical level axis \code|NLEV|), \cpf projects out all statically disjoint affine axes before constructing the runtime uniqueness key, reducing table size by the projected extent. Furthermore, when an inner dispatch-mode scatter guard sits inside a sequential enclosing loop whose fallback already exposes inner parallel maps, \cpf gates guard execution behind a minimum work-per-invocation amortization threshold so small, repeatedly colliding inner loops avoid redundant owner-table resets (\Cref{ssec:eval-evidence}).
+When a \sat conflict involves a symbolic stride or an indirect write $A[\dots, \Phi_d(k), \dots]$, \cpf synthesizes a non-speculative entry guard from two templates (scalar inequality or linear uniqueness check) and versions the loop. For multidimensional writes over crossed parallel axes, naively packing every axis into the uniqueness key inflates key cardinality and owner-table footprint by the product of axis extents. Under \emph{Minimal Conflict-Witness Guard Projection}, whenever dimension $d$ of a multidimensional write is statically affine and injective along an enclosing or inner loop axis $k$ (for instance, an independent vertical level axis \code|NLEV|), \cpf projects out all statically disjoint affine axes before constructing the runtime uniqueness key, reducing table size by the projected extent. When an inner dispatch-mode scatter guard sits inside a sequential enclosing loop whose fallback already exposes inner parallel maps, \cpf gates guard execution behind a minimum work-per-invocation amortization threshold so small, repeatedly colliding inner loops avoid redundant owner-table resets (\Cref{ssec:eval-evidence}).
 
 \ifsubmission\else
 \begin{figure*}[t]
@@ -120,5 +122,5 @@ After canonicalization (\Cref{sec:canon}), structural loop classifications, prov
 \begin{itemize}[topsep=1pt,itemsep=1pt]
     \item \textbf{Kept:} thread/block mapping, strip-mining of \texttt{doall} and reduction axes, parallel interchange, and wavefront tiling preserve parallel scopes, copy tags, and active premises without re-running dependence analysis.
     \item \textbf{Re-classified:} fusion (conjoining entry guards) and sequential interchange check legality first (refusing fusion-preventing dependences) and then re-run dependence classification (\Cref{ssec:derive}) on the resulting loops.
-    \item \textbf{Formatted at emission:} only human-readable diagnostic comments and concrete counterexample witnesses are formatted (and re-verified against the persisted $\Pi$ and current subscripts) during code emission, ensuring emitted comments never drift from IR state.
+    \item \textbf{Formatted at emission:} only human-readable diagnostic comments and concrete counterexample witnesses are formatted (and re-verified against the persisted $\Pi$ and current subscripts) during code emission, keeping emitted comments consistent with IR state.
 \end{itemize}
