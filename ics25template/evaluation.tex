@@ -82,8 +82,8 @@ Prior loop-nest normalization for \sdfg{}s~\cite{trumper_normalization_2025} has
 \dacecpf reaches a $4.95\times$ geometric-mean speed-up (95\% CI $[4.11, 5.96]$) over 24-core Numba, winning on 214 of
 \nLLR{} cases. Against
 external compilers, \dacecpf outperforms Pluto by $3.03\times$ paired on Pluto's 191/\nLLR{} validated affine
-cases (27\% rejected, \pending{Cetus~\cite{dave_cetus_2009} on the LLR kernels it accepts, especially subscripted subscripts}), auto-parallel GCC by $4.07\times$, single-threaded GCC \texttt{-O3} by
-$8.29\times$, and Clang Polly by $7.69\times$ (where SCoP rejections and thread fork-join overhead hold Polly below Numba).
+cases (27\% rejected), auto-parallel GCC by $4.07\times$, single-threaded GCC \texttt{-O3} by
+$8.29\times$, and Clang Polly by $7.69\times$ (where SCoP rejections and thread fork-join overhead hold Polly below Numba). The non-affine source parallelizer Cetus~\cite{dave_cetus_2009} parses all 222 hand-written LLR C kernels and marks a loop parallel in 117 of them and every loop in 98. \cpf does so in 219 and 197 of the same kernels. The one kernel only Cetus parallelizes, TSVC \texttt{s331}, keeps the last index that meets a condition as an OpenMP \code|lastprivate| variable, which holds no defined value when the last iteration does not meet the condition.
 Four reassociation controls confirm that floating-point policy does not explain these gains. In a separate control
 sweep, (1)~Numba \code|fastmath| ($0.99\times$ over strict Numba in that sweep, $1.03\times$ in \Cref{fig:compilers})
 and (2)~auto-parallel GCC \texttt{-ffast-math} ($1.06\times$ over auto-parallel GCC) leave \dacecpf $5.36\times$
