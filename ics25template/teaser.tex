@@ -41,6 +41,8 @@ for t in [0:T]:
   x[:] = y
 \end{lstlisting}
 \figgap
+\centering{\footnotesize\bfseries\textcolor{cpfdark}{$\downarrow$ Lower \& Specialize CPF} \textcolor{cpfmuted}{\normalfont\scriptsize(CPU compilers, GPU backend, C/HIP agents)}}\par\vspace{1.5pt}
+\raggedright
 \figpanel{(c) Speed-up of the running example}
 \includegraphics[width=\columnwidth]{figs/fig1-speedups}
 \caption{Canonicalization lifts SpMV + Scan (a, $T{=}4$ steps) to \cpf with per-loop evidence (b). On MI300A (c), \cpf reaches $23.8\times$ on CPU and $114\times$ on GPU over GCC \texttt{-O3}, converges C agents around $23.8\times$, and lifts Qwen3.8-27B on HIP to $223\times$ (solved-run geomeans, 95\% CIs, \Cref{fig:e3-aa-cells}).}
