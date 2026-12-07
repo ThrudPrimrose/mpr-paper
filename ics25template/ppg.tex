@@ -16,7 +16,7 @@ question with a target-neutral parallel IR in which every loop carries one of fo
 \toptable
 Loop class & Condition & Recorded with the class \\
 \midtable
-Parallel & Conflict-free (\texttt{doall}), reduction loop, or skewed wavefront & Analysis level (Level~1 subscript or Level~2 \SMT), reduction operator, or wavefront skew \\
+Parallel & Conflict-free (\texttt{doall}), reduction/scan, or skewed wavefront & Analysis level (Level~1 subscript, Level~2 isl or Level~3 \SMT) \\
 \rowsep
 \makecell[tl]{Conditionally\\Parallel} & Conflict-free under entry guard $P$ & Entry-guard predicate $P$ \\
 \rowsep
