@@ -1,5 +1,5 @@
 % Copyright 2026 ETH Zurich and the CPF authors.
-% Static counts from results/e4-ablation-v2 (262 LLR excl. csr_step_recurrence; 175 of 181 SciComp);
+% Static counts: row cells \nAbl* and kernel counts from constants.tex (`make constants', results/e4-ablation-v2).
 % Runtime of these settings: premise rows in fig:gh200-ablation, other rows in the evaluation text (sec. eval-evidence).
 \begin{table*}[t]
 \centering
@@ -9,23 +9,23 @@
 \setlength{\tabcolsep}{1.6pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lGrIrIrIrIrGrIrIrIrIr@{}}
 \toptable
- & \multicolumn{5}{cG}{LLR (262 kernels)} & \multicolumn{5}{c}{SciComp (175 of 181 kernels)} \\
+ & \multicolumn{5}{cG}{LLR (\nLLRCanon{} kernels)} & \multicolumn{5}{c}{SciComp (\nSciCompCanon{} of \nSciComp{} kernels)} \\
 \arrayrulecolor{codeln!75}\cline{2-11}\arrayrulecolor{codeln}
 Setting & \shortstack{Static\\parallel} & \shortstack{Conditionally\\Parallel} & Unknown & Parallel\,\% & Atomic & \shortstack{Static\\parallel} & \shortstack{Conditionally\\Parallel} & Unknown & Parallel\,\% & Atomic \\
 \midtable
-Full (proofs, entry guards, Declared premises) & 406 & 1 & \tabbest{5} & \tabbest{91.1} & 24 & 4246 & 29 & \tabbest{113} & \tabbest{93.2} & 285 \\
+Full (proofs, entry guards, Declared premises)\nAblFull \\
 \rowsep
-Proofs and entry guards, no Declared premises & 397 & 10 & \tabbest{5} & \tabbest{91.1} & 24 & 4243 & 32 & \tabbest{113} & \tabbest{93.2} & 285 \\
+Proofs and entry guards, no Declared premises\nAblNoFacts \\
 \rowsep
-Static proofs only & 398 & 0 & 14 & 89.0 & 25 & 4246 & 0 & 138 & 92.7 & 286 \\
+Static proofs only\nAblStatic \\
 \groupsep
-No SMT solver & 394 & 11 & 6 & 90.6 & 23 & 4195 & 30 & 158 & 92.1 & 276 \\
+No SMT solver\nAblNoSMT \\
 \rowsep
-No lifted operators & 406 & 1 & \tabbest{5} & \tabbest{91.1} & 24 & 4235 & 29 & \tabbest{113} & 93.1 & 331 \\
+No lifted operators\nAblNoLift \\
 \rowsep
-Affine tests only & 395 & 0 & 16 & 88.4 & 24 & 4187 & 0 & 181 & 91.6 & 323 \\
+Affine tests only\nAblAffine \\
 \bottable
 \end{tabular*}
-\caption{Static CPU loop classes per setting (262 LLR, 175/181 SciComp within 900\,s). Static parallel counts \emph{Parallel} loops proven statically, Conditionally Parallel counts loops versioned by an entry guard, Unknown counts loops \cpf could not classify, and Atomic counts atomic or privatized accumulations. Bold marks the fewest Unknown loops and the highest Parallel\,\% per corpus. \Cref{fig:gh200-ablation} gives the runtime of the first three settings. The first row also covers the setting without symbol signs, which changes no loop.}
+\caption{Static CPU loop classes per setting (\nLLRCanon{} LLR, \nSciCompCanon/\nSciComp{} SciComp within 900\,s). Static parallel counts \emph{Parallel} loops proven statically, Conditionally Parallel counts loops versioned by an entry guard, Unknown counts loops \cpf could not classify, and Atomic counts atomic or privatized accumulations. Bold marks the fewest Unknown loops and the highest Parallel\,\% per corpus. \Cref{fig:gh200-ablation} gives the runtime of the first three settings. The first row also covers the setting without symbol signs, which changes no loop.}
 \label{tab:e4-ablation}
 \end{table*}

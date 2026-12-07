@@ -6,7 +6,7 @@ SOURCES	= \
 # of stopping at a `?' prompt.
 LATEX = pdflatex -shell-escape -interaction=nonstopmode
 
-.PHONY: default all submission named draft arxiv quick rebuild refs clean
+.PHONY: default all submission named draft arxiv quick rebuild refs clean constants
 
 # Default is the ICS '27 submission: anonymous review format for double-blind review, venue
 # metadata, no appendices. Bibtex plus enough passes to settle references.
@@ -45,6 +45,11 @@ quick:
 	$(LATEX) main
 
 rebuild: clean all
+
+# constants.tex from the bench manifests and results/ (paper-tools/gen_constants.py). Other inputs, e.g.
+# make constants CONSTANTS_ARGS="--ablation ../../results/e4-ablation-v3 --bench-rev fig6-v3"
+constants:
+	$(abspath ../../.venv/bin/python) ../../paper-tools/gen_constants.py $(CONSTANTS_ARGS)
 
 refs:
 	bibtex main
