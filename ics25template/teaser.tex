@@ -43,7 +43,7 @@ for t in [0:T]:
 \figgap
 \figpanel{(c) Speed-up of the running example}
 \includegraphics[width=\columnwidth]{figs/fig1-speedups}
-\caption{Canonicalization lifts SpMV + Scan (a, $T{=}4$ steps) to \cpf with per-loop evidence (b). On MI300A (c), \cpf-lowered C reaches $23.8\times$ and \dacecpf $114\times$ over GCC \texttt{-O3}. From \cpf, solved-run agent speed-ups converge on C ($23.9\times$/$23.8\times$ at 19/20 vs.\ $20.6\times$/$7.92\times$ at 20/20 from source), while on HIP Qwen3.8-27B rises to $223\times$ (20/20 vs.\ $112\times$, 19/20) and GPT-OSS-120B reaches $128\times$ (17/20 vs.\ $151\times$, 20/20, 95\% CIs, \Cref{fig:e3-aa-cells}).}
+\caption{Canonicalization lifts SpMV + Scan (a, $T{=}4$ steps) to \cpf with per-loop evidence (b). On MI300A (c), \cpf reaches $23.8\times$ on CPU and $114\times$ on GPU over GCC \texttt{-O3}, converges C agents around $23.8\times$, and lifts Qwen3.8-27B on HIP to $223\times$ (solved-run geomeans, 95\% CIs, \Cref{fig:e3-aa-cells}).}
 \label{fig:teaser}
 \Description{Three panels and a compact horizontal three-stage pipeline stacked top to bottom. (a) Sequential SpMV + Scan input. Below it, a horizontal three-stage chevron strip: 1 Normalize (untile, hoist IVs, expand and distribute), 2 Lift (reduce, scan, bulk, early-exit and compact), and 3 Derive (L1 Subscript, L2 Z3 SMT, L3 isl wavefront), leading to (b) Classified Parallel Form with doall loops, lifted reduction and prefix scan shaded and tagged, and per-loop legality comments. (c) Log-scale speed-up bars over GCC -O3 for CPU compilers, GPU compilers, C agents, and HIP agents.}
 \end{figure}

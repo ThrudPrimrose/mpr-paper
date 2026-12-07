@@ -29,6 +29,6 @@ Affine tests only & 395 & 0 & 16 & 88.4 & 24 & 4187 & 0 & 181 & 91.6 & 323 & $1.
 Stage~1 + \code|auto_optimize| & \multicolumn{5}{cG}{\emph{(normalization only, no Stage~3)}} & \multicolumn{5}{cG}{\emph{(262 LLR stage ablation)}} & $3.87\times$ {\scriptsize[3.20, 4.67]} & $8.44\times$ {\scriptsize[6.15, 11.58]} \\
 \bottable
 \end{tabular*}
-\caption{Static CPU loop classifications (262 LLR, 175/181 SciComp within 900\,s) and GH200 geometric-mean slowdowns with 95\% CIs over all-evidence \dacecpf ($>1\times$ slower, premise rows over 66 premise-sensitive kernels, others over all 262 LLR). Symbol signs change zero loops (merged into \emph{No declared facts}). Unr.\ counts \emph{Unknown} loops and Acc.\ counts atomic/privatized accumulations. Disabling guards lets \texttt{s171} (LLR) and three SciComp loops fall back from guarded \texttt{doall} to atomic WCR accumulation, raising both Acc.\ and Prov.\ (+1 LLR, +3 SciComp).}
+\caption{Static CPU loop classifications (262 LLR, 175/181 SciComp within 900\,s) and single-node GH200 slowdowns with 95\% CIs over all-evidence \dacecpf ($>1\times$ slower, premise rows over 66 kernels, others over 262 LLR). Symbol signs change zero loops (merged into \emph{No declared facts}). Unr.\ counts \emph{Unknown} loops and Acc.\ counts atomic/privatized accumulations (without guards, four loops fall back to atomic accumulation, raising both Acc.\ and Prov.).}
 \label{tab:e4-ablation}
 \end{table*}
