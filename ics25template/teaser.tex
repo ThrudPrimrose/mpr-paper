@@ -42,9 +42,9 @@ for t in [0:T]:
 \end{lstlisting}
 \par\vspace{0.5pt}
 \includegraphics[width=\columnwidth]{figs/fig1-lower}\par\vspace{0.5pt}
-\figpanel{(c) Speed-up of the running example}
+\figpanel{(c) Speed-up of SpMV + Scan}
 \includegraphics[width=\columnwidth]{figs/fig1-speedups}
-\caption{One deterministic \cpf form, carrying per-loop legality evidence, speeds up both compilers and coding agents. Canonicalization lifts SpMV + Scan (a, $T{=}4$) to \cpf (b), and (c) shows speed-ups on the MI300A CPU and GPU, compilers over one-thread GCC \texttt{-O3} and agents over the judge's baseline (the faster of 24-core Numba and GCC \texttt{-O3}). Agents starting from \cpf reach up to $223\times$ (solved-run geomeans, 95\% CIs, \Cref{fig:e3-aa-cells}).}
+\caption{\cpf, which carries per-loop evidence, speeds up both compilers and coding agents. Canonicalization, the pipeline that rewrites a sequential IR into \cpf, turns SpMV + Scan (a, $T{=}4$) into \cpf (b), and (c) shows speed-ups on the MI300A CPU and GPU, compilers over one-thread GCC \texttt{-O3} and agents over the judge baseline (the faster of 24-core Numba and single-core GCC \texttt{-O3}). Agents starting from CPF code reach up to $223\times$ (solved-run speed-ups, 95\% confidence intervals (CIs), \Cref{fig:e3-aa-cells}).}
 \label{fig:teaser}
-\Description{Three panels and a compact horizontal three-stage pipeline stacked top to bottom. (a) Sequential SpMV + Scan input. Below it, a horizontal three-stage chevron strip: 1 Normalize (untile, hoist IVs, expand and distribute), 2 Lift (reduce, scan, bulk, early-exit and compact), and 3 Derive (L1 Subscript, L2 Z3 SMT, L3 isl wavefront), leading to (b) Classified Parallel Form with doall loops, lifted reduction and prefix scan shaded and tagged, and per-loop legality comments. (c) Log-scale speed-up bars over GCC -O3 for CPU compilers, GPU compilers, C agents, and HIP agents.}
+\Description{Three panels and a compact horizontal three-stage pipeline stacked top to bottom. (a) Sequential SpMV + Scan input. Below it, a horizontal three-stage chevron strip: 1 Normalize (untile, hoist induction variables, expand and distribute), 2 Lift (reduce, scan, bulk, early-exit and compact), and 3 Derive (Level 1 subscript tests, Level 2 Z3 SMT queries, Level 3 isl wavefronts), leading to (b) Classified Parallel Form with doall loops, lifted reduction and prefix scan shaded and tagged, and per-loop legality comments. (c) Log-scale speed-up bars over one-thread GCC -O3 for CPU and GPU compilers and over the judge baseline for C agents and HIP agents.}
 \end{figure}

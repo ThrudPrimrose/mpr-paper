@@ -1,8 +1,8 @@
 % Copyright 2026 ETH Zurich and the CPF authors.
-\section{Mapping Sequential IRs to \cpf}
+\section{Canonicalizing Sequential IRs into \cpf}
 \label{sec:canon}
 
-\cpf canonicalization lowers sequential IRs into evidence-carrying parallel form through a deterministic, target-neutral pipeline without a language model or cost model (\ifsubmission\Cref{fig:teaser}\else\Cref{fig:pipeline}\fi): Stage~1 (\emph{Normalize}), Stage~2 (\emph{Lift}), and Stage~3 (\emph{Derive}). The pipeline adds two properties to the standard passes it composes: it persists all derived evidence in IR state (\Cref{tab:evidence-rules}), and its fixed rewrite order makes equivalent source variants converge (\Cref{tab:e5}). Its components are loop-normalization and scalar-elimination passes~\cite{wolfe_optimizing_1990, padua_advanced_1986, rocha_loop_2022, tu_automatic_1994, allen_automatic_1987, griebl_splitting_2000}, affine and non-affine dependence tests~\cite{banerjee_dependence_1988, goff_practical_1991, pugh_omega_1991, verdoolaege_isl_2010, blume_nonlinear_1998, pugh_constraint_1998, strout_sparse_2018, mohammadi_extending_2019, bhosale_automatic_2021}, and algebraic idiom recognition~\cite{blelloch_scans_1989, ginsbach_reductions_2017, morihata_semiring_2021}. Front ends raise structured control flow and reject irreducible regions.
+Canonicalization rewrites a sequential IR into \cpf through a deterministic, target-neutral pipeline without a language model or cost model (\ifsubmission\Cref{fig:teaser}\else\Cref{fig:pipeline}\fi): Stage~1 (\emph{Normalize}), Stage~2 (\emph{Lift}), and Stage~3 (\emph{Derive}). Canonicalization adds two properties to the standard passes it composes: it persists all derived evidence in IR state (\Cref{tab:evidence-rules}), and its fixed rewrite order makes equivalent source variants converge (\Cref{tab:e5}). Its components are loop-normalization and scalar-elimination passes~\cite{wolfe_optimizing_1990, padua_advanced_1986, rocha_loop_2022, tu_automatic_1994, allen_automatic_1987, griebl_splitting_2000}, affine and non-affine dependence tests~\cite{banerjee_dependence_1988, goff_practical_1991, pugh_omega_1991, verdoolaege_isl_2010, blume_nonlinear_1998, pugh_constraint_1998, strout_sparse_2018, mohammadi_extending_2019, bhosale_automatic_2021}, and algebraic idiom recognition~\cite{blelloch_scans_1989, ginsbach_reductions_2017, morihata_semiring_2021}. Front ends raise structured control flow and reject irreducible regions.
 
 \begin{table}[t]
 \centering
@@ -11,45 +11,41 @@
 \renewcommand{\arraystretch}{1.05}
 \setlength{\tabcolsep}{2pt}
 \hyphenpenalty=10000\exhyphenpenalty=10000
-\begin{tabularx}{\linewidth}{@{}>{\RaggedRight\arraybackslash}p{1.75cm}G>{\RaggedRight\arraybackslash}p{1.45cm}I>{\RaggedRight\arraybackslash}XI>{\RaggedRight\arraybackslash}p{2.0cm}@{}}
+\begin{tabularx}{\linewidth}{@{}>{\RaggedRight\arraybackslash}p{1.95cm}G>{\RaggedRight\arraybackslash}XI>{\RaggedRight\arraybackslash}XI>{\RaggedRight\arraybackslash}p{1.0cm}@{}}
 \toptable
-Persisted fact & Provenance & Schedule it selects & Rewrite rule \\
+Evidence item & Why later rewrites cannot see it & Schedule it selects & Shown in \\
 \midtable
-Loop class & Proven & \texttt{doall} and reduction scopes & Kept on maps, re-classified on fusion \\
+Loop class & Re-analysis after tiling or fusion is costly and can fail & \texttt{doall} and reduction scopes & \Cref{tab:e4-ablation} \\
 \rowsep
-Array premise $\Pi$ & Proven or Declared & Owner-computes plain stores, no atomics & Killed on write, met at joins \\
+Premise (Declared, e.g., injective index) & The code never states input values & Owner-computes with no atomics & \Cref{fig:gh200-ablation} \\
 \rowsep
-Entry guard $P$ & Guarded & Two versions: \texttt{doall} or fallback & Conjoined on fusion \\
+Entry guard (premise checked at run time, Guarded) & The check outcome exists only at run time & A parallel version or a fallback & \Cref{fig:gh200-ablation} \\
 \rowsep
-Snapshot copy tag (broken anti-dependence) & Proven & Full copy on GPU, chunk boundaries only on CPU & Dropped when chunked \\
+Snapshot copy tag & The copy hides the anti-dependence it broke & Full copy on GPU, chunk boundaries on CPU & \Cref{fig:specialize-antidep} \\
 \rowsep
-Wavefront skew & Exact \isl & Diagonal tiling on CPU and GPU & Invalidated on skew edit \\
-\rowsep
-Lifted operator & Algebraic or \SMT & Vendor BLAS, block scan or reduction & Re-checked on split \\
-\rowsep
-Refutation witness & Proven & None: explains a \emph{Sequential} loop & Re-validated at emission \\
+Wavefront skew & The skewed nest hides the dependence direction & Diagonal tiling & \Cref{tab:levels} \\
 \bottable
 \end{tabularx}
-\caption{Every persisted premise selects a schedule on every target, and every rewrite rule keeps or updates it. Provenance: proved from the code (Proven), declared by the caller (Declared), or checked once at run time (Guarded, the only one with a run-time cost). Only the witness is an annotation that no schedule reads.}
+\caption{Rewriting hides the evidence that selects parallel schedules. \cpf keeps each item, and every target reads it.}
 \label{tab:evidence-rules}
 \end{table}
 
-\subsection{Stage~1: Statement Normalization}
+\subsection{Stage~1 (Normalize): Statements}
 \label{ssec:normalize}
 
-Stage~1 runs standard normalization pre-passes (entering bound facts into $\Pi$ and tagging anti-dependence copies, \Cref{fig:specialize-antidep}) and uses acyclic loop distribution to isolate each statement $A_0[\Phi_0] \leftarrow f(\dots)$ with its innermost guard inside its own perfect nest. \acd conflict queries then operate directly on per-statement subsets without manual tiling, unrolling, or fusion artifacts (\ifsubmission\Cref{fig:teaser}\else\Cref{fig:pipeline}\fi).
+Stage~1 runs standard normalization rewrites (entering bounds as premises into $\Pi$ and tagging snapshot copies with copy tags, \Cref{fig:specialize-antidep}) and uses acyclic loop distribution to isolate each statement $A_0[\Phi_0] \leftarrow f(\dots)$ with its innermost path predicate inside its own perfect nest. \acd conflict queries then operate directly on per-statement subsets without manual tiling, unrolling, or fusion artifacts (\ifsubmission\Cref{fig:teaser}\else\Cref{fig:pipeline}\fi).
 
-\subsection{Stage~2: Semantic Lifting}
+\subsection{Stage~2 (Lift): Lifted Operators}
 \label{ssec:lift}
 
-Stage~2 runs in fixed priority order (bulk linear-algebra and contraction nests, then scans, then reductions, then control-flow rewrites) to avoid ambiguity. Beyond single-nest operators, \emph{composite rules} decompose sequential control flow into parallel primitives~\cite{ansel_pytorch_2024}: \emph{find-first} turns an early-\texttt{break} loop into a parallel minimum-index reduction plus a standard \cpf loop over $[0, \text{first})$, and \emph{stream compaction} turns a filtered counter write into a predicate mask, an exclusive prefix scan, and a parallel scatter. Each rule verifies single-iteration symbolic and \SMT equivalence (covering associative state-machine and affine scans~\cite{fisher_scans_1994, mytkowicz_data-parallel_2014} and split sub-ranges) together with bounds, initialization, and accumulator exclusivity before rewriting.
+Stage~2 runs in fixed priority order (bulk operators, then scans, then reductions, then composite lifts) to avoid ambiguity. Beyond single-nest operators, \emph{composite lifts} decompose sequential control flow into parallel primitives~\cite{ansel_pytorch_2024}: \emph{find-first} turns an early-\texttt{break} loop into a parallel minimum-index reduction plus a standard \cpf loop over $[0, \text{first})$, and \emph{stream compaction} turns a filtered counter write into a predicate mask, an exclusive prefix scan, and a parallel scatter. Each lift verifies single-iteration symbolic and \SMT equivalence (covering associative state-machine and affine scans~\cite{fisher_scans_1994, mytkowicz_data-parallel_2014} and split sub-ranges) together with bounds, initialization, and accumulator exclusivity before rewriting.
 
 \ifsubmission\else
 \begin{figure}[t]
 \centering
 \begin{minipage}[t][5.6\baselineskip][t]{0.47\linewidth}
 \begin{lstlisting}[style=codekernel,numbers=none,xleftmargin=0pt]
-(*\codedesc{\# Input: early break}*)
+(*\codedesc{\# Input: early exit}*)
 first, value = -1, -1
 for i in [0:N]:
   if a[i] > K:
@@ -60,7 +56,7 @@ for i in [0:N]:
 \hfill
 \begin{minipage}[t][5.6\baselineskip][t]{0.51\linewidth}
 \begin{lstlisting}[style=codekernel,numbers=none,xleftmargin=0pt]
-(*\codedesc{\# Lowered: find-first + capture}*)
+(*\codedesc{\# Lifted: find-first + capture}*)
 first, value = -1, -1
 first = find_first(
   a[0:N] > K, default=-1)
@@ -69,13 +65,13 @@ if first >= 0:
 \end{lstlisting}
 \end{minipage}
 \includegraphics[width=0.92\linewidth]{figs/microbench-early-break}
-\caption{Early-break loop lowered to parallel \texttt{find\_first} plus scalar capture: full-scan min-reduction beats sequential C on MI300A unless the first hit is near the start ($N{=}64$M, medians of 20 runs, 95\% confidence intervals (CIs)).}
+\caption{Early-exit loop lifted to parallel \texttt{find\_first} plus scalar capture: full-scan min-reduction beats sequential C on MI300A unless the first hit is near the start ($N{=}64$M, medians of 20 repetitions, 95\% CIs).}
 \label{fig:early-break}
-\Description{Baseline early-break loop and lowered find-first plus scalar capture pseudocode placed side by side above a runtime bar chart comparing sequential C against DaCe-CPF on CPU and GPU with the first hit at 1 percent, 50 percent, 90 percent of N, or absent.}
+\Description{Baseline early-exit loop and lifted find-first plus scalar capture pseudocode placed side by side above a runtime bar chart comparing sequential C against DaCe-CPF on CPU and GPU with the first hit at 1 percent, 50 percent, 90 percent of N, or absent.}
 \end{figure}
 \fi
 
-\subsection{Stage~3: Derive Parallelism and Soundness}
+\subsection{Stage~3 (Derive): Loop Classes and Soundness}
 \label{ssec:derive}
 
 \begin{table}[t]
@@ -90,27 +86,27 @@ Level & Loops examined & Analysis & Result \\
 \midtable
 1. Subscript & Affine index expressions & Syntactic, GCD, linear dependence tests & \emph{Parallel} (\texttt{doall}) when conflict-free \\
 \rowsep
-2. \SMT & Polynomial, indirect, or guarded \acd loops & Nonlinear integer and array \SMT query & \emph{Parallel}, \emph{Cond.\ Parallel}, \emph{Sequential}, \emph{Unknown} \\
+2. \SMT & Polynomial, indirect, or guarded \acd loops & Nonlinear integer and array \SMT query & \emph{Parallel}, \emph{Conditionally Parallel}, \emph{Sequential}, \emph{Unknown} \\
 \rowsep
-3. Wavefront & 2D affine nests left \emph{Sequential} & Exact \isl dependences and six skews & Diagonal wavefront when legal \\
+3. Wavefront & 2D affine nests that Levels~1 and~2 do not prove \emph{Parallel} & Exact \isl dependences and six skews & Diagonal wavefront when legal \\
 \bottable
 \end{tabularx}
-\caption{Stage~3 (\emph{Derive}) runs Levels~1--3 in order so \texttt{doall} proofs take precedence and Level~3 skews only 2D affine nests left \emph{Sequential}.}
+\caption{Stage~3 (\emph{Derive}) runs Levels~1--3 in order so \texttt{doall} proofs take precedence and Level~3 skews only 2D affine nests that Levels~1 and~2 do not prove \emph{Parallel}.}
 \label{tab:levels}
 \end{table}
 
-Stage~3 (\emph{Derive}) classifies remaining loops in order through its three analysis levels, Levels~1--3 (\Cref{tab:levels}), preferring \texttt{doall} parallelism before wavefront skewing~\cite{lamport_parallel_1974, wolf_loop_1991, bondhugula_practical_2008}. Level~1 settles most loops statically. Premises matter where legality depends on input data (indirect index maps, guarded scatters), and there they select the schedule (owner-computes, atomics, or a guarded version, \Cref{ssec:eval-evidence}). Under Level~2 (\SMT), polynomial guards (\code|i*i < N|) and symbolic-stride loops such as TSVC~\cite{callahan_vectorizing_1988, maleki_evaluation_2011} \texttt{s171} (\code|for i in [0:N]: a[i*inc] += b[i]|) resolve via loop versioning or index-set splitting into independently analyzable sub-ranges. Knowing whether \code|inc != 0| selects the parallel algorithm: under the entry guard, \code|inc != 0| runs as a conflict-free \texttt{doall}, and \code|inc == 0| lifts to a parallel reduction \code|a[0] += reduce(+, b[0:N])|, so neither branch needs atomics. Once every loop is classified, a cleanup phase maximally re-fuses adjacent \emph{Parallel} loops, contracts private temporaries back into scalars, and hoists loop-invariant guards.
+Stage~3 (\emph{Derive}) assigns a loop class to every remaining loop in order through its three analysis levels, Levels~1--3 (\Cref{tab:levels}), preferring \texttt{doall} parallelism before wavefront skewing~\cite{lamport_parallel_1974, wolf_loop_1991, bondhugula_practical_2008}. Level~1 settles most loops statically. Premises matter where legality depends on input data (indirect index maps, guarded scatters), and there they select the schedule (owner-computes, atomics, or an entry-guarded version, \Cref{ssec:eval-evidence}). Under Level~2 (\SMT), polynomial branch conditions (\code|i*i < N|) and symbolic-stride loops such as the Test Suite for Vectorizing Compilers (TSVC)~\cite{callahan_vectorizing_1988, maleki_evaluation_2011} kernel \texttt{s171} (\code|for i in [0:N]: a[i*inc] += b[i]|) resolve via loop versioning or index-set splitting into independently analyzable sub-ranges. Knowing whether \code|inc != 0| selects the parallel algorithm: under the entry guard, \code|inc != 0| runs as a conflict-free \texttt{doall}, and \code|inc == 0| lifts to a parallel reduction \code|a[0] += reduce(+, b[0:N])|, so neither branch needs atomics. Once every loop is classified, a cleanup phase maximally re-fuses adjacent \emph{Parallel} loops, contracts private temporaries back into scalars, and hoists loop-invariant guards.
 
 \paragraph{Concrete counterexamples}
-A \sat model becomes a concrete \emph{counterexample} only when it names an admissible run: it may choose only size parameters ($\ge 1$), iterations, and read-only guard array entries, with all accesses in bounds and all declared assumptions satisfied. Non-size parameters must conflict for every value, and computed arrays must conflict for every content allowed by $\Pi$. On \Cref{fig:teaser}b's outer time loop, $(N{=}1, T{=}2, K{=}1, t{=}0,1)$ meets these rules, whereas \code|a[i] = a[i-k]| does not (since $k = 0$ has no conflict) and exits guarded or \emph{Unknown}. A counterexample refutes in-place \texttt{doall} execution only, leaving consumers free to apply scans, privatization, wavefronts, or synchronization.
+A \sat satisfying assignment becomes a concrete \emph{counterexample} only when it names an admissible input: it may choose only size parameters ($\ge 1$), iterations, and read-only path-predicate array entries, with all accesses in bounds and every Declared premise satisfied. Non-size parameters must conflict for every value, and computed arrays must conflict for every content allowed by $\Pi$. On \Cref{fig:teaser}b's outer time loop, $(N{=}1, T{=}2, K{=}1, t{=}0,1)$ meets these rules, whereas \code|a[i] = a[i-k]| does not (since $k = 0$ has no conflict) and exits as \emph{Conditionally Parallel} or \emph{Unknown}. A counterexample refutes in-place \texttt{doall} execution only, leaving consumers free to apply scans, privatization, wavefronts, or synchronization.
 
-\begin{theorem}[Soundness of Classification and Witness Admissibility]\label[theorem]{thm:soundness}
-On any admissible input $I$ (\Cref{sec:model}: non-aliasing arrays, in-bounds overflow-free indexing over loop extents, nonnegative array extents, NaN/Inf-free inputs, and $\Pi_0$ satisfied): (1)~Stages~1--3 across all four loop classifications preserve live-out arrays under relaxed algebraic equivalence (reduction and scan reassociation, affine-scan distributivity, and same-real-function BLAS), and (2)~every \emph{Sequential} counterexample witnesses an admissible input satisfying $\Pi$ with a cross-iteration conflict involving a write under in-place \texttt{doall} execution.
+\begin{theorem}[Soundness of Loop Classes and Counterexample Admissibility]\label[theorem]{thm:soundness}
+On any admissible input $I$ (\Cref{sec:model}: non-aliasing arrays, in-bounds overflow-free indexing over loop extents, nonnegative array extents, NaN/Inf-free inputs, and $\Pi_0$ satisfied): (1)~Stages~1--3 across all four loop classes preserve live-out arrays under relaxed algebraic equivalence (reduction and scan reassociation, affine-scan distributivity, and same-real-function BLAS), and (2)~every \emph{Sequential} loop has a counterexample, an admissible input satisfying $\Pi$ with a cross-iteration conflict involving a write under in-place \texttt{doall} execution.
 \end{theorem}
 \begin{proof}
 By structural induction over Stages~1--3 and the IR tree.
-\emph{Facts $\Pi$:} $\Pi_0$ holds on $I$ at entry, $\mathrm{Kill}(s)$ removes facts on written arrays, $\mathrm{Gen}(s)$ adds only \SMT-verified postconditions, joins intersect ($\Pi_1 \cap \Pi_2$), and loop headers drop $\mathrm{WriteSet}(L)$ under non-aliasing, so every premise reaching loop $L$ holds on $I$.
-\emph{Stage~1:} Header normalization, IV substitution, private-scalar expansion, pure-WAR anti-dependence snapshots, and acyclic loop distribution preserve per-iteration values and cross-statement dependence order identically.
-\emph{Stage~2:} Each lift rule verifies initialization, accumulator exclusivity, loop-extent dereferenceability for early exits, and single-iteration symbolic and \SMT equivalence, so the sequential loop matches the lifted serial operator and thus its parallel form under the permitted algebraic contract.
-\emph{Stage~3:} \emph{Sequential} and \emph{Unknown} loops keep sequential execution order. In any \acd loop $L$, bounds, guards $g_a$, and subscripts $\Phi_a$ read only unmodified state $\sigma$, making $C_L(\sigma)$ order-independent. For \texttt{doall}, Level~1 or \SMT proves $\Pi \implies \neg C_L(\sigma)$ (\unsat), ruling out cross-iteration conflicts on arrays and unprivatized scalars. Lifted reductions conflict only on their private accumulator, and Level~3 wavefront skews orient all exact \isl dependences to strictly later diagonals. For \emph{Conditionally Parallel} loops with guard $P$, the parallel branch runs only when $P(I)$ holds (reducing to \texttt{doall} under $\Pi \land P$) and the original loop runs otherwise. Under Minimal Conflict-Witness Guard Projection, any cross-iteration conflict forces equality on all array coordinates and thus on the projected uniqueness key, while statically disjoint affine axes guarantee conflict-freedom across dropped axis slices. Post-Stage-3 fusion checks absence of fusion-preventing dependences before merging adjacent \emph{Parallel} loops. For (2), a \sat model becomes a counterexample only after verifying bounds, $\Pi$, and universal conflict over non-size parameters and computed arrays, directly witnessing $C_L$ on an admissible input\ifsubmission\else~(expanded lemmas in \Cref{app:outcome,app:lifting})\fi.
+\emph{Premises $\Pi$:} $\Pi_0$ holds on $I$ at entry, $\mathrm{Kill}(s)$ removes premises on written arrays, $\mathrm{Gen}(s)$ adds only \SMT-verified postconditions, joins intersect ($\Pi_1 \cap \Pi_2$), and loop headers drop $\mathrm{WriteSet}(L)$ under non-aliasing, so every premise reaching loop $L$ holds on $I$.
+\emph{Stage~1:} Header normalization, induction-variable substitution, private-scalar expansion, snapshot copies for pure-WAR anti-dependences, and acyclic loop distribution preserve per-iteration values and cross-statement dependence order identically.
+\emph{Stage~2:} Each lift verifies initialization, accumulator exclusivity, loop-extent dereferenceability for early exits, and single-iteration symbolic and \SMT equivalence, so the sequential loop matches the lifted serial operator and thus its parallel form under the floating-point contract.
+\emph{Stage~3:} \emph{Sequential} and \emph{Unknown} loops keep sequential execution order. In any \acd loop $L$, bounds, path predicates $g_a$, and subscripts $\Phi_a$ read only unmodified state $\sigma$, making $C_L(\sigma)$ order-independent. For \texttt{doall}, Level~1 or \SMT proves $\Pi \implies \neg C_L(\sigma)$ (\unsat), ruling out cross-iteration conflicts on arrays and unprivatized scalars. Lifted reductions conflict only on their private accumulator, and Level~3 wavefront skews orient all exact \isl dependences to strictly later diagonals. For \emph{Conditionally Parallel} loops with entry guard $P$, the parallel branch runs only when $P(I)$ holds (reducing to \texttt{doall} under $\Pi \land P$) and the original loop runs otherwise. Under guard-key projection, any cross-iteration conflict forces equality on all array coordinates and thus on the projected uniqueness key, while statically disjoint affine axes guarantee conflict-freedom across dropped axis slices. Post-Stage-3 fusion checks absence of fusion-preventing dependences before merging adjacent \emph{Parallel} loops. For (2), a \sat model becomes a counterexample only after verifying bounds, $\Pi$, and universal conflict over non-size parameters and computed arrays, directly exhibiting $C_L$ on an admissible input\ifsubmission\else~(expanded lemmas in \Cref{app:outcome,app:lifting})\fi.
 \end{proof}

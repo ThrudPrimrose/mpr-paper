@@ -1,5 +1,5 @@
 % Copyright 2026 ETH Zurich and the CPF authors.
-\subsection{Coding Agents: Parallel Code and Grading}
+\subsection{Coding Agents: CPF Code and Grading}
 \label{sec:agents}
 
 \ifsubmission\else
@@ -31,21 +31,21 @@ for (int64_t t = 0; t < T; t += 1) {
     x[i3] = y[i3];
 }
 \end{lstlisting}
-\caption{\cpf-lowered code for agent consumption (C, simplified) lowered from Figure~\ref{fig:teaser}a: scalar expansion, \texttt{scan\_sum} lifting, OpenMP pragmas, and one-line per-loop legality comments.}
+\caption{CPF code for agents (C, simplified) emitted for SpMV + Scan (\Cref{fig:teaser}a): scalar expansion, a lifted \texttt{scan\_sum}, OpenMP pragmas, and one legality comment per loop (L1 stands for Level~1).}
 \label{fig:rendered}
-\Description{C source for the running example after the complete canonicalization and CPU-specialization pipeline, with a concise one-line legality comment above each loop.}
+\Description{C source for the running example after canonicalization and CPU specialization, with a concise one-line legality comment above each loop.}
 \end{figure}
 \fi
 
 How do coding agents benefit from \cpf without needing interactive compiler tooling? Through \dace's C, CUDA, and HIP
-emitters, \cpf lowers directly into standalone, numerically validated parallel code with a one-line comment per loop
-naming its classification and premises\ifsubmission\else~(\Cref{fig:rendered})\fi, free of \texttt{libdace} or external BLAS dependencies. Agents start from this emitted parallel code and focus their tuning budget on target-specific schedules.
+emitters, \cpf is emitted as CPF code: standalone, numerically validated parallel code with one legality comment per loop
+naming its loop class and premises\ifsubmission\else~(\Cref{fig:rendered})\fi, free of \texttt{libdace} or external BLAS dependencies. Agents start from CPF code and focus their tuning budget on target-specific schedules.
 
-\paragraph{Initial inputs, comments, and task prompt}
-We compare four starting points under one shared prompt (target language, precision, C-ABI signature, hardware, tolerances, scoring). The four are (i)~\emph{source-only}, the original sequential source, (ii)~\emph{\cpf}, parallel code emitted via \dace with per-loop legality and premise comments (\Cref{tab:outcomes}), (iii)~\emph{\cpf without comments}, the same code with its comments stripped, and (iv)~\emph{unedited \cpf}, the emitted code graded without any agent edit (the zero-token floor). Comments record legality invariants while leaving scheduling open, and a short note states that \emph{\cpf} code is a validated starting point that may be edited or submitted unchanged. Declared premises (such as injectivity or CSR structure) appear as identical prose in both \emph{source-only} and \emph{\cpf} prompts, while \cpf also lowers them into parallel code.
+\paragraph{Starts, comments, and task prompt}
+An \emph{agent run} is one Claude Code session on one kernel from one \emph{start}, the code the run begins from. We compare four starts under one shared prompt (language, precision, C-ABI signature, hardware, tolerances, scoring). The four are (i)~\emph{source-only}, the original sequential source, (ii)~\emph{CPF code}, parallel code emitted via \dace with one legality comment per loop (\Cref{tab:outcomes}), (iii)~\emph{CPF without comments}, the same code with its comments stripped, and (iv)~\emph{unedited CPF code}, the emitted code graded without any agent edit. Comments record legality while leaving scheduling open, and a short note states that CPF code is a validated start that may be edited or submitted unchanged. Declared premises (such as injectivity or CSR structure) appear as identical prose in both \emph{source-only} and \emph{CPF code} prompts, while CPF code also applies them in its parallel loops.
 
 \paragraph{Validation and grading protocol}
-We adopt the sealed-seed numerical judge and exact two-sided Mann--Whitney / Holm protocol ($\alpha{=}0.05$) of HPCAgent-Bench~\cite{budanaz_hpcagent-bench_2026}, rejecting out-of-bounds writes upfront and timing submissions against the faster of 24-core Numba and single-core C \texttt{-O3} (one warm-up, five interleaved runs per fresh input). We add four study-specific extensions: (i)~Mann--Whitney grading over four fuzzed sizes of five runs each (\texttt{mw4x5}) on repeated cells and over eight sizes (\texttt{mw8x5}) on the 40-kernel loop-level reasoning (LLR) and scientific-computing suites LLR-40 and SciComp-40, (ii)~two-node re-timing with per-size van Elteren stratification~\cite{van_elteren_combination_1960} to remove discrete single-node power cliffs, (iii)~empirical A/A calibration bounding inter-size correlation (\pending{A/A false-credit rate}), and (iv)~colliding index arrays unless injectivity is declared and stated (\pending{regrade colliding inputs}). Single-turn race counts rest on the syntax-tree audit of \Cref{sfig:e8-blind}.
+We adopt the sealed-seed numerical judge and exact two-sided Mann--Whitney / Holm protocol ($\alpha{=}0.05$) of HPCAgent-Bench~\cite{budanaz_hpcagent-bench_2026}, rejecting out-of-bounds writes upfront and timing submissions against the judge baseline, the faster of 24-core Numba and single-core GCC \texttt{-O3} (one warm-up, five interleaved repetitions per fresh input). We add four study-specific extensions: (i)~Mann--Whitney grading over four fuzzed sizes of five repetitions each (\texttt{mw4x5}) on 20-run cells and over eight sizes (\texttt{mw8x5}) on LLR-40 and SciComp-40, the 40-kernel agent subsets of the LLR and SciComp corpora, (ii)~two-node re-timing with per-size van Elteren stratification~\cite{van_elteren_combination_1960} to remove discrete single-node power cliffs, (iii)~empirical A/A calibration bounding inter-size correlation (\pending{A/A false-credit rate}), and (iv)~colliding index arrays unless injectivity is Declared and stated (\pending{regrade colliding inputs}). Single-turn race counts rest on the syntax-tree audit of \Cref{sfig:e8-blind}.
 
 \paragraph{Limitations}
 Measurements cover maintained compilers only: research prototypes without maintained C/GPU front ends, such as SPF~\cite{strout_sparse_2018}, NOELLE~\cite{matni_noelle_2022}, and PS-PDG~\cite{su_parallel-semantics_2026}, cannot run this corpus. The prose audit (\Cref{sfig:e8-blind}) covers one loop in a single turn.

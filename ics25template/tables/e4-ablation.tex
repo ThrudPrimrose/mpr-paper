@@ -6,26 +6,26 @@
 \small
 \tablegridsetup
 \renewcommand{\arraystretch}{1.06}
-\setlength{\tabcolsep}{2.0pt}
+\setlength{\tabcolsep}{1.6pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lGrIrIrIrIrGrIrIrIrIr@{}}
 \toptable
  & \multicolumn{5}{cG}{LLR (262 kernels)} & \multicolumn{5}{c}{SciComp (175 of 181 kernels)} \\
 \arrayrulecolor{codeln!75}\cline{2-11}\arrayrulecolor{codeln}
-Setting & Proven & Guarded & Unknown & Parallel\,\% & Atomic & Proven & Guarded & Unknown & Parallel\,\% & Atomic \\
+Setting & \shortstack{Static\\parallel} & \shortstack{Conditionally\\Parallel} & Unknown & Parallel\,\% & Atomic & \shortstack{Static\\parallel} & \shortstack{Conditionally\\Parallel} & Unknown & Parallel\,\% & Atomic \\
 \midtable
-Full \cpf (proofs, guards, facts) & 406 & 1 & \tabbest{5} & \tabbest{91.1} & 24 & 4246 & 29 & \tabbest{113} & \tabbest{93.2} & 285 \\
+Full (proofs, entry guards, Declared premises) & 406 & 1 & \tabbest{5} & \tabbest{91.1} & 24 & 4246 & 29 & \tabbest{113} & \tabbest{93.2} & 285 \\
 \rowsep
-Proofs and guards, no declared facts & 397 & 10 & \tabbest{5} & \tabbest{91.1} & 24 & 4243 & 32 & \tabbest{113} & \tabbest{93.2} & 285 \\
+Proofs and entry guards, no Declared premises & 397 & 10 & \tabbest{5} & \tabbest{91.1} & 24 & 4243 & 32 & \tabbest{113} & \tabbest{93.2} & 285 \\
 \rowsep
 Static proofs only & 398 & 0 & 14 & 89.0 & 25 & 4246 & 0 & 138 & 92.7 & 286 \\
 \groupsep
 No SMT solver & 394 & 11 & 6 & 90.6 & 23 & 4195 & 30 & 158 & 92.1 & 276 \\
 \rowsep
-No operator lifting & 406 & 1 & \tabbest{5} & \tabbest{91.1} & 24 & 4235 & 29 & \tabbest{113} & 93.1 & 331 \\
+No lifted operators & 406 & 1 & \tabbest{5} & \tabbest{91.1} & 24 & 4235 & 29 & \tabbest{113} & 93.1 & 331 \\
 \rowsep
 Affine tests only & 395 & 0 & 16 & 88.4 & 24 & 4187 & 0 & 181 & 91.6 & 323 \\
 \bottable
 \end{tabular*}
-\caption{Static proofs alone settle most loops, and premises and non-affine reasoning parallelize part of the rest: static CPU loop classifications per setting (262 LLR, 175/181 SciComp within 900\,s). Proven and Guarded count parallel loops proven statically or versioned by a runtime guard, Unknown counts loops left sequential, and Atomic counts atomic or privatized accumulations (without guards, some loops fall back to atomics, raising Atomic and Proven). Bold marks the fewest Unknown loops and the highest Parallel\,\% per corpus. \Cref{fig:gh200-ablation} gives the runtime of the first three settings. Dropping symbol signs changes no loop and is merged into the second row.}
+\caption{Static proofs alone settle most loops, and Declared premises, entry guards, and non-affine reasoning parallelize part of the rest: static CPU loop classes per setting (262 LLR, 175/181 SciComp within 900\,s). Static parallel counts \emph{Parallel} loops proven statically, Conditionally Parallel counts loops versioned by an entry guard, Unknown counts loops \cpf could not classify, and Atomic counts atomic or privatized accumulations (without entry guards, some loops fall back to atomics, raising Atomic and Static parallel). Bold marks the fewest Unknown loops and the highest Parallel\,\% per corpus. \Cref{fig:gh200-ablation} gives the runtime of the first three settings. Dropping symbol signs changes no loop and is merged into the second row.}
 \label{tab:e4-ablation}
 \end{table*}

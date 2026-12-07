@@ -7,9 +7,9 @@
 \setlength{\tabcolsep}{1.0pt}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lIlGcIcIc@{}}
 \toptable
-Runs & Cell & Source & \cpf (+comm.) & \cpf (bare) \\
+Runs & Cell & Source-only & CPF code & \shortstack{CPF without\\comments} \\
 \midtable
-\multirow{4}{*}{\texttt{llr40}} & OSS C & 40/40, $2.56\times$ & 40/40, $2.86\times$ & 39/40, $3.08\times$ \\
+\multirow{4}{*}{LLR-40} & OSS C & 40/40, $2.56\times$ & 40/40, $2.86\times$ & 39/40, $3.08\times$ \\
 \arrayrulecolor{codeln!65}\cline{2-5}\arrayrulecolor{codeln}
  & Qwen C & 38/40, $3.14\times$ & 40/40, $3.39\times$ & 37/40, $3.46\times$ \\
 \arrayrulecolor{codeln!65}\cline{2-5}\arrayrulecolor{codeln}
@@ -17,15 +17,15 @@ Runs & Cell & Source & \cpf (+comm.) & \cpf (bare) \\
 \arrayrulecolor{codeln!65}\cline{2-5}\arrayrulecolor{codeln}
  & Qwen HIP & 39/40, $48.2\times$ & 38/40, $58.9\times$ & 39/40, $51.7\times$ \\
 \groupsep
-\multirow{4}{*}{\shortstack[l]{Assumptions on\\OSS}} & GEM C & 20/20, $2.86\times$ & 19/20, $3.30\times$ & 19/20, $3.46\times$ \\
+\multirow{4}{*}{\shortstack[l]{Premise stated\\OSS}} & GEM C & 20/20, $2.86\times$ & 19/20, $3.30\times$ & 19/20, $3.46\times$ \\
 \arrayrulecolor{codeln!65}\cline{2-5}\arrayrulecolor{codeln}
- & QE Scat. C & 20/20, $5.09\times$ & 19/20, $10.0\times$ & 20/20, $9.54\times$ \\
+ & QE scatter C & 20/20, $5.09\times$ & 19/20, $10.0\times$ & 20/20, $9.54\times$ \\
 \arrayrulecolor{codeln!65}\cline{2-5}\arrayrulecolor{codeln}
  & GEM HIP & 15/20, $46.6\times$ & 12/20, $47.7\times$ & 17/20, $46.8\times$ \\
 \arrayrulecolor{codeln!65}\cline{2-5}\arrayrulecolor{codeln}
- & QE Scat. HIP & 20/20, $264\times$ & 20/20, $233\times$ & 18/20, $253\times$ \\
+ & QE scatter HIP & 20/20, $264\times$ & 20/20, $233\times$ & 18/20, $253\times$ \\
 \bottable
 \end{tabular*}
-\caption{Source-only vs.\ \cpf agent runs with (+comm.) and without (bare) per-loop legality comments (40 \texttt{llr40} kernels, 20 assumptions-on runs each, OSS = GPT-OSS-120B, Qwen = Qwen3.8-27B): solve rate and pass-to-pass solved-run geometric-mean speed-up. Stripping the comments leaves assumptions-on speed-ups statistically indistinguishable, so agents gain from the executable parallel code.}
+\caption{Agent runs from source-only, CPF code, and CPF without comments (LLR-40 kernels, 20 premise-stated runs per cell, OSS = GPT-OSS-120B, Qwen = Qwen3.8-27B): solve rate and solved-run speed-up. Stripping the comments leaves premise-stated speed-ups statistically indistinguishable, so agents gain from CPF code.}
 \label{tab:e3-comments}
 \end{table}
