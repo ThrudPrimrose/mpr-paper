@@ -2,7 +2,7 @@
 \section{The Classified Parallel Form}
 \label{sec:model}
 
-What IR contract lets a compiler discharge loop legality once without knowing the target hardware? \cpf answers this
+What IR contract lets a compiler decide loop legality once without knowing the target hardware? \cpf answers this
 question with a target-neutral parallel IR in which every loop carries one of four structural classifications
 (\Cref{tab:outcomes}), and flow-sensitive premises govern which parallel schedules and specializations are legal across targets. Whereas proof-carrying code~\cite{necula_proof-carrying_1997} packages external safety proofs for an untrusted binary loader, \cpf targets multi-target scheduling by keeping dependence evidence, provenance, and refutation witnesses inside the IR.
 
@@ -46,9 +46,10 @@ operators (\code|einsum|, GEMM, contractions, symmetric/rank-$k$ updates, unpivo
 \small
 \tablegridsetup
 \setlength{\tabcolsep}{1.2pt}
+\newcommand{\hdr}[1]{{\footnotesize\begin{tabular}[b]{@{}c@{}}#1\end{tabular}}}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lGcIcIcIcIc@{}}
 \toptable
-IR & \shortstack{Non-\\affine} & \shortstack{Dis-\\charges} & \shortstack{Prem-\\ises} & \shortstack{Wit-\\ness} & \shortstack{Re-\\writes} \\
+IR & \hdr{Non-affine\\loops} & \hdr{Proved\\legality} & \hdr{Input\\premises} & \hdr{Refutation\\witness} & \hdr{Survives\\rewrites} \\
 \midtable
 LLVM~\cite{lattner_llvm_2004,llvm_langref_2026} & \featfull & \featabsent & \featpart & \featabsent & \featabsent \\
 \rowsep
@@ -67,7 +68,7 @@ PS-PDG~\cite{su_parallel-semantics_2026} & \featfull & \featabsent & \featpart &
 \cpf & \featfull & \featfull & \featfull & \featfull & \featfull \\
 \bottable
 \end{tabular*}
-\caption{Only \cpf combines non-affine legality, discharged proofs, premises, witnesses, and evidence that survives rewrites: comparison across parallel and analyzable IRs (\featfull{} supported, \featpart{} partial or restricted, \featabsent{} unsupported). Partial support reflects affine-only SCoPs and fallback without witnesses (Polly Opt.), already-parallel OpenMP/Cilk inputs without runtime guards (PS-PDG), or symbolic subsets without SMT discharge, provenance, or rewrite invalidation (\dace \sdfg).}
+\caption{Only \cpf combines non-affine loops, proved legality, input premises, refutation witnesses (a counterexample for each sequential loop), and evidence that survives rewrites: comparison across parallel and analyzable IRs (\featfull{} supported, \featpart{} partial or restricted, \featabsent{} unsupported). Partial support reflects affine-only SCoPs and fallback without witnesses (Polly Opt.), already-parallel OpenMP/Cilk inputs without runtime guards (PS-PDG), or symbolic subsets without SMT proofs, provenance, or rewrite invalidation (\dace \sdfg).}
 \label{tab:ir-compare}
 \end{table}
 
