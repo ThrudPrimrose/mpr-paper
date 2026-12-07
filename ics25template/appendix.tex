@@ -40,7 +40,7 @@ that reads an array $L$ writes denotes a value of earlier iterations, which no o
 $\sigma$ states. Such a loop lies outside the \acd and stays \emph{Unknown}.
 \end{proof}
 
-With premises $\Pi$ (Proven premises derived statically from the producing code, Declared premises, and Guarded premises, whose predicate is the entry guard of a \emph{Conditionally Parallel} version), Stage~3 asks three queries. The \emph{conflict query}
+Stage~3 asks three queries under the premises $\Pi$. A \emph{Proven} premise follows statically from the producing code, a \emph{Declared} premise comes from the caller, and a \emph{Guarded} premise is the entry guard of a \emph{Conditionally Parallel} version. The \emph{conflict query}
 $\exists \sigma.\; \Pi(\sigma) \land C_L(\sigma)$ makes $L$ \emph{Parallel} when \unsat. The \emph{reduction query} is the
 conflict query without the accesses to accumulators matched by the \texttt{Reduce} rules. The \emph{counterexample query} is the conflict query restricted to what a concrete run can fix. Its free variables
 are the two iterations, size parameters (each at least~1), and the elements of input arrays that the two accesses'
@@ -62,8 +62,8 @@ With negative strides already normalized to positive steps, Level~1 decides a pa
 one dimension carries the same index $a\,i + b$ with $a \ne 0$ on both sides, when a greatest-common-divisor test over
 the loop's start and step proves the two subscripts disjoint~\cite{banerjee_dependence_1988}, or when a linear bound on
 $i-i'$, combined with subscript equality, forces $i=i'$. Equality then holds
-only for equal iterations. Each makes the pair's disjunct of $C_L$ false for $i \ne i'$. Level~2 passes the
-remaining pairs to the solver and marks the loop parallel only when every pair is \unsat. Level~3 derives a wavefront
+only for equal iterations. Each makes the pair's disjunct of $C_L$ false for $i \ne i'$. Level~2 (\SMT) passes the
+remaining pairs to the solver and marks the loop parallel only when every pair is \unsat. Level~3 (\isl wavefront skew) derives a wavefront
 instead of an independent \texttt{doall}, and the wavefront case of \Cref{thm:soundness} establishes the Parallel
 classification for points on each diagonal.
 \end{proof}
@@ -226,7 +226,7 @@ read uses the saved value from before the loop.
 \end{proof}
 
 \subsection{A Premise Switches the Algorithm on TSVC \texttt{s171}}
-On TSVC \texttt{s171}, the Guarded premise \code|inc != 0| selects a conflict-free \texttt{doall} ($55.0\times$ over sequential C on the MI300A GPU, $N{=}64$M), and its negation selects a lifted parallel reduction ($984\times$), where an unversioned loop would need atomics.
+On TSVC \texttt{s171}, the Guarded premise \code|inc != 0| selects a conflict-free \texttt{doall} ($55.0\times$ over sequential C on the MI300A GPU, $N{=}64$M). Its negation selects a lifted parallel reduction ($984\times$), where an unversioned loop would need atomics.
 
 \subsection{Limits of the Proofs}
 \label{app:limits}
