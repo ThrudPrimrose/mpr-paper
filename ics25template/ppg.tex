@@ -123,3 +123,4 @@ After canonicalization (\Cref{sec:canon}), each loop keeps in IR state its class
     \item \textbf{Re-classified:} fusion (conjoining entry guards) and sequential interchange check legality first (refusing fusion-preventing dependences), propagate $\Pi$ via \Cref{eq:transfer}, and re-run dependence classification (\Cref{ssec:derive}) on the resulting loops.
     \item \textbf{Formatted at emission:} emission formats diagnostic comments and re-validates stored witnesses against the persisted $\Pi$ and current subscripts.
 \end{itemize}
+Losing this evidence costs speed. Without the copy tag, CPU specialization cannot chunk the snapshot copy (\Cref{fig:specialize-antidep}), and once the declared facts are removed from the same code under the same compiler, the gain of declared injectivity disappears (\Cref{fig:gh200-ablation}).

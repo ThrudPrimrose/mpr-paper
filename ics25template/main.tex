@@ -283,7 +283,7 @@
 %%
 %% The "title" command has an optional parameter,
 %% allowing the author to define a "short title" to be used in page headers.
-\title[Once and For All]{Once and For All: Persisting Parallelism Evidence and Premises for Compilers and Coding Agents}
+\title[Parallelism as a Program Property]{Parallelism as a Program Property: Persistent Loop-Legality Premises for Compilers and Coding Agents}
 
 \author{Yakup Koray Budanaz}
 \email{yakupkoray.budanaz@inf.ethz.ch}
@@ -324,7 +324,7 @@
 \renewcommand{\shortauthors}{Y. K. Budanaz, P. Mazumder, A. Calotoiu, T. Hoefler}
 
 \begin{abstract}
-Whether a loop may run in parallel, and under which input premises, depends on the program and its admissible inputs. This knowledge reaches compilers and coding agents in forms they cannot use. Compilers must re-derive it from sequential intermediate representations (IRs), which hide input facts and make performance depend on source phrasing. Agents receive it as prose, which they apply unreliably: stating the premise of a Quantum {ESPRESSO} scatter removes races, yet 110 of 240 answers from six open-weight models stay serialized or invalid. The Classified Parallel Form (\cpf) decides legality once and delivers it as executable code. Loop classes, their premises, and the dependences that rewrites removed travel with the code as guards, versions, and tags. Static proofs settle 89.0\% and 92.7\% of loops in two corpora, and persisted premises decide the schedule of the rest, speeding up eight indirect scatters $235\times$ on GPU over static analysis alone. In \dace, \cpf beats Pluto by $3.03\times$ on CPU and PPCG by $1.53\times$ on GPU and narrows five-compiler source-variant ratios from $1.76\times$--$1.81\times$ to $1.05\times$--$1.14\times$. For agents, the executable form carries the gain: stripping \cpf's comments leaves speed-ups unchanged, and Qwen3.8-27B rises from 0/20 to 17/20 solved HIP runs (\pending{no-agent, race regrade}).
+Loop parallelism rests on evidence the code does not show: input premises, and the dependences that earlier rewrites removed. Compilers and coding agents must re-derive this evidence from sequential intermediate representations (IRs), and each re-derives it differently. Compiler performance then depends on source phrasing, and agents receive premises as prose that they apply unreliably: stating the premise of a Quantum {ESPRESSO} scatter removes races, yet 110 of 240 answers from six open-weight models stay serialized or invalid. The Classified Parallel Form (\cpf) decides legality once, keeps each premise with its provenance through rewrites, and delivers the result as executable code. Static proofs settle 89.0\% and 92.7\% of loops in two corpora, and persisted premises decide the schedule of the rest, speeding up eight indirect scatters $235\times$ on GPU over static analysis alone. In \dace, \cpf beats Pluto by $3.03\times$ on CPU and PPCG by $1.53\times$ on GPU. It narrows five-compiler source-variant ratios from $1.76\times$--$1.81\times$ to $1.05\times$--$1.14\times$. For agents, the executable form carries the gain: stripping \cpf's comments leaves speed-ups unchanged, and Qwen3.8-27B rises from 0/20 to 17/20 solved HIP runs (\pending{no-agent, race regrade}). Keeping the evidence makes code faster and its performance less variable for compilers and agents.
 \end{abstract}
 
 \ccsdesc[500]{Software and its engineering~Compilers}
