@@ -21,7 +21,7 @@ CPU, GPU, and agent runs execute on \clusterA nodes with four AMD Instinct MI300
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/e5-spellings}
-\caption{Lowering four sum source variants (shapes) through \cpf narrows five-compiler runtime spread from $2.51\times$ to $1.14\times$ (1 thread, \texttt{-O3 -ffast-math}, EPYC~7742).}
+\caption{Single-computation case study (sum reduction, 4 variants $\times$ 5 compilers): lowering through \cpf collapses the overall 20-build spread across compilers and spellings from $2.51\times$ to $1.14\times$ (1 thread, \texttt{-O3 -ffast-math}, EPYC~7742).}
 \label{fig:e5-spellings}
 \Description{Two columns of median runtimes in milliseconds on a linear axis: original source on the left (hollow markers)
 and CPF-lowered C on the right (filled markers), each with 20 markers for five compilers (colors) and four source
@@ -64,7 +64,7 @@ On the \nSciComp{} scientific-computing kernels, \dacecpf beats \code|auto_optim
 \subsection{Lowering Through \cpf Removes Source-Phrasing Sensitivity}
 \label{ssec:eval-spellings}
 
-On original C source, compiler performance depends heavily on how a loop is phrased. Lowering through \cpf erases that sensitivity across five production C compilers (\Cref{fig:e5-spellings,tab:e5}): equivalent variants map to the same parallel loop structure in 16 of 17 computations, cutting the single-thread worst-to-best runtime ratio from $1.76\times$--$1.81\times$ to $1.05\times$--$1.14\times$ under \texttt{-ffast-math} (and from $1.80\times$--$1.85\times$ to $1.05\times$--$1.15\times$ under strict \texttt{-O3}) while outperforming the best original variant on average.
+On original C source, compiler performance depends heavily on how a loop is phrased. On a single sum reduction (\Cref{fig:e5-spellings}), four spellings across five production C compilers spread $2.51\times$ apart even under \texttt{-ffast-math}, whereas lowering through \cpf collapses that 20-build cross-compiler spread to $1.14\times$. Aggregated per compiler across all 45 variants of 17 computations (\Cref{tab:e5}), equivalent variants map to the same parallel loop structure in 16 of 17 computations, cutting each compiler's geometric-mean worst-to-best variant ratio from $1.76\times$--$1.81\times$ to $1.05\times$--$1.14\times$ under \texttt{-ffast-math} (and from $1.80\times$--$1.85\times$ to $1.05\times$--$1.15\times$ under strict \texttt{-O3}) while outperforming the best original variant on average ($1.47\times$--$1.55\times$ per-variant speed-up).
 
 Controls confirm that canonical loop structure accounts for this stability independently of SIMD pragmas and FMA contraction. Under strict \texttt{-O3}, adding \code|restrict| and \texttt{omp simd} directly to every innermost source loop leaves the worst-to-best ratio at $1.68\times$--$1.84\times$ (16 valid computations on four compilers, 17 on ICX), gains only $0.99\times$--$1.11\times$, and breaks the sequential stride-2 recurrence (wrong results on 7/10 compiler-variant pairs). Conversely, stripping SIMD directives from \cpf-lowered C preserves both a tight ratio ($1.12\times$--$1.22\times$) and speed-up ($1.38\times$--$1.55\times$), and disabling FMA contraction stays within $0.01\times$ ($1.12\times$--$1.22\times$, $1.37\times$--$1.55\times$). The sequential stride-2 recurrence is the sole family \cpf cannot help.
 
