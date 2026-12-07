@@ -44,7 +44,7 @@ for t in [0:T]:
 \includegraphics[width=\columnwidth]{figs/fig1-lower}\par\vspace{0.5pt}
 \figpanel{(c) Speed-up of SpMV + Scan}
 \includegraphics[width=\columnwidth]{figs/fig1-speedups}
-\caption{\cpf carries per-loop evidence and speeds up both compilers and coding agents. Canonicalization rewrites SpMV + Scan (a, $T{=}4$) into \cpf (b). (c) MI300A speed-ups: compilers over one-thread GCC \texttt{-O3}, agents over the judge baseline (the faster of 24-core Numba and GCC \texttt{-O3}), solved-run geometric means with 95\% confidence intervals (CIs, \Cref{fig:e3-aa-cells}).}
+\caption{(a) Sequential SpMV + Scan ($T{=}4$), (b) its \cpf form after canonicalization, and (c) MI300A speed-ups: compilers over one-thread GCC \texttt{-O3}, agents over the judge baseline (the faster of 24-core Numba and GCC \texttt{-O3}), solved-run geometric means with 95\% confidence intervals (CIs, \Cref{fig:e3-aa-cells}).}
 \label{fig:teaser}
 \Description{Three panels and a compact horizontal three-stage pipeline stacked top to bottom. (a) Sequential SpMV + Scan input. Below it, a horizontal three-stage chevron strip: 1 Normalize (untile, hoist induction variables, expand and distribute), 2 Lift (reduce, scan, bulk, early-exit and compact), and 3 Derive (Level 1 subscript tests, Level 2 Z3 SMT queries, Level 3 isl wavefronts), leading to (b) Classified Parallel Form with doall loops, lifted reduction and prefix scan shaded and tagged, and per-loop legality comments. (c) Log-scale speed-up bars over one-thread GCC -O3 for CPU and GPU compilers and over the judge baseline for C agents and HIP agents.}
 \end{figure}

@@ -68,7 +68,7 @@ PS-PDG~\cite{su_parallel-semantics_2026} & \featfull & \featabsent & \featpart &
 \cpf & \featfull & \featfull & \featfull & \featfull & \featfull \\
 \bottable
 \end{tabular*}
-\caption{Only \cpf combines non-affine loops, proved legality, premises, counterexamples (for dependence-refuted Sequential loops), and evidence that persists through rewrites: comparison across parallel and analyzable IRs (\featfull{} supported, \featpart{} partial or restricted, \featabsent{} unsupported). HLFIR is Flang's high-level Fortran IR. Partial support reflects affine-only static control parts (SCoPs) and fallback without counterexamples (Polly Opt.), already-parallel OpenMP/Cilk inputs without entry guards (PS-PDG), or symbolic subsets without SMT proofs, premise provenance, or rewrite rules (\dace \sdfg).}
+\caption{Comparison across parallel and analyzable IRs of support for non-affine loops, proved legality, premises, counterexamples (for dependence-refuted Sequential loops), and evidence that persists through rewrites (\featfull{} supported, \featpart{} partial or restricted, \featabsent{} unsupported). HLFIR is Flang's high-level Fortran IR. Partial support reflects affine-only static control parts (SCoPs) and fallback without counterexamples (Polly Opt.), already-parallel OpenMP/Cilk inputs without entry guards (PS-PDG), or symbolic subsets without SMT proofs, premise provenance, or rewrite rules (\dace \sdfg).}
 \label{tab:ir-compare}
 \end{table}
 

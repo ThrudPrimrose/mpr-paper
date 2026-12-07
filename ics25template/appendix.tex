@@ -239,7 +239,7 @@ product over a sum and may introduce rounding differences beyond reassociation.
 \section{Results of the 20-Run Cells}
 \label{app:e3-aa}
 
-\Cref{tab:e3-aa} lists the solve counts, all-run speed-ups, and median weighted token costs ($C^w$, millions) behind the cells of \Cref{fig:e3-aa-cells}, the premise Declared condition, and the multi-loop SciComp runs of \Cref{ssec:eval-agents}.
+\Cref{tab:e3-aa} lists the solve counts, all-run speed-ups, and median weighted token costs ($C^w$, millions) behind the cells of \Cref{fig:e3-aa-cells}, the premise Declared condition, and the multi-loop SciComp runs of \Cref{ssec:eval-agents}. In the premise-Declared rows, unedited CPF code reaches GEM $3.1\times$ C and $41\times$ HIP, and QE scatter $10.4\times$--$11.4\times$ C and $258\times$--$262\times$ HIP.
 
 \begin{table*}[t]
 \centering
@@ -302,8 +302,7 @@ Condition & Model / Lang & Kernel & \emph{Source-only} & \emph{CPF code} & \emph
 \end{tabular}
 \caption{Results of the 20-run cells for Qwen3.8-27B (Qwen) and GPT-OSS-120B (OSS):
 \texttt{solved runs / all-run speed-up / median $C^w$ (M)}. The all-run speed-up is the geometric mean over all 20 runs with each unsolved run counted as $1.0\times$, so it differs from the solved-run speed-up of the body, and the median $C^w$ differs from the arithmetic mean of the body. A QE scatter source-only run whose code races on colliding \texttt{nl} inputs counts as unsolved. The premise-Declared rows add
-\texttt{nl} injectivity (unedited CPF code: GEM $3.1\times$ C/$41\times$ HIP, QE scatter
-$10.4\times$--$11.4\times$ C/$258\times$--$262\times$ HIP). Bold marks the best start per row and metric: most
+\texttt{nl} injectivity. Bold marks the best start per row and metric: most
 solved runs, highest speed-up, and lowest $C^w$.}
 \label{tab:e3-aa}
 \end{table*}

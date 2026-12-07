@@ -26,7 +26,7 @@ Snapshot copy tag & The copy hides the anti-dependence it broke & Full copy on G
 Wavefront skew & The skewed nest hides the dependence direction & Diagonal tiling & \Cref{tab:levels} \\
 \bottable
 \end{tabularx}
-\caption{Rewriting hides the evidence that selects parallel schedules. \cpf keeps each item, and every target reads it.}
+\caption{Evidence items that \cpf persists: why later rewrites cannot see each item, the schedule it selects, and where the evaluation shows it.}
 \label{tab:evidence-rules}
 \end{table}
 
@@ -65,7 +65,7 @@ if first >= 0:
 \end{lstlisting}
 \end{minipage}
 \includegraphics[width=0.92\linewidth]{figs/microbench-early-break}
-\caption{Early-exit loop lifted to parallel \texttt{find\_first} plus scalar capture: full-scan min-reduction beats sequential C on MI300A unless the first hit is near the start ($N{=}64$M, medians of 20 repetitions, 95\% CIs).}
+\caption{Early-exit loop (left) and its lifted parallel \texttt{find\_first} plus scalar capture (right), with MI300A runtimes against sequential C by first-hit position ($N{=}64$M, medians of 20 repetitions, 95\% CIs).}
 \label{fig:early-break}
 \Description{Baseline early-exit loop and lifted find-first plus scalar capture pseudocode placed side by side above a runtime bar chart comparing sequential C against DaCe-CPF on CPU and GPU with the first hit at 1 percent, 50 percent, 90 percent of N, or absent.}
 \end{figure}

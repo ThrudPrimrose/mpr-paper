@@ -89,7 +89,7 @@ for iblock in [0:numblock]:
 \caption{Audited answers, 20 per cell: racing, correct parallel, sequential or over-guarded (atomics or checks the stated premise makes unnecessary), and invalid. Bold: more correct parallel answers.}
 \label{sfig:e8-blind}
 \end{subfigure}
-\caption{Agents cannot recover a premise from code, and stating it in prose is unreliable. The QE scatter (a) is race-free only when \texttt{nl} is injective~\cite{giannozzi_qe_2017}. Below the top frontier models, answers race or serialize without the premise and stay over-guarded or invalid with it (b).}
+\caption{Parallelism that depends on a premise. (a) The QE scatter, race-free only when \texttt{nl} is injective~\cite{giannozzi_qe_2017}. (b) Audited answers of twelve models under C and HIP, with the premise withheld and with it stated.}
 \label{fig:qe-e8}
 \Description{(a) Python-like loop nest: blocks of G vectors (parallel in QE), atoms, and the G vectors of a block,
 adding each atom's charge to the FFT grid through the index map nl, with the scatter line highlighted. (b) A paired
