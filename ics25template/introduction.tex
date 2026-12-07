@@ -6,7 +6,7 @@ Modern compilers and coding agents both turn sequential scientific loops into pa
 
 \Cref{fig:teaser}a illustrates why sequential code hides parallelism in SpMV + Scan, a short compressed-sparse-row (CSR) kernel. Reusing the scalar \code|s| creates false (anti- and output) dependences across independent rows, indirect CSR bounds \code|row_ptr[i]| fall outside the affine loop nests handled by polyhedral compilers, and for $i \ge K$, \code|y[i] = s + y[i-1]| forms a loop-carried recurrence. Before any compiler or agent can tune schedules, it must separate storage reuse, algebraic recurrences, and true ordering constraints into an explicitly parallel form (\Cref{fig:teaser}b).
 
-Parallelism legality also depends on input premises absent from source code, which agents cannot recover from code and apply unreliably from prose (\Cref{fig:qe-e8}). Quantum {ESPRESSO} (QE)~\cite{giannozzi_qe_2017} parallelizes the scatter loop of \Cref{fig:qe-addus} (QE scatter) across G-vector blocks because \code|nl| is injective, a premise neither stated nor checked in code. Without this premise, we audited twelve models on 20 C and 20 HIP single-turn prompts each (\Cref{sfig:e8-blind}). Top frontier models handle this isolated 5-line loop safely without the premise. One tier lower, however, Claude Haiku~5.5 and GPT-6 Luna already serialize 20/20 and 15/20 C answers, and six open-weight models race in 15/240 answers. Stating injectivity in prose eliminates those races, yet 110/240 open-weight answers remain over-guarded, sequential, or invalid. Even frontier Kimi-K3.1-Pro (premise stated) and GPT-6.2 Sol (premise withheld) each produce two invalid C answers, and both misindex the same \code|eigts1| read after moving its \code|nr1| offset into a row pointer. The racing answers parallelize the loop without atomics, the over-guarded answers add atomics that distinct \code|nl| entries make unnecessary, and most invalid answers fail to build. Delivering the premise already applied in executable parallel code removes this error-prone translation (\Cref{ssec:eval-agents}).
+Parallelism legality also depends on input premises absent from source code, which agents cannot recover from code and apply unreliably from prose (\Cref{fig:qe-e8}). The quantum materials simulation code Quantum {ESPRESSO} (QE)~\cite{giannozzi_qe_2017} parallelizes the scatter loop of \Cref{fig:qe-addus} (QE scatter) across G-vector blocks because \code|nl| is injective, a premise neither stated nor checked in code. Without this premise, we audited twelve models on 20 C and 20 HIP single-turn prompts each (\Cref{sfig:e8-blind}). Top frontier models handle this isolated 5-line loop safely without the premise. One tier lower, however, Claude Haiku~5.5 and GPT-6 Luna already serialize 20/20 and 15/20 C answers, and four of the six open-weight models write code with a race condition in 15 of their 240 answers. Stating injectivity in prose eliminates those race conditions, yet 110/240 open-weight answers remain over-guarded, sequential, or invalid. Even frontier Kimi-K3.1-Pro (premise stated) and GPT-6.2 Sol (premise withheld) each produce two invalid C answers, and both misindex the same \code|eigts1| read after moving its \code|nr1| offset into a row pointer. Answers with a race condition parallelize the loop without atomics, so two threads that reach a repeated \code|nl| entry overwrite each other's update of the same grid point. We count them as invalid. The over-guarded answers add atomics that distinct \code|nl| entries make unnecessary, and most of the other invalid answers fail to build. Delivering the premise already applied in executable parallel code removes this error-prone translation (\Cref{ssec:eval-agents}).
 
 \begin{figure}[t]
 \centering
@@ -30,63 +30,64 @@ for iblock in [0:numblock]:
 \footnotesize
 \renewcommand{\arraystretch}{1.02}
 \setlength{\tabcolsep}{2.2pt}
-\begin{tabular}[t]{@{}lIlGcIcIcIcGcIcIcIc@{}}
+\renewcommand{\subrowsep}{\arrayrulecolor{codeln!55}\cline{2-8}\arrayrulecolor{codeln}}
+\begin{tabular}[t]{@{}lIlGcIcIcGcIcIc@{}}
 \toptable
-\multirow{2}{*}{Model} & \multirow{2}{*}{Lang} & \multicolumn{4}{cG}{Premise withheld} & \multicolumn{4}{c}{Premise stated: \texttt{nl} injective} \\
-\arrayrulecolor{codeln!75}\cline{3-10}\arrayrulecolor{codeln}
-& & Race & Par. & Seq./Sync. & Inv. & Race & Par. & Seq./Sync. & Inv. \\
+\multirow{2}{*}{Model} & \multirow{2}{*}{Lang} & \multicolumn{3}{cG}{Premise withheld} & \multicolumn{3}{c}{Premise stated: \texttt{nl} injective} \\
+\arrayrulecolor{codeln!75}\cline{3-8}\arrayrulecolor{codeln}
+& & Par. & Seq./Sync. & Inv.\,\textcolor{red!75!black}{(race)} & Par. & Seq./Sync. & Inv.\,\textcolor{red!75!black}{(race)} \\
 \midtable
-\multirow{2}{*}{Claude Opus~5.5} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
+\multirow{2}{*}{Claude Opus~5.5} & C & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
 \subrowsep
- & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
+ & HIP & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
 \rowsep
-\multirow{2}{*}{Claude Sonnet~5.5} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
+\multirow{2}{*}{Claude Sonnet~5.5} & C & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
 \subrowsep
- & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
+ & HIP & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
 \rowsep
-\multirow{2}{*}{Claude Haiku~5.5} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{20} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
+\multirow{2}{*}{Claude Haiku~5.5} & C & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{20} & \textcolor{cpfmuted}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
 \subrowsep
- & HIP & \textcolor{red!75!black}{1} & \textcolor{codedesc}{19} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
+ & HIP & \textcolor{codedesc}{19} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{1}\,\textcolor{red!75!black}{(1)} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
 \rowsep
-\multirow{2}{*}{GPT-6 Luna} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{5} & \textcolor{orange!85!black}{15} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{18}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{2} \\
+\multirow{2}{*}{GPT-6 Luna} & C & \textcolor{codedesc}{5} & \textcolor{orange!85!black}{15} & \textcolor{cpfmuted}{0} & \textcolor{codedesc}{\textbf{18}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{2} \\
 \subrowsep
- & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{19} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{1} \\
+ & HIP & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{codedesc}{19} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{1} \\
 \rowsep
-\multirow{2}{*}{GPT-6.1 Terra} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
+\multirow{2}{*}{GPT-6.1 Terra} & C & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
 \subrowsep
- & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
+ & HIP & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
 \rowsep
-\multirow{2}{*}{GPT-6.2 Sol} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{18} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{2} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
+\multirow{2}{*}{GPT-6.2 Sol} & C & \textcolor{codedesc}{18} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{2} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
 \subrowsep
- & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
+ & HIP & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
 \groupsep
-\multirow{2}{*}{Kimi-K3.1-Pro} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{18} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{2} \\
+\multirow{2}{*}{Kimi-K3.1-Pro} & C & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{codedesc}{18} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{2} \\
 \subrowsep
- & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
+ & HIP & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
 \rowsep
-\multirow{2}{*}{Kimi-K2.7} & C & \textcolor{red!75!black}{6} & \textcolor{codedesc}{6} & \textcolor{orange!85!black}{4} & \textcolor{cpfmuted}{4} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{14}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{6} \\
+\multirow{2}{*}{Kimi-K2.7} & C & \textcolor{codedesc}{6} & \textcolor{orange!85!black}{4} & \textcolor{cpfmuted}{10}\,\textcolor{red!75!black}{(6)} & \textcolor{codedesc}{\textbf{14}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{6} \\
 \subrowsep
- & HIP & \textcolor{red!75!black}{2} & \textcolor{codedesc}{18} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
+ & HIP & \textcolor{codedesc}{18} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{2}\,\textcolor{red!75!black}{(2)} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
 \rowsep
-\multirow{2}{*}{GPT-OSS-120B} & C & \textcolor{red!75!black}{3} & \textcolor{codedesc}{11} & \textcolor{orange!85!black}{3} & \textcolor{cpfmuted}{3} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{16}} & \textcolor{orange!85!black}{2} & \textcolor{cpfmuted}{2} \\
+\multirow{2}{*}{GPT-OSS-120B} & C & \textcolor{codedesc}{11} & \textcolor{orange!85!black}{3} & \textcolor{cpfmuted}{6}\,\textcolor{red!75!black}{(3)} & \textcolor{codedesc}{\textbf{16}} & \textcolor{orange!85!black}{2} & \textcolor{cpfmuted}{2} \\
 \subrowsep
- & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{18}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{2} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{6} & \textcolor{orange!85!black}{12} & \textcolor{cpfmuted}{2} \\
+ & HIP & \textcolor{codedesc}{\textbf{18}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{2} & \textcolor{codedesc}{6} & \textcolor{orange!85!black}{12} & \textcolor{cpfmuted}{2} \\
 \rowsep
-\multirow{2}{*}{Gemma-4-31B} & C & \textcolor{red!75!black}{1} & \textcolor{codedesc}{19} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
+\multirow{2}{*}{Gemma-4-31B} & C & \textcolor{codedesc}{19} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{1}\,\textcolor{red!75!black}{(1)} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
 \subrowsep
- & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{11}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{9} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{4} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{16} \\
+ & HIP & \textcolor{codedesc}{\textbf{11}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{9} & \textcolor{codedesc}{4} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{16} \\
 \rowsep
-\multirow{2}{*}{Mistral-24B} & C & \textcolor{red!75!black}{3} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{6} & \textcolor{cpfmuted}{11} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{12}} & \textcolor{orange!85!black}{2} & \textcolor{cpfmuted}{6} \\
+\multirow{2}{*}{Mistral-24B} & C & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{6} & \textcolor{cpfmuted}{14}\,\textcolor{red!75!black}{(3)} & \textcolor{codedesc}{\textbf{12}} & \textcolor{orange!85!black}{2} & \textcolor{cpfmuted}{6} \\
 \subrowsep
- & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{1}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{19} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{20} \\
+ & HIP & \textcolor{codedesc}{\textbf{1}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{19} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{20} \\
 \rowsep
-\multirow{2}{*}{Apertus-70B} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{17} & \textcolor{cpfmuted}{3} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{20} & \textcolor{cpfmuted}{0} \\
+\multirow{2}{*}{Apertus-70B} & C & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{17} & \textcolor{cpfmuted}{3} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{20} & \textcolor{cpfmuted}{0} \\
 \subrowsep
- & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{20} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{3} & \textcolor{cpfmuted}{17} \\
+ & HIP & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{20} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{3} & \textcolor{cpfmuted}{17} \\
 \midtable
-\textbf{Total} & \textbf{480} & \textcolor{red!75!black}{\textbf{16}} & \textcolor{codedesc}{\textbf{326}} & \textcolor{orange!85!black}{\textbf{65}} & \textcolor{cpfmuted}{\textbf{73}} & \textcolor{red!75!black}{\textbf{0}} & \textcolor{codedesc}{\textbf{367}} & \textcolor{orange!85!black}{\textbf{39}} & \textcolor{cpfmuted}{\textbf{74}} \\
+\textbf{Total} & \textbf{480} & \textcolor{codedesc}{\textbf{326}} & \textcolor{orange!85!black}{\textbf{65}} & \textcolor{cpfmuted}{\textbf{89}}\,\textcolor{red!75!black}{(\textbf{16})} & \textcolor{codedesc}{\textbf{367}} & \textcolor{orange!85!black}{\textbf{39}} & \textcolor{cpfmuted}{\textbf{74}} \\
 \bottable\end{tabular}
-\caption{Audited answers, 20 per cell: racing, correct parallel, sequential or over-guarded (atomics or checks the stated premise makes unnecessary), and invalid. Bold: more correct parallel answers.}
+\caption{Audited answers, 20 per cell: correct parallel, sequential or over-guarded (atomics or checks the stated premise makes unnecessary), and invalid, with the invalid answers that contain a race condition in parentheses. Bold: more correct parallel answers.}
 \label{sfig:e8-blind}
 \end{subfigure}
 \caption{Parallelism that depends on a premise. (a) The QE scatter, race-free only when \texttt{nl} is injective~\cite{giannozzi_qe_2017}. (b) Audited answers of twelve models under C and HIP, with the premise withheld and with it stated.}
@@ -94,7 +95,7 @@ for iblock in [0:numblock]:
 \Description{(a) Python-like loop nest: blocks of G vectors (parallel in QE), atoms, and the G vectors of a block,
 adding each atom's charge to the FFT grid through the index map nl, with the scatter line highlighted. (b) A paired
 table of twelve models (three Claude 5.5, three GPT-6, and six open-weight models) checked identically under C and HIP, comparing answers without the premise against answers with
-the premise stated by racing, correct parallel, sequential (with the premise, also over-guarded), and invalid counts.}
+the premise stated by correct parallel, sequential (with the premise, also over-guarded), and invalid counts, with the invalid answers that contain a race condition in parentheses.}
 \end{figure}
 
 Existing pipelines treat legality as a transient local check rather than persisted IR state. Auto-parallelizers~\cite{dave_cetus_2009, blume_polaris_1995, hall_maximizing_1996} emit one fixed target build, polyhedral and sparse dependence frameworks~\cite{grosser_polly_2012, bondhugula_practical_2008, strout_sparse_2018, mohammadi_sparse_2019} leave algebraic recurrences unlifted and drop conflict counterexamples, and remark-guided agent pipelines~\cite{deo_remarks_2026, qian_repoomp_2026} hand diagnostics back alongside sequential loops. Because each consumer re-derives legality differently from incomplete information, five C compilers even with \texttt{-ffast-math} show a $1.76\times$--$1.81\times$ \emph{spread} across equivalent source variants (\Cref{tab:e5}). On the same kernel, two open-weight agents exhibit a \emph{model gap} of up to $332\times$ in solved-run speed-up (\Cref{fig:e3-aa-cells}). Neither a backend nor an agent can recover missing legality or unstated input premises from what it receives today. Both need legality decided once and delivered as executable code.
