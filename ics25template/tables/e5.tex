@@ -7,7 +7,7 @@
 \setlength{\tabcolsep}{0.6pt}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lGcIcIcGcIcGc@{}}
 \toptable
- & \multicolumn{3}{cG}{Slowest $\div$ fastest} & \multicolumn{2}{cG}{vs.\ best source} & \cpf \\
+ & \multicolumn{3}{cG}{Spread (slowest$\div$fastest)} & \multicolumn{2}{cG}{Time$\div$fastest source} & \cpf \\
 \arrayrulecolor{codeln!75}\cline{2-6}\arrayrulecolor{codeln}
 Compiler & Source & \cpf & Shrink & Source & \cpf & speed-up \\
 \midtable
@@ -22,6 +22,6 @@ NVHPC 26.11 & 1.79 & \tabbest{1.05} & 1.70 {\scriptsize[1.16,2.86]} & 1.31 & \ta
 AOCC 6.0 & 1.79 & \tabbest{1.14} & 1.57 {\scriptsize[1.10,2.51]} & 1.27 & \tabbest{0.88} & 1.55 {\scriptsize[1.09,2.59]} \\
 \bottable
 \end{tabular*}
-\caption{Across 17 computations (45 variants), \cpf shrinks each compiler's slowest$\div$fastest variant ratio and beats its fastest source variant (per-compiler geometric means, 1 thread, \texttt{-O3 -ffast-math}, EPYC~7742, bootstrap 95\% CIs). Each row averages within-compiler ratios (Shrink is source$\div$\cpf), runtimes relative to the fastest source variant, and per-variant \cpf speed-up, whereas \Cref{fig:e5-spellings} spans compilers. Bold marks the lower ratio of source and \cpf per compiler.}
+\caption{\cpf shrinks every compiler's spelling spread and beats its fastest source spelling (17 computations, 45 variants, per-compiler geometric means with bootstrap 95\% CIs, 1 thread, \texttt{-O3 -ffast-math}, EPYC~7742). Bold marks the lower of source and \cpf.}
 \label{tab:e5}
 \end{table}
