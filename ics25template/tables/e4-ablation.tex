@@ -4,10 +4,10 @@
 % results/e-n3-samenode-20261207 (262 LLR same-node ablations), and results/e-n-normopt-5541712, strict validated == 1 filter.
 \begin{table*}[t]
 \centering
-\footnotesize
+\small
 \tablegridsetup
-\renewcommand{\arraystretch}{1.08}
-\setlength{\tabcolsep}{2.6pt}
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.0pt}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lGrIrIrIrIrGrIrIrIrIrGrIr@{}}
 \toptable
  & \multicolumn{5}{cG}{LLR (262 kernels)} & \multicolumn{5}{cG}{SciComp (175 of 181 kernels)} & \multicolumn{2}{c}{GH200 slowdown (95\% CI)} \\
@@ -16,19 +16,19 @@ Setting & Prov. & Grd. & Unr. & Par.\,\% & Acc. & Prov. & Grd. & Unr. & Par.\,\%
 \midtable
 All evidence (\cpf) & 406 & 1 & 5 & 91.1 & 24 & 4246 & 29 & 113 & 93.2 & 285 & $1.00\times$ & $1.00\times$ \\
 \rowsep
-No declared facts & 397 & 10 & 5 & 91.1 & 24 & 4243 & 32 & 113 & 93.2 & 285 & $1.19\times$ {\scriptsize[1.05, 1.36]} & $1.23\times$ {\scriptsize[0.84, 1.80]} \\
+No declared facts & 397 & 10 & 5 & 91.1 & 24 & 4243 & 32 & 113 & 93.2 & 285 & $1.15\times$ {\footnotesize[1.05, 1.26]} & $1.06\times$ {\footnotesize[0.86, 1.31]} \\
 \rowsep
-No facts, no guards & 398 & 0 & 14 & 89.0 & 25 & 4246 & 0 & 138 & 92.7 & 286 & $1.63\times$ {\scriptsize[1.22, 2.19]} & $2.33\times$ {\scriptsize[1.14, 4.80]} \\
+No facts, no guards & 398 & 0 & 14 & 89.0 & 25 & 4246 & 0 & 138 & 92.7 & 286 & $1.61\times$ {\footnotesize[1.21, 2.16]} & $2.36\times$ {\footnotesize[1.26, 4.42]} \\
 \groupsep
-No SMT solver & 394 & 11 & 6 & 90.6 & 23 & 4195 & 30 & 158 & 92.1 & 276 & $1.04\times$ {\scriptsize[1.01, 1.06]} & $1.07\times$ {\scriptsize[1.02, 1.13]} \\
+No SMT solver & 394 & 11 & 6 & 90.6 & 23 & 4195 & 30 & 158 & 92.1 & 276 & $1.04\times$ {\footnotesize[1.01, 1.06]} & $1.07\times$ {\footnotesize[1.02, 1.13]} \\
 \rowsep
-No operator lifting & 406 & 1 & 5 & 91.1 & 24 & 4235 & 29 & 113 & 93.1 & 331 & $1.00\times$ {\scriptsize[1.00, 1.00]} & $1.00\times$ {\scriptsize[1.00, 1.00]} \\
+No operator lifting & 406 & 1 & 5 & 91.1 & 24 & 4235 & 29 & 113 & 93.1 & 331 & $1.00\times$ {\footnotesize[1.00, 1.00]} & $1.00\times$ {\footnotesize[1.00, 1.00]} \\
 \rowsep
-Affine tests only & 395 & 0 & 16 & 88.4 & 24 & 4187 & 0 & 181 & 91.6 & 323 & $1.10\times$ {\scriptsize[1.04, 1.17]} & $1.26\times$ {\scriptsize[1.11, 1.43]} \\
+Affine tests only & 395 & 0 & 16 & 88.4 & 24 & 4187 & 0 & 181 & 91.6 & 323 & $1.10\times$ {\footnotesize[1.04, 1.17]} & $1.26\times$ {\footnotesize[1.11, 1.43]} \\
 \groupsep
-Stage~1 + \code|auto_optimize| & \multicolumn{5}{cG}{\emph{(normalization only, no Stage~3)}} & \multicolumn{5}{cG}{\emph{(262 LLR stage ablation)}} & $3.87\times$ {\scriptsize[3.20, 4.67]} & $8.44\times$ {\scriptsize[6.15, 11.58]} \\
+Stage~1 + \code|auto_optimize| & \multicolumn{10}{cG}{\emph{no Stage~3 classification (262 LLR runtime ablation only)}} & $3.87\times$ {\footnotesize[3.20, 4.67]} & $8.44\times$ {\footnotesize[6.15, 11.58]} \\
 \bottable
 \end{tabular*}
-\caption{Static CPU loop classifications (262 LLR, 175/181 SciComp within 900\,s) and single-node GH200 slowdowns with 95\% CIs over all-evidence \dacecpf ($>1\times$ slower, premise rows over 66 kernels, others over 262 LLR). Symbol signs change zero loops (merged into \emph{No declared facts}). Unr.\ counts \emph{Unknown} loops and Acc.\ counts atomic/privatized accumulations (without guards, four loops fall back to atomic accumulation, raising both Acc.\ and Prov.).}
+\caption{Dropping premises reclassifies few loops yet slows the premise-sensitive kernels most: static CPU loop classifications (262 LLR, 175/181 SciComp within 900\,s) and single-node GH200 slowdowns over all-evidence \dacecpf with 95\% CIs (premise rows over the premise-sensitive kernels of \Cref{fig:gh200-ablation} that validate under all three settings, other rows over 262 LLR). Prov./Grd.\ count proven and guarded loops, Unr.\ \emph{Unknown} loops, and Acc.\ atomic or privatized accumulations (without guards, four loops fall back to atomics, raising Acc.\ and Prov.). Dropping symbol signs changes no loop and is merged into \emph{No declared facts}.}
 \label{tab:e4-ablation}
 \end{table*}

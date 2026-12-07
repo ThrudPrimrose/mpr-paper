@@ -8,7 +8,7 @@ question with a target-neutral parallel IR in which every loop carries one of fo
 
 \begin{table}[t]
 \centering
-\footnotesize
+\small
 \tablegridsetup
 \renewcommand{\arraystretch}{1.06}
 \setlength{\tabcolsep}{2.3pt}
@@ -43,12 +43,12 @@ operators (\code|einsum|, GEMM, contractions, symmetric/rank-$k$ updates, unpivo
 
 \begin{table}[t]
 \centering
-\footnotesize
+\small
 \tablegridsetup
-\setlength{\tabcolsep}{2.2pt}
-\begin{tabularx}{\linewidth}{@{}lGcIcIcIcIc@{}}
+\setlength{\tabcolsep}{1.2pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lGcIcIcIcIc@{}}
 \toptable
-IR & Non-affine & Discharges & Premises & Witness & Rewrites \\
+IR & \shortstack{Non-\\affine} & \shortstack{Dis-\\charges} & \shortstack{Prem-\\ises} & \shortstack{Wit-\\ness} & \shortstack{Re-\\writes} \\
 \midtable
 LLVM~\cite{lattner_llvm_2004,llvm_langref_2026} & \featfull & \featabsent & \featpart & \featabsent & \featabsent \\
 \rowsep
@@ -66,7 +66,7 @@ PS-PDG~\cite{su_parallel-semantics_2026} & \featfull & \featabsent & \featpart &
 \rowsep
 \cpf & \featfull & \featfull & \featfull & \featfull & \featfull \\
 \bottable
-\end{tabularx}
+\end{tabular*}
 \caption{Comparison across parallel and analyzable IRs (\featfull{} supported, \featpart{} partial or restricted, \featabsent{} unsupported). Partial support reflects affine-only SCoPs and fallback without witnesses (Polly Opt.), already-parallel OpenMP/Cilk inputs without runtime guards (PS-PDG), or symbolic subsets without SMT discharge, provenance, or rewrite invalidation (\dace \sdfg).}
 \label{tab:ir-compare}
 \end{table}
@@ -87,7 +87,7 @@ C_L(\sigma) &\equiv \bigvee_{(a,b)} \exists\, i \neq i' \in D_L(\sigma),\, \math
 evaluates identically on a fixed admissible input under any execution order\ifsubmission\else~(\Cref{lem:acd})\fi. Z3~\cite{de_moura_z3_2008} tests whether premises $\Pi$ permit $C_L(\sigma)$ (\Cref{tab:levels}): an \unsat verdict proves conflict-freedom (\emph{Parallel}), whereas a \sat model yields a counterexample under the replay rules of \Cref{ssec:derive} or triggers guard synthesis.
 
 \paragraph{Premise provenance and flow-sensitive transfer}
-Premises $\Pi$ comprise algebraic scalar premises (\code|inc != 0|, $N \ge 1$) and array facts instantiated on queried access pairs (nondecreasing \code|row_ptr|: $i < i' \implies \texttt{row\_ptr}[i+1] \le \texttt{row\_ptr}[i']$, and injective \code|idx|: $i \neq i' \implies \texttt{idx}[i] \neq \texttt{idx}[i']$). Each premise carries a \textbf{provenance} along two orthogonal axes, \emph{runtime cost} and \emph{trust boundary}: \emph{Proven} ($0$ cost, compiler-verified statically~\cite{bhosale_automatic_2021}), \emph{Declared} ($0$ cost, caller-trusted input or language precondition such as line~2 of \Cref{fig:teaser}a, optional in practice since 89.0\% of LLR and 92.7\% of scientific-computing loops parallelize without them), and \emph{Guarded} (runtime check, compiler-verified without speculation or rollback~\cite{saltz_runtime_1991}). An indirect guard on write $A[\phi(i)]$ checks at loop entry whether all $N$ scatter iterations write distinct locations within the accessed index domain of size $M$ (the extent of the indexed slice of $A$) using an $O(M)$-space owner table in $O(N + M)$ time with per-call resets (or $O(N)$ time with epoch stamps).
+Premises $\Pi$ comprise algebraic scalar premises (\code|inc != 0|, $N \ge 1$) and array facts instantiated on queried access pairs (nondecreasing \code|row_ptr|: $i < i' \implies \texttt{row\_ptr}[i+1] \le \texttt{row\_ptr}[i']$, and injective \code|idx|: $i \neq i' \implies \texttt{idx}[i] \neq \texttt{idx}[i']$). Each premise carries a \textbf{provenance} along two orthogonal axes, \emph{runtime cost} and \emph{trust boundary}: \emph{Proven} ($0$ cost, compiler-verified statically~\cite{bhosale_automatic_2021}), \emph{Declared} ($0$ cost, caller-trusted input or language precondition such as line~2 of \Cref{fig:teaser}a, absent from the code and optional because static proofs settle most loops, \Cref{tab:e4-ablation}), and \emph{Guarded} (runtime check, compiler-verified without speculation or rollback~\cite{saltz_runtime_1991}). An indirect guard on write $A[\phi(i)]$ checks at loop entry whether all $N$ scatter iterations write distinct locations within the accessed index domain of size $M$ (the extent of the indexed slice of $A$) using an $O(M)$-space owner table in $O(N + M)$ time with per-call resets (or $O(N)$ time with epoch stamps).
 
 Scalar parameters stay fixed per call and remain valid everywhere, whereas array facts propagate flow-sensitively across statements $s$, branch joins, and loop headers $L$ (well-defined under non-aliasing):
 \begin{align}
@@ -111,9 +111,9 @@ When a \sat conflict involves a symbolic stride or an indirect write $A[\Phi_1, 
 \fi
 
 \paragraph{Persisted IR evidence and rewrite-preservation rules}
-After canonicalization (\Cref{sec:canon}), structural loop classifications, provenance-tiered premises $\Pi$, entry-guard versions, wavefront skews, and dependence-breaking copy tags are persisted and updated directly in IR state across downstream rewrites under the rules of \Cref{tab:evidence-rules}:
+After canonicalization (\Cref{sec:canon}), each loop keeps in IR state its classification, premises $\Pi$ with their tier (Proven, Declared, Guarded), entry-guard versions, wavefront skews, copy tags, and counterexample witnesses. A later pass cannot re-derive them from the rewritten code, where a copy hides the anti-dependence it broke and a lifted operator hides the original recurrence. Downstream rewrites update them under the rules of \Cref{tab:evidence-rules}:
 \begin{itemize}[topsep=1pt,itemsep=1pt]
     \item \textbf{Kept:} thread/block mapping, strip-mining of \texttt{doall} and reduction axes, parallel interchange, and wavefront tiling preserve parallel scopes, copy tags, and active premises without re-running dependence analysis.
     \item \textbf{Re-classified:} fusion (conjoining entry guards) and sequential interchange check legality first (refusing fusion-preventing dependences), propagate $\Pi$ via \Cref{eq:transfer}, and re-run dependence classification (\Cref{ssec:derive}) on the resulting loops.
-    \item \textbf{Formatted at emission:} only human-readable diagnostic comments are formatted during code emission, while stored counterexample witnesses are re-validated against the persisted $\Pi$ and current subscripts so emitted annotations stay consistent with IR state.
+    \item \textbf{Formatted at emission:} emission formats diagnostic comments and re-validates stored witnesses against the persisted $\Pi$ and current subscripts.
 \end{itemize}

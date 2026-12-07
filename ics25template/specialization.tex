@@ -12,10 +12,10 @@ classifications, guards, skews, and assumptions directly to specialize for multi
 (\Cref{ssec:eval-compilers}).
 
 \paragraph{Evidence-aware CPU and GPU specialization}
-Premises govern execution quality in \dacecpf beyond binary parallelizability. \dacecpf maps \emph{Parallel} loops to OpenMP or GPU kernels, lowers lifted operators to privatized arrays, block reductions/scans, or vendor BLAS, tiles wavefronts along their recorded skew (\Cref{thm:soundness}), and versions \emph{Conditionally Parallel} loops (collapsing statically whenever the guard is known). When a premise proves writes distinct, \dacecpf emits a plain \texttt{doall}, whereas an accumulating loop without that premise falls back to atomics or full-grid privatization. In particular, an injective index map enables an \emph{owner-computes} schedule that moves the owner axis outside the reduction loops so each thread accumulates into a private register without atomics (as on QE scatter, \Cref{fig:qe-addus}).
+Premises govern execution quality in \dacecpf beyond binary parallelizability. \dacecpf maps \emph{Parallel} loops to OpenMP or GPU kernels, lowers lifted operators to privatized arrays, block reductions/scans, or vendor BLAS, tiles wavefronts along their recorded skew (\Cref{thm:soundness}), and versions \emph{Conditionally Parallel} loops on their Guarded premise (collapsing statically whenever the guard is known). When a Proven or Declared premise shows writes distinct, \dacecpf emits a plain \texttt{doall} without a runtime check, and an accumulating loop without a premise falls back to atomics or full-grid privatization. In particular, an injective index map enables an \emph{owner-computes} schedule that moves the owner axis outside the reduction loops so each thread owns its output element without atomics (as on QE scatter, \Cref{fig:qe-addus}).
 
 \paragraph{Per-target specialization of one canonical form}
-A loop-carried anti-dependence (\Cref{sfig:spec-input}) shows how one \cpf form serves both targets (\Cref{fig:specialize-antidep}). Canonicalization copies \code|A[K:N]| into \code|snap| so all iterations become independent, and annotates the copy with the anti-dependence it broke (\Cref{sfig:spec-snap}). This \cpf form already suits the GPU: the full copy exposes work for thousands of threads, so GPU specialization maps the loop to a kernel and keeps the copy. CPU specialization reads that copy annotation and, guarded by $N - K > K(T+1)$ (keeping the \cpf form otherwise), splits the loop into $T$ parallel chunks that save only $K(T+1)$ boundary values, independent of $N$ (\Cref{sfig:spec-cpu}\ifsubmission\else, \Cref{app:chunks}\fi, emitted branchlessly by splitting each chunk's interior from its $K$-element boundary tail). On MI300A (\Cref{sfig:spec-perf}), the CPU requires specialization, which raises its speed-up over the faster baseline (sequential C) from $1.8\times$ to $6.0\times$. The \cpf form is already the better variant on the GPU: $21.2\times$, against $5.9\times$ with CPU specialization.
+A loop-carried anti-dependence (\Cref{sfig:spec-input}) shows how one \cpf form serves both targets (\Cref{fig:specialize-antidep}). Canonicalization copies \code|A[K:N]| into \code|snap| so all iterations become independent, and tags the copy with the anti-dependence it broke, which the copied code no longer shows (\Cref{sfig:spec-snap}). This \cpf form already suits the GPU: the full copy exposes work for thousands of threads, so GPU specialization maps the loop to a kernel and keeps the copy. CPU specialization reads that tag and, guarded by $N - K > K(T+1)$ (keeping the \cpf form otherwise), splits the loop into $T$ parallel chunks that save only $K(T+1)$ boundary values, independent of $N$ (\Cref{sfig:spec-cpu}\ifsubmission\else, \Cref{app:chunks}\fi, emitted branchlessly by splitting each chunk's interior from its $K$-element boundary tail). On MI300A (\Cref{sfig:spec-perf}), the CPU gains most of its speed-up from this specialization, whereas the GPU runs fastest on the unchanged \cpf form.
 
 \begin{figure}[t]
 \centering
@@ -44,17 +44,19 @@ doall i in [0:N-K]:
 \subfigsep
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
-(*\codedesc{\# W = max(K, ceil((N-2*K)/T)), start(c) = min(K+c*W, N-K)}*)
-(*\codedesc{\# save K cells at each of the T+1 boundaries}*)
+W = max(K, ceil((N - 2*K) / T))
+(*\codedesc{\# save K cells at each of the T+1 chunk boundaries}*)
 doall c in [0:T+1]:
-  buffer[c] = A[start(c) : start(c)+K]
+  lo = min(K + c*W, N - K)
+  buf[c] = A[lo : lo+K]
 (*\codedesc{\# prologue [0:K) in parallel, chunks parallel, inner seq.}*)
 doall i in [0:K]:
-  A[i] = f(A[i], buffer[0][i])
+  A[i] = f(A[i], buf[0][i])
 doall c in [0:T]:
-  for i in [start(c):start(c+1)]:
-    A[i] = f(A[i], A[i+K] if i+K < start(c+1)
-                   else buffer[c+1][i+K-start(c+1)])
+  lo = min(K + c*W, N - K); hi = min(K + (c+1)*W, N - K)
+  for i in [lo:hi]:
+    v = A[i+K] if i+K < hi else buf[c+1][i+K-hi]
+    A[i] = f(A[i], v)
 \end{lstlisting}
 \caption{CPU specialization splits into prologue and parallel chunks, saving $K(T{+}1)$ boundary cells.}
 \label{sfig:spec-cpu}
@@ -66,7 +68,7 @@ doall c in [0:T]:
 \caption{MI300A runtimes ($N{=}64$M, $K{=}8$, medians of 20 runs, 95\% CIs).}
 \label{sfig:spec-perf}
 \end{subfigure}
-\caption{One \cpf snapshot form serves both targets ($1\le K\le N$): GPU keeps the full copy (b, $21.2\times$), whereas CPU chunks it under $N{-}K > K(T{+}1)$ (c), raising CPU speed-up from $1.8\times$ to $6.0\times$ on MI300A (d).}
+\caption{One \cpf snapshot form serves both targets ($1\le K\le N$): GPU keeps the full copy (b, $21.2\times$), whereas CPU chunks it under $N{-}K > K(T{+}1)$ (c), raising CPU speed-up over sequential C from $1.8\times$ to $6.0\times$ on MI300A (d).}
 \label{fig:specialize-antidep}
 \Description{Pseudocode of an anti-dependence as input, its CPF form with a full copy of the values read ahead that the GPU runs, and its CPU specialization into a prologue plus parallel chunks, followed by a bar chart of CPU and GPU runtimes against Numba and sequential C.}
 \end{figure}

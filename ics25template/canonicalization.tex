@@ -6,7 +6,7 @@
 
 \begin{table}[t]
 \centering
-\footnotesize
+\small
 \tablegridsetup
 \renewcommand{\arraystretch}{1.05}
 \setlength{\tabcolsep}{2.2pt}
@@ -67,7 +67,7 @@ if first >= 0:
 \end{minipage}
 \includegraphics[width=0.92\linewidth]{figs/microbench-early-break}
 \caption{Early-break loop lowered to parallel \texttt{find\_first} plus scalar capture: full-scan min-reduction beats sequential C on MI300A unless the first hit is near the start ($N{=}64$M, medians of 20 runs, 95\% confidence intervals (CIs)).}
-\label{fig:s171}
+\label{fig:early-break}
 \Description{Baseline early-break loop and lowered find-first plus scalar capture pseudocode placed side by side above a runtime bar chart comparing sequential C against DaCe-CPF on CPU and GPU with the first hit at 1 percent, 50 percent, 90 percent of N, or absent.}
 \end{figure}
 \fi
@@ -77,7 +77,7 @@ if first >= 0:
 
 \begin{table}[t]
 \centering
-\footnotesize
+\small
 \tablegridsetup
 \renewcommand{\arraystretch}{1.06}
 \setlength{\tabcolsep}{2.3pt}
@@ -96,7 +96,7 @@ Level & Loops examined & Analysis & Result \\
 \label{tab:levels}
 \end{table}
 
-Stage~3 (\emph{Derive}) classifies remaining loops in order through the three tiers of \Cref{tab:levels}, preferring \texttt{doall} parallelism before wavefront skewing~\cite{lamport_parallel_1974, wolf_loop_1991, bondhugula_practical_2008}. Under Level~2 (\SMT), polynomial guards (\code|i*i < N|) and symbolic-stride loops such as TSVC~\cite{callahan_vectorizing_1988, maleki_evaluation_2011} \texttt{s171} (\code|for i in [0:N]: a[i*inc] += b[i]|) resolve via loop versioning or index-set splitting into independently analyzable sub-ranges. Knowing whether \code|inc != 0| selects qualitatively different parallel algorithms: with the entry guard, \code|inc != 0| runs as a conflict-free \texttt{doall} ($5.4\times$ over sequential C on MI300A CPU, $55.0\times$ on GPU at $N{=}64$M) and \code|inc == 0| lifts to a parallel reduction \code|a[0] += reduce(+, b[0:N])| ($83.2\times$ CPU, $984\times$ GPU), eliminating atomic contention on both branches.
+Stage~3 (\emph{Derive}) classifies remaining loops in order through the three tiers of \Cref{tab:levels}, preferring \texttt{doall} parallelism before wavefront skewing~\cite{lamport_parallel_1974, wolf_loop_1991, bondhugula_practical_2008}. Level~1 settles most loops statically. Premises matter where legality depends on input data (indirect index maps, guarded scatters), and there they select the schedule (owner-computes, atomics, or a guarded version, \Cref{ssec:eval-evidence}). Under Level~2 (\SMT), polynomial guards (\code|i*i < N|) and symbolic-stride loops such as TSVC~\cite{callahan_vectorizing_1988, maleki_evaluation_2011} \texttt{s171} (\code|for i in [0:N]: a[i*inc] += b[i]|) resolve via loop versioning or index-set splitting into independently analyzable sub-ranges. Knowing whether \code|inc != 0| selects the parallel algorithm: under the entry guard, \code|inc != 0| runs as a conflict-free \texttt{doall}, and \code|inc == 0| lifts to a parallel reduction \code|a[0] += reduce(+, b[0:N])|, so neither branch needs atomics (\Cref{ssec:eval-evidence}).
 
 \paragraph{Concrete counterexamples}
 A \sat model becomes a concrete \emph{counterexample} only when it names an admissible run: it may choose only size parameters ($\ge 1$), iterations, and read-only guard array entries, with all accesses in bounds and all declared assumptions satisfied. Non-size parameters must conflict for every value, and computed arrays must conflict for every content allowed by $\Pi$. On \Cref{fig:teaser}b's outer time loop, $(N{=}1, T{=}2, K{=}1, t{=}0,1)$ meets these rules, whereas \code|a[i] = a[i-k]| does not (since $k = 0$ has no conflict) and exits guarded or \emph{Unknown}. A counterexample refutes in-place \texttt{doall} execution only, leaving consumers free to apply scans, privatization, wavefronts, or synchronization.
