@@ -7,7 +7,7 @@ The evaluation tests whether deciding legality once and persisting the legality 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/compilers}
-\caption{Speed-ups on MI300A of \dacecpf, \dace \code|auto_optimize|, and external compilers over 24-core Numba~0.68, across \nLLR{} LLR (left) and \nSciComp{} SciComp kernels (right, 178 with a validated Numba result). Boxes show quartiles, whiskers the 5th--95th percentile, with geometric means with 95\% CIs and validated/total kernels per row.}
+\caption{\dacecpf has the highest CPU geometric-mean speed-up over 24-core Numba on both corpora ($4.95\times$ LLR, $2.38\times$ SciComp). MI300A, \nLLR{} LLR (left) and \nSciComp{} SciComp kernels (right, 178 with a Numba result). Higher is better, log axis, dashed line is Numba. Boxes: quartiles, whiskers: 5th--95th percentile, dots: cases beyond, diamond: geometric mean with 95\% CI. Counts: validated/total kernels.}
 \label{fig:compilers}
 \Description{Two side-by-side horizontal boxplots on a shared log speed-up axis, separated by a dashed line: per-case distributions and geometric means of DaCe-CPF and eleven compared systems on CPU and GPU for the LLR kernels, and the same comparison for the SciComp kernels.}
 \end{figure*}
@@ -21,7 +21,7 @@ CPU, GPU, and agent runs execute on \clusterA nodes with four AMD Instinct MI300
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/e5-spellings}
-\caption{Median runtimes of a sum reduction from 4 source variants (left, hollow markers) and from CPF code (right, filled markers) under 5 compilers, 20 builds per side (1 thread, \texttt{-O3 -ffast-math}, EPYC~7742).}
+\caption{\cpf code cuts the runtime spread of a sum reduction across source variants from $2.51\times$ to $1.14\times$. Markers are median runtimes (lower is better), 20 builds per side, 1 thread, \texttt{-O3 -ffast-math}, EPYC~7742. Spread is slowest$\div$fastest.}
 \label{fig:e5-spellings}
 \Description{Two columns of median runtimes in milliseconds on a linear axis: source variants on the left (hollow markers)
 and CPF code on the right (filled markers), each with 20 markers for five compilers (colors) and four source
@@ -38,7 +38,7 @@ Triton~\cite{tillet_triton_2019}. The compared systems use \texttt{-O3}. Because
 of \Cref{sec:model}, the C compilers and Numba also run with \texttt{-ffast-math}, a superset of the floating-point contract. Runtimes are medians of 10 repetitions, validated under the error bound of \Cref{sec:model}, and reported as geometric means with 95\% CIs~\cite{hoefler_scientific_2015}.
 
 \paragraph{Agent protocol, cost, and statistics}
-Each agent run (\Cref{sec:agents}) is one Claude Code session with a 16\,h limit per agent subset and a 50M-token limit, scored by the judge. A \emph{solved run} is an agent run whose final code passes the judge. We report the \textbf{solve rate} (solved runs over all runs of a cell) and the \textbf{solved-run speed-up} (geometric mean over solved runs only) separately, imputing no $1\times$ for failures. Inference cost is the weighted token cost $C^w = T_f + 0.1\,T_c + 5\,T_o$ of HPCAgent-Bench~\cite{budanaz_hpcagent-bench_2026} over fresh input ($T_f$), cached input ($T_c$), and output ($T_o$) tokens, aggregated by arithmetic mean~\cite{hoefler_scientific_2015}. On GEM and QE scatter, the \emph{premise withheld} condition gives the Declared premise (\code|nl| injectivity) to neither the prompt nor canonicalization. The \emph{premise Declared} condition gives the premise to canonicalization only, and the agent prompt never states it. Equivalence uses two one-sided equivalence tests (TOST)~\cite{schuirmann_comparison_1987} ($1.2\times$, 10\,pp solve rate), and differences use paired McNemar/sign-flip tests with Benjamini--Hochberg (BH) correction~\cite{benjamini_controlling_1995} on LLR-40 and Fisher/BH permutation tests on 20-run cells.
+Each agent run (\Cref{sec:agents}) is one Claude Code session with a 16\,h limit per agent subset and a 50M-token limit, scored by the judge. A \emph{solved run} is an agent run whose final code passes the judge. We report the \textbf{solve rate} (solved runs over all runs of a cell) and the \textbf{solved-run speed-up} (geometric mean over solved runs only) separately, imputing no $1\times$ for failures. Inference cost is the weighted token cost $C^w = T_f + 0.1\,T_c + 5\,T_o$ of HPCAgent-Bench~\cite{budanaz_hpcagent-bench_2026} over fresh input ($T_f$), cached input ($T_c$), and output ($T_o$) tokens, aggregated by arithmetic mean~\cite{hoefler_scientific_2015}. On QE scatter, the \emph{premise withheld} condition gives the premise (\code|nl| injectivity) to neither the prompt nor canonicalization. The \emph{premise Declared} condition gives the premise to canonicalization only, and the agent prompt never states it. Equivalence uses two one-sided equivalence tests (TOST)~\cite{schuirmann_comparison_1987} ($1.2\times$, 10\,pp solve rate), and differences use paired McNemar/sign-flip tests with Benjamini--Hochberg (BH) correction~\cite{benjamini_controlling_1995} on LLR-40 and Fisher/BH permutation tests on 20-run cells.
 
 \subsection{Loop Classes Multiply Speed-Up Beyond Normalization}
 \label{ssec:eval-compilers}
@@ -75,13 +75,13 @@ Stripping SIMD directives from CPF code leaves spreads at $1.12\times$--$1.22\ti
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/gh200-ablation}
-\caption{GH200 speed-ups over static proofs only on CPU and GPU for entry guards alone and for full DaCe-CPF with Declared premises, across 68 premise-sensitive kernels (30 LLR, 32 SciComp, plus 6 ragged machine-learning kernels). Geometric means cover the 58 CPU and 52 GPU kernels that validate under all three settings.}
+\caption{Declared premises add speed-up beyond entry guards alone on premise-sensitive kernels. GH200 geometric-mean speed-ups over static proofs only ($1\times$, higher is better, log axis) on CPU (72 Grace cores) and GPU (H100), 95\% CIs. Rows: eight scatters with a Declared injective write index, QE scatter (injective \texttt{nl}), eleven kernels without a Declared premise, and all 68 premise-sensitive kernels.}
 \label{fig:gh200-ablation}
 \Description{Two-panel log-scale horizontal grouped bar chart on GH200 showing speed-up over static proofs only (1x) on CPU (72 Grace cores, left) and GPU (H100, right). Each row compares adding entry guards alone (light bar) against full DaCe-CPF with Declared array premises (dark bar) for four groups: eight scatters with a Declared injective write index, QE scatter with injective nl, eleven kernels that declare no premise, and the geometric mean over all premise-sensitive kernels.}
 \end{figure}
 
 \paragraph{When premises are needed}
-Static proofs settle \nStaticLLRPct\% of LLR and \nStaticSciCompPct\% of SciComp loops without any Declared premise (\Cref{tab:e4-ablation}). The remaining loops index arrays through input data (indirect scatters, CSR bounds, ragged segments). On the 68 premise-sensitive kernels, removing Declared premises costs runtime (\Cref{fig:gh200-ablation}). A kernel is \emph{premise-sensitive} when the kernel declares array premises, when the kernel loop classes change without Declared premises and entry guards, or when the kernel belongs to QE. Affine tests alone lose \nAffineLostAllPar{} all-parallel kernels in each corpus (\nAllParLLR$\to$\nAllParAffineLLR{} LLR, \nAllParSciComp$\to$\nAllParAffineSciComp{} SciComp).
+Static proofs settle \nStaticLLRPct\% of LLR and \nStaticSciCompPct\% of SciComp loops without any Declared premise (\Cref{tab:e4-ablation}). The remaining loops index arrays through input data (indirect scatters, CSR bounds, ragged segments). A kernel is \emph{premise-sensitive} (68 kernels, \Cref{fig:gh200-ablation}) when the kernel declares array premises, when the kernel loop classes change without Declared premises and entry guards, or when the kernel belongs to QE. Affine tests alone lose \nAffineLostAllPar{} all-parallel kernels in each corpus (\nAllParLLR$\to$\nAllParAffineLLR{} LLR, \nAllParSciComp$\to$\nAllParAffineSciComp{} SciComp).
 
 \paragraph{How specialization uses premises}
 \dacecpf reads each persisted premise to pick a distinct parallel mechanism. \Cref{fig:gh200-ablation} isolates the runtime effect by holding code and compiler fixed while removing Declared premises or entry guards.
@@ -107,7 +107,7 @@ Whole-kernel parallelization covers \nWholeLLRCPUPct\% of LLR kernels on CPU (\n
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/e4-cost}
-\caption{Build and canonicalization time on MI300A: (a)~median build times, (b)~canonicalization times across \nLLR{} LLR and \nSciComp{} SciComp kernels (24 concurrent 4-core workers), and (c)~canonicalization time vs.\ final loop regions.}
+\caption{Canonicalization takes a median $0.21$\,s per LLR kernel and $1.22$\,s per SciComp kernel, and its time grows with the final loop regions. Panels on MI300A: (a)~median build times per LLR kernel for each system (CPU systems left of the dashed line, GPU systems right), (b)~canonicalization times across \nLLR{} LLR (loop-level reasoning) and \nSciComp{} SciComp (scientific computing) kernels (24 concurrent 4-core workers), and (c)~canonicalization time against final loop regions, with the slowest kernels named and a dashed linear fit ($R^2{=}0.94$). Lower is better on every log axis. Boxes show quartiles and median, whiskers 1.5 times the interquartile range, each dot one kernel, and bold labels the median.}
 \label{fig:cost}
 \Description{Left, box plots of build seconds per LLR kernel for GCC, GCC auto-parallel, Polly, Pluto, Numba, DaCe auto-optimize and DaCe-CPF on the CPU and PPCG, Triton, DaCe auto-optimize and DaCe-CPF on the GPU. Middle, box plots of canonicalization seconds for LLR and SciComp kernels. Right, a log-log scatter of canonicalization seconds against final loop regions, rising with region count, with WarpX gather, LULESH and CloudSC at the top right.}
 \end{figure}
@@ -119,12 +119,12 @@ Canonicalization admits three unmodified production Fortran codes via LLVM Flang
 \subsection{CPF Code Narrows the Model Gap, With a Starting-Point Trade-Off}
 \label{ssec:eval-agents}
 
-For claim (iii), CPF code narrows the model gap in six of eight cells (\Cref{fig:e3-aa-cells}\ifsubmission\else, \Cref{tab:e3-aa-cost}, \Cref{app:e3-aa}\fi).
+\ifsubmission\else For claim (iii), \Cref{tab:e3-aa-cost} and \Cref{app:e3-aa} add token costs and all-run results.\fi
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/e3-aa-cells}
-\caption{Solved-run speed-ups of GPT-OSS-120B (OSS) and Qwen3.8-27B (Qwen) from source-only (gray) or CPF code (blue CPU, red GPU), 20 runs per column, geometric means with 95\% CIs, solve counts and arithmetic-mean weighted token cost $C^w$ in millions below. Above each cell, the model gap (source-only$\to$CPF code). Bold marks the better start per model and the smaller model gap. GEM and QE scatter (\Cref{fig:qe-addus}) run with the premise withheld.}
+\caption{\cpf code narrows the model gap in six of eight cells. Violins: solved-run speed-ups over the judge baseline (faster of 24-core Numba and GCC \texttt{-O3}, dashed line, higher is better, log axis) of GPT-OSS-120B (OSS) and Qwen3.8-27B (Qwen), 20 runs per column, geometric means, 95\% CIs. $C^w$: mean weighted token cost in millions (lower is better). Model gap: larger over smaller model geometric mean, source-only$\to$\cpf code. Bold: better start per model, smaller gap. QE scatter withholds the premise.}
 \label{fig:e3-aa-cells}
 \Description{Solved-run speed-up violins over eight cells, GEM, QE scatter, ICON VT and SpMV + Scan, first in C on 24 MI300A CPU cores and then in HIP on the MI300A GPU. Each cell has four columns: GPT-OSS-120B from source-only and from CPF code, then Qwen3.8-27B from source-only and from CPF code, with geometric means, 95 percent intervals, and solved counts out of 20. Above each cell, the model gap from source-only to CPF code.}
 \end{figure*}
@@ -133,7 +133,7 @@ For claim (iii), CPF code narrows the model gap in six of eight cells (\Cref{fig
 Across LLR-40, starting from CPF code raises solved-run speed-ups over \emph{source-only} on every model--target pair, by up to $1.83\times$ (GPT-OSS-120B on HIP, \Cref{fig:e3-comments}, \pending{multi-input unedited-CPF control, mw8x5 regrade}), with unedited CPF code on HIP already at $30.1\times$ when graded on a single input. On C, CPF code lowers the weighted token cost $C^w$ of Qwen3.8-27B to $0.66\times$ of \emph{source-only}. On SciComp-40, GPT-OSS-120B from CPF code solves 37/39 C ($1.82\times$) and 31/40 HIP ($6.81\times$, \pending{scicomp40 source-only and mw8x5}).
 
 \paragraph{Depth across 20-run cells and the starting-point trade-off}
-The model gap of a cell is the ratio of the two models' solved-run geometric means. On ICON VT HIP, every solved source-only GPT-OSS-120B run executes the loop nest on the host behind an empty or absent GPU kernel ($0.28\times$). From CPF code, GPT-OSS-120B rises $60\times$ ($p < 10^{-4}$), which shrinks the largest model gap.
+On ICON VT HIP, every solved source-only GPT-OSS-120B run executes the loop nest on the host behind an empty or absent GPU kernel ($0.28\times$). From CPF code, GPT-OSS-120B rises $60\times$ ($p < 10^{-4}$), which shrinks the largest model gap.
 
 The final agent code shows the mechanisms behind the drop on QE scatter C and the growing gap on GEM HIP. On QE scatter C (\Cref{fig:qe-e8}), the premise-withheld condition hides the injectivity of \code|nl|, and canonicalization rewrites the scatter to a reduction that gives every thread a private copy of the output. GPT-OSS-120B keeps the private-copy reduction and falls from $3.39\times$ (14/20 solved) to $1.86\times$. From source-only, 4 of the 18 judge-passing GPT-OSS-120B runs write each output without synchronization, fail on colliding \code|nl| inputs, and count as unsolved. Declaring the premise to canonicalization restores the gain (\Cref{fig:e3-comments}). On GEM HIP, GPT-OSS-120B keeps all five generated GPU kernels, and 9 of 20 runs keep the generic compare-and-swap atomic. We attribute the $26.3\times$, against $42.8\times$ from source-only, to the kept atomic.
 
@@ -145,7 +145,7 @@ On the 152-loop QE \texttt{vexx} kernel, starting from CPF code speeds up Kimi-K
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/e3-fortran}
-\caption{Solved-run geometric-mean speed-up over the judge baseline on the 152-loop QE \texttt{vexx} kernel, with 95\% CIs (violins show the runs), 20 runs per column for GPT-OSS-120B (OSS), Qwen3.8-27B (Qwen), and Kimi-K3.1-Pro (Kimi) from source-only (gray) or CPF code (blue C, red HIP), with solved counts below. Kimi HIP from source-only is \pending{Kimi HIP/VT completion}.}
+\caption{Starting from \cpf code raises solved HIP runs on 152-loop QE \texttt{vexx} from 1 to 10 of 20 (GPT-OSS-120B) and from 0 to 17 (Qwen3.8-27B). Violins: solved-run speed-ups over the judge baseline (dashed line, higher is better, log axis), 20 runs per column, source-only (gray) or \cpf code (blue C, red HIP), geometric means, 95\% CIs. Kimi-K3.1-Pro HIP from source-only is \pending{Kimi HIP/VT completion}.}
 \label{fig:e3-fortran}
 \Description{Violin plot on a log speed-up axis. Four cells: QE vexx on C and on HIP with GPT-OSS-120B, Qwen3.8-27B, and Kimi-K3.1-Pro, then CloudSC on C and on HIP with GPT-OSS-120B. Each model has a source-only column in gray and a CPF code column in blue for C or red for HIP, with geometric means, 95 percent intervals, and solved counts out of 20. The Kimi HIP source-only column is empty.}
 \end{figure}
@@ -154,7 +154,7 @@ On the 152-loop QE \texttt{vexx} kernel, starting from CPF code speeds up Kimi-K
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/e3-comments}
-\caption{Solved-run geometric-mean speed-ups with 95\% CIs from source-only, from CPF code, and from CPF without comments, on LLR-40 (40 kernels, both models) and on GEM and QE scatter (GPT-OSS-120B, 20 premise-Declared runs each). Above each cell, the speed-up ratio without over with comments. Solve counts appear below, and bold marks the most solved per cell.}
+\caption{Removing the legality comments from \cpf code changes solved-run speed-up by $0.88\times$ to $1.09\times$ across eight cells. Dots: geometric means over the judge baseline (higher is better, log axis), 95\% CIs. Cells: LLR-40 (40 kernels, both models), GEM and QE scatter (GPT-OSS-120B, 20 runs each, QE scatter with the premise Declared). Above: ratio without over with comments. Below: solved counts (bold: most).}
 \label{fig:e3-comments}
 \Description{Dot plot with 95\% confidence intervals on a log speed-up axis (y). Eight cells, C on the CPU (blue) and HIP on the GPU (red): LLR-40 for both models, then GEM and QE scatter for GPT-OSS-120B. Each cell has three markers: source-only (gray circle), CPF code (filled circle), and CPF without comments (open square). Above each cell, the ratio of the speed-ups without (w/o) and with (w/) comments. Below each cell, the solve counts.}
 \end{figure}
@@ -162,7 +162,7 @@ On the 152-loop QE \texttt{vexx} kernel, starting from CPF code speeds up Kimi-K
 \paragraph{CPF code versus legality comments}
 On QE scatter C, owner-computes CPF code raises GPT-OSS-120B $2.60\times$ over \emph{source-only} ($p{=}2.9\times10^{-8}$) and cuts the log-scale run-to-run spread of solved runs $5.6\times$.\ifsubmission\else\ GPT-OSS-120B keeps the owner-computes loop without added atomics in 19 of 20 C and 18 of 19 HIP runs, whereas from \emph{source-only} GPT-OSS-120B adds atomic or critical sections in 7 of 20 C and 20 of 20 HIP runs. With the premise withheld, all CPF code runs pass colliding-\code|nl| regrading, whereas 4 of 18 solved \emph{source-only} C runs and 1 of 18 HIP runs write \code|rhoc[nl[ig]]| without synchronization and fail the regrade. In the premise-Declared rerun, 6 of 20 \emph{source-only} C runs fail the same regrade.\fi
 
-Stripping the per-loop comments (\Cref{fig:e3-comments}) leaves speed-ups equivalent within $\pm 1.2\times$ in three of the four 20-run cells (TOST $p \le 0.04$, under \texttt{mw4x5}) and inconclusive on QE scatter HIP (90\% CI $[0.80, 1.07]$), with no significant difference in any cell (permutation $p \ge 0.094$).\ifsubmission\else\ On GEM HIP, GPT-OSS-120B solves fewer runs with comments (12/20) than without (17/20) (Fisher $p{=}0.155$, not significant). We attribute the absent comment effect to the executable CPF code, which already applies the premise.\fi
+Stripping the per-loop comments (\Cref{fig:e3-comments}) leaves speed-ups equivalent within $\pm 1.2\times$ in three of the four 20-run cells (TOST $p \le 0.04$, under \texttt{mw4x5}) and inconclusive on QE scatter HIP (90\% CI $[0.80, 1.07]$), with no significant difference in any cell (permutation $p \ge 0.094$).\ifsubmission\else\ On GEM HIP, GPT-OSS-120B solves fewer runs with comments (12/20) than without (17/20) (Fisher $p{=}0.155$, not significant). We attribute the absent comment effect on QE scatter to the executable CPF code, which already applies the premise.\fi
 
 \paragraph{Scope and threats to validity}
 Compiler comparisons cover maintained systems and exclude the research prototypes SPF~\cite{strout_sparse_2018}, NOELLE~\cite{matni_noelle_2022}, and PS-PDG~\cite{su_parallel-semantics_2026}. The prose audit (\Cref{sfig:e8-blind}) covers one loop in a single turn. Agents consume emitted CPF code, and compiler-checked IR rewrites issued by agents lie outside the evaluation.

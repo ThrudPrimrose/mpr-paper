@@ -87,10 +87,10 @@ for iblock in [0:numblock]:
 \midtable
 \textbf{Total} & \textbf{480} & \textcolor{codedesc}{\textbf{326}} & \textcolor{orange!85!black}{\textbf{65}} & \textcolor{cpfmuted}{\textbf{89}}\,\textcolor{red!75!black}{(\textbf{16})} & \textcolor{codedesc}{\textbf{367}} & \textcolor{orange!85!black}{\textbf{39}} & \textcolor{cpfmuted}{\textbf{74}} \\
 \bottable\end{tabular}
-\caption{Audited answers, 20 per cell: correct parallel, sequential or over-guarded (atomics or checks the stated premise makes unnecessary), and invalid, with the invalid answers that contain a race condition in parentheses. Bold: more correct parallel answers.}
+\caption{Audited answers, 20 per model, language, and condition: correct parallel (Par.), sequential or over-guarded (Seq./Sync.: atomics or checks the premise makes needless), invalid (Inv.), racy in parentheses. Bold: more correct parallel answers.}
 \label{sfig:e8-blind}
 \end{subfigure}
-\caption{Parallelism that depends on a premise. (a) The QE scatter, race-free only when \texttt{nl} is injective~\cite{giannozzi_qe_2017}. (b) Audited answers of twelve models under C and HIP, without and with the premise stated.}
+\caption{Stating that \texttt{nl} is injective raises correct parallel answers from 326 to 367 of 480 across twelve models. (a)~QE scatter, race-free only when \texttt{nl} is injective~\cite{giannozzi_qe_2017}. (b)~Audited answers under C and HIP, without and with the premise stated.}
 \label{fig:qe-e8}
 \Description{(a) Python-like loop nest: blocks of G vectors (parallel in QE), atoms, and the G vectors of a block,
 adding each atom's charge to the FFT grid through the index map nl, with the scatter line highlighted. (b) A paired

@@ -3,6 +3,8 @@
 \begin{table}[t]
 \centering
 \small
+\caption{Removing the legality comments from Canonical Parallel Form (\cpf) code changes solved-run speed-up by $0.88\times$ to $1.09\times$ across the eight cells. Entries are solved runs over total runs and the solved-run geometric-mean speed-up over the judge baseline (the faster of 24-core Numba and GCC \texttt{-O3}, higher is better) from source-only, \cpf code, and \cpf without comments. LLR-40 rows (loop-level reasoning) cover 40 kernels, and GEM (GEM electrostatics) and QE (Quantum ESPRESSO) scatter rows cover 20 runs with the premise Declared to DaCe-CPF only (OSS = GPT-OSS-120B, Qwen = Qwen3.8-27B).}
+\label{tab:e3-comments}
 \tablegridsetup
 \setlength{\tabcolsep}{1.0pt}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lIlGcIcIc@{}}
@@ -17,7 +19,7 @@ Runs & Cell & Source-only & CPF code & \shortstack{CPF without\\comments} \\
 \arrayrulecolor{codeln!65}\cline{2-5}\arrayrulecolor{codeln}
  & Qwen HIP & 39/40, $48.2\times$ & 38/40, $58.9\times$ & 39/40, $51.7\times$ \\
 \groupsep
-\multirow{4}{*}{\shortstack[l]{Premise Declared\\OSS}} & GEM C & 20/20, $2.86\times$ & 19/20, $3.30\times$ & 19/20, $3.46\times$ \\
+\multirow{4}{*}{\shortstack[l]{20-run\\OSS}} & GEM C & 20/20, $2.86\times$ & 19/20, $3.30\times$ & 19/20, $3.46\times$ \\
 \arrayrulecolor{codeln!65}\cline{2-5}\arrayrulecolor{codeln}
  & QE scatter C & 14/20, $3.86\times$ & 19/20, $10.0\times$ & 20/20, $9.54\times$ \\
 \arrayrulecolor{codeln!65}\cline{2-5}\arrayrulecolor{codeln}
@@ -26,6 +28,4 @@ Runs & Cell & Source-only & CPF code & \shortstack{CPF without\\comments} \\
  & QE scatter HIP & 20/20, $264\times$ & 20/20, $233\times$ & 18/20, $253\times$ \\
 \bottable
 \end{tabular*}
-\caption{Solve rate and solved-run speed-up from source-only, CPF code, and CPF without comments (LLR-40 rows over 40 kernels, GEM and QE scatter rows over 20 runs with the premise Declared to DaCe-CPF only, OSS = GPT-OSS-120B, Qwen = Qwen3.8-27B).}
-\label{tab:e3-comments}
 \end{table}

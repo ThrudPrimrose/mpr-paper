@@ -31,7 +31,7 @@ for (int64_t t = 0; t < T; t += 1) {
     x[i3] = y[i3];
 }
 \end{lstlisting}
-\caption{CPF code for agents (C, simplified) emitted for SpMV + Scan (\Cref{fig:teaser}a): scalar expansion, a lifted \texttt{scan\_sum}, OpenMP pragmas, and one legality comment per loop (L1 stands for Level~1).}
+\caption{\cpf code for SpMV + Scan (\Cref{fig:teaser}a) keeps the lifted scan as one \texttt{scan\_sum} call and states the legality of every loop in one comment. Simplified C with scalar expansion and OpenMP pragmas. L1: Level~1 (subscript tests).}
 \label{fig:rendered}
 \Description{C source for the running example after canonicalization and CPU specialization, with a concise one-line legality comment above each loop.}
 \end{figure}

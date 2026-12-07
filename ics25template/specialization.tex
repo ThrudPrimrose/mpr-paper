@@ -63,10 +63,10 @@ doall c in [0:T]:
 \begin{subfigure}{\linewidth}
 \centering
 \includegraphics[width=\linewidth]{figs/microbench-antidep-affine-k8}
-\caption{MI300A runtimes ($N{=}64$M, $K{=}8$, medians of 20 repetitions, 95\% CIs).}
+\caption{Median MI300A runtimes (lower is better, log axis, $N{=}64$M, $K{=}8$, 20 repetitions, error bars 95\% CIs), hatched when chunked. Labels: speed-up over sequential C (dashed line).}
 \label{sfig:spec-perf}
 \end{subfigure}
-\caption{One snapshot copy specialized per target ($1\le K\le N$): (a)~input loop, (b)~GPU specialization keeping the full copy, (c)~CPU specialization chunking the loop under $N{-}K > K(T{+}1)$, and (d)~CPU and GPU runtimes on MI300A against sequential C.}
+\caption{One snapshot copy specializes per target ($1\le K\le N$). CPU chunking raises the speed-up over sequential C from $1.80\times$ to $5.98\times$, and the GPU keeps the full copy ($21.2\times$ vs.\ $5.90\times$ chunked).}
 \label{fig:specialize-antidep}
 \Description{Pseudocode of an anti-dependence as input, the CPF form of the loop with a snapshot copy of the values read ahead that the GPU runs, and the CPU specialization of the loop into a prologue plus parallel chunks, followed by a bar chart of CPU and GPU runtimes of the CPF form and the chunked form against sequential C.}
 \end{figure}

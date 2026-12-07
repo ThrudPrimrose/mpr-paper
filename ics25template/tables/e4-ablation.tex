@@ -4,6 +4,8 @@
 \begin{table*}[t]
 \centering
 \small
+\caption{Entry guards and the SMT solver leave fewer loops Unknown than static proofs or affine tests only. Static CPU loop counts per class over \nLLRCanon{} LLR and \nSciCompCanon/\nSciComp{} SciComp kernels canonicalized within 900\,s. Static parallel: proven \emph{Parallel}. Conditionally Parallel: versioned by an entry guard. Unknown: unclassified. Atomic: atomic or privatized accumulations. Parallel\,\%: Static parallel plus Conditionally Parallel share. Bold: fewest Unknown and highest Parallel\,\% per corpus.}
+\label{tab:e4-ablation}
 \tablegridsetup
 \renewcommand{\arraystretch}{1.06}
 \setlength{\tabcolsep}{1.6pt}
@@ -26,6 +28,4 @@ No lifted operators\nAblNoLift \\
 Affine tests only\nAblAffine \\
 \bottable
 \end{tabular*}
-\caption{Static CPU loop classes per setting (\nLLRCanon{} LLR, \nSciCompCanon/\nSciComp{} SciComp within 900\,s). Static parallel counts \emph{Parallel} loops proven statically, Conditionally Parallel counts loops versioned by an entry guard, Unknown counts loops \cpf could not classify, and Atomic counts atomic or privatized accumulations. Bold marks the fewest Unknown loops and the highest Parallel\,\% per corpus. \Cref{fig:gh200-ablation} gives the runtime of the first three settings.}
-\label{tab:e4-ablation}
 \end{table*}
