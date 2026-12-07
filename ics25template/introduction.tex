@@ -18,7 +18,7 @@ a loop-carried recurrence. Before mapping this kernel to parallel hardware, a co
 storage reuse, algebraic recurrences, and true ordering constraints into an explicitly parallel form such as
 \Cref{fig:teaser}b.
 
-Parallelism legality also depends on premises absent from source code, which agents cannot recover from the code and receive unreliably as prose (\Cref{fig:qe-e8}). Quantum {ESPRESSO} (QE)~\cite{giannozzi_qe_2017} parallelizes the scatter loop of \Cref{fig:qe-addus} (QE scatter) across G-vector blocks because \code|nl| is injective, a premise neither stated nor checked in code. In a single-turn audit of 20 C and 20 HIP prompts per model across three Claude~5.5 and six open-weight models (\Cref{sfig:e8-blind}), top frontier models handle this isolated loop safely, but the smaller Haiku~5.5 already serializes every C answer, and the open-weight models race in 15/240 answers without the premise. Stating injectivity in prose removes the races, yet 110/240 open-weight answers remain over-synchronized, sequential, or invalid. Told that \code|nl| is injective, GPT-OSS-120B on HIP still adds unnecessary atomics in 12/20 answers, and Kimi-K3.1-Pro, the frontier open-weight model, hand-writes low-level C that breaks in two answers (a shifted index, a nonexistent intrinsic). Executable delivery spares every model this translation, because the premise arrives already applied. Encoding a premise once in the IR, whether Declared by the developer or Proven statically, lets the compiler propagate it and apply it deterministically across C compilers, GPUs, and coding agents without model calls at compile time.
+Parallelism legality also depends on premises absent from source code, which agents cannot recover from the code and receive unreliably as prose (\Cref{fig:qe-e8}). Quantum {ESPRESSO} (QE)~\cite{giannozzi_qe_2017} parallelizes the scatter loop of \Cref{fig:qe-addus} (QE scatter) across G-vector blocks because \code|nl| is injective, a premise neither stated nor checked in code. In a single-turn audit of 20 C and 20 HIP prompts per model across three Claude~5.5, three GPT-6, and six open-weight models (\Cref{sfig:e8-blind}), top frontier models handle this isolated loop safely, but one tier lower Haiku~5.5 and GPT-6 Luna already serialize 20/20 and 15/20 C answers, and the open-weight models race in 15/240 answers without the premise. Stating injectivity in prose removes the races, yet 110/240 open-weight answers remain over-synchronized, sequential, or invalid. Told that \code|nl| is injective, GPT-OSS-120B on HIP still adds unnecessary atomics in 12/20 answers, and Kimi-K3.1-Pro, the frontier open-weight model, hand-writes low-level C that breaks in two answers (a shifted index, a nonexistent intrinsic). GPT-6.2 Sol makes the same mistake from the other vendor: it miswrites the same indirect \code|eig| subscript in the fallback path of its run-time duplicate check. Executable delivery spares every model this translation, because the premise arrives already applied. Encoding a premise once in the IR, whether Declared by the developer or Proven statically, lets the compiler propagate it and apply it deterministically across C compilers, GPUs, and coding agents without model calls at compile time.
 
 \begin{figure}[t]
 \centering
@@ -46,7 +46,7 @@ for iblock in [0:numblock]:
 \toptable
 \multirow{2}{*}{Model} & \multirow{2}{*}{Lang} & \multicolumn{4}{cG}{Premise withheld} & \multicolumn{4}{c}{Premise stated: \texttt{nl} injective} \\
 \arrayrulecolor{codeln!75}\cline{3-10}\arrayrulecolor{codeln}
-& & Race & Par. & Seq. & Inv. & Race & Par. & Seq./Sync. & Inv. \\
+& & Race & Par. & Seq./Sync. & Inv. & Race & Par. & Seq./Sync. & Inv. \\
 \midtable
 \multirow{2}{*}{Claude Opus~5.5} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
 \subrowsep
@@ -59,6 +59,18 @@ for iblock in [0:numblock]:
 \multirow{2}{*}{Claude Haiku~5.5} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{20} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
 \subrowsep
  & HIP & \textcolor{red!75!black}{1} & \textcolor{codedesc}{19} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
+\rowsep
+\multirow{2}{*}{GPT-6 Luna} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{5} & \textcolor{orange!85!black}{15} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{18}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{2} \\
+\subrowsep
+ & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{19} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{1} \\
+\rowsep
+\multirow{2}{*}{GPT-6.1 Terra} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
+\subrowsep
+ & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
+\rowsep
+\multirow{2}{*}{GPT-6.2 Sol} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{18} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{2} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
+\subrowsep
+ & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} \\
 \groupsep
 \multirow{2}{*}{Kimi-K3.1-Pro} & C & \textcolor{red!75!black}{0} & \textcolor{codedesc}{\textbf{20}} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{0} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{18} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{2} \\
 \subrowsep
@@ -84,17 +96,17 @@ for iblock in [0:numblock]:
 \subrowsep
  & HIP & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{0} & \textcolor{cpfmuted}{20} & \textcolor{red!75!black}{0} & \textcolor{codedesc}{0} & \textcolor{orange!85!black}{3} & \textcolor{cpfmuted}{17} \\
 \midtable
-\textbf{Total} & \textbf{360} & \textcolor{red!75!black}{\textbf{16}} & \textcolor{codedesc}{\textbf{223}} & \textcolor{orange!85!black}{\textbf{50}} & \textcolor{cpfmuted}{\textbf{71}} & \textcolor{red!75!black}{\textbf{0}} & \textcolor{codedesc}{\textbf{250}} & \textcolor{orange!85!black}{\textbf{39}} & \textcolor{cpfmuted}{\textbf{71}} \\
+\textbf{Total} & \textbf{480} & \textcolor{red!75!black}{\textbf{16}} & \textcolor{codedesc}{\textbf{326}} & \textcolor{orange!85!black}{\textbf{65}} & \textcolor{cpfmuted}{\textbf{73}} & \textcolor{red!75!black}{\textbf{0}} & \textcolor{codedesc}{\textbf{367}} & \textcolor{orange!85!black}{\textbf{39}} & \textcolor{cpfmuted}{\textbf{74}} \\
 \bottable\end{tabular}
-\caption{Stating \texttt{nl} injectivity in prose removes every race but leaves many answers serialized or invalid: audited QE scatter answers (20/lang/condition), racing (Race), correct parallel (Par.), sequential or over-synchronized (Seq./Sync.), and invalid (Inv.). Bold marks the condition with more correct parallel answers per model and language.}
+\caption{Stating \texttt{nl} injectivity in prose removes every race but leaves many answers serialized or invalid: audited QE scatter answers (20/lang/condition), racing (Race), correct parallel (Par.), sequential or over-guarded (Seq./Sync., with atomics or checks the stated premise makes unnecessary), and invalid (Inv.). Bold marks the condition with more correct parallel answers per model and language.}
 \label{sfig:e8-blind}
 \end{subfigure}
 \caption{Agents cannot recover a data-dependent premise from code, and prose delivery of the premise is unreliable. Quantum {ESPRESSO}'s block loop (a) is race-free across G vectors only when \texttt{nl} is injective~\cite{giannozzi_qe_2017}. Below the top frontier models, answers race or serialize without the premise, and stating it in prose leaves many over-synchronized or invalid (b).}
 \label{fig:qe-e8}
 \Description{(a) Python-like loop nest: blocks of G vectors (parallel in QE), atoms, and the G vectors of a block,
 adding each atom's charge to the FFT grid through the index map nl, with the scatter line highlighted. (b) A paired
-table of nine models (three Claude 5.5 models and six open-weight models) checked identically under C and HIP, comparing answers without the premise against answers with
-the premise stated by racing, correct parallel, sequential (with the premise, also over-synchronized), and invalid counts.}
+table of twelve models (three Claude 5.5, three GPT-6, and six open-weight models) checked identically under C and HIP, comparing answers without the premise against answers with
+the premise stated by racing, correct parallel, sequential (with the premise, also over-guarded), and invalid counts.}
 \end{figure}
 
 Many loops are parallel only because of a premise, such as an index map with no repeated value. The code does not show premises, and earlier rewrites remove the dependences that justified a schedule. Existing compilation and agent pipelines also conflate parallelism discovery with target-specific tuning.
