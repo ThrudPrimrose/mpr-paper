@@ -227,6 +227,9 @@ conflicts. Induction within each sequential chunk therefore reproduces the origi
 read uses the saved value from before the loop.
 \end{proof}
 
+\subsection{A Premise Switches the Algorithm on TSVC \texttt{s171}}
+On TSVC \texttt{s171}, the guarded premise \code|inc != 0| selects a conflict-free \texttt{doall} ($55.0\times$ over sequential C on the MI300A GPU, $N{=}64$M), and its negation selects a lifted parallel reduction ($984\times$), where an unversioned loop would need atomics.
+
 \subsection{Limits of the Proofs}
 \label{app:limits}
 
