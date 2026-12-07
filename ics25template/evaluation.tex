@@ -151,6 +151,3 @@ On the 152-loop QE \texttt{vexx} kernel (20 runs/config, where \dacecpf alone re
 
 \paragraph{Executable parallel structure versus inline legality comments}
 The gain comes from the executable parallel code (\Cref{fig:e3-comments}): stripping the legality comments leaves speed-ups equivalent within $\pm 1.2\times$ in three of four assumptions-on cells (TOST $p \le 0.04$, under \texttt{mw4x5}) and inconclusive on QE scatter HIP (90\% CI $[0.80, 1.07]$), with no significant difference in any cell (permutation $p \ge 0.094$). This mirrors the prose audit of \Cref{sfig:e8-blind}, where a stated fact transfers less than code that already applies it. Compiler-applied premises accordingly decide outcomes on QE scatter C: assumptions-on owner-computes lowering lifts GPT-OSS-120B $1.97\times$ over \emph{source-only} ($p{=}0.00015$) and cuts solved-run log spread $5.9\times$, whereas assumptions-off held it to $0.46\times$ (\Cref{fig:e3-aa-cells}).
-
-\paragraph{Scope, IR restrictions, and threats to validity}
-Measurements cover maintained compilers only: research prototypes without maintained C/GPU front ends, such as SPF~\cite{strout_sparse_2018}, NOELLE~\cite{matni_noelle_2022}, and PS-PDG~\cite{su_parallel-semantics_2026}, cannot run this corpus.
