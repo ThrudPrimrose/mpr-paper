@@ -17,7 +17,7 @@ Runs & Cell & Source-only & CPF code & \shortstack{CPF without\\comments} \\
 \arrayrulecolor{codeln!65}\cline{2-5}\arrayrulecolor{codeln}
  & Qwen HIP & 39/40, $48.2\times$ & 38/40, $58.9\times$ & 39/40, $51.7\times$ \\
 \groupsep
-\multirow{4}{*}{\shortstack[l]{Premise stated\\OSS}} & GEM C & 20/20, $2.86\times$ & 19/20, $3.30\times$ & 19/20, $3.46\times$ \\
+\multirow{4}{*}{\shortstack[l]{Premise Declared\\OSS}} & GEM C & 20/20, $2.86\times$ & 19/20, $3.30\times$ & 19/20, $3.46\times$ \\
 \arrayrulecolor{codeln!65}\cline{2-5}\arrayrulecolor{codeln}
  & QE scatter C & 20/20, $5.09\times$ & 19/20, $10.0\times$ & 20/20, $9.54\times$ \\
 \arrayrulecolor{codeln!65}\cline{2-5}\arrayrulecolor{codeln}
@@ -26,6 +26,6 @@ Runs & Cell & Source-only & CPF code & \shortstack{CPF without\\comments} \\
  & QE scatter HIP & 20/20, $264\times$ & 20/20, $233\times$ & 18/20, $253\times$ \\
 \bottable
 \end{tabular*}
-\caption{Agent runs from source-only, CPF code, and CPF without comments (LLR-40 kernels, 20 premise-stated runs per cell, OSS = GPT-OSS-120B, Qwen = Qwen3.8-27B): solve rate and solved-run speed-up. Stripping the comments leaves premise-stated speed-ups statistically indistinguishable, so agents gain from CPF code.}
+\caption{Agent runs from source-only, CPF code, and CPF without comments (LLR-40 kernels, 20 runs per cell, premise Declared to DaCe-CPF and absent from the prompt, OSS = GPT-OSS-120B, Qwen = Qwen3.8-27B): solve rate and solved-run speed-up. Stripping the comments leaves speed-ups statistically indistinguishable, so agents gain from the code, which carries the premise.}
 \label{tab:e3-comments}
 \end{table}
