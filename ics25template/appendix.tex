@@ -5,17 +5,17 @@
 Every \acd loop query is a first-order formula whose truth on any fixed admissible input is independent of execution
 order. The proofs assume the IR restrictions of
 \Cref{sec:model} (non-aliasing arrays, structured loops and branches), admissible inputs with overflow-free index arithmetic, and sound \unsat answers and satisfying assignments from Z3~\cite{de_moura_z3_2008}.
-\Cref{lem:levels,lem:renaming,lem:split} restate classical results for this model. Expanded proofs of \Cref{thm:soundness} appear
+\Cref{lem:levels,lem:renaming,lem:split} restate classical results for the \cpf model. Expanded proofs of \Cref{thm:soundness} appear
 in \Cref{app:outcome,app:lifting}, and \Cref{lem:acd,lem:chunks} are specific to \cpf.
 
-\subsection{The Analyzable Control Domain and Its Queries}
+\subsection{Analyzable Control Domain Queries}
 \label{app:queries}
 
 Let $\mathcal{A}$ denote the theory of nonlinear integer arithmetic with read-only arrays and uninterpreted pure
 functions. For input symbols $\sigma$, let $L$ iterate $i$ through the ordered sequence
 $D_L(\sigma)=\langle \mathit{first}(\sigma)+j\,\mathit{step}(\sigma):0\le j<n(\sigma)\rangle$, where
 $\mathit{first}(\sigma)$ is the initial header value, $\mathit{step}(\sigma)\ne0$, and $n(\sigma)$ is the symbolic trip
-count. For a unit positive step and bounds $[\mathit{lo},\mathit{hi})$, this is
+count. For a unit positive step and bounds $[\mathit{lo},\mathit{hi})$, $D_L(\sigma)$ is
 $i=\mathit{lo},\mathit{lo}+1,\dots,\mathit{hi}-1$, whereas a negative step enumerates indices in decreasing order. Here $\sigma$
 collects parameters, enclosing iteration variables, and the contents of arrays unmodified by $L$. Each access
 $a$ in the body has a kind (read or write), an array $X_a$, an inner-iterator domain $D_a(i, \sigma)$, a
@@ -35,18 +35,18 @@ $C_L(\sigma) = \bigvee_{(a, b)} \exists i \neq i' \in D_L(\sigma),\, \mathbf{j} 
 \mathbf{j}' \in D_b(i',\sigma).\; g_a(i,\mathbf{j},\sigma) \land g_b(i',\mathbf{j}',\sigma) \land
 \Phi_a(i,\mathbf{j},\sigma) = \Phi_b(i',\mathbf{j}',\sigma)$,
 over pairs $(a, b)$ with $X_a = X_b$ and a write among them. Each term is in $\mathcal{A}$ and reads only values that no
-iteration of $L$ changes. On a fixed admissible input, its value is thus identical in every order. A guard or subscript
+iteration of $L$ changes. On a fixed admissible input, the value of $C_L$ is thus identical in every order. A guard or subscript
 that reads an array $L$ writes denotes a value of earlier iterations, which no order-independent formula over
 $\sigma$ states. Such a loop lies outside the \acd and stays \emph{Unknown}.
 \end{proof}
 
 Stage~3 asks three queries under the premises $\Pi$. A \emph{Proven} premise follows statically from the producing code, a \emph{Declared} premise comes from the caller, and a \emph{Guarded} premise is the entry guard of a \emph{Conditionally Parallel} version. The \emph{conflict query}
 $\exists \sigma.\; \Pi(\sigma) \land C_L(\sigma)$ makes $L$ \emph{Parallel} when \unsat. The \emph{reduction query} is the
-conflict query without the accesses to accumulators matched by the \texttt{Reduce} rules. The \emph{counterexample query} is the conflict query restricted to what a concrete run can fix. Its free variables
+conflict query without the accesses to accumulators matched by the \texttt{Reduce} rules. The \emph{counterexample query} is the conflict query restricted to what a concrete run can fix. The free variables of the counterexample query
 are the two iterations, size parameters (each at least~1), and the elements of input arrays that the two accesses'
 path predicates read. Each access holds under its own path predicate, both accesses lie inside the array extents, no write of the same
 iteration overwrites the element before the later access, and the satisfying assignment meets every Declared premise on the
-chosen elements. A parameter other than a size enters only when the conflict holds for every value of it, and an
+chosen elements. A parameter other than a size enters only when the conflict holds for every value of the parameter, and an
 array the program computes before the loop only when the conflict holds for every content its premises allow. A satisfying assignment
 gives sizes, path-predicate array elements, and two conflicting iterations refuting unrestricted \texttt{doall} legality.
 
@@ -71,38 +71,37 @@ classification for points on each diagonal.
 \emph{Level~2 encoding.} Level~2 encodes each query over mathematical integers and integer-indexed Z3 arrays under
 Z3's deterministic step limit (\texttt{rlimit}). The encoding relies on overflow-free indexing and models
 C99/Fortran truncated \code|/| and \code|%| with exact sign-aware truncation-toward-zero constraints. Monotonicity and
-injectivity enter as quantifier-free pairwise instantiations on the queried access pairs, and a Guarded injectivity
-premise costs an $O(N{+}M)$ uniqueness check over index-domain size $M$.
+injectivity enter as quantifier-free pairwise instantiations on the queried access pairs.
 
 \subsection{Expanded Loop-Class Proof for \texorpdfstring{\Cref{thm:soundness}}{Theorem 1}}
 \label{app:outcome}
 
 \begin{proof}
-By \Cref{lem:acd}, $C_L$ states the accesses of every iteration exactly, independent of the order.
+By \Cref{lem:acd}, $C_L$ states the accesses of every iteration, independent of the order.
 \emph{Parallel.} For an independent \texttt{doall}, the conflict query is \unsat (\Cref{lem:levels}). No admissible
 input then admits two conflicting iterations, and any two iterations meet Bernstein's conditions~\cite{bernstein_analysis_1966}.
 Every order is a product of swaps of adjacent, commuting iterations. Every order therefore yields the final state of the
-sequential order. A wavefront applies this argument to the points along each skew line. Level~3 keeps a skew only when
+sequential order. A wavefront applies the swap argument to the points along each skew line. Level~3 keeps a skew only when
 no two points on a line conflict and every dependence runs strictly forward to a later line. Executing lines in order
 and points within each line in parallel thus respects all dependences.
-\emph{Parallel reduction loop.} Every conflict lies on an accumulator that is read nowhere else. Only its final value is
-observed. That value folds the iterations' contributions with a recognized associative and commutative operator. Every order and
-association therefore yields it up to reassociation.
-\emph{Conditionally Parallel.} The entry guard evaluates the predicate on the input. If it holds, the conflict query with
+\emph{Parallel reduction loop.} Every conflict lies on an accumulator that is read nowhere else. Only the final accumulator value is
+observed. The final value folds the iterations' contributions with a recognized associative and commutative operator. Every order and
+association therefore yields the final value up to reassociation.
+\emph{Conditionally Parallel.} The entry guard evaluates the predicate on the input. If the predicate holds, the conflict query with
 the predicate as a premise is \unsat and the parallel case applies. Otherwise, the original loop runs.
 \emph{Sequential.} A satisfying assignment of the counterexample query gives sizes, path-predicate array elements, and iterations $i \ne i'$
-whose accesses reach one element, one of them a write. An input with these sizes and elements is admissible: every
+whose accesses reach one element, one of them a write. An input with the chosen sizes and elements is admissible: every
 access stays inside its array by the definition of admissible input in \Cref{sec:model}, the remaining elements of each path-predicate array
 are filled to satisfy its Declared premises (nondecreasing, nonnegative, and injective premises extend from the chosen
 elements when the array's value range is not bounded by its length, and the solver checks the premises on the chosen
-pairs), and every other parameter or computed array conflicts for each of its values. On that input both path predicates hold,
+pairs), and every other parameter or computed array conflicts for each of its values. On the chosen input both path predicates hold,
 both iterations run, and both accesses reach the element, refuting unrestricted \texttt{doall} legality. The two matched
 patterns (constant-offset array and loop-carried scalar dependences) admit only accesses and assignments outside every
 branch: a write and a read whose subscripts differ by a constant $c$ in $i$ reach one element in iterations $c$ apart
 when the step divides $c$ and the trip count exceeds $c/\mathit{step}$, and a symbol assigned on every iteration is
 read by the next one when the loop runs at least two iterations.
 \emph{Unknown.} When a loop lies outside the \acd or no loop class is decided within budget, it keeps its
-sequential fallback, which trivially preserves outputs.
+sequential fallback, which preserves outputs.
 \end{proof}
 
 For rectangular tiling, let the unimodular coordinates be $(i, w)$ and every dependence satisfy
@@ -120,20 +119,20 @@ schedule $d = i + w$.
 
 \begin{lemma}[Array renaming]\label[lemma]{lem:renaming}
 If neither an iteration before $i$ nor a statement of iteration $i$ that runs before the read writes the element
-$X[\psi(i)]$ that iteration $i$ reads, reading it from a copy of $X$ taken before $L$ preserves the outputs.
+$X[\psi(i)]$ that iteration $i$ reads, reading the element from a copy of $X$ taken before $L$ preserves the outputs.
 \end{lemma}
 
 \begin{proof}
 The sequential read of iteration $i$ sees the value held before $L$, which the copy holds. For a read at
 $\psi(i) = i + K$ against the writes $X[i']$, earlier iterations write only $X[i']$ with $i' < i \le i + K$ when
-$K \ge 1$, and the entry guard requires $K \ge 1$. The case $K = 0$ reads the element its own iteration writes, so the
-hypothesis holds only when the read precedes the write in the body, and the rewrite then needs no copy. Scalar expansion is the case of a scalar written before it
+$K \ge 1$, and the entry guard requires $K \ge 1$. The case $K = 0$ reads the element its own iteration writes. The
+hypothesis then holds only when the read precedes the write in the body, and the rewrite then needs no copy. Scalar expansion is the case of a scalar written before it
 is read in every iteration.
 \end{proof}
 
 \begin{lemma}[Index set splitting]\label[lemma]{lem:split}
 Running $D \cap (-\infty, K)$ and then $D \cap [K, \infty)$ preserves the outputs, and a monotone branch condition that has one
-truth value at both ends of a piece can be replaced by that value in the piece.
+truth value at both ends of a piece can be replaced by the truth value in the piece.
 \end{lemma}
 
 \begin{proof}
@@ -145,8 +144,8 @@ $i \ge K$ satisfies $i^2 \ge N$ (condition false).
 
 \begin{theorem}\label[theorem]{thm:canon}
 On every admissible input, canonicalization (Stages~1 to 3, with fusion and contraction) preserves the observable outputs
-under the equivalence of \Cref{sec:model}. The theorem covers this fixed pipeline. Rewrites applied after
-canonicalization follow the rules of \Cref{sec:model} and are outside its scope.
+under the equivalence of \Cref{sec:model}. The theorem covers only this pipeline. Rewrites applied after
+canonicalization follow the rules of \Cref{sec:model} and lie outside the theorem.
 \end{theorem}
 
 \begin{proof}
@@ -157,7 +156,7 @@ coalesces manually tiled loops while keeping the same ordered iteration sequence
 headers over that sequence.
 Loop interchange requires dependence vectors to stay lexicographically positive and parallelism to be preserved. Array
 renaming and index set splitting preserve outputs by \Cref{lem:renaming,lem:split}. Loop distribution preserves outputs
-because its statement graph keeps every pair its tests cannot separate~\cite{wolfe_optimizing_1990}. Lifting preserves
+because the distribution graph keeps every statement pair the dependence tests cannot separate~\cite{wolfe_optimizing_1990}. Lifting preserves
 outputs by the lifting case of \Cref{thm:soundness}. The loop classes and loop fusion preserve outputs by the Stage~3 case of \Cref{thm:soundness}, since loop fusion
 applies only when the fused loop's conflict query is \unsat.
 \end{proof}
@@ -177,10 +176,10 @@ loop's extremum, breaking equal values toward the smallest index for a strict up
 for a non-strict update (last hit).
 \emph{Scan.} When the output array $y$ does not alias the recurrence input $\delta$ and each stored element satisfies
 $y_m = y_{m-1} \oplus \delta_m$ symbolically, the loop computes the prefix fold realized by a parallel prefix
-scan~\cite{ladner_parallel_1980, blelloch_scans_1989}. A dependence distance $d$ (the recurrence reads $y_{m-d}$) splits the
+scan (Ladner and Fischer~\cite{ladner_parallel_1980}, Blelloch~\cite{blelloch_scans_1989}). A dependence distance $d$ (the recurrence reads $y_{m-d}$) splits the
 indices into $d$ residue classes, each such a recurrence. For a \emph{finite-state scan},
 $s_n = (f_{d_{n-1}} \circ \dots \circ f_{d_0})(s_0)$ and composition is
-associative~\cite{kogge_parallel_1973, fisher_scans_1994, mytkowicz_data-parallel_2014}. The solver verifies that
+associative (Kogge and Stone~\cite{kogge_parallel_1973}, Fisher and Ghuloum~\cite{fisher_scans_1994}, Mytkowicz~\cite{mytkowicz_data-parallel_2014}). The solver verifies that
 compositions stay within a finite table of end states or an affine map over $\mathbb{R}$ or $\mathrm{GF}(2)$. Block
 summaries (per-block state-transition functions) thus compose in order.
 \emph{Bulk operators.} The symbolic check verifies that every stored element equals the operator's
@@ -192,7 +191,7 @@ exactly the elements the sequential prefix writes, and otherwise the bounded loo
 min-index reduction reproduces the sequential exit value. For \emph{stream compaction}, the rule requires a nonzero cursor step, and a filter predicate and stored value that
 are side-effect-free, read nothing the loop writes (the output array and the cursor included), and are memory-safe
 over $[0, N)$. By induction the cursor at iteration $i$ then equals its initial value plus the step times the exclusive
-prefix sum of earlier taken predicates. Each taken iteration therefore writes its exact sequential slot, and because
+prefix sum of earlier taken predicates. Each taken iteration therefore writes the slot the sequential loop writes, and because
 the step is nonzero, distinct taken iterations write disjoint slots.
 \end{proof}
 
@@ -209,15 +208,15 @@ $[\operatorname{start}(c),\operatorname{start}(c+1))$ for $c=0,\dots,T-1$ in par
 each chunk in order. If prologue iteration $i\in[0,K)$ reads $\texttt{buffer}[0][i]$, and chunk iteration
 $i\in[\operatorname{start}(c),\operatorname{start}(c+1))$ reads $A[i+K]$ from $A$ when
 $i+K<\operatorname{start}(c+1)$ and from $\texttt{buffer}[c+1][i+K-\operatorname{start}(c+1)]$ otherwise, the outputs
-equal those of \Cref{sfig:spec-input}.
+equal the outputs of \Cref{sfig:spec-input}.
 \end{lemma}
 
 \begin{proof}
 The guard gives $N-K>K(T+1)\ge2K$ which keeps every saved buffer row within $A$ and yields $\operatorname{start}(0)=K$. The chunk
 width gives $TW\ge N-2K$, hence $\operatorname{start}(T)=N-K$, and every intermediate boundary lies in $[K,N-K]$ by
-construction. In the sequential loop, iteration $i$ reads $A[i+K]$ before iteration $i+K>i$ writes it and therefore sees the
+construction. In the sequential loop, iteration $i$ reads $A[i+K]$ before iteration $i+K>i$ writes $A[i+K]$ and therefore sees the
 value held before the loop. In the prologue $[0,K)$, $i+K\in[K,2K)$ is the range saved in $\texttt{buffer}[0]$. Every
-read thus comes from that copy. Inside chunk $c$, if $i+K<\operatorname{start}(c+1)$, iteration $i+K$ lies later in the
+read thus comes from $\texttt{buffer}[0]$. Inside chunk $c$, if $i+K<\operatorname{start}(c+1)$, iteration $i+K$ lies later in the
 same chunk and has not run. Otherwise, $\operatorname{start}(c+1)\le i+K<\operatorname{start}(c+1)+K$, which was
 saved in $\texttt{buffer}[c+1]$ before any write. The prologue and chunks partition $[0,N-K)$, and each iteration writes
 only its own index. Distinct iterations thus write distinct elements, and outer parallel execution introduces no
@@ -226,12 +225,12 @@ read uses the saved value from before the loop.
 \end{proof}
 
 \subsection{A Premise Switches the Algorithm on TSVC \texttt{s171}}
-On TSVC \texttt{s171}, the Guarded premise \code|inc != 0| selects a conflict-free \texttt{doall} ($55.0\times$ over sequential C on the MI300A GPU, $N{=}64$M). Its negation selects a lifted parallel reduction ($984\times$), where an unversioned loop would need atomics.
+On TSVC \texttt{s171} ($N{=}64$M, MI300A GPU), the Guarded premise \code|inc != 0| selects a conflict-free \texttt{doall} ($55.0\times$ over sequential C at \code|inc = 1|). The negated premise selects a lifted parallel reduction ($984\times$ over sequential C at \code|inc = 0|).
 
 \subsection{Limits of the Proofs}
 \label{app:limits}
 
-These proofs establish output preservation and soundness of every recorded loop class for canonicalization under the IR restrictions of \Cref{sec:model}.
+The proofs above establish output preservation and soundness of every recorded loop class for canonicalization under the IR restrictions of \Cref{sec:model}.
 Each simplification fixpoint in Stages~1--3 runs under a fixed iteration bound and strictly decreases its pattern count (unrolled loops, auxiliary induction variables, unexpanded scalars, or unclassified loops), ensuring finite termination. Lifted $\min$, $\max$, argmin, and argmax assume NaN-free inputs. Lifting an affine
 recurrence composes steps as $(\alpha_2\alpha_1,\,\alpha_2\beta_1+\beta_2)$, which in floating point distributes a
 product over a sum and may introduce rounding differences beyond reassociation.
@@ -239,7 +238,7 @@ product over a sum and may introduce rounding differences beyond reassociation.
 \section{Results of the 20-Run Cells}
 \label{app:e3-aa}
 
-\Cref{tab:e3-aa} lists the solve counts, all-run speed-ups, and median weighted token costs ($C^w$, millions) behind the cells of \Cref{fig:e3-aa-cells}, the premise Declared condition, and the multi-loop SciComp runs of \Cref{ssec:eval-agents}. In the premise-Declared rows, unedited CPF code reaches GEM $3.1\times$ C and $41\times$ HIP, and QE scatter $10.4\times$--$11.4\times$ C and $258\times$--$262\times$ HIP.
+\Cref{tab:e3-aa} lists the solve counts, all-run speed-ups, and median weighted token costs ($C^w$, millions) behind the cells of \Cref{fig:e3-aa-cells}, the premise Declared condition, and the multi-loop SciComp runs of \Cref{ssec:eval-agents}.
 
 \begin{table*}[t]
 \centering
@@ -301,7 +300,7 @@ Condition & Model / Lang & Kernel & \emph{Source-only} & \emph{CPF code} & \emph
 \bottable
 \end{tabular}
 \caption{Results of the 20-run cells for Qwen3.8-27B (Qwen) and GPT-OSS-120B (OSS):
-\texttt{solved runs / all-run speed-up / median $C^w$ (M)}. The all-run speed-up is the geometric mean over all 20 runs with each unsolved run counted as $1.0\times$, so it differs from the solved-run speed-up of the body, and the median $C^w$ differs from the arithmetic mean of the body. A QE scatter source-only run whose code races on colliding \texttt{nl} inputs counts as unsolved. The premise-Declared rows add
+\texttt{solved runs / all-run speed-up / median $C^w$ (M)}. The all-run speed-up is the geometric mean over all 20 runs with each unsolved run counted as $1.0\times$ and differs from the solved-run speed-up of the body. The median $C^w$ differs from the arithmetic mean of the body. A QE scatter source-only run whose code races on colliding \texttt{nl} inputs counts as unsolved. The premise-Declared rows add
 \texttt{nl} injectivity. Bold marks the best start per row and metric: most
 solved runs, highest speed-up, and lowest $C^w$.}
 \label{tab:e3-aa}

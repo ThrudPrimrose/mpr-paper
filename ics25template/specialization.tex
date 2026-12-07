@@ -5,15 +5,15 @@
 \subsection{Compilers: Lowering and Specialization}
 \label{sec:specialization}
 
-Lowering needs no further dependence analysis on any target, because \cpf persists its legality evidence. Emission expands lifted operators once into
-plain OpenMP C loops for unmodified C compilers (\Cref{fig:e5-spellings}), while \dacecpf reads \cpf's evidence directly to specialize each loop for multicore CPUs and GPUs
+Lowering to OpenMP C, CUDA, HIP, and \dace CPU and GPU code needs no further dependence analysis, because \cpf persists the legality evidence. Emission expands lifted operators once into
+plain OpenMP C loops for unmodified C compilers (\Cref{fig:e5-spellings}), while \dacecpf reads \cpf's evidence to specialize each loop for multicore CPUs and GPUs
 (\Cref{ssec:eval-compilers}).
 
 \paragraph{Evidence-aware CPU and GPU specialization}
-Persisted evidence selects the schedule of each loop in \dacecpf. It maps \emph{Parallel} loops to OpenMP or GPU kernels, lowers lifted operators to privatized arrays, block reductions/scans, or vendor BLAS, and tiles wavefronts along their recorded skew (\Cref{thm:soundness}). For \emph{Conditionally Parallel} loops, it versions on the Guarded premise and collapses the branch statically whenever the entry guard is known. When a Proven or Declared premise guarantees distinct writes, \dacecpf emits a plain \texttt{doall} without a runtime check, whereas without such a premise it falls back to atomics or full-grid privatization for accumulating loops. In particular, an injective index map enables an \emph{owner-computes} schedule that moves the owner axis outside the reduction loops so each thread owns its output element without atomics (as on QE scatter, \Cref{fig:qe-addus}).
+Persisted evidence selects the schedule of each loop in \dacecpf. \dacecpf maps \emph{Parallel} loops to OpenMP or GPU kernels, lowers lifted operators to privatized arrays, block reductions/scans, or vendor BLAS, and tiles wavefronts along the recorded skew (\Cref{thm:soundness}). For \emph{Conditionally Parallel} loops, \dacecpf versions on the Guarded premise and collapses the branch statically whenever the entry guard is known. When a Proven or Declared premise guarantees distinct writes, \dacecpf emits a plain \texttt{doall} without a runtime check, whereas without such a premise \dacecpf falls back to atomics or full-grid privatization for accumulating loops. In particular, an injective index map selects an \emph{owner-computes} schedule that moves the owner axis outside the reduction loops so each thread owns one output element without atomics (as on QE scatter, \Cref{fig:qe-addus}).
 
 \paragraph{Per-target specialization of one \cpf loop}
-A copy tag recorded once lets each target specialize the same snapshot copy differently (\Cref{fig:specialize-antidep}), as a loop-carried anti-dependence shows (\Cref{sfig:spec-input}). Canonicalization copies \code|A[K:N]| into \code|snap| so all iterations become independent, and tags the copy with the anti-dependence it broke, which the copied code no longer shows (\Cref{sfig:spec-snap}). This \cpf already suits the GPU: the full copy exposes work for thousands of threads, so GPU specialization maps the loop to a kernel and keeps the copy. CPU specialization reads that tag and versions the loop on the entry guard $N - K > K(T+1)$ for $T$ CPU threads, selecting the chunked version when true and keeping the full copy otherwise. The chunked version splits the loop into $T$ parallel chunks that save only $K(T+1)$ boundary values, independent of $N$ (\Cref{sfig:spec-cpu}\ifsubmission\else, \Cref{app:chunks}\fi).
+A copy tag recorded once lets each target specialize the same snapshot copy differently (\Cref{fig:specialize-antidep}), as a loop-carried anti-dependence shows (\Cref{sfig:spec-input}). Canonicalization copies \code|A[K:N]| into \code|snap| so all iterations become independent, and tags the copy with the anti-dependence the copy broke, which the copied code no longer shows (\Cref{sfig:spec-snap}). On the GPU, the full copy keeps all $N-K$ iterations independent, so GPU specialization maps the loop to a kernel and keeps the copy. CPU specialization reads the copy tag and versions the loop on the entry guard $N - K > K(T+1)$ for $T$ CPU threads, selecting the chunked version when true and keeping the full copy otherwise. The chunked version splits the loop into $T$ parallel chunks that save only $K(T+1)$ boundary values, independent of $N$ (\Cref{sfig:spec-cpu}\ifsubmission\else, \Cref{app:chunks}\fi).
 
 \begin{figure}[t]
 \centering
@@ -23,7 +23,7 @@ A copy tag recorded once lets each target specialize the same snapshot copy diff
 for i in [0:N-K]:
   A[i] = f(A[i], A[i+K])
 \end{lstlisting}
-\caption{Input loop reads \texttt{A[i+K]} before iteration $i+K$ overwrites it.}
+\caption{Input loop reads \texttt{A[i+K]} before iteration $i+K$ overwrites \texttt{A[i+K]}.}
 \label{sfig:spec-input}
 \end{subfigure}
 
@@ -66,7 +66,7 @@ doall c in [0:T]:
 \caption{MI300A runtimes ($N{=}64$M, $K{=}8$, medians of 20 repetitions, 95\% CIs).}
 \label{sfig:spec-perf}
 \end{subfigure}
-\caption{One snapshot copy specialized per target ($1\le K\le N$): (a)~input loop, (b)~GPU specialization keeping the full copy, (c)~CPU specialization chunking it under $N{-}K > K(T{+}1)$, and (d)~CPU and GPU runtimes on MI300A against sequential C.}
+\caption{One snapshot copy specialized per target ($1\le K\le N$): (a)~input loop, (b)~GPU specialization keeping the full copy, (c)~CPU specialization chunking the loop under $N{-}K > K(T{+}1)$, and (d)~CPU and GPU runtimes on MI300A against sequential C.}
 \label{fig:specialize-antidep}
-\Description{Pseudocode of an anti-dependence as input, its CPF form with a snapshot copy of the values read ahead that the GPU runs, and its CPU specialization into a prologue plus parallel chunks, followed by a bar chart of CPU and GPU runtimes of the CPF form and its chunked form against sequential C.}
+\Description{Pseudocode of an anti-dependence as input, the CPF form of the loop with a snapshot copy of the values read ahead that the GPU runs, and the CPU specialization of the loop into a prologue plus parallel chunks, followed by a bar chart of CPU and GPU runtimes of the CPF form and the chunked form against sequential C.}
 \end{figure}
