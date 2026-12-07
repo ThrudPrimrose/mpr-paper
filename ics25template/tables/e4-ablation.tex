@@ -1,34 +1,31 @@
 % Copyright 2026 ETH Zurich and the CPF authors.
 % Static counts from results/e4-ablation-v2 (262 LLR excl. csr_step_recurrence; 175 of 181 SciComp);
-% GH200 CPU/GPU slowdown ratios vs. All evidence from single-node results/e-p-premise-v2-5550332 (66 premise kernels),
-% results/e-n3-samenode-20261207 (262 LLR same-node ablations), and results/e-n-normopt-5541712, strict validated == 1 filter.
+% Runtime of these settings: premise rows in fig:gh200-ablation, other rows in the evaluation text (sec. eval-evidence).
 \begin{table*}[t]
 \centering
 \small
 \tablegridsetup
 \renewcommand{\arraystretch}{1.06}
 \setlength{\tabcolsep}{2.0pt}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lGrIrIrIrIrGrIrIrIrIrGrIr@{}}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lGrIrIrIrIrGrIrIrIrIr@{}}
 \toptable
- & \multicolumn{5}{cG}{LLR (262 kernels)} & \multicolumn{5}{cG}{SciComp (175 of 181 kernels)} & \multicolumn{2}{c}{GH200 slowdown (95\% CI)} \\
-\arrayrulecolor{codeln!75}\cline{2-13}\arrayrulecolor{codeln}
-Setting & Prov. & Grd. & Unr. & Par.\,\% & Acc. & Prov. & Grd. & Unr. & Par.\,\% & Acc. & CPU & GPU \\
+ & \multicolumn{5}{cG}{LLR (262 kernels)} & \multicolumn{5}{c}{SciComp (175 of 181 kernels)} \\
+\arrayrulecolor{codeln!75}\cline{2-11}\arrayrulecolor{codeln}
+Setting & Proven & Guarded & Unknown & Parallel\,\% & Atomic & Proven & Guarded & Unknown & Parallel\,\% & Atomic \\
 \midtable
-All evidence (\cpf) & 406 & 1 & 5 & 91.1 & 24 & 4246 & 29 & 113 & 93.2 & 285 & $1.00\times$ & $1.00\times$ \\
+Full \cpf (proofs, guards, facts) & 406 & 1 & \tabbest{5} & \tabbest{91.1} & 24 & 4246 & 29 & \tabbest{113} & \tabbest{93.2} & 285 \\
 \rowsep
-No declared facts & 397 & 10 & 5 & 91.1 & 24 & 4243 & 32 & 113 & 93.2 & 285 & $1.15\times$ {\footnotesize[1.05, 1.26]} & $1.06\times$ {\footnotesize[0.86, 1.31]} \\
+Proofs and guards, no declared facts & 397 & 10 & \tabbest{5} & \tabbest{91.1} & 24 & 4243 & 32 & \tabbest{113} & \tabbest{93.2} & 285 \\
 \rowsep
-No facts, no guards & 398 & 0 & 14 & 89.0 & 25 & 4246 & 0 & 138 & 92.7 & 286 & $1.61\times$ {\footnotesize[1.21, 2.16]} & $2.36\times$ {\footnotesize[1.26, 4.42]} \\
+Static proofs only & 398 & 0 & 14 & 89.0 & 25 & 4246 & 0 & 138 & 92.7 & 286 \\
 \groupsep
-No SMT solver & 394 & 11 & 6 & 90.6 & 23 & 4195 & 30 & 158 & 92.1 & 276 & $1.04\times$ {\footnotesize[1.01, 1.06]} & $1.07\times$ {\footnotesize[1.02, 1.13]} \\
+No SMT solver & 394 & 11 & 6 & 90.6 & 23 & 4195 & 30 & 158 & 92.1 & 276 \\
 \rowsep
-No operator lifting & 406 & 1 & 5 & 91.1 & 24 & 4235 & 29 & 113 & 93.1 & 331 & $1.00\times$ {\footnotesize[1.00, 1.00]} & $1.00\times$ {\footnotesize[1.00, 1.00]} \\
+No operator lifting & 406 & 1 & \tabbest{5} & \tabbest{91.1} & 24 & 4235 & 29 & \tabbest{113} & 93.1 & 331 \\
 \rowsep
-Affine tests only & 395 & 0 & 16 & 88.4 & 24 & 4187 & 0 & 181 & 91.6 & 323 & $1.10\times$ {\footnotesize[1.04, 1.17]} & $1.26\times$ {\footnotesize[1.11, 1.43]} \\
-\groupsep
-Stage~1 + \code|auto_optimize| & \multicolumn{10}{cG}{\emph{no Stage~3 classification (262 LLR runtime ablation only)}} & $3.87\times$ {\footnotesize[3.20, 4.67]} & $8.44\times$ {\footnotesize[6.15, 11.58]} \\
+Affine tests only & 395 & 0 & 16 & 88.4 & 24 & 4187 & 0 & 181 & 91.6 & 323 \\
 \bottable
 \end{tabular*}
-\caption{Dropping premises reclassifies few loops yet slows the premise-sensitive kernels most: static CPU loop classifications (262 LLR, 175/181 SciComp within 900\,s) and single-node GH200 slowdowns over all-evidence \dacecpf with 95\% CIs (premise rows over the premise-sensitive kernels of \Cref{fig:gh200-ablation} that validate under all three settings, other rows over 262 LLR). Prov./Grd.\ count proven and guarded loops, Unr.\ \emph{Unknown} loops, and Acc.\ atomic or privatized accumulations (without guards, four loops fall back to atomics, raising Acc.\ and Prov.). Dropping symbol signs changes no loop and is merged into \emph{No declared facts}.}
+\caption{Static proofs alone settle 89.0\% of LLR and 92.7\% of SciComp loops, and premises and non-affine reasoning parallelize part of the rest: static CPU loop classifications per setting (262 LLR, 175/181 SciComp within 900\,s). Proven and Guarded count parallel loops proven statically or versioned by a runtime guard, Unknown counts loops left sequential, and Atomic counts atomic or privatized accumulations (without guards, four loops fall back to atomics, raising Atomic and Proven). Bold marks the fewest Unknown loops and the highest Parallel\,\% per corpus. \Cref{fig:gh200-ablation} gives the runtime of the first three settings. Dropping symbol signs changes no loop and is merged into the second row.}
 \label{tab:e4-ablation}
 \end{table*}

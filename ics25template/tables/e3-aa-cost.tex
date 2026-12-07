@@ -11,15 +11,15 @@
 \arrayrulecolor{codeln!75}\cline{2-9}\arrayrulecolor{codeln}
 Start & \shortstack{GEM\\Elec.} & \shortstack{QE\\Scat.} & \shortstack{ICON\\VT} & \shortstack{SpMV +\\Scan} & \shortstack{GEM\\Elec.} & \shortstack{QE\\Scat.} & \shortstack{ICON\\VT} & \shortstack{SpMV +\\Scan} \\
 \midtable
-OSS Source & 0.08 & 0.21 & 1.59 & 0.11 & 0.33 & 0.18 & 1.08 & 0.17 \\
+OSS Source & \tabbest{0.08} & \tabbest{0.21} & 1.59 & \tabbest{0.11} & 0.33 & \tabbest{0.18} & 1.08 & \tabbest{0.17} \\
 \rowsep
-OSS \cpf & 0.18 & 0.28 & 1.36 & 0.33 & 0.27 & 0.26 & 0.79 & 0.37 \\
+OSS \cpf & 0.18 & 0.28 & \tabbest{1.36} & 0.33 & \tabbest{0.27} & 0.26 & \tabbest{0.79} & 0.37 \\
 \groupsep
 Qwen Source & 1.45 & 1.47 & 8.29 & 5.77 & 1.48 & 1.58 & 6.18 & 4.34 \\
 \rowsep
-Qwen \cpf & 1.32 & 1.36 & 7.83 & 4.25 & 1.44 & 1.45 & 5.87 & 3.70 \\
+Qwen \cpf & \tabbest{1.32} & \tabbest{1.36} & \tabbest{7.83} & \tabbest{4.25} & \tabbest{1.44} & \tabbest{1.45} & \tabbest{5.87} & \tabbest{3.70} \\
 \bottable
 \end{tabular*}
-\caption{Arithmetic-mean weighted token cost $C^w$ (millions) of the 20 agent runs in each column of \Cref{fig:e3-aa-cells}. The four kernels are GEM electrostatics, the QE scatter of \Cref{fig:qe-addus}, ICON velocity tendencies, and the SpMV + Scan running example of Figure~\ref{fig:teaser}a.}
+\caption{Arithmetic-mean weighted token cost $C^w$ (millions) of the 20 agent runs in each column of \Cref{fig:e3-aa-cells}. The four kernels are GEM electrostatics, the QE scatter of \Cref{fig:qe-addus}, ICON velocity tendencies, and the SpMV + Scan running example of Figure~\ref{fig:teaser}a. Bold marks the lower cost of the source and \cpf starts per model and kernel.}
 \label{tab:e3-aa-cost}
 \end{table}

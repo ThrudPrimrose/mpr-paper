@@ -25,7 +25,7 @@ Sequential & \texttt{doall} refuted or structural order & Counterexample and dep
 Unknown & Outside \acd, Z3 limit, or conditional conflict with no guard & Cause and unresolved access (sequential fallback) \\
 \bottable
 \end{tabularx}
-\caption{The four \cpf loop classifications, conditions, and attached evidence.}
+\caption{Every \cpf loop carries one of four classes together with the evidence a consumer needs to schedule it: classifications, conditions, and attached evidence.}
 \label{tab:outcomes}
 \end{table}
 
@@ -67,7 +67,7 @@ PS-PDG~\cite{su_parallel-semantics_2026} & \featfull & \featabsent & \featpart &
 \cpf & \featfull & \featfull & \featfull & \featfull & \featfull \\
 \bottable
 \end{tabular*}
-\caption{Comparison across parallel and analyzable IRs (\featfull{} supported, \featpart{} partial or restricted, \featabsent{} unsupported). Partial support reflects affine-only SCoPs and fallback without witnesses (Polly Opt.), already-parallel OpenMP/Cilk inputs without runtime guards (PS-PDG), or symbolic subsets without SMT discharge, provenance, or rewrite invalidation (\dace \sdfg).}
+\caption{Only \cpf combines non-affine legality, discharged proofs, premises, witnesses, and evidence that survives rewrites: comparison across parallel and analyzable IRs (\featfull{} supported, \featpart{} partial or restricted, \featabsent{} unsupported). Partial support reflects affine-only SCoPs and fallback without witnesses (Polly Opt.), already-parallel OpenMP/Cilk inputs without runtime guards (PS-PDG), or symbolic subsets without SMT discharge, provenance, or rewrite invalidation (\dace \sdfg).}
 \label{tab:ir-compare}
 \end{table}
 
