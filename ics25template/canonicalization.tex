@@ -21,7 +21,7 @@ Array premise $\Pi$ & Proven or Declared & Owner-computes plain stores, no atomi
 \rowsep
 Entry guard $P$ & Guarded & Two versions: \texttt{doall} or fallback & Conjoined on fusion \\
 \rowsep
-Copy tag & Proven & Snapshot on GPU, chunks on CPU & Dropped when chunked \\
+Snapshot copy tag (broken anti-dependence) & Proven & Full copy on GPU, chunk boundaries only on CPU & Dropped when chunked \\
 \rowsep
 Wavefront skew & Exact \isl & Diagonal tiling on CPU and GPU & Invalidated on skew edit \\
 \rowsep
@@ -30,7 +30,7 @@ Lifted operator & Algebraic or \SMT & Vendor BLAS, block scan or reduction & Re-
 Refutation witness & Proven & None: explains a \emph{Sequential} loop & Re-validated at emission \\
 \bottable
 \end{tabularx}
-\caption{Every persisted premise selects a schedule on every target, and every rewrite rule keeps or updates it. Provenance: proved from the code (Proven), declared by the caller (Declared), or checked once at run time (Guarded, an $O(1)$ or $O(N{+}M)$ check). Only the guard costs run time, and only the witness is an annotation that no schedule reads.}
+\caption{Every persisted premise selects a schedule on every target, and every rewrite rule keeps or updates it. Provenance: proved from the code (Proven), declared by the caller (Declared), or checked once at run time (Guarded: an $O(1)$ scalar check, or an $O(N{+}M)$ check that $N$ scatter iterations hit distinct slots among $M$). Only the guard costs run time, and only the witness is an annotation that no schedule reads.}
 \label{tab:evidence-rules}
 \end{table}
 
