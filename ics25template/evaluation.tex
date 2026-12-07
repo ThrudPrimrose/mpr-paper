@@ -7,7 +7,7 @@ The evaluation tests one claim: legality decided once and delivered as executabl
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/compilers}
-\caption{\dacecpf beats \dace \code|auto_optimize| and every external compiler on both corpora, except hand-tuned Triton on GPU. Speed-ups on MI300A across \nLLR{} LLR (left) and \nSciComp{} scientific-computing kernels (right, 178 with a validated Numba baseline) over 24-core Numba~0.68 (quartiles, 5th--95th percentile whiskers, geometric means with 95\% CIs, validated/total kernels per row).}
+\caption{\dacecpf beats \dace \code|auto_optimize| and every external compiler on both corpora, except hand-tuned Triton on LLR GPU kernels. Speed-ups on MI300A across \nLLR{} LLR (left) and \nSciComp{} scientific-computing kernels (right, 178 with a validated Numba baseline) over 24-core Numba~0.68 (quartiles, 5th--95th percentile whiskers, geometric means with 95\% CIs, validated/total kernels per row).}
 \label{fig:compilers}
 \Description{Two side-by-side horizontal boxplots on a shared log speed-up axis, separated by a dashed line: per-case distributions and geometric means of DaCe-CPF and eleven baselines on CPU and GPU for the LLR kernels, and the same comparison for the scientific-computing kernels.}
 \end{figure*}

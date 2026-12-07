@@ -70,5 +70,5 @@ doall c in [0:T]:
 \end{subfigure}
 \caption{A copy tag recorded once lets each target specialize the same \cpf snapshot differently ($1\le K\le N$): GPU keeps the full copy (b), whereas CPU chunks it under $N{-}K > K(T{+}1)$ (c), which raises the CPU speed-up over sequential C on MI300A (d).}
 \label{fig:specialize-antidep}
-\Description{Pseudocode of an anti-dependence as input, its CPF form with a full copy of the values read ahead that the GPU runs, and its CPU specialization into a prologue plus parallel chunks, followed by a bar chart of CPU and GPU runtimes against Numba and sequential C.}
+\Description{Pseudocode of an anti-dependence as input, its CPF form with a full copy of the values read ahead that the GPU runs, and its CPU specialization into a prologue plus parallel chunks, followed by a bar chart of CPU and GPU runtimes of the CPF form and its chunked form against sequential C.}
 \end{figure}
