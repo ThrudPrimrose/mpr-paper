@@ -2,8 +2,7 @@
 \section{The Canonical Parallel Form}
 \label{sec:model}
 
-What IR lets a compiler decide loop legality once without knowing the target hardware? \cpf answers the
-question with a target-neutral parallel IR in which every loop carries one of four loop classes
+\cpf is a target-neutral parallel IR that lets a compiler decide loop legality once without knowing the target hardware. Every loop carries one of four loop classes
 (\Cref{tab:outcomes}) and the class evidence, and flow-sensitive premises determine which parallel schedules and specializations are legal across targets. Whereas proof-carrying code~\cite{necula_proof-carrying_1997} packages external safety proofs for an untrusted binary loader, \cpf targets multi-target scheduling by keeping each loop's evidence, including premise provenance and counterexamples, inside the IR.
 
 \begin{table}[t]
