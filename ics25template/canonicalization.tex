@@ -6,28 +6,31 @@
 
 \begin{table}[t]
 \centering
-\small
+\footnotesize
 \tablegridsetup
 \renewcommand{\arraystretch}{1.05}
-\setlength{\tabcolsep}{2.2pt}
-\begin{tabularx}{\linewidth}{@{}>{\RaggedRight\arraybackslash}p{1.95cm}G>{\RaggedRight\arraybackslash}p{1.75cm}I>{\RaggedRight\arraybackslash}XI>{\RaggedRight\arraybackslash}p{2.05cm}@{}}
+\setlength{\tabcolsep}{2pt}
+\hyphenpenalty=10000\exhyphenpenalty=10000
+\begin{tabularx}{\linewidth}{@{}>{\RaggedRight\arraybackslash}p{1.75cm}G>{\RaggedRight\arraybackslash}p{1.45cm}I>{\RaggedRight\arraybackslash}XI>{\RaggedRight\arraybackslash}p{2.0cm}@{}}
 \toptable
-IR evidence & Provenance / cost & Schedule effect across targets & Rewrite rule \\
+Persisted fact & Provenance & Schedule it selects & Rewrite rule \\
 \midtable
-Loop class (\Cref{tab:outcomes}) & Compiler-verified ($0$ cost) & Maps \texttt{doall}/red.\ scopes, locks \emph{Seq.}/\emph{Unk.} & Kept on par.\ maps, re-classified on fusion \\
+Loop class & Proven & \texttt{doall} and reduction scopes & Kept on maps, re-classified on fusion \\
 \rowsep
-Array fact $\Pi$ & Proven ($0$) or Declared ($0$, caller) & Owner-computes reg.\ accum.\ vs.\ reduction fallback & Kill on write, $\cap$ at joins, \SMT $\mathrm{Gen}$ \\
+Array premise $\Pi$ & Proven or Declared & Owner-computes plain stores, no atomics & Killed on write, met at joins \\
 \rowsep
-Entry guard $P$ & Guarded ($O(1)$, or $O(N{+}M)$ check) & Dual-version \texttt{doall} vs.\ lifted red.\ (\texttt{s171}) or fallback & Conjoined on fusion, projected on affine axes \\
+Entry guard $P$ & Guarded & Two versions: \texttt{doall} or fallback & Conjoined on fusion \\
 \rowsep
-Anti-dep.\ copy tag & Compiler-verified ($0$ cost) & Full snapshot on GPU vs.\ $K$-cell chunking on CPU & Kept on mapping, dropped when chunked \\
+Copy tag & Proven & Snapshot on GPU, chunks on CPU & Dropped when chunked \\
 \rowsep
-Wavefront skew & Exact \isl ($0$ cost) & Diagonal hyperplane tiling on CPU and GPU & Kept under tiling, invalidated on skew edit \\
+Wavefront skew & Exact \isl & Diagonal tiling on CPU and GPU & Invalidated on skew edit \\
 \rowsep
-Lifted op + algebraic fact & Algebraic/\SMT-checked ($0$ cost) & Vendor BLAS, block scan/red., or cancelling search & Kept on lowering, re-checked on split \\
+Lifted operator & Algebraic or \SMT & Vendor BLAS, block scan or reduction & Re-checked on split \\
+\rowsep
+Refutation witness & Proven & None: explains a \emph{Sequential} loop & Re-validated at emission \\
 \bottable
 \end{tabularx}
-\caption{\cpf evidence-to-schedule contract: every carried IR construct pairs provenance and cost with downstream schedule selection and explicit rewrite-preservation semantics.}
+\caption{Every persisted premise selects a schedule on every target, and every rewrite rule keeps or updates it. Provenance: proved from the code (Proven), declared by the caller (Declared), or checked once at run time (Guarded, an $O(1)$ or $O(N{+}M)$ check). Only the guard costs run time, and only the witness is an annotation that no schedule reads.}
 \label{tab:evidence-rules}
 \end{table}
 

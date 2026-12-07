@@ -117,7 +117,7 @@ When a \sat conflict involves a symbolic stride or an indirect write $A[\Phi_1, 
 \fi
 
 \paragraph{Persisted IR evidence and rewrite-preservation rules}
-After canonicalization (\Cref{sec:canon}), each loop keeps in IR state its classification, premises $\Pi$ with their provenance (Proven, Declared, Guarded), entry-guard versions, wavefront skews, copy tags, and counterexample witnesses. Later passes read them because the rewritten code no longer shows them (\Cref{sec:specialization,ssec:eval-evidence}). Downstream rewrites update them under the rules of \Cref{tab:evidence-rules}:
+After canonicalization (\Cref{sec:canon}), each loop keeps its evidence in IR state: classification, premises $\Pi$ with their provenance (Proven, Declared, Guarded), entry-guard versions, wavefront skews, copy tags, and counterexample witnesses. Later passes read them because the rewritten code no longer shows them (\Cref{sec:specialization,ssec:eval-evidence}). Downstream rewrites update them under the rules of \Cref{tab:evidence-rules}:
 \begin{itemize}[topsep=1pt,itemsep=1pt]
     \item \textbf{Kept:} thread/block mapping, strip-mining of \texttt{doall} and reduction axes, parallel interchange, and wavefront tiling preserve parallel scopes, copy tags, and active premises without re-running dependence analysis.
     \item \textbf{Re-classified:} fusion (conjoining entry guards) and sequential interchange check legality first (refusing fusion-preventing dependences), propagate $\Pi$ via \Cref{eq:transfer}, and re-run dependence classification (\Cref{ssec:derive}) on the resulting loops.
