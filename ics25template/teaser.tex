@@ -40,12 +40,11 @@ for t in [0:T]:
 (*\codehlline*)    y[K:N] = scan(+, s[K:N], seed=y[K-1])
   x[:] = y
 \end{lstlisting}
-\figgap
-\centering{\footnotesize\bfseries\textcolor{cpfdark}{$\downarrow$ Lower \& Specialize CPF} \textcolor{cpfmuted}{\normalfont\scriptsize(CPU compilers, GPU backend, C/HIP agents)}}\par\vspace{1.5pt}
-\raggedright
+\vspace{-3pt}
+\includegraphics[width=\columnwidth]{figs/fig1-lower}\par\vspace{1.5pt}
 \figpanel{(c) Speed-up of the running example}
 \includegraphics[width=\columnwidth]{figs/fig1-speedups}
-\caption{Canonicalization lifts SpMV + Scan (a, $T{=}4$ steps) to \cpf with per-loop evidence (b). On MI300A (c), \cpf reaches $23.8\times$ on CPU and $114\times$ on GPU over GCC \texttt{-O3}, converges C agents around $23.8\times$, and lifts Qwen3.8-27B on HIP to $223\times$ (solved-run geomeans, 95\% CIs, \Cref{fig:e3-aa-cells}).}
+\caption{Canonicalization lifts SpMV + Scan (a, $T{=}4$) to \cpf with per-loop evidence (b), reaching $23.8\times$ CPU and $114\times$ GPU speed-ups on MI300A while lifting coding agents up to $223\times$ (c, solved-run geomeans, 95\% CIs, \Cref{fig:e3-aa-cells}).}
 \label{fig:teaser}
 \Description{Three panels and a compact horizontal three-stage pipeline stacked top to bottom. (a) Sequential SpMV + Scan input. Below it, a horizontal three-stage chevron strip: 1 Normalize (untile, hoist IVs, expand and distribute), 2 Lift (reduce, scan, bulk, early-exit and compact), and 3 Derive (L1 Subscript, L2 Z3 SMT, L3 isl wavefront), leading to (b) Classified Parallel Form with doall loops, lifted reduction and prefix scan shaded and tagged, and per-loop legality comments. (c) Log-scale speed-up bars over GCC -O3 for CPU compilers, GPU compilers, C agents, and HIP agents.}
 \end{figure}
