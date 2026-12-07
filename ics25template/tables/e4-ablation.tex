@@ -1,7 +1,7 @@
 % Copyright 2026 ETH Zurich and the CPF authors.
 % Static counts from results/e4-ablation-v2 (262 LLR excl. csr_step_recurrence; 175 of 181 SciComp);
-% GH200 CPU/GPU slowdown ratios vs. All evidence from results/e-p-premise-5541714 overlaid with post-fix
-% results/e-p-premise-v2-fast13 (66 kernels) and results/e-n-normopt-5541712 (262 LLR kernels), strict validated == 1 filter.
+% GH200 CPU/GPU slowdown ratios vs. All evidence from single-node results/e-p-premise-v2-5550332 (66 premise kernels),
+% results/e-n3-samenode-20261207 (262 LLR same-node ablations), and results/e-n-normopt-5541712, strict validated == 1 filter.
 \begin{table*}[t]
 \centering
 \footnotesize
@@ -16,15 +16,15 @@ Setting & Prov. & Grd. & Unr. & Par.\,\% & Acc. & Prov. & Grd. & Unr. & Par.\,\%
 \midtable
 All evidence (\cpf) & 406 & 1 & 5 & 91.1 & 24 & 4246 & 29 & 113 & 93.2 & 285 & $1.00\times$ & $1.00\times$ \\
 \rowsep
-No declared facts & 397 & 10 & 5 & 91.1 & 24 & 4243 & 32 & 113 & 93.2 & 285 & $1.20\times$ {\scriptsize[1.05, 1.37]} & $1.23\times$ {\scriptsize[0.85, 1.80]} \\
+No declared facts & 397 & 10 & 5 & 91.1 & 24 & 4243 & 32 & 113 & 93.2 & 285 & $1.19\times$ {\scriptsize[1.05, 1.36]} & $1.23\times$ {\scriptsize[0.84, 1.80]} \\
 \rowsep
-No facts, no guards & 398 & 0 & 14 & 89.0 & 25 & 4246 & 0 & 138 & 92.7 & 286 & $1.64\times$ {\scriptsize[1.22, 2.20]} & $2.43\times$ {\scriptsize[1.16, 5.09]} \\
+No facts, no guards & 398 & 0 & 14 & 89.0 & 25 & 4246 & 0 & 138 & 92.7 & 286 & $1.63\times$ {\scriptsize[1.22, 2.19]} & $2.33\times$ {\scriptsize[1.14, 4.80]} \\
 \groupsep
-No SMT solver & 394 & 11 & 6 & 90.6 & 23 & 4195 & 30 & 158 & 92.1 & 276 & \pending{same-node} & $1.07\times$ {\scriptsize[1.02, 1.13]} \\
+No SMT solver & 394 & 11 & 6 & 90.6 & 23 & 4195 & 30 & 158 & 92.1 & 276 & $1.04\times$ {\scriptsize[1.01, 1.06]} & $1.07\times$ {\scriptsize[1.02, 1.13]} \\
 \rowsep
-No operator lifting & 406 & 1 & 5 & 91.1 & 24 & 4235 & 29 & 113 & 93.1 & 331 & \pending{same-node} & $1.00\times$ {\scriptsize[1.00, 1.00]} \\
+No operator lifting & 406 & 1 & 5 & 91.1 & 24 & 4235 & 29 & 113 & 93.1 & 331 & $1.00\times$ {\scriptsize[1.00, 1.00]} & $1.00\times$ {\scriptsize[1.00, 1.00]} \\
 \rowsep
-Affine tests only & 395 & 0 & 16 & 88.4 & 24 & 4187 & 0 & 181 & 91.6 & 323 & \pending{same-node} & \pending{same-node} \\
+Affine tests only & 395 & 0 & 16 & 88.4 & 24 & 4187 & 0 & 181 & 91.6 & 323 & $1.10\times$ {\scriptsize[1.04, 1.17]} & $1.26\times$ {\scriptsize[1.11, 1.43]} \\
 \groupsep
 Stage~1 + \code|auto_optimize| & \multicolumn{5}{cG}{\emph{(normalization only, no Stage~3)}} & \multicolumn{5}{cG}{\emph{(262 LLR stage ablation)}} & $3.87\times$ {\scriptsize[3.20, 4.67]} & $8.44\times$ {\scriptsize[6.15, 11.58]} \\
 \bottable
