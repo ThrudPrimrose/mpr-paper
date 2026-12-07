@@ -2,11 +2,11 @@
 % Fig. 1: single-column figure on the first page, read top to bottom: (a) sequential input, the canonicalization
 % pipeline (figs/fig1-pipeline), (b) its CPF, (c) running-example speed-ups (figs/fig1-speedups). Both images come from
 % paper-tools/figs/draw_fig1_overview.py. The listings keep the paper's \small listing font (codeteaser below).
-\newcommand{\figpanel}[1]{{\footnotesize\bfseries #1}\par\vspace{1pt}}
-\newcommand{\figgap}{\par\vspace{2.5pt}}
+\newcommand{\figpanel}[1]{{\footnotesize\bfseries #1}\par\vspace{0.5pt}}
+\newcommand{\figgap}{\par\vspace{0.5pt}}
 \begin{figure}[t!]
 % The paper's \small listing font, with tighter leading so Fig. 1 fits page 1.
-\lstdefinestyle{codeteaser}{style=codekernel,basicstyle=\ttfamily\small\linespread{0.87}\selectfont\color{codetxt}}
+\lstdefinestyle{codeteaser}{style=codekernel,basicstyle=\ttfamily\small\linespread{0.87}\selectfont\color{codetxt},aboveskip=1pt,belowskip=0pt}
 \raggedright
 \figpanel{(a) Sequential input: SpMV + Scan}
 \begin{lstlisting}[style=codeteaser]
@@ -40,8 +40,8 @@ for t in [0:T]:
 (*\codehlline*)    y[K:N] = scan(+, s[K:N], seed=y[K-1])
   x[:] = y
 \end{lstlisting}
-\vspace{-3pt}
-\includegraphics[width=\columnwidth]{figs/fig1-lower}\par\vspace{1.5pt}
+\par\vspace{0.5pt}
+\includegraphics[width=\columnwidth]{figs/fig1-lower}\par\vspace{0.5pt}
 \figpanel{(c) Speed-up of the running example}
 \includegraphics[width=\columnwidth]{figs/fig1-speedups}
 \caption{Canonicalization lifts SpMV + Scan (a, $T{=}4$) to \cpf with per-loop evidence (b), reaching $23.8\times$ CPU and $114\times$ GPU speed-ups on MI300A while lifting coding agents up to $223\times$ (c, solved-run geomeans, 95\% CIs, \Cref{fig:e3-aa-cells}).}
