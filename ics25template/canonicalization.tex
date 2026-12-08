@@ -33,7 +33,7 @@ Snapshot copy tag & The copy hides the broken anti-dependence & Full copy on GPU
 \subsection{Stage~1 (Normalize): Isolated Statements}
 \label{ssec:normalize}
 
-Front ends raise structured control flow and reject irreducible regions. Stage~1 applies standard normalization rewrites while recording loop bounds as premises in $\Pi$ and tagging snapshot copies with copy tags (\Cref{fig:specialize-antidep}). Stage~1 then applies acyclic loop distribution~\cite{allen_automatic_1987} to isolate each statement $A_0[\Phi_0] \leftarrow f(\dots)$ and its innermost path predicate inside its own perfect nest. \acd conflict queries then operate on per-statement subsets without manual tiling, unrolling, or fusion artifacts (\ifsubmission\Cref{fig:teaser}\else\Cref{fig:pipeline}\fi).
+Front ends raise structured control flow and reject irreducible regions. Stage~1 applies standard normalization rewrites while recording loop bounds as premises in $\Pi$ and tagging snapshot copies with copy tags (\Cref{fig:specialize-antidep}). Stage~1 then applies acyclic loop distribution~\cite{allen_automatic_1987} to isolate each statement $A_0[\Phi_0] \leftarrow f(\dots)$ and its innermost path predicate inside its own perfect nest.
 
 \subsection{Stage~2 (Lift): Lifted Operators}
 \label{ssec:lift}

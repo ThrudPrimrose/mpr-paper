@@ -2,8 +2,6 @@
 \section{Evaluation}
 \label{sec:evaluation}
 
-The evaluation tests whether deciding legality once and persisting the legality evidence raises compiler speed-up, reduces sensitivity to the source variant, and changes agent solve rate and speed-up.
-
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/compilers}
@@ -76,7 +74,7 @@ It also holds without vectorization hints: with its SIMD directives stripped, CP
 The Declared premises are the array facts that HPCAgent-Bench manifests state for 28 LLR and 34 SciComp kernels, invariants of the input generator or the source application that the benchmark checks against its generated inputs. The remaining loops index arrays through input data (indirect scatters, CSR bounds, ragged segments). A kernel is \emph{premise-sensitive} (78 kernels, \Cref{fig:gh200-ablation}) when the kernel declares array premises, when the kernel loop classes change without Declared premises and entry guards, or when the kernel belongs to QE. Affine tests alone lose all-parallel kernels in both corpora (\nAllParLLR$\to$\nAllParAffineLLR{} LLR, \nAllParSciComp$\to$\nAllParAffineSciComp{} SciComp).
 
 \paragraph{How specialization uses premises}
-\dacecpf reads each persisted premise to pick a distinct parallel mechanism. \Cref{fig:gh200-ablation} isolates the runtime effect by holding code and compiler fixed while removing Declared premises or entry guards.
+\dacecpf reads each persisted premise to pick a distinct parallel mechanism.
 (1)~A \emph{Guarded} premise versions a loop that static analysis must leave sequential: on the nine kernels that declare no premise, the entry guard alone delivers the whole gain, up to $27.6\times$ GPU on \texttt{mg\_vcycle}.
 (2)~A \emph{Declared} premise turns the entry guard into a zero-cost static proof and removes its $O(N)$ uniqueness check: across the eight indirect scatters, Declared write-index premises add $2.41\times$ CPU and $2.39\times$ GPU over entry guards (\Cref{fig:gh200-ablation}). Across all 26 kernels with a Declared permutation index, the premise adds $1.31\times$ over entry guards on both devices.
 (3)~A \emph{Declared} premise switches the parallel algorithm: on QE scatter (\Cref{fig:qe-addus}), Declared injectivity of \code|nl| selects owner-computes (\Cref{sec:specialization}) and adds $1.80\times$ CPU and $1.31\times$ GPU over entry guards (\Cref{fig:gh200-ablation}), a switch an entry guard alone cannot make.
