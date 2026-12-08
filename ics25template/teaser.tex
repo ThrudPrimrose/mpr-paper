@@ -8,7 +8,7 @@
 % The paper's \small listing font, with tighter leading so Fig. 1 fits page 1.
 \lstdefinestyle{codeteaser}{style=codekernel,basicstyle=\ttfamily\small\linespread{0.87}\selectfont\color{codetxt},aboveskip=1pt,belowskip=0pt}
 \raggedright
-\figpanel{(a) Sequential input: SpMV + Scan}
+\figpanel{(a) Sequential Input: SpMV + Scan}
 \begin{lstlisting}[style=codeteaser]
 (*\codedesc{\# T steps: CSR SpMV + recurrence for i >= K}*)
 (*\codedesc{\# assumes: no alias; 0 <= col[k] < N; K >= 1}*)
@@ -23,7 +23,7 @@ for t in [0:T]:
 \figgap
 \includegraphics[width=\columnwidth]{figs/fig1-pipeline}
 \figgap
-\figpanel{(b) Canonical Parallel Form with per-loop evidence}
+\figpanel{(b) Canonical Parallel Form with Per-Loop Evidence}
 \begin{lstlisting}[style=codeteaser]
 # CPF: sequential (counterexample N=1,T=2,K=1, t=0,1)
 for t in [0:T]:
@@ -42,7 +42,7 @@ for t in [0:T]:
 \end{lstlisting}
 \par\vspace{0.5pt}
 \includegraphics[width=\columnwidth]{figs/fig1-lower}\par\vspace{0.5pt}
-\figpanel{(c) Speed-up of SpMV + Scan}
+\figpanel{(c) Speed-Up of SpMV + Scan}
 \includegraphics[width=\columnwidth]{figs/fig1-speedups}
 \caption{\textbf{On SpMV + Scan, \dacecpf reaches $24.2\times$ on the CPU and $193\times$ on the GPU over 1-thread GCC \texttt{-O3}.} (a)~Sequential input. (b)~\cpf, lifted operators shaded. (c)~Speed-ups on one MI300A (higher is better, log axis). Compiler bars use 24 cores for CPU and one GPU, over 1-thread GCC \texttt{-O3}. Agent bars show solved-run geometric means of 20 runs with 95\% CIs over the judge baseline, the faster of 24-core Numba and 1-thread GCC \texttt{-O3} (\Cref{fig:e3-aa-cells}), so bars compare within a group only.}
 \label{fig:teaser}
