@@ -21,7 +21,7 @@ CPU, GPU, and agent runs execute on \clusterA nodes with four AMD Instinct MI300
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/e5-spellings}
-\caption{\textbf{\cpf code cuts the runtime spread of a sum reduction across source variants from $2.51\times$ to $1.14\times$.} Each marker is one compiler (color) on one variant (shape: \gdot{codetxt}~\gsq{codetxt}~\gtri{codetxt}~\gdiamond{codetxt}), as a median runtime (lower is better, linear axis), with 20 builds per side. Left: four source variants. Right: \cpf code. Spread is the slowest over the fastest marker of a side. Setup as in \cref{tab:e5}.}
+\caption{\textbf{\cpf code cuts the runtime spread of a sum reduction across source variants from $2.51\times$ to $1.14\times$.} Each marker is one compiler (color) on one variant (shape: \gdot{codetxt}~\gsq{codetxt}~\gtri{codetxt}~\gdiamond{codetxt}), as a median runtime (lower is better, linear axis), with 20 builds per side. Left: four source variants. Right: \cpf code. Spread is the slowest over the fastest marker of a side. 1 thread, \texttt{-O3 -ffast-math}, EPYC~7742.}
 \label{fig:e5-spellings}
 \Description{Two columns of median runtimes in milliseconds on a linear axis: source variants on the left (hollow markers)
 and CPF code on the right (filled markers), each with 20 markers for five compilers (colors) and four source
