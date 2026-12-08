@@ -81,7 +81,7 @@ Stripping SIMD directives from CPF code leaves spreads at $1.12\times$--$1.22\ti
 \end{figure}
 
 \paragraph{When premises are needed}
-Static proofs settle \nStaticLLRPct\% of LLR and \nStaticSciCompPct\% of SciComp loops without any Declared premise (\Cref{tab:e4-ablation}). The remaining loops index arrays through input data (indirect scatters, CSR bounds, ragged segments). A kernel is \emph{premise-sensitive} (68 kernels, \Cref{fig:gh200-ablation}) when the kernel declares array premises, when the kernel loop classes change without Declared premises and entry guards, or when the kernel belongs to QE. Affine tests alone lose \nAffineLostAllPar{} all-parallel kernels in each corpus (\nAllParLLR$\to$\nAllParAffineLLR{} LLR, \nAllParSciComp$\to$\nAllParAffineSciComp{} SciComp).
+Static proofs settle \nStaticLLRPct\% of LLR and \nStaticSciCompPct\% of SciComp loops without any Declared premise (\Cref{tab:e4-ablation}). The remaining loops index arrays through input data (indirect scatters, CSR bounds, ragged segments). A kernel is \emph{premise-sensitive} (68 kernels, \Cref{fig:gh200-ablation}) when the kernel declares array premises, when the kernel loop classes change without Declared premises and entry guards, or when the kernel belongs to QE. Affine tests alone lose all-parallel kernels in both corpora (\nAllParLLR$\to$\nAllParAffineLLR{} LLR, \nAllParSciComp$\to$\nAllParAffineSciComp{} SciComp).
 
 \paragraph{How specialization uses premises}
 \dacecpf reads each persisted premise to pick a distinct parallel mechanism. \Cref{fig:gh200-ablation} isolates the runtime effect by holding code and compiler fixed while removing Declared premises or entry guards.
