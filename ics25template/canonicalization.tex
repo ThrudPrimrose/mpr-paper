@@ -24,7 +24,7 @@ Entry guard (premise checked at run time, Guarded) & The check outcome exists on
 Snapshot copy tag & The copy hides the broken anti-dependence & Full copy on GPU, chunk boundaries on CPU & \Cref{fig:specialize-antidep} \\
 \bottable
 \end{tabularx}
-\caption{Each evidence item that \cpf persists is invisible to later rewrites and selects a loop schedule. Declared: stated by the caller. Guarded: checked at run time. \texttt{doall}: independent iterations.}
+\caption{\textbf{Each evidence item that \cpf persists cannot be recovered from the rewritten code alone and selects a loop schedule.} Declared: stated by the caller. Guarded: checked at run time. \texttt{doall}: loop with independent iterations.}
 \label{tab:evidence-rules}
 \end{table}
 
@@ -63,7 +63,7 @@ if first >= 0:
 \end{lstlisting}
 \end{minipage}
 \includegraphics[width=0.92\linewidth]{figs/microbench-early-break}
-\caption{Lifting an early-exit loop to a parallel \texttt{find\_first} speeds up the GPU at every first-hit position and the CPU when the first hit lies at 50\% of $N$ or later. Left: input loop. Right: lifted \texttt{find\_first} plus scalar capture. Bars show median MI300A runtimes (lower is better, log axis, $N{=}64$M, 20 repetitions) of sequential GCC \texttt{-O3} (orange), \dacecpf on 24 CPU cores (blue), and \dacecpf on the GPU (red), with the first hit at 1\%, 50\%, 90\% of $N$, or absent. Error bars are 95\% CIs, the dashed line marks the sequential median, and each label is the speed-up over sequential C.}
+\caption{\textbf{Lifting an early-exit loop to a parallel \texttt{find\_first} speeds up the GPU at every first-hit position and the CPU when the first hit lies at 50\% of $N$ or later.} Left: input loop. Right: lifted \texttt{find\_first} plus scalar capture. Bars: median MI300A runtimes (lower is better, log axis, $N{=}64$M, 20 repetitions) of 1-thread GCC \texttt{-O3} (orange), \dacecpf on 24 CPU cores (blue), and \dacecpf on the GPU (red), with the first hit at 1\%, 50\%, 90\% of $N$, or absent. Error bars: 95\% CIs. Dashed line: the 1-thread median. Labels: speed-up over 1-thread GCC \texttt{-O3}.}
 \label{fig:early-break}
 \Description{Baseline early-exit loop and lifted find-first plus scalar capture pseudocode placed side by side above a runtime bar chart comparing sequential C against DaCe-CPF on CPU and GPU with the first hit at 1 percent, 50 percent, 90 percent of N, or absent.}
 \end{figure}
@@ -89,7 +89,7 @@ Level & Loops examined & Analysis & Result \\
 3. Wavefront & 2D affine nests that Levels~1 and~2 do not prove \emph{Parallel} & Exact \isl dependences and six skews & Diagonal wavefront when legal \\
 \bottable
 \end{tabularx}
-\caption{Stage~3 (\emph{Derive}) tries three analysis levels in order, each on the loops earlier levels leave unproven.}
+\caption{\textbf{Stage~3 (\emph{Derive}) tries three analysis levels in order, each on the loops earlier levels leave unproven.} Rows are levels, columns give the loops each level examines, its analysis, and its result.}
 \label{tab:levels}
 \end{table}
 
