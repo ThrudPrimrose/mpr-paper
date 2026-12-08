@@ -44,10 +44,10 @@ p = min(K, N - K)
 (*\codedesc{\# save K cells at each of the H+1 chunk boundaries}*)
 doall c in [0:H+1]:
   lo = min(K + c*W, N - K)
-    buffer[c] = A[lo : lo+K]
+  buffer[c] = A[lo : lo+K]
 (*\codedesc{\# prologue [0:p) in parallel, chunks parallel, inner seq.}*)
 doall i in [0:p]:
-    A[i] = f(A[i], buffer[0][i+K-p])
+  A[i] = f(A[i], buffer[0][i+K-p])
 doall c in [0:H]:
   lo = min(K + c*W, N - K); hi = min(K + (c+1)*W, N - K)
   for i in [lo:hi]:
