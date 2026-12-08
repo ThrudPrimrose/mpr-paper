@@ -99,10 +99,14 @@
 % arXiv-only text that points into them. The arXiv build keeps both.
 \newif\ifsubmission\ifdefined\icssubmission\submissiontrue\else\submissionfalse\fi
 
-% Platform aliases, the same in both builds: the paper names hardware, not systems or sites.
-% The author-only mapping lives in ../ANONYMIZATION.md.
+% Platform aliases: anonymous in the submission (mapping in ../ANONYMIZATION.md), the system's name on arXiv.
+\ifsubmission
 \newcommand{\clusterA}{Cluster~A\xspace}
 \newcommand{\clusterB}{Cluster~B\xspace}
+\else
+\newcommand{\clusterA}{Swiss National Supercomputing Centre (CSCS) Alps\xspace}
+\newcommand{\clusterB}{CSCS Alps\xspace}
+\fi
 
 % Two-tier table grid: darker/thicker rules for outer/group dividers, lighter/thinner rules for inner rows & columns.
 \newcolumntype{G}{!{\color{black!55}\vrule width 0.65pt}}
