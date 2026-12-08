@@ -54,7 +54,7 @@ gives sizes, the elements of arrays read by path predicates, domains, and subscr
 \label{app:levels}
 
 \begin{lemma}\label[lemma]{lem:levels}
-Levels~1 and~2 mark a loop parallel only if the conflict query is \unsat.
+Levels~1 to~3 mark a loop \texttt{doall}-parallel only if the conflict query is \unsat.
 \end{lemma}
 
 \begin{proof}
@@ -62,13 +62,11 @@ With negative strides already normalized to positive steps, Level~1 applies the 
 test~\cite{goff_practical_1991} when one dimension carries the same index $a\,i + b$ with $a \ne 0$ and $b$ free of
 inner-loop iterators on both sides, and the greatest-common-divisor test~\cite{banerjee_dependence_1988} over the loop's
 start and step. A linear bound on $i-i'$ combined with subscript equality forces $i=i'$. Each makes the pair's disjunct of
-$C_L$ false for $i \ne i'$. Level~2 (\SMT) passes the remaining pairs to the solver and marks the loop parallel only when
-every pair is \unsat. Level~3 (\isl wavefront skew) keeps a skew only under the hyperplane
-condition~\cite{lamport_parallel_1974}, and the wavefront case of \Cref{thm:soundness} establishes the Parallel
+$C_L$ false for $i \ne i'$. Level~2 (\isl) computes exact affine dependences, marks the loop parallel only when none crosses iterations, and keeps a wavefront skew only under the hyperplane condition~\cite{lamport_parallel_1974}. Level~3 (\SMT) passes the remaining pairs to the solver and marks the loop parallel only when every pair is \unsat, and the wavefront case of \Cref{thm:soundness} establishes the Parallel
 classification for points on each diagonal.
 \end{proof}
 
-\emph{Level~2 encoding.} Level~2 encodes each query over mathematical integers and integer-indexed Z3 arrays under
+\emph{Level~3 encoding.} Level~3 encodes each query over mathematical integers and integer-indexed Z3 arrays under
 Z3's deterministic step limit (\texttt{rlimit}). The encoding relies on overflow-free indexing and models
 C99/Fortran truncated \code|/| and \code|%| (\texttt{MOD}) with exact sign-aware truncation-toward-zero constraints. Monotonicity and
 injectivity enter as quantifier-free pairwise instantiations on the queried access pairs.
@@ -80,8 +78,7 @@ injectivity enter as quantifier-free pairwise instantiations on the queried acce
 By \Cref{lem:acd}, $C_L$ states the accesses of every iteration, independent of the order.
 \emph{Parallel.} For an independent \texttt{doall}, the conflict query is \unsat (\Cref{lem:levels}). No admissible
 input then admits two conflicting iterations, so any order gives the result of the sequential order by Bernstein's
-conditions~\cite{bernstein_analysis_1966,kuck_dependence_1981}. A wavefront applies the swap argument to the points along each skew line. Level~3 keeps a skew only when
-no two points on a line conflict and every dependence runs strictly forward to a later line. Executing lines in order
+conditions~\cite{bernstein_analysis_1966,kuck_dependence_1981}. A wavefront applies the swap argument to the points along each skew line. Level~2 keeps a skew only when no two points on a line conflict and every dependence runs strictly forward to a later line. Executing lines in order
 and points within each line in parallel thus respects all dependences.
 \emph{Parallel reduction loop.} Every conflict lies on an accumulator that is read nowhere else. Only the final accumulator value is
 observed. The final value folds the iterations' contributions with a recognized associative and commutative operator. Every order and
