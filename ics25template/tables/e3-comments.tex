@@ -3,8 +3,6 @@
 \begin{table}[t]
 \centering
 \small
-\caption{Removing the legality comments from Canonical Parallel Form (\cpf) code changes solved-run speed-up by $0.88\times$ to $1.09\times$ across the eight cells. Entries are solved runs over total runs and the solved-run geometric-mean speed-up over the judge baseline (the faster of 24-core Numba and GCC \texttt{-O3}, higher is better) from source-only, \cpf code, and \cpf without comments. LLR-40 rows (loop-level reasoning) cover 40 kernels, and GEM (GEM electrostatics) and QE (Quantum ESPRESSO) scatter rows cover 20 runs with the premise Declared to DaCe-CPF only (OSS = GPT-OSS-120B, Qwen = Qwen3.8-27B).}
-\label{tab:e3-comments}
 \tablegridsetup
 \setlength{\tabcolsep}{1.0pt}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lIlGcIcIc@{}}
@@ -28,4 +26,6 @@ Runs & Cell & Source-only & CPF code & \shortstack{CPF without\\comments} \\
  & QE scatter HIP & 20/20, $264\times$ & 20/20, $233\times$ & 18/20, $253\times$ \\
 \bottable
 \end{tabular*}
+\caption{Removing the legality comments from Canonical Parallel Form (\cpf) code changes solved-run speed-up by $0.88\times$ to $1.09\times$ across the eight cells. Entries are solved runs over total runs and the solved-run geometric-mean speed-up over the judge baseline (the faster of 24-core Numba and GCC \texttt{-O3}, higher is better) from source-only, \cpf code, and \cpf without comments. LLR-40 rows (loop-level reasoning) cover 40 kernels, and GEM (GEM electrostatics) and QE (Quantum ESPRESSO) scatter rows cover 20 runs with the premise Declared to DaCe-CPF only (OSS = GPT-OSS-120B, Qwen = Qwen3.8-27B).}
+\label{tab:e3-comments}
 \end{table}

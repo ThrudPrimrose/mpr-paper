@@ -242,8 +242,6 @@ product over a sum and may introduce rounding differences beyond reassociation.
 \begin{table*}[t]
 \centering
 \footnotesize
-\caption{Starting from Canonical Parallel Form (\cpf) code raises the solved runs of GPT-OSS-120B (OSS) on QE (Quantum ESPRESSO) \texttt{vexx} HIP from 1 to 10 of 20 and on CloudSC HIP from 1 to 4 of 20. Rows are 20-run cells for Qwen3.8-27B (Qwen) and OSS, and entries are \texttt{solved runs / all-run speed-up / median $C^w$ (M)}, where $C^w$ is the weighted token cost in millions (lower is better). The all-run speed-up (higher is better) is the geometric mean over all 20 runs with each unsolved run counted as $1.0\times$ and differs from the solved-run speed-up of the body. The median $C^w$ differs from the arithmetic mean of the body. A QE scatter source-only run whose code races on colliding \texttt{nl} inputs counts as unsolved. The premise-Declared rows add \texttt{nl} injectivity. Dashes mark missing values. Bold marks the best start per row and metric: most solved runs, highest speed-up, and lowest $C^w$.}
-\label{tab:e3-aa}
 \tablegridsetup
 \renewcommand{\arraystretch}{1.06}
 \setlength{\tabcolsep}{4pt}
@@ -300,4 +298,6 @@ Condition & Model / Lang & Kernel & \emph{Source-only} & \emph{CPF code} & \emph
 & & CloudSC & 1 / 0.97 / 1.08 & \tabbest{4 / 1.51 / 0.48} & -- \\
 \bottable
 \end{tabular}
+\caption{Starting from Canonical Parallel Form (\cpf) code raises the solved runs of GPT-OSS-120B (OSS) on QE (Quantum ESPRESSO) \texttt{vexx} HIP from 1 to 10 of 20 and on CloudSC HIP from 1 to 4 of 20. Rows are 20-run cells for Qwen3.8-27B (Qwen) and OSS, and entries are \texttt{solved runs / all-run speed-up / median $C^w$ (M)}, where $C^w$ is the weighted token cost in millions (lower is better). The all-run speed-up (higher is better) is the geometric mean over all 20 runs with each unsolved run counted as $1.0\times$ and differs from the solved-run speed-up of the body. The median $C^w$ differs from the arithmetic mean of the body. A QE scatter source-only run whose code races on colliding \texttt{nl} inputs counts as unsolved. The premise-Declared rows add \texttt{nl} injectivity. Dashes mark missing values. Bold marks the best start per row and metric: most solved runs, highest speed-up, and lowest $C^w$.}
+\label{tab:e3-aa}
 \end{table*}

@@ -8,8 +8,6 @@
 \begin{table}[t]
 \centering
 \small
-\caption{Every \cpf loop carries one of four loop classes and the evidence a consumer reads to schedule it. \texttt{doall}: independent iterations.}
-\label{tab:outcomes}
 \tablegridsetup
 \renewcommand{\arraystretch}{1.06}
 \setlength{\tabcolsep}{2.3pt}
@@ -26,6 +24,8 @@ Sequential & \texttt{doall} refuted or structural order & Counterexample and dep
 Unknown & Outside \acd, Z3 limit, or conditional conflict with no entry guard & Cause and unresolved access (sequential fallback) \\
 \bottable
 \end{tabularx}
+\caption{Every \cpf loop carries one of four loop classes and the evidence a consumer reads to schedule it. \texttt{doall}: independent iterations.}
+\label{tab:outcomes}
 \end{table}
 
 \paragraph{Program representation}
@@ -43,8 +43,6 @@ operators (\code|einsum|, GEMM, contractions, symmetric/rank-$k$ updates, unpivo
 \begin{table}[t]
 \centering
 \small
-\caption{Among the compared intermediate representations (IRs), only \cpf fully supports all five properties (\featfull{} supported, \featpart{} partial or restricted, \featabsent{} unsupported).\ifsubmission\else\ HLFIR is Flang's high-level Fortran IR. Partial support reflects affine-only static control parts (SCoPs) and fallback without counterexamples (Polly Opt.), already-parallel OpenMP/Cilk inputs without entry guards, with semantics kept until plan selection and no recorded evidence (PS-PDG), or symbolic subsets without SMT proofs, premise provenance, or rewrite rules (\dace \sdfg).\fi}
-\label{tab:ir-compare}
 \tablegridsetup
 \setlength{\tabcolsep}{1.2pt}
 \newcommand{\hdr}[1]{{\footnotesize\begin{tabular}[b]{@{}c@{}}#1\end{tabular}}}
@@ -69,6 +67,8 @@ PS-PDG~\cite{su_parallel-semantics_2026} & \featfull & \featabsent & \featpart &
 \cpf & \featfull & \featfull & \featfull & \featfull & \featfull \\
 \bottable
 \end{tabular*}
+\caption{Among the compared intermediate representations (IRs), only \cpf fully supports all five properties (\featfull{} supported, \featpart{} partial or restricted, \featabsent{} unsupported).\ifsubmission\else\ HLFIR is Flang's high-level Fortran IR. Partial support reflects affine-only static control parts (SCoPs) and fallback without counterexamples (Polly Opt.), already-parallel OpenMP/Cilk inputs without entry guards, with semantics kept until plan selection and no recorded evidence (PS-PDG), or symbolic subsets without SMT proofs, premise provenance, or rewrite rules (\dace \sdfg).\fi}
+\label{tab:ir-compare}
 \end{table}
 
 \paragraph{IR restrictions and floating-point contract}

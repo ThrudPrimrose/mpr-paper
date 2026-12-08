@@ -7,8 +7,6 @@ Canonicalization maps equivalent source variants to one \cpf loop structure in 1
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Each evidence item that \cpf persists is invisible to later rewrites and selects a loop schedule. Declared: stated by the caller. Guarded: checked at run time. \texttt{doall}: independent iterations.}
-\label{tab:evidence-rules}
 \tablegridsetup
 \renewcommand{\arraystretch}{1.05}
 \setlength{\tabcolsep}{2pt}
@@ -26,6 +24,8 @@ Entry guard (premise checked at run time, Guarded) & The check outcome exists on
 Snapshot copy tag & The copy hides the broken anti-dependence & Full copy on GPU, chunk boundaries on CPU & \Cref{fig:specialize-antidep} \\
 \bottable
 \end{tabularx}
+\caption{Each evidence item that \cpf persists is invisible to later rewrites and selects a loop schedule. Declared: stated by the caller. Guarded: checked at run time. \texttt{doall}: independent iterations.}
+\label{tab:evidence-rules}
 \end{table}
 
 \subsection{Stage~1 (Normalize): Statements}
@@ -75,8 +75,6 @@ if first >= 0:
 \begin{table}[t]
 \centering
 \small
-\caption{Stage~3 (\emph{Derive}) tries three analysis levels in order, each on the loops earlier levels leave unproven.}
-\label{tab:levels}
 \tablegridsetup
 \renewcommand{\arraystretch}{1.06}
 \setlength{\tabcolsep}{2.3pt}
@@ -91,6 +89,8 @@ Level & Loops examined & Analysis & Result \\
 3. Wavefront & 2D affine nests that Levels~1 and~2 do not prove \emph{Parallel} & Exact \isl dependences and six skews & Diagonal wavefront when legal \\
 \bottable
 \end{tabularx}
+\caption{Stage~3 (\emph{Derive}) tries three analysis levels in order, each on the loops earlier levels leave unproven.}
+\label{tab:levels}
 \end{table}
 
 Stage~3 assigns a loop class to every remaining loop in order through three analysis levels (\Cref{tab:levels}), preferring \texttt{doall} parallelism before wavefront skewing (Lamport~\cite{lamport_parallel_1974}, Wolf and Lam~\cite{wolf_loop_1991}, Pluto~\cite{bondhugula_practical_2008}). Level~1 settles affine loops whose subscript tests prove independence. Level~2 (\SMT) resolves non-affine loops where legality depends on input data: indirect index maps and guarded scatters use persisted premises to select owner-computes, atomics, or an entry-guarded version (\Cref{ssec:eval-evidence}), while loop versioning and index-set splitting partition polynomial branch conditions (\code|i*i < N|) and symbolic-stride loops into independently analyzable sub-ranges. For example, on kernel \texttt{s171} (\code|for i in [0:N]: a[i*inc] += b[i]|) from the Test Suite for Vectorizing Compilers (TSVC)~\cite{callahan_vectorizing_1988, maleki_evaluation_2011}, knowing whether \code|inc != 0| selects the parallel algorithm: under the entry guard, \code|inc != 0| runs as a conflict-free \texttt{doall}, and \code|inc == 0| reduces in parallel via \code|a[0] += reduce(+, b[0:N])|. Neither branch uses atomics. Level~3 skews remaining 2D affine nests into diagonal wavefronts. Once every loop is classified, a cleanup phase re-fuses adjacent \emph{Parallel} loops, contracts private temporaries back into scalars, and hoists loop-invariant guards.
