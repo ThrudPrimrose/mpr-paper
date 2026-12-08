@@ -5,7 +5,6 @@
 Every \acd loop query is a first-order formula whose truth on any fixed admissible input is independent of execution
 order. The proofs assume the IR restrictions of
 \Cref{sec:model} (non-aliasing arrays, structured loops and branches), admissible inputs with overflow-free index arithmetic, and sound \unsat answers and satisfying assignments from Z3~\cite{de_moura_z3_2008}.
-Lean~4 proofs of the lemmas in this appendix, with counterexamples for each dropped hypothesis, accompany the artifact.
 \Cref{lem:levels,lem:renaming,lem:split} restate classical results for the \cpf model. Expanded proofs of \Cref{thm:soundness} appear
 in \Cref{app:outcome,app:lifting}, and \Cref{lem:acd} adapts a known condition and \Cref{lem:chunks} is specific to \cpf.
 
