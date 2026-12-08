@@ -51,10 +51,10 @@ Stage~3 and evidence-aware lowering supply most of the speed-up over \code|auto_
 Against external compilers on MI300A LLR (paired on validated subsets), \dacecpf beats Pluto by $3.03\times$, auto-parallel GCC by $4.07\times$, single-threaded GCC \texttt{-O3} by $8.29\times$, and Clang Polly by $7.69\times$. On 222 hand-written LLR C kernels, Cetus~\cite{dave_cetus_2009} parallelizes at least one loop in 117 kernels and all loops in 98, against 219 and 197 kernels for \dacecpf (212 and 190 without Declared premises or entry guards). Fast-math does not explain the gains: in a same-build control, \dacecpf is $5.36\times$ faster than fast-math Numba ($n{=}260$) and $3.20\times$ faster than fast-math auto-parallel GCC ($n{=}261$), against $5.35\times$ and $3.39\times$ without fast-math.
 
 \paragraph{GPU (MI300A)}
-On the MI300A GPU, \dacecpf speeds up \dace by $10.86\times$ over \code|auto_optimize| and beats 24-core Numba on 261/\nLLR{} kernels (\Cref{fig:compilers}). PPCG rejects 52\% of LLR, and \dacecpf beats PPCG $1.53\times$ paired. Across 261 mutually validated kernels, hand-tuned Triton stays faster on average: \dacecpf's paired ratio vs.\ Triton is $0.89\times$ ($[0.79, 0.99]$, Wilcoxon $p{=}0.0010$, faster on 105/261, median $0.97\times$, not equivalent within $\pm 1.2\times$ under TOST).
+On the MI300A GPU, \dacecpf speeds up \dace by $10.86\times$ over \code|auto_optimize| and beats 24-core Numba on 261/\nLLR{} kernels (\Cref{fig:compilers}). PPCG rejects 52\% of LLR, and \dacecpf beats PPCG $1.53\times$ paired. Across 262 mutually validated kernels, \dacecpf matches hand-tuned Triton: the paired ratio is $0.94\times$ ($[0.84, 1.06]$, median $1.02\times$, faster on 143/262), equivalent within $\pm 1.2\times$ (TOST $p{=}0.022$).
 
 \paragraph{SciComp kernels}
-On the \nSciComp{} SciComp kernels, \dacecpf beats \code|auto_optimize| by $3.97\times$ CPU ($[3.24, 4.85]$, 147/169 wins) and $3.64\times$ GPU ($[2.57, 5.16]$, 113/158 wins). Paired against hand-tuned Triton, \dacecpf reaches $1.19\times$ ($[0.80, 1.78]$, $n{=}94$). \dacecpf validates on every kernel that Numba validates. None of the four is a canonicalization misclassification.
+On the \nSciComp{} SciComp kernels, \dacecpf beats \code|auto_optimize| by $3.97\times$ CPU ($[3.24, 4.85]$, 147/169 wins) and $3.64\times$ GPU ($[2.57, 5.16]$, 113/158 wins). Hand-tuned Triton stays faster on SciComp, where \dacecpf reaches $0.37\times$ paired ($[0.30, 0.45]$, faster on 26/182). \dacecpf validates on every kernel that Numba validates.
 
 \input{tables/e5}
 
