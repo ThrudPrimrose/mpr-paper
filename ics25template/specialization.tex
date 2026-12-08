@@ -5,7 +5,7 @@
 \subsection{Compilers: Lowering and Specialization}
 \label{sec:specialization}
 
-Lowering to OpenMP C, CUDA, HIP, and \dace CPU and GPU code needs no dependence analysis beyond the Stage~3 re-runs after fusion and sequential interchange, because \cpf persists the legality evidence. Emission expands lifted operators once into
+Lowering to OpenMP C, CUDA, HIP, and \dace CPU and GPU code needs no dependence analysis beyond the Stage~3 re-runs after fusion and sequential interchange, because the legality evidence persists in \cpf. Emission expands lifted operators once into
 plain OpenMP C loops for unmodified C compilers (\Cref{fig:e5-spellings}), while \dacecpf reads \cpf's evidence to specialize each loop for multicore CPUs and GPUs
 (\Cref{ssec:eval-compilers}).
 
