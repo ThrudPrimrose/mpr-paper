@@ -3,7 +3,7 @@
 \label{sec:model}
 
 \cpf is a target-neutral parallel IR in which every loop always carries its legality evidence: one of four loop classes
-(\Cref{tab:outcomes}), the evidence for the class, and the premises the class relies on. Parallel execution is the default, and a loop stays sequential only with a recorded counterexample or cause. Flow-sensitive premises determine which parallel schedules and specializations are legal across targets. Whereas proof-carrying code~\cite{necula_proof-carrying_1997} packages external safety proofs for an untrusted binary loader, \cpf targets multi-target scheduling by keeping each loop's evidence, including premise provenance and counterexamples, inside the IR.
+(\Cref{tab:outcomes}), the evidence for the class, and the premises the class relies on. Parallel execution is the default: a \emph{Sequential} loop records a counterexample or structural cause, and an \emph{Unknown} loop records the access it could not resolve. Whereas proof-carrying code~\cite{necula_proof-carrying_1997} packages external safety proofs for an untrusted binary loader, \cpf keeps this evidence inside the IR for scheduling on every target.
 
 \begin{table}[t]
 \centering
