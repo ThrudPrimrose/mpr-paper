@@ -1,5 +1,5 @@
 % Copyright 2026 ETH Zurich and the CPF authors.
-% Static counts: row cells \nAbl* and kernel counts from constants.tex (`make constants', results/e4-ablation-v2).
+% Static counts: row cells \nAbl* and kernel counts from constants.tex (`make constants', results/e4-ablation-v3-5562856).
 % Runtime of these settings: premise rows in fig:gh200-ablation, other rows in the evaluation text (sec. eval-evidence).
 \begin{table*}[t]
 \centering
@@ -17,7 +17,7 @@ Full (proofs, entry guards, Declared premises)\nAblFull \\
 \rowsep
 Proofs and entry guards, no Declared premises\nAblNoFacts \\
 \rowsep
-Static proofs only\nAblStatic \\
+Static proofs alone\nAblStatic \\
 \groupsep
 No SMT solver\nAblNoSMT \\
 \rowsep
@@ -26,6 +26,6 @@ No tensor-contraction lifts\nAblNoLift \\
 Affine tests only\nAblAffine \\
 \bottable
 \end{tabular*}
-\caption{\textbf{With proofs, entry guards, and Declared premises, 3 LLR and 114 SciComp loops stay Unknown, against 12 and 144 with static proofs only.} Rows are analysis settings. Static CPU loop counts per class over \nLLRCanon{} LLR and \nSciCompCanon/\nSciComp{} SciComp kernels canonicalized within 900\,s. Static parallel: proven \emph{Parallel}. Conditionally Parallel: versioned by an entry guard. Unknown: unclassified. Atomic: atomic or privatized accumulations. Parallel\,\%: Static parallel plus Conditionally Parallel as a share of all loops. Bold: fewest Unknown and highest Parallel\,\% per corpus.}
+\caption{\textbf{With proofs, entry guards, and Declared premises, 3 LLR and 114 SciComp loops stay Unknown, against 12 and 144 with static proofs alone.} Rows are analysis settings. LLR: loop-level reasoning, SciComp: scientific computing. Static CPU loop counts over \nLLRCanon{} LLR and \nSciCompCanon/\nSciComp{} SciComp kernels canonicalized within 900\,s. Sequential and kept-sequential loops make up the remainder of all loops and are not shown. Static parallel: proven \emph{Parallel}. Conditionally Parallel: versioned by an entry guard. Unknown: unclassified. Atomic: atomic or privatized accumulations, counted separately from the classes. Parallel\,\%: Static parallel plus Conditionally Parallel as a share of all loops. Bold: fewest Unknown and highest Parallel\,\% per corpus.}
 \label{tab:e4-ablation}
 \end{table*}
