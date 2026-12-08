@@ -12,7 +12,6 @@ body limit plus references, and excludes the proof appendix.
 ```sh
 make -C ics25template          # named arXiv version, including appendices (default)
 make -C ics25template submission  # anonymous ICS submission
-make -C ics25template draft    # working draft with visible notes
 make -C ics25template arxiv    # arXiv source package
 ```
 
@@ -25,13 +24,12 @@ to PDF with `rsvg-convert`.
 | --- | --- |
 | `ics25template/main.tex` | Document setup, abstract, metadata, and section inputs |
 | `ics25template/*.tex` | Body sections and the arXiv-only proof appendix |
-| `ics25template/references.bib` | References, including uncited entries reserved for future revisions |
+| `ics25template/references.bib` | References cited by the arXiv build |
 | `ics25template/figs/` | Figure sources and generated figures |
 | `scripts/make_arxiv.sh` | ArXiv packaging script |
 
 The parent CPF workspace contains the experiment specifications, scripts, numerical results, and figure-generation
-tools. Paper measurements come from files under that workspace's `results/` directory; unmeasured values remain explicit
-`\pending{...}` placeholders in the LaTeX source. See `../EXPERIMENT.md` for the experiment-to-paper mapping and
+tools. Paper measurements come from files under that workspace's `results/` directory. See `../EXPERIMENT.md` for the experiment-to-paper mapping and
 `../paper-tools/` for figure scripts.
 
 CPF is a target-neutral program state that carries recorded array facts and per-loop analysis outcomes through compiler

@@ -6,7 +6,7 @@ SOURCES	= \
 # of stopping at a `?' prompt.
 LATEX = pdflatex -shell-escape -interaction=nonstopmode
 
-.PHONY: default all submission named draft arxiv quick rebuild refs clean constants
+.PHONY: default all submission named arxiv quick rebuild refs clean constants
 
 # Default is the named arXiv version (main.tex builds it unless \icssubmission is defined):
 # authors, no ICS or ACM metadata, appendices included. Bibtex plus enough passes to settle references.
@@ -19,11 +19,7 @@ all:
 	$(LATEX) main
 
 # The named arXiv version, the same as `all'.
-named:
-	$(LATEX) "\def\arxivbuild{}\input{main}"
-	bibtex main
-	$(LATEX) "\def\arxivbuild{}\input{main}"
-	$(LATEX) "\def\arxivbuild{}\input{main}"
+named: all
 
 # The ICS '27 submission: anonymous review format, venue metadata, no appendices.
 submission:
@@ -31,10 +27,6 @@ submission:
 	bibtex main
 	$(LATEX) "\def\icssubmission{}\input{main}"
 	$(LATEX) "\def\icssubmission{}\input{main}"
-
-# The working draft: red \todo notes and \rerun values.
-draft:
-	$(LATEX) "\def\draftbuild{}\input{main}"
 
 # The arXiv upload package: build/arxiv/ plus build/mpr-arxiv.tar.gz.
 arxiv:

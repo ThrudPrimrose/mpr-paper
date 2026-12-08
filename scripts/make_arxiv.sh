@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
+# Copyright 2026 ETH Zurich and the CPF authors.
 # Build the arXiv upload package.
 #
-# Builds the named arXiv configuration (\def\arxivbuild{}), collects exactly the files that
+# Builds the named arXiv configuration (the default of main.tex), collects exactly the files that
 # build read, adds main.bbl because arXiv runs no BibTeX, and test-compiles the
 # package on its own with pdflatex alone -- no BibTeX, no shell escape.
 #
@@ -15,7 +16,7 @@ tarball="$here/build/mpr-arxiv.tar.gz"
 
 echo "== building $src (arXiv configuration) =="
 cd "$src"
-latexmk -pdf -interaction=nonstopmode -pdflatex='pdflatex %O "\def\arxivbuild{}\input{%S}"' main.tex >/dev/null
+latexmk -pdf -interaction=nonstopmode main.tex >/dev/null
 
 if [ ! -s main.bbl ]; then
   echo "main.bbl is missing or empty; arXiv would produce a reference-free PDF." >&2
@@ -60,9 +61,6 @@ for rel in sorted(wanted):
     shutil.copy2(os.path.join(src, rel), dst)
     print(f"  {rel}")
 PY
-
-# The package's main.tex selects the named arXiv build itself: arXiv runs plain pdflatex.
-sed -i '1i \\def\\arxivbuild{}' "$out/main.tex"
 
 echo "== test-compiling the package with pdflatex alone =="
 test_dir="$(mktemp -d)"

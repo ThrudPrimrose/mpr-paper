@@ -1,11 +1,8 @@
 % Copyright 2026 ETH Zurich and the CPF authors.
-% SPDX-License-Identifier: GPL-3.0-or-later
 % Inline marker glyphs that repeat a figure's plot shapes in captions and text.
 % The argument is a color name from palette.tex. Sized to the x-height, baseline-aligned.
 \DeclareRobustCommand{\gdot}[1]{\tikz[baseline=-0.55ex]\fill[#1] (0,0) circle (0.42ex);}
-\DeclareRobustCommand{\gcirc}[1]{\tikz[baseline=-0.55ex]\draw[#1, line width=0.5pt] (0,0) circle (0.38ex);}
 \DeclareRobustCommand{\gtri}[1]{\tikz[baseline=-0.7ex]\fill[#1] (-0.46ex,-0.36ex) -- (0.46ex,-0.36ex) -- (0,0.5ex) -- cycle;}
-\DeclareRobustCommand{\gtrio}[1]{\tikz[baseline=-0.7ex]\draw[#1, line width=0.5pt] (-0.42ex,-0.34ex) -- (0.42ex,-0.34ex) -- (0,0.44ex) -- cycle;}
 \DeclareRobustCommand{\gsq}[1]{\tikz[baseline=-0.55ex]\fill[#1] (-0.38ex,-0.38ex) rectangle (0.38ex,0.38ex);}
 \DeclareRobustCommand{\gsqo}[1]{\tikz[baseline=-0.55ex]\draw[#1, line width=0.5pt] (-0.35ex,-0.35ex) rectangle (0.35ex,0.35ex);}
 \DeclareRobustCommand{\gdiamond}[1]{\tikz[baseline=-0.55ex]\fill[#1] (0,0.5ex) -- (0.5ex,0) -- (0,-0.5ex) -- (-0.5ex,0) -- cycle;}
