@@ -3,7 +3,7 @@
 \label{sec:model}
 
 \cpf is a target-neutral parallel IR in which every loop always carries its legality evidence: one of four loop classes
-(\Cref{tab:outcomes}), the evidence for the class, and the premises the class relies on. Parallel execution is the default: a \emph{Sequential} loop records a counterexample or structural cause, and an \emph{Unknown} loop records why analysis stopped: the loop lies outside the Analyzable Control Domain (\acd, defined below), the solver reached its limit, or no entry guard resolves a conditional conflict. Whereas proof-carrying code~\cite{necula_proof-carrying_1997} packages external safety proofs for an untrusted binary loader, \cpf keeps this evidence inside the IR for scheduling on every target.
+(\Cref{tab:outcomes}), the evidence for the class, and the premises the class relies on. Parallel execution is the default: a \emph{Sequential} loop records a counterexample or structural cause, and an \emph{Unknown} loop, such as one outside the Analyzable Control Domain (\acd, defined below), records why analysis stopped (\Cref{tab:outcomes}). Whereas proof-carrying code~\cite{necula_proof-carrying_1997} packages external safety proofs for an untrusted binary loader, \cpf keeps this evidence inside the IR for scheduling on every target.
 
 \begin{table}[t]
 \centering
