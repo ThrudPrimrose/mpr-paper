@@ -130,7 +130,7 @@ Canonicalization admits three unmodified production Fortran codes via LLVM Flang
 \end{figure*}
 
 \paragraph{Breadth across LLR-40 and SciComp-40}
-Across LLR-40 (\Cref{fig:e3-breadth}), starting from CPF code raises solved-run speed-ups over \emph{source-only} on every model--target pair, by up to $1.83\times$ (GPT-OSS-120B on HIP, \Cref{fig:e3-comments}, \pending{multi-input unedited-CPF control, mw8x5 regrade}), with unedited CPF code at $30.1\times$ on HIP (single input). On C, CPF code lowers the weighted token cost $C^w$ of Qwen3.8-27B to $0.66\times$ of \emph{source-only}. On SciComp-40, GPT-OSS-120B solves 37/39 C ($1.85\times$) and 31/40 HIP ($7.04\times$) from CPF code, 38/40 ($1.32\times$) and 24/40 ($5.44\times$) from source-only (\texttt{mw8x5}).
+Across LLR-40 (\Cref{fig:e3-breadth}), starting from CPF code raises solved-run speed-ups over \emph{source-only} on every model--target pair, by up to $1.83\times$ (GPT-OSS-120B on HIP, \Cref{fig:e3-comments}). Unedited CPF code alone reaches $23.8\times$ on HIP and $3.29\times$ on C (\texttt{mw4x5}, 79 start forms per target). On C, CPF code lowers the weighted token cost $C^w$ of Qwen3.8-27B to $0.66\times$ of \emph{source-only}. On SciComp-40, GPT-OSS-120B solves 37/39 C ($1.85\times$) and 31/40 HIP ($7.04\times$) from CPF code, 38/40 ($1.32\times$) and 24/40 ($5.44\times$) from source-only (\texttt{mw8x5}).
 
 \begin{figure*}[t]
 \centering
