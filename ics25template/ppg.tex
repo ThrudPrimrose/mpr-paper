@@ -43,7 +43,7 @@ operators (\code|einsum|, GEMM, contractions, symmetric/rank-$k$ updates, unpivo
 \begin{table}[t]
 \centering
 \small
-\caption{Among the compared intermediate representations (IRs), only \cpf fully supports all five properties (\featfull{} supported, \featpart{} partial or restricted, \featabsent{} unsupported).\ifsubmission\else\ HLFIR is Flang's high-level Fortran IR. Partial support reflects affine-only static control parts (SCoPs) and fallback without counterexamples (Polly Opt.), already-parallel OpenMP/Cilk inputs without entry guards (PS-PDG), or symbolic subsets without SMT proofs, premise provenance, or rewrite rules (\dace \sdfg).\fi}
+\caption{Among the compared intermediate representations (IRs), only \cpf fully supports all five properties (\featfull{} supported, \featpart{} partial or restricted, \featabsent{} unsupported).\ifsubmission\else\ HLFIR is Flang's high-level Fortran IR. Partial support reflects affine-only static control parts (SCoPs) and fallback without counterexamples (Polly Opt.), already-parallel OpenMP inputs without entry guards, with semantics kept until plan selection and no recorded evidence (PS-PDG), or symbolic subsets without SMT proofs, premise provenance, or rewrite rules (\dace \sdfg).\fi}
 \label{tab:ir-compare}
 \tablegridsetup
 \setlength{\tabcolsep}{1.2pt}
@@ -62,7 +62,7 @@ MLIR \texttt{scf}/\texttt{linalg}~\cite{lattner_mlir_2021} & \featpart & \featab
 \rowsep
 Flang HLFIR~\cite{flang_hlfir_2023,flang_fir_docs,flang_do_concurrent_docs} & \featfull & \featabsent & \featabsent & \featabsent & \featabsent \\
 \rowsep
-PS-PDG~\cite{su_parallel-semantics_2026} & \featfull & \featabsent & \featpart & \featabsent & \featfull \\
+PS-PDG~\cite{su_parallel-semantics_2026} & \featfull & \featabsent & \featpart & \featabsent & \featpart \\
 \rowsep
 \dace \sdfg~\cite{ben-nun_stateful_2020} & \featfull & \featpart & \featpart & \featabsent & \featpart \\
 \rowsep
