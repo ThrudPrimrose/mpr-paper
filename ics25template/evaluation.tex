@@ -31,7 +31,7 @@ manual index counter, and eleven partial sums).}
 \end{figure}
 
 \paragraph{Compared systems and validation}
-We compare \dacecpf, the \cpf-based optimization pipeline, against \dace's default optimizer \code|auto_optimize| (same backend, no \cpf), Numba~\cite{lam_numba_2015} (24 cores, the speed-up
+We compare \dacecpf, the \cpf-based optimization pipeline, against \dace's default optimizer \code|auto_optimize| (same backend, no \cpf, \emph{DaCe Default} in the figures), Numba~\cite{lam_numba_2015} (24 cores, the speed-up
 denominator), 1-thread GCC \texttt{-O3} and auto-parallel GCC, Clang Polly~\cite{grosser_polly_2012},
 Pluto~\cite{bondhugula_practical_2008}, Cetus~\cite{dave_cetus_2009}, PPCG~\cite{Verdoolaege2013PPCG} (HIP), and hand-tuned
 Triton~\cite{tillet_triton_2019}. \dacecpf, \code|auto_optimize|, and Numba start from the Python kernel, and the C compilers read the benchmark's C translation of it. The C compilers and Numba run \texttt{-O3} with the relaxed floating-point flags of \Cref{sec:model}, and a control repeats them with \texttt{-ffast-math}. Runtimes are medians of 10 repetitions, validated under the error bound of \Cref{sec:model}, and reported as geometric means with 95\% CIs~\cite{hoefler_scientific_2015}.
