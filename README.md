@@ -3,14 +3,15 @@
 # Canonical Parallel Form paper
 
 LaTeX sources for **The Canonical Parallel Form: High-Level Parallel Canonicalization for Compilers and Coding Agents**,
-an ICS '27 submission. The paper uses ACM `acmart` in `sigconf` format. The review build is anonymous, has an 11-page
+an ICS '27 submission. The paper uses ACM `acmart` in `sigconf` format. The default build, which Overleaf also produces,
+is the named arXiv version with the proof appendix after the references. The review build is anonymous, has an 11-page
 body limit plus references, and excludes the proof appendix.
 
 ## Build
 
 ```sh
-make -C ics25template          # anonymous ICS submission (default)
-make -C ics25template named    # named arXiv version, including appendices
+make -C ics25template          # named arXiv version, including appendices (default)
+make -C ics25template submission  # anonymous ICS submission
 make -C ics25template draft    # working draft with visible notes
 make -C ics25template arxiv    # arXiv source package
 ```

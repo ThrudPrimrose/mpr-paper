@@ -49,13 +49,13 @@
 %%
 %%
 % Build modes.
-%   Default: the ICS '27 submission -- ACM sigconf, anonymous review format for double-blind
-%   review, ICS metadata, no appendices. Plain `pdflatex main` and `make` produce it.
-%   \def\arxivbuild{}: the arXiv version -- named authors, no ACM or ICS metadata, appendices
-%   included. Build it with
-%       pdflatex "\def\arxivbuild{}\input{main}"
-%   or with `make named`; `make arxiv` packages it.
-\ifdefined\arxivbuild\else\def\icssubmission{}\fi
+%   Default: the arXiv version, named authors, no ACM or ICS metadata, appendices after the
+%   references. Plain `pdflatex main`, `make`, and Overleaf produce it; `make arxiv` packages it.
+%   \def\icssubmission{}: the ICS '27 submission, ACM sigconf, anonymous review format for
+%   double-blind review, ICS metadata, no appendices. Build it with
+%       pdflatex "\def\icssubmission{}\input{main}"
+%   or with `make submission`.
+\ifdefined\icssubmission\else\def\arxivbuild{}\fi
 \ifdefined\icssubmission
 \documentclass[sigconf, screen, review, anonymous]{acmart}
 \else
@@ -187,14 +187,10 @@
 \newif\ifsubmission\ifdefined\icssubmission\submissiontrue\else\submissionfalse\fi
 \newif\ifdraftnotes\ifdefined\draftbuild\draftnotestrue\else\draftnotesfalse\fi
 
-% Review-time platform aliases. The author-only mapping lives in ../ANONYMIZATION.md.
-\ifsubmission
+% Platform aliases, the same in both builds: the paper names hardware, not systems or sites.
+% The author-only mapping lives in ../ANONYMIZATION.md.
 \newcommand{\clusterA}{Cluster~A\xspace}
 \newcommand{\clusterB}{Cluster~B\xspace}
-\else
-\newcommand{\clusterA}{Swiss National Supercomputing Centre (CSCS) Alps\xspace}
-\newcommand{\clusterB}{CSCS Alps\xspace}
-\fi
 \newcommand{\extref}[1]{\ifsubmission proof omitted for space\else\Cref{#1}\fi}
 \newcommand{\Extref}[1]{\ifsubmission Full proof omitted for space\else Full proof in \Cref{#1}\fi}
 \newcommand{\todo}[1]{\ifdraftnotes\textcolor{red}{\textbf{TODO:} #1}\fi}

@@ -2,10 +2,10 @@
 
 # Review-time anonymization notes
 
-Keep this author-only note out of the review submission and its source package. The default anonymous build uses the aliases below;
-`make named` restores the public site label while the surrounding text retains the hardware description.
+Keep this author-only note out of the review submission and its source package. Both builds, the anonymous submission and the
+named arXiv version, use the aliases below; the surrounding text names the hardware only.
 
-| LaTeX macro | ICS review text | Public site label in the named build | Hardware cohort |
+| LaTeX macro | Text in both builds | Site (author-only) | Hardware cohort |
 | --- | --- | --- | --- |
 | `\clusterA` | Cluster A | Swiss National Supercomputing Centre (CSCS), Alps | AMD MI300A, CPU and combined CPU/GPU runs |
 | `\clusterB` | Cluster B | Swiss National Supercomputing Centre (CSCS), Alps | AMD MI250X, discrete-GPU agent and compiler sweeps |

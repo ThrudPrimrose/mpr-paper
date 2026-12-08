@@ -8,8 +8,8 @@ LATEX = pdflatex -shell-escape -interaction=nonstopmode
 
 .PHONY: default all submission named draft arxiv quick rebuild refs clean constants
 
-# Default is the ICS '27 submission: anonymous review format for double-blind review, venue
-# metadata, no appendices. Bibtex plus enough passes to settle references.
+# Default is the named arXiv version (main.tex builds it unless \icssubmission is defined):
+# authors, no ICS or ACM metadata, appendices included. Bibtex plus enough passes to settle references.
 default: all
 
 all:
@@ -18,7 +18,7 @@ all:
 	$(LATEX) main
 	$(LATEX) main
 
-# The named arXiv version: authors, no ICS or ACM metadata, appendices included.
+# The named arXiv version, the same as `all'.
 named:
 	$(LATEX) "\def\arxivbuild{}\input{main}"
 	bibtex main
