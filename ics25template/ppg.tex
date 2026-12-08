@@ -29,7 +29,7 @@ Unknown & Outside \acd, solver limit, or conditional conflict with no entry guar
 \end{table}
 
 \paragraph{Program representation}
-We instantiate \cpf over \dace stateful dataflow multigraphs (\sdfg{}s)~\cite{ben-nun_stateful_2020, ziogas_datacentric_python_2021}, and \Cref{tab:ir-compare} compares \cpf with other IRs. \cpf rests on four constructs that generalize the per-statement accessed-subset model of Simple Overlap Access Programs~\cite{kwasniewski_pebbles_2021} beyond affine indexing to non-affine indexing, path-guarded writes, and lifted operators (\Cref{fig:teaser}b). First, non-aliasing multidimensional symbolic arrays carry flow-sensitive array premises such as bounds, monotonicity, and
+We instantiate \cpf over \dace stateful dataflow multigraphs (\sdfg{}s)~\cite{ben-nun_stateful_2020, ziogas_datacentric_python_2021}, and \Cref{tab:ir-compare} compares \cpf with other IRs. \cpf rests on four constructs that generalize the per-statement accessed-subset model of Simple Overlap Access Programs~\cite{kwasniewski_pebbles_2021} to non-affine indexing, path-guarded writes, and lifted operators (\Cref{fig:teaser}b). First, non-aliasing multidimensional symbolic arrays carry flow-sensitive array premises such as bounds, monotonicity, and
 injectivity. Second, statements $A_0[\Phi_0] \leftarrow f(A_1[\Phi_1],
 \dots)$ pair computations with affine, polynomial, or indirect accessed subsets, using ordering edges only for side
 effects. Third, structured branches and loops encode the four loop classes of \Cref{tab:outcomes} directly in IR
