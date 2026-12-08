@@ -2,8 +2,9 @@
 \section{Canonicalizing Sequential IRs into \cpf}
 \label{sec:canon}
 
-Canonicalization maps equivalent source variants to one \cpf loop structure in 16 of 17 tested computations (\Cref{ssec:eval-spellings}) and persists the evidence behind that structure (\Cref{tab:evidence-rules}). A deterministic, target-neutral pipeline without a language model or cost model fixes the rewrite order in three stages (\ifsubmission\Cref{fig:teaser}\else\Cref{fig:pipeline}\fi): Stage~1 (\emph{Normalize}), Stage~2 (\emph{Lift}), and Stage~3 (\emph{Derive}). The stages reuse standard passes: loop normalization (Wolfe~\cite{wolfe_optimizing_1990}, Padua and Wolfe~\cite{padua_advanced_1986}, Allen and Kennedy~\cite{allen_automatic_1987}), loop rerolling~\cite{rocha_loop_2022}, array privatization~\cite{tu_automatic_1994}, index set splitting~\cite{griebl_splitting_2000}, affine tests (Banerjee~\cite{banerjee_dependence_1988}, Goff~\cite{goff_practical_1991}, Omega~\cite{pugh_omega_1991}, isl~\cite{verdoolaege_isl_2010}), non-affine tests~\cite{blume_nonlinear_1998, pugh_constraint_1998, strout_sparse_2018}, and idiom recognition (scans~\cite{blelloch_scans_1989}, reductions~\cite{ginsbach_reductions_2017}, semiring reductions~\cite{morihata_semiring_2021}).
+Canonicalization maps equivalent source variants to one \cpf loop structure in 16 of 17 tested computations (\Cref{ssec:eval-spellings}) and persists the evidence behind that structure\ifsubmission\else~(\Cref{tab:evidence-rules})\fi. A deterministic, target-neutral pipeline without a language model or cost model fixes the rewrite order in three stages (\ifsubmission\Cref{fig:teaser}\else\Cref{fig:pipeline}\fi): Stage~1 (\emph{Normalize}), Stage~2 (\emph{Lift}), and Stage~3 (\emph{Derive}). The stages reuse standard passes: loop normalization (Wolfe~\cite{wolfe_optimizing_1990}, Padua and Wolfe~\cite{padua_advanced_1986}, Allen and Kennedy~\cite{allen_automatic_1987}), loop rerolling~\cite{rocha_loop_2022}, array privatization~\cite{tu_automatic_1994}, index set splitting~\cite{griebl_splitting_2000}, affine tests (Banerjee~\cite{banerjee_dependence_1988}, Goff~\cite{goff_practical_1991}, Omega~\cite{pugh_omega_1991}, isl~\cite{verdoolaege_isl_2010}), non-affine tests~\cite{blume_nonlinear_1998, pugh_constraint_1998, strout_sparse_2018}, and idiom recognition (scans~\cite{blelloch_scans_1989}, reductions~\cite{ginsbach_reductions_2017}, semiring reductions~\cite{morihata_semiring_2021}).
 
+\ifsubmission\else
 \begin{table}[t]
 \centering
 \footnotesize
@@ -27,6 +28,7 @@ Snapshot copy tag & The copy hides the broken anti-dependence & Full copy on GPU
 \caption{\textbf{Each evidence item that \cpf persists cannot be recovered from the rewritten code alone and selects a loop schedule.} Declared: stated by the caller. Guarded: checked at run time. \texttt{doall}: loop with independent iterations.}
 \label{tab:evidence-rules}
 \end{table}
+\fi
 
 \subsection{Stage~1 (Normalize): Isolated Statements}
 \label{ssec:normalize}
@@ -72,6 +74,7 @@ if first >= 0:
 \subsection{Stage~3 (Derive): Loop Classes and Soundness}
 \label{ssec:derive}
 
+\ifsubmission\else
 \begin{table}[t]
 \centering
 \small
@@ -92,8 +95,9 @@ Level & Loops examined & Analysis & Result \\
 \caption{\textbf{Stage~3 (\emph{Derive}) applies three analysis levels of increasing power: subscript tests, exact affine dependences, and \SMT queries.} Rows are levels. Columns: loops examined, analysis, result.}
 \label{tab:levels}
 \end{table}
+\fi
 
-Stage~3 assigns a loop class to every remaining loop in order through three analysis levels (\Cref{tab:levels}), preferring \texttt{doall} parallelism before wavefront skewing (Lamport~\cite{lamport_parallel_1974}, Wolf and Lam~\cite{wolf_loop_1991}, Pluto~\cite{bondhugula_practical_2008}). Level~1 settles affine loops whose subscript tests prove independence. Level~2 (\isl) analyzes the remaining affine nests exactly and skews 2D nests with carried dependences into diagonal wavefronts. Level~3 (\SMT) resolves non-affine loops where legality depends on input data: indirect index maps and guarded scatters use persisted premises to select owner-computes, atomics, or an entry-guarded version (\Cref{ssec:eval-evidence}), while loop versioning and index-set splitting partition polynomial branch conditions (\code|i*i < N|) and symbolic-stride loops into independently analyzable sub-ranges. For example, on kernel \texttt{s171} (\code|a[i*inc] += b[i]|) from the Test Suite for Vectorizing Compilers (TSVC)~\cite{callahan_vectorizing_1988, maleki_evaluation_2011}, \code|inc != 0| runs as a conflict-free \texttt{doall} and \code|inc == 0| reduces in parallel via \code|a[0] += reduce(+, b[0:N])|, without atomics.  Once every loop is classified, a cleanup phase re-fuses adjacent \emph{Parallel} loops, contracts private temporaries back into scalars, and hoists loop-invariant guards.
+Stage~3 assigns a loop class to every remaining loop in order through three analysis levels\ifsubmission\else~(\Cref{tab:levels})\fi, preferring \texttt{doall} parallelism before wavefront skewing (Lamport~\cite{lamport_parallel_1974}, Wolf and Lam~\cite{wolf_loop_1991}, Pluto~\cite{bondhugula_practical_2008}). Level~1 settles affine loops whose subscript tests prove independence. Level~2 (\isl) analyzes the remaining affine nests exactly and skews 2D nests with carried dependences into diagonal wavefronts. Level~3 (\SMT) resolves non-affine loops where legality depends on input data: indirect index maps and guarded scatters use persisted premises to select owner-computes, atomics, or an entry-guarded version (\Cref{ssec:eval-evidence}), while loop versioning and index-set splitting partition polynomial branch conditions (\code|i*i < N|) and symbolic-stride loops into independently analyzable sub-ranges. For example, on kernel \texttt{s171} (\code|a[i*inc] += b[i]|) from the Test Suite for Vectorizing Compilers (TSVC)~\cite{callahan_vectorizing_1988, maleki_evaluation_2011}, \code|inc != 0| runs as a conflict-free \texttt{doall} and \code|inc == 0| reduces in parallel via \code|a[0] += reduce(+, b[0:N])|, without atomics.  Once every loop is classified, a cleanup phase re-fuses adjacent \emph{Parallel} loops, contracts private temporaries back into scalars, and hoists loop-invariant guards.
 
 \paragraph{Conflict counterexamples}
 A \sat assignment becomes a counterexample only when it names an admissible input: sizes at least 1, iterations, and read-only array entries in bounds that satisfy every Declared premise. Non-size parameters and computed arrays must conflict for every value $\Pi$ allows, which a second \SMT query on the sizes of the first model proves. An \undecided verdict within the fixed solver budget yields no counterexample. On the outer time loop of \Cref{fig:teaser}b, $(N{=}1, T{=}2, K{=}1, t{=}0,1)$ is a counterexample. In contrast, \code|a[i] = a[i-k]| has none, because $k=0$ has no conflict, so the loop exits as \emph{Conditionally Parallel} or \emph{Unknown}. A counterexample refutes only in-place \texttt{doall} execution and leaves scans, privatization, wavefronts, and synchronization to the consumer.
