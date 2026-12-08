@@ -224,7 +224,7 @@ read uses the saved value from before the loop.
 \end{proof}
 
 \subsection{A Premise Switches the Algorithm on TSVC \texttt{s171}}
-On TSVC \texttt{s171} ($N{=}64$M, MI300A GPU), the Guarded premise \code|inc != 0| selects a conflict-free \texttt{doall} ($55.0\times$ over sequential C at \code|inc = 1|). The negated premise selects a lifted parallel reduction ($984\times$ over sequential C at \code|inc = 0|).
+On TSVC \texttt{s171} ($N{=}64$M, MI300A GPU), the Guarded premise \code|inc != 0| selects a conflict-free \texttt{doall} ($55.0\times$ over 1-thread GCC \texttt{-O3} at \code|inc = 1|). The negated premise selects a lifted parallel reduction ($984\times$ over 1-thread GCC \texttt{-O3} at \code|inc = 0|).
 
 \subsection{Limits of the Proofs}
 \label{app:limits}
