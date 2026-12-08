@@ -37,7 +37,7 @@ Pluto~\cite{bondhugula_practical_2008}, Cetus~\cite{dave_cetus_2009}, PPCG~\cite
 Triton~\cite{tillet_triton_2019}. \dacecpf, \code|auto_optimize|, and Numba start from the Python kernel, and the C compilers read the benchmark's C translation of it. The C compilers and Numba run \texttt{-O3} with the relaxed floating-point flags of \Cref{sec:model}, and a control repeats them with \texttt{-ffast-math}. Runtimes are medians of 10 repetitions, validated under the error bound of \Cref{sec:model}, and reported as geometric means with 95\% CIs~\cite{hoefler_scientific_2015}.
 
 \paragraph{Agent protocol, cost, and statistics}
-Each agent run (\Cref{sec:agents}) is one Claude Code session with a 16\,h limit per agent subset and a 50M-token limit, scored by the judge under the grading protocol of \Cref{sec:agents}. Multi-turn runs use the open-weight models with the largest single-turn gap (\Cref{sfig:e8-blind}). A \emph{solved run} is an agent run whose final code passes the judge. We report the \textbf{solve rate} (solved runs over all runs of a cell) and the \textbf{solved-run speed-up} (geometric mean over solved runs only) separately, imputing no $1\times$ for failures. Inference cost is the weighted token cost $C^w = T_f + 0.1\,T_c + 5\,T_o$ over fresh input ($T_f$), cached input ($T_c$), and output ($T_o$) tokens, aggregated by arithmetic mean~\cite{hoefler_scientific_2015}. On QE scatter, the \code|nl| injectivity premise is either \emph{withheld} from prompt and canonicalization or \emph{Declared} to canonicalization and stated in every prompt. Equivalence uses two one-sided equivalence tests (TOST)~\cite{schuirmann_comparison_1987} ($1.2\times$), and differences use paired McNemar/sign-flip tests with Benjamini--Hochberg (BH) correction~\cite{benjamini_controlling_1995} on LLR-40 and Fisher/BH permutation tests on 20-run cells.
+Each agent run (\Cref{sec:agents}) is one Claude Code session with a 16\,h limit per agent subset and a 50M-token limit, scored by the judge under the grading protocol of \Cref{sec:agents}. Multi-turn runs use the open-weight models with the largest single-turn gap (\Cref{sfig:e8-blind}). A \emph{solved run} is an agent run whose final code passes the judge. We report the \textbf{solve rate} (solved runs over all runs of a cell) and the \textbf{solved-run speed-up} (geometric mean over solved runs only) separately, imputing no $1\times$ for failures. Inference cost is the weighted token cost $C^w = T_f + 0.1\,T_c + 5\,T_o$ over fresh input ($T_f$), cached input ($T_c$), and output ($T_o$) tokens, aggregated by arithmetic mean~\cite{hoefler_scientific_2015}. On QE scatter, the \code|nl| injectivity premise is either \emph{withheld} from prompt and canonicalization or \emph{Declared} to canonicalization and stated in every prompt. Equivalence uses two one-sided equivalence tests (TOST)~\cite{schuirmann_comparison_1987} ($1.2\times$), and differences on 20-run cells use Fisher tests on solve counts and permutation tests on solved-run speed-ups.
 
 \subsection{Loop Classes Multiply Speed-Up Beyond Normalization}
 \label{ssec:eval-compilers}
@@ -71,13 +71,6 @@ Stripping SIMD directives from CPF code leaves spreads at $1.12\times$--$1.22\ti
 
 \input{tables/e4-ablation}
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{figs/gh200-ablation}
-\caption{\textbf{Declared premises add speed-up beyond entry guards on premise-sensitive kernels: eight indirect scatters gain $14.2\times$ on the CPU and $280\times$ on the GPU over static proofs alone.} GH200 geometric-mean speed-ups over static proofs alone ($1\times$, higher is better, log axis) with 95\% CIs, on CPU (72 Grace cores) and GPU (H100). Light top bar~\gbarlight: proofs and entry guards without Declared premises. Dark bottom bar~\gbardark: full \dacecpf. Rows group kernels by Declared premise type, with kernel counts in the row labels.}
-\label{fig:gh200-ablation}
-\Description{Two-panel log-scale horizontal grouped bar chart on GH200 showing speed-up over static proofs only (1x) on CPU (72 Grace cores, left) and GPU (H100, right). Each row compares adding entry guards alone (light bar) against full DaCe-CPF with Declared array premises (dark bar) for four groups: eight scatters with a Declared injective write index, QE scatter with injective nl, nine kernels that declare no premise, and the geometric mean over all premise-sensitive kernels.}
-\end{figure}
 
 \paragraph{When premises are needed}
 The Declared premises are the array facts that HPCAgent-Bench manifests state for 28 LLR and 34 SciComp kernels, invariants of the input generator or the source application that the benchmark checks against its generated inputs. The remaining loops index arrays through input data (indirect scatters, CSR bounds, ragged segments). A kernel is \emph{premise-sensitive} (78 kernels, \Cref{fig:gh200-ablation}) when the kernel declares array premises, when the kernel loop classes change without Declared premises and entry guards, or when the kernel belongs to QE. Affine tests alone lose all-parallel kernels in both corpora (\nAllParLLR$\to$\nAllParAffineLLR{} LLR, \nAllParSciComp$\to$\nAllParAffineSciComp{} SciComp).
@@ -92,6 +85,14 @@ Across all validated premise-sensitive kernels, full \dacecpf reaches $1.64\time
 
 \paragraph{Why evidence must persist}
 Two cases lose evidence in the code a later rewrite receives. Without a Declared premise, the same loops turn from proofs into entry guards (\Cref{tab:e4-ablation}). A rewritten loop no longer shows the anti-dependence a snapshot copy broke, so CPU specialization chunks it from the persisted copy tag (\Cref{fig:specialize-antidep}). Deciding once also cuts multi-target compile time: canonicalizing once for CPU and GPU saves 41.1\% across 179 paired SciComp kernels and 9.0\% on \nLLR{} LLR.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/gh200-ablation}
+\caption{\textbf{Declared premises add speed-up beyond entry guards on premise-sensitive kernels: eight indirect scatters gain $14.2\times$ on the CPU and $280\times$ on the GPU over static proofs alone.} GH200 geometric-mean speed-ups over static proofs alone ($1\times$, higher is better, log axis) with 95\% CIs, on CPU (72 Grace cores) and GPU (H100). Light top bar~\gbarlight: proofs and entry guards without Declared premises. Dark bottom bar~\gbardark: full \dacecpf. Rows group kernels by Declared premise type, with kernel counts in the row labels.}
+\label{fig:gh200-ablation}
+\Description{Two-panel log-scale horizontal grouped bar chart on GH200 showing speed-up over static proofs only (1x) on CPU (72 Grace cores, left) and GPU (H100, right). Each row compares adding entry guards alone (light bar) against full DaCe-CPF with Declared array premises (dark bar) for four groups: eight scatters with a Declared injective write index, QE scatter with injective nl, nine kernels that declare no premise, and the geometric mean over all premise-sensitive kernels.}
+\end{figure}
 
 \subsection{Canonicalization Cost Tracks Loop Regions and Admits Production Fortran}
 \label{ssec:eval-cost}
