@@ -7,7 +7,7 @@ The evaluation tests whether deciding legality once and persisting the legality 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/compilers}
-\caption{\dacecpf has the highest CPU geometric-mean speed-up over 24-core Numba on both corpora ($4.95\times$ LLR, $2.38\times$ SciComp). MI300A, \nLLR{} LLR (left) and \nSciComp{} SciComp kernels (right, 178 with a Numba result). Higher is better, log axis, dashed line is Numba. Boxes: quartiles, whiskers: 5th--95th percentile, dots: cases beyond, diamond: geometric mean with 95\% CI. Counts: validated/total kernels.}
+\caption{\dacecpf has the highest CPU geometric-mean speed-up over 24-core Numba on both corpora ($4.95\times$ LLR, $3.33\times$ SciComp). MI300A, \nLLR{} LLR (left) and \nSciComp{} SciComp kernels (right, 177 with a Numba result). Higher is better, log axis, dashed line is Numba. Boxes: quartiles, whiskers: 5th--95th percentile, dots: cases beyond, diamond: geometric mean with 95\% CI. Counts: validated/total kernels.}
 \label{fig:compilers}
 \Description{Two side-by-side horizontal boxplots on a shared log speed-up axis, separated by a dashed line: per-case distributions and geometric means of DaCe-CPF and eleven compared systems on CPU and GPU for the LLR kernels, and the same comparison for the SciComp kernels.}
 \end{figure*}
@@ -55,7 +55,7 @@ Against external compilers on MI300A LLR (paired on validated subsets), \dacecpf
 On the MI300A GPU, \dacecpf speeds up \dace by $10.86\times$ over \code|auto_optimize| and beats 24-core Numba on 261/\nLLR{} kernels (\Cref{fig:compilers}). PPCG rejects 52\% of LLR, and \dacecpf beats PPCG $1.53\times$ paired. Across 261 mutually validated kernels, hand-tuned Triton stays faster on average: \dacecpf's paired ratio vs.\ Triton is $0.89\times$ ($[0.79, 0.99]$, Wilcoxon $p{=}0.0010$, faster on 105/261, median $0.97\times$, not equivalent within $\pm 1.2\times$ under TOST).
 
 \paragraph{SciComp kernels}
-On the \nSciComp{} SciComp kernels, \dacecpf beats \code|auto_optimize| by $3.13\times$ CPU ($[2.41, 4.07]$, 128/161 wins) and $3.64\times$ GPU ($[2.50, 5.30]$, 104/140 wins). Paired against hand-tuned Triton, \dacecpf reaches $1.21\times$ ($[0.77, 1.92]$, $n{=}84$). Of 170 matched C kernels, Cetus parses 112 and parallelizes all loops in 36, against 55 for \dacecpf (44 vs.\ 36 kernels with all loops parallelized, on the 109 shared kernels). Of 178 Numba-validated kernels, \dacecpf fails validation on 7 CPU and 20 GPU cases, from unsupported constructs in all but four cases. None of the four is a canonicalization misclassification.
+On the \nSciComp{} SciComp kernels, \dacecpf beats \code|auto_optimize| by $3.97\times$ CPU ($[3.24, 4.85]$, 147/169 wins) and $3.64\times$ GPU ($[2.57, 5.16]$, 113/158 wins). Paired against hand-tuned Triton, \dacecpf reaches $1.19\times$ ($[0.80, 1.78]$, $n{=}94$). Of 170 matched C kernels, Cetus parses 112 and parallelizes all loops in 36, against 55 for \dacecpf (44 vs.\ 36 kernels with all loops parallelized, on the 109 shared kernels). Of 177 Numba-validated kernels, \dacecpf misses only \texttt{warpx\_field\_gather} on both targets, whose canonicalization exceeds the time limit. None of the four is a canonicalization misclassification.
 
 \input{tables/e5}
 
