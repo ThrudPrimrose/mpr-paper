@@ -90,7 +90,7 @@ for iblock in [0:numblock]:
 \caption{Audited answers, 20 per model, language, and condition. Par.: correct parallel. Seq./Sync.: sequential or over-guarded. Inv.: build failure or wrong result, with racy answers in parentheses. Atomics or run-time checks count as Par.\ without the premise and as Seq./Sync.\ once it makes them needless. Rows below the rule are open-weight models. Bold: more correct parallel answers.}
 \label{sfig:e8-blind}
 \end{subfigure}
-\caption{\textbf{Stating in prose that \texttt{nl} is injective removes the races, yet 113 of 480 answers stay sequential, over-guarded, or invalid.} (a)~QE scatter, race-free only when \texttt{nl} is injective~\cite{giannozzi_qe_2017}. (b)~Audited answers of twelve models under C (CPU) and HIP (GPU), without and with the premise stated: correct parallel answers rise from 326 to 367 of 480.}
+\caption{\textbf{Stating in prose that \texttt{nl} is injective removes the races, yet 113 of 480 answers stay sequential, over-guarded, or invalid.} (a)~QE scatter, race-free only when \texttt{nl} is injective~\cite{giannozzi_qe_2017}. (b)~Audited answers of twelve models under C (CPU) and HIP (GPU), without and with the premise stated.}
 \label{fig:qe-e8}
 \Description{(a) Python-like loop nest: blocks of G vectors (parallel in QE), atoms, and the G vectors of a block,
 adding each atom's charge to the FFT grid through the index map nl, with the scatter line highlighted. (b) A paired
