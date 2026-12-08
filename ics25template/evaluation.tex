@@ -94,6 +94,14 @@ Two cases lose evidence in the code a later rewrite receives. Without a Declared
 \Description{Two-panel log-scale horizontal grouped bar chart on GH200 showing speed-up over static proofs only (1x) on CPU (72 Grace cores, left) and GPU (H100, right). Each row compares adding entry guards alone (light bar) against full DaCe-CPF with Declared array premises (dark bar) for four groups: eight scatters with a Declared injective write index, QE scatter with injective nl, nine kernels that declare no premise, and the geometric mean over all premise-sensitive kernels.}
 \end{figure}
 
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/e3-aa-cells}
+\caption{\textbf{\cpf code narrows the model gap in six of eight cells, on both CPU and GPU, and the largest gap (ICON VT HIP) falls from $332\times$ to $4.5\times$.} Each cell is one kernel in C (24 MI300A CPU cores) or HIP (MI300A GPU). Violins: solved-run speed-ups of GPT-OSS-120B and Qwen3.8-27B over the judge baseline (the faster of 24-core Numba and 1-thread GCC \texttt{-O3}, dashed line, higher is better, log axis), 20 runs per column, with geometric means and 95\% CIs. Solved: solved runs of 20. $C^w$: arithmetic-mean weighted token cost in millions (lower is better). Model gap: the ratio of the higher to the lower of the two models' geometric means, shown source-only$\to$\cpf code. Bold: the better start per model and the smaller gap. QE scatter withholds the premise.}
+\label{fig:e3-aa-cells}
+\Description{Solved-run speed-up violins over eight cells, GEM, QE scatter, ICON VT and SpMV + Scan, first in C on 24 MI300A CPU cores and then in HIP on the MI300A GPU. Each cell has four columns: GPT-OSS-120B from source-only and from CPF code, then Qwen3.8-27B from source-only and from CPF code, with geometric means, 95 percent intervals, and solved counts out of 20. Above each cell, the model gap from source-only to CPF code.}
+\end{figure*}
+
 \subsection{Canonicalization Cost Tracks Loop Regions and Admits Production Fortran}
 \label{ssec:eval-cost}
 \label{ssec:eval-apps}
@@ -119,15 +127,16 @@ Canonicalization admits three unmodified production Fortran codes via LLVM Flang
 \subsection{CPF Code Narrows the Model Gap, With a Starting-Point Trade-Off}
 \label{ssec:eval-agents}
 
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/e3-fortran}
+\caption{\textbf{\Cref{fig:e3-aa-cells} extended to the 152-loop production Fortran kernel QE \texttt{vexx}: starting from \cpf code raises solved HIP (GPU) runs from 1 to 10 of 20 (GPT-OSS-120B) and from 0 to 17 (Qwen3.8-27B).} Encoding, model gap, solve counts, and mean $C^w$ as in \cref{fig:e3-aa-cells}, plus Kimi-K3.1-Pro, whose hosted runs record no tokens (--). Violins: solved-run speed-ups over the judge baseline (the faster of 24-core Numba and 1-thread GCC \texttt{-O3}, dashed line, higher is better, log axis), 20 runs per column, source-only (gray) or \cpf code (blue C, red HIP), with geometric means and 95\% CIs. Kimi-K3.1-Pro HIP has no source-only column.}
+\label{fig:e3-fortran}
+\Description{Violin plot on a log speed-up axis. Four cells: QE vexx on C and on HIP with GPT-OSS-120B, Qwen3.8-27B, and Kimi-K3.1-Pro. Each model has a source-only column in gray and a CPF code column in blue for C or red for HIP, with geometric means, 95 percent intervals, and solved counts out of 20. The Kimi HIP source-only column is empty.}
+\end{figure}
+
 \ifsubmission\else For claim (iii), \Cref{tab:e3-aa-cost} and \Cref{app:e3-aa} add token costs and all-run results.\fi
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\linewidth]{figs/e3-aa-cells}
-\caption{\textbf{\cpf code narrows the model gap in six of eight cells, on both CPU and GPU, and the largest gap (ICON VT HIP) falls from $332\times$ to $4.5\times$.} Each cell is one kernel in C (24 MI300A CPU cores) or HIP (MI300A GPU). Violins: solved-run speed-ups of GPT-OSS-120B and Qwen3.8-27B over the judge baseline (the faster of 24-core Numba and 1-thread GCC \texttt{-O3}, dashed line, higher is better, log axis), 20 runs per column, with geometric means and 95\% CIs. Solved: solved runs of 20. $C^w$: arithmetic-mean weighted token cost in millions (lower is better). Model gap: the ratio of the higher to the lower of the two models' geometric means, shown source-only$\to$\cpf code. Bold: the better start per model and the smaller gap. QE scatter withholds the premise.}
-\label{fig:e3-aa-cells}
-\Description{Solved-run speed-up violins over eight cells, GEM, QE scatter, ICON VT and SpMV + Scan, first in C on 24 MI300A CPU cores and then in HIP on the MI300A GPU. Each cell has four columns: GPT-OSS-120B from source-only and from CPF code, then Qwen3.8-27B from source-only and from CPF code, with geometric means, 95 percent intervals, and solved counts out of 20. Above each cell, the model gap from source-only to CPF code.}
-\end{figure*}
 
 \paragraph{Breadth across LLR-40 and SciComp-39}
 Across both subsets, CPF code gives the higher solved-run speed-up on 125 of the 212 kernel and model pairs that both starts solve, and it solves 14 pairs that source-only does not (6 go the other way). On LLR-40, starting from CPF code raises solved-run speed-ups on every model--target pair, by up to $1.97\times$ (GPT-OSS-120B on HIP). On SciComp-39, GPT-OSS-120B solves 37/39 C ($1.80\times$) and 31/39 HIP ($6.81\times$) from CPF code, against 37/39 ($1.35\times$) and 25/39 ($5.11\times$) from source-only.
@@ -146,13 +155,6 @@ Across 28 kernel, model, and language combinations, CPF code is faster in 16, eq
 \paragraph{Production multi-loop Fortran kernels}
 \Cref{fig:e3-fortran} extends the 20-run comparison of \cref{fig:e3-aa-cells} to production Fortran. On C, \cpf code narrows the gap between the three models from $11.5\times$ to $1.9\times$. On the 152-loop QE \texttt{vexx} kernel, starting from CPF code speeds up Kimi-K3.1-Pro on C ($14.4\times$ and 16/20 solved runs vs.\ $7.3\times$ and 14/20 from source-only, \Cref{fig:e3-fortran}). On HIP, a second Kimi-K3.1-Pro batch shows a trade-off: CPF code solves 11 of 15 runs against 6 of 15 from source-only, while the few solved source-only runs are faster ($133\times$ vs.\ $26.5\times$). The largest effect is on HIP solve rate, where GPT-OSS-120B rises from 1/20 to 10/20 solved runs and Qwen3.8-27B from 0/20 to 17/20. (GPT-OSS-120B and Qwen3.8-27B: permutation tests on C solved-run speed-ups give $p < 10^{-4}$, Fisher tests on HIP solve counts $p{=}0.0033$ and $p{=}2.6\times 10^{-8}$).
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{figs/e3-fortran}
-\caption{\textbf{\Cref{fig:e3-aa-cells} extended to the 152-loop production Fortran kernel QE \texttt{vexx}: starting from \cpf code raises solved HIP (GPU) runs from 1 to 10 of 20 (GPT-OSS-120B) and from 0 to 17 (Qwen3.8-27B).} Encoding, model gap, solve counts, and mean $C^w$ as in \cref{fig:e3-aa-cells}, plus Kimi-K3.1-Pro, whose hosted runs record no tokens (--). Violins: solved-run speed-ups over the judge baseline (the faster of 24-core Numba and 1-thread GCC \texttt{-O3}, dashed line, higher is better, log axis), 20 runs per column, source-only (gray) or \cpf code (blue C, red HIP), with geometric means and 95\% CIs. Kimi-K3.1-Pro HIP has no source-only column.}
-\label{fig:e3-fortran}
-\Description{Violin plot on a log speed-up axis. Four cells: QE vexx on C and on HIP with GPT-OSS-120B, Qwen3.8-27B, and Kimi-K3.1-Pro. Each model has a source-only column in gray and a CPF code column in blue for C or red for HIP, with geometric means, 95 percent intervals, and solved counts out of 20. The Kimi HIP source-only column is empty.}
-\end{figure}
 
 \ifsubmission\else\input{tables/e3-aa-cost}\fi
 \ifsubmission\else
