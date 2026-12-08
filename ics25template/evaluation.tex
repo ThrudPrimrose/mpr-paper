@@ -128,7 +128,7 @@ Canonicalization admits three unmodified production Fortran codes via LLVM Flang
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figs/e3-fortran}
-\caption{\textbf{\Cref{fig:e3-aa-cells} extended to the 152-loop production Fortran kernel QE \texttt{vexx}: starting from \cpf code raises solved HIP (GPU) runs from 1 to 10 of 20 (GPT-OSS-120B) and from 0 to 17 (Qwen3.8-27B).} Encoding, model gap, solve counts, and mean $C^w$ as in \cref{fig:e3-aa-cells}, plus Kimi-K3.1-Pro, whose hosted runs record no tokens (--). The model gap is the ratio of geometric means (markers), not of violin extents.}
+\caption{\textbf{\Cref{fig:e3-aa-cells} extended to the 152-loop production Fortran kernel QE \texttt{vexx}: starting from \cpf code raises solved HIP (GPU) runs from 1 to 10 of 20 (GPT-OSS-120B) and from 0 to 17 (Qwen3.8-27B).} Encoding, model gap, solve counts, and mean $C^w$ as in \cref{fig:e3-aa-cells}, plus Kimi-K3.1-Pro. The model gap is the ratio of geometric means (markers), not of violin extents.}
 \label{fig:e3-fortran}
 \Description{Violin plot on a log speed-up axis. Two cells: QE vexx on C and on HIP with GPT-OSS-120B, Qwen3.8-27B, and Kimi-K3.1-Pro. Each model has a source-only column in gray and a CPF code column in blue for C or red for HIP, with geometric means, 95 percent intervals, and solved counts out of 20. The Kimi HIP source-only column is empty.}
 \end{figure}
