@@ -87,8 +87,7 @@ and points within each line in parallel thus respects all dependences.
 \emph{Parallel reduction loop.} Every conflict lies on an accumulator that is read nowhere else. Only the final accumulator value is
 observed. The final value folds the iterations' contributions with a recognized associative and commutative operator. Every order and
 association therefore yields the final value up to reassociation.
-\emph{Conditionally Parallel.} The entry guard evaluates the predicate on the input. If the predicate holds, the conflict query with
-the predicate as a premise is \unsat and the parallel case applies. Otherwise, the original loop runs.
+\emph{Conditionally Parallel.} The entry guard evaluates the predicate on the input. If the predicate holds, the lifted loop waives only the guarded conflict and every other access pair passes the dependence tests, so the parallel case applies. Otherwise, the original loop runs.
 \emph{Sequential.} A satisfying assignment of the counterexample query gives sizes, path-predicate array elements, and iterations $i \ne i'$
 whose accesses reach one element, one of them a write. An input with the chosen sizes and elements is admissible: every
 access stays inside its array by the definition of admissible input in \Cref{sec:model}, the remaining elements of each path-predicate array
@@ -158,7 +157,7 @@ Loop interchange requires dependence vectors to stay lexicographically positive 
 renaming and index set splitting preserve outputs by \Cref{lem:renaming,lem:split}. Loop distribution preserves outputs
 because the distribution graph keeps every statement pair the dependence tests cannot separate~\cite{wolfe_optimizing_1990}. Lifting preserves
 outputs by the lifting case of \Cref{thm:soundness}. The loop classes and loop fusion preserve outputs by the Stage~3 case of \Cref{thm:soundness}, since loop fusion
-applies only when the fused loop's conflict query is \unsat.
+applies only under the pointwise rule (\emph{Parallel} loops) or the fusion-preventing rule (\emph{Sequential} loops).
 \end{proof}
 
 \subsection{Expanded Lifting Proof for \texorpdfstring{\Cref{thm:soundness}}{Theorem 1}}
@@ -186,7 +185,7 @@ summaries (per-block state-transition functions) thus compose in order.
 definition over values no iteration changes. Loop and operator therefore compute the same real-valued function, and
 an implementation of the operator may round differently, as the contract permits.
 \emph{Composite lifts.} For \emph{find-first}, the exit predicate reads nothing the loop writes and is
-side-effect-free and memory-safe over $[0, N)$. The first hit is thus the minimum firing index over fixed values. If the prefix iterations are conflict-free, the bounded \emph{Parallel} loop writes
+side-effect-free, memory-safe, and trap-free over $[0, N)$. The statements before the \texttt{break} run once more at the first hit, and the statements after it do not. The first hit is thus the minimum firing index over fixed values. If the prefix iterations are conflict-free, the bounded \emph{Parallel} loop writes
 exactly the elements the sequential prefix writes, and otherwise the bounded loop retains its sequential schedule. The
 min-index reduction reproduces the sequential exit value. For \emph{stream compaction}, the rule requires a nonzero cursor step, and a filter predicate and stored value that
 are side-effect-free, read nothing the loop writes (the output array and the cursor included), and are memory-safe
