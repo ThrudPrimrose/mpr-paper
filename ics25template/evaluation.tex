@@ -88,7 +88,7 @@ Static proofs settle \nStaticLLRPct\% of LLR and \nStaticSciCompPct\% of SciComp
 (1)~A \emph{Guarded} premise versions a loop that static analysis must leave sequential: on the nine kernels that declare no premise, the entry guard alone delivers the whole gain, up to $27.6\times$ GPU on \texttt{mg\_vcycle}.
 (2)~A \emph{Declared} premise turns the entry guard into a zero-cost static proof and removes its $O(N{+}M)$ uniqueness check: across the eight indirect scatters, Declared write-index premises deliver $14.2\times$ CPU and $280\times$ GPU over static proofs alone ($2.41\times$ CPU and $2.39\times$ GPU over entry guards, which alone reach $117\times$ GPU on the eight scatters).
 (3)~A premise switches the parallel algorithm: on QE scatter (\Cref{fig:qe-addus}), Declared injectivity of \code|nl| selects owner-computes (\Cref{sec:specialization}) and delivers $2.94\times$ CPU and $1.43\times$ GPU over static proofs alone ($1.80\times$ and $1.31\times$ over entry guards), a switch an entry guard alone cannot make.
-Across all validated premise-sensitive kernels, full \dacecpf reaches $1.61\times$ CPU ($n{=}72$) and $2.25\times$ GPU ($n{=}69$) over static proofs alone.
+Across all validated premise-sensitive kernels, full \dacecpf reaches $1.64\times$ CPU ($n{=}74$) and $2.23\times$ GPU ($n{=}73$) over static proofs alone.
 How an entry guard is built matters: on ICON Zekin, a gather-scatter kernel, guard-key projection (\Cref{sec:model}) removes a $53\times$ slot-table inflation caused by a statically disjoint axis.
 
 \paragraph{Why evidence must persist}
