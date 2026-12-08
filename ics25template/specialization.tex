@@ -65,7 +65,7 @@ doall c in [0:H]:
 \begin{subfigure}{\linewidth}
 \centering
 \includegraphics[width=\linewidth]{figs/microbench-antidep-affine-k8}
-\caption{Median MI300A runtimes (lower is better, log axis) for $N{=}64$M and $K{=}8$ over 20 repetitions, with 95\% CIs as error bars. Hatched bars use chunking. Labels give the speed-up over 1-thread GCC \texttt{-O3}, whose median is the dashed line.}
+\caption{Median MI300A runtimes (lower is better, log axis) for $N{=}64$M and $K{=}8$ over 20 repetitions. Hatched bars use chunking. Labels give the speed-up over 1-thread GCC \texttt{-O3}, whose median is the dashed line.}
 \label{sfig:spec-perf}
 \end{subfigure}
 \caption{\textbf{One persisted copy tag lets each target specialize the same snapshot copy. CPU chunking raises the speed-up over 1-thread GCC \texttt{-O3} from $1.80\times$ to $5.98\times$, and the GPU keeps the full copy ($21.2\times$ vs.\ $5.90\times$ chunked).} $K$ is the read-ahead distance of (a), with $1\le K\le N$.}
