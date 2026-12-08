@@ -87,7 +87,7 @@ for iblock in [0:numblock]:
 \midtable
 \textbf{Total} & \textbf{480} & \textcolor{codedesc}{\textbf{326}} & \textcolor{orange!85!black}{\textbf{65}} & \textcolor{cpfmuted}{\textbf{89}}\,\textcolor{red!75!black}{(\textbf{16})} & \textcolor{codedesc}{\textbf{367}} & \textcolor{orange!85!black}{\textbf{39}} & \textcolor{cpfmuted}{\textbf{74}} \\
 \bottable\end{tabular}
-\caption{Audited answers, 20 per model, language, and condition. Par.: correct parallel. Seq./Sync.: sequential or over-guarded. Inv.: build failure or wrong result, with racy answers in parentheses. Atomics or checks count as Par.\ without the premise and as Seq./Sync.\ once it makes them needless. Rows below the rule are open-weight models. Bold: more correct parallel answers.}
+\caption{Audited answers, 20 per model, language, and condition. Par.: correct parallel. Seq./Sync.: sequential or over-guarded. Inv.: build failure or wrong result, with racy answers in parentheses. Atomics or run-time checks count as Par.\ without the premise and as Seq./Sync.\ once it makes them needless. Rows below the rule are open-weight models. Bold: more correct parallel answers.}
 \label{sfig:e8-blind}
 \end{subfigure}
 \caption{\textbf{Stating in prose that \texttt{nl} is injective removes the races, yet 113 of 480 answers stay sequential, over-guarded, or invalid.} (a)~QE scatter, race-free only when \texttt{nl} is injective~\cite{giannozzi_qe_2017}. (b)~Audited answers of twelve models under C (CPU) and HIP (GPU), without and with the premise stated: correct parallel answers rise from 326 to 367 of 480.}
