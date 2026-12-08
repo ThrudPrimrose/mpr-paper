@@ -5,8 +5,9 @@
 Every \acd loop query is a first-order formula whose truth on any fixed admissible input is independent of execution
 order. The proofs assume the IR restrictions of
 \Cref{sec:model} (non-aliasing arrays, structured loops and branches), admissible inputs with overflow-free index arithmetic, and sound \unsat answers and satisfying assignments from Z3~\cite{de_moura_z3_2008}.
+Lean~4 proofs of the lemmas in this appendix, with counterexamples for each dropped hypothesis, accompany the artifact.
 \Cref{lem:levels,lem:renaming,lem:split} restate classical results for the \cpf model. Expanded proofs of \Cref{thm:soundness} appear
-in \Cref{app:outcome,app:lifting}, and \Cref{lem:acd,lem:chunks} are specific to \cpf.
+in \Cref{app:outcome,app:lifting}, and \Cref{lem:acd} adapts a known condition and \Cref{lem:chunks} is specific to \cpf.
 
 \subsection{Analyzable Control Domain Queries}
 \label{app:queries}
@@ -29,6 +30,7 @@ of $\mathcal{A}$, and on any fixed admissible input its truth does not depend on
 \end{lemma}
 
 \begin{proof}
+The lemma adapts the static-control condition~\cite{feautrier_dataflow_1991} to non-affine read-only state.
 Iterations $i \neq i'$ conflict when two dynamic accesses to one array, at least one of them a write, reach the same
 index vector:
 $C_L(\sigma) = \bigvee_{(a, b)} \exists i \neq i' \in D_L(\sigma),\, \mathbf{j} \in D_a(i,\sigma),\,
@@ -57,13 +59,13 @@ Levels~1 and~2 mark a loop parallel only if the conflict query is \unsat.
 \end{lemma}
 
 \begin{proof}
-With negative strides already normalized to positive steps, Level~1 decides a pair of accesses without the solver when
-one dimension carries the same index $a\,i + b$ with $a \ne 0$ and $b$ free of inner-loop iterators on both sides, when a greatest-common-divisor test over
-the loop's start and step proves the two subscripts disjoint~\cite{banerjee_dependence_1988}, or when a linear bound on
-$i-i'$, combined with subscript equality, forces $i=i'$. Equality then holds
-only for equal iterations. Each makes the pair's disjunct of $C_L$ false for $i \ne i'$. Level~2 (\SMT) passes the
-remaining pairs to the solver and marks the loop parallel only when every pair is \unsat. Level~3 (\isl wavefront skew) derives a wavefront
-instead of an independent \texttt{doall}, and the wavefront case of \Cref{thm:soundness} establishes the Parallel
+With negative strides already normalized to positive steps, Level~1 applies the strong single-index-variable (SIV)
+test~\cite{goff_practical_1991} when one dimension carries the same index $a\,i + b$ with $a \ne 0$ and $b$ free of
+inner-loop iterators on both sides, and the greatest-common-divisor test~\cite{banerjee_dependence_1988} over the loop's
+start and step. A linear bound on $i-i'$ combined with subscript equality forces $i=i'$. Each makes the pair's disjunct of
+$C_L$ false for $i \ne i'$. Level~2 (\SMT) passes the remaining pairs to the solver and marks the loop parallel only when
+every pair is \unsat. Level~3 (\isl wavefront skew) keeps a skew only under the hyperplane
+condition~\cite{lamport_parallel_1974}, and the wavefront case of \Cref{thm:soundness} establishes the Parallel
 classification for points on each diagonal.
 \end{proof}
 
@@ -78,9 +80,8 @@ injectivity enter as quantifier-free pairwise instantiations on the queried acce
 \begin{proof}
 By \Cref{lem:acd}, $C_L$ states the accesses of every iteration, independent of the order.
 \emph{Parallel.} For an independent \texttt{doall}, the conflict query is \unsat (\Cref{lem:levels}). No admissible
-input then admits two conflicting iterations, and any two iterations meet Bernstein's conditions~\cite{bernstein_analysis_1966}.
-Every order is a product of swaps of adjacent, commuting iterations. Every order therefore yields the final state of the
-sequential order. A wavefront applies the swap argument to the points along each skew line. Level~3 keeps a skew only when
+input then admits two conflicting iterations, so any order gives the result of the sequential order by Bernstein's
+conditions~\cite{bernstein_analysis_1966,kuck_dependence_1981}. A wavefront applies the swap argument to the points along each skew line. Level~3 keeps a skew only when
 no two points on a line conflict and every dependence runs strictly forward to a later line. Executing lines in order
 and points within each line in parallel thus respects all dependences.
 \emph{Parallel reduction loop.} Every conflict lies on an accumulator that is read nowhere else. Only the final accumulator value is
@@ -112,7 +113,7 @@ schedule $d = i + w$.
 \subsection{Rewrites Around the Levels}
 \label{app:rewrites}
 
-\Cref{lem:renaming} restates privatization and array renaming~\cite{tu_automatic_1994} for reads that look ahead.
+\Cref{lem:renaming} is copy-in array renaming (node splitting)~\cite{kuck_dependence_1981,allen_automatic_1987}. Privatization~\cite{tu_automatic_1994} covers arrays written before they are read in an iteration, which the scalar-expansion case below uses.
 
 \begin{lemma}[Array renaming]\label[lemma]{lem:renaming}
 If neither an iteration before $i$ nor a statement of iteration $i$ that runs before the read writes the element
@@ -120,11 +121,9 @@ $X[\psi(i)]$ that iteration $i$ reads, reading the element from a copy of $X$ ta
 \end{lemma}
 
 \begin{proof}
-$L$ ascends, since Stage~1 normalizes negative strides. The sequential read of iteration $i$ sees the value held before $L$, which the copy holds. For a read at
-$\psi(i) = i + K$ against the writes $X[i']$, earlier iterations write only $X[i']$ with $i' < i \le i + K$ when
-$K \ge 1$, and the entry guard requires $K \ge 1$. The case $K = 0$ reads the element its own iteration writes. The
-hypothesis then holds only when the read precedes the write in the body, and the rewrite then needs no copy. Scalar expansion is the case of a scalar written before it
-is read in every iteration.
+By the hypothesis, the sequential read of iteration $i$ sees the value held before $L$, which the copy holds. For a read at
+$\psi(i) = i + K$ with $K \ge 1$, the case that needs the copy, earlier iterations write only $X[i']$ with
+$i' < i < i + K$. For $K = 0$ the read precedes its own iteration's write, so the copy is unnecessary but harmless.
 \end{proof}
 
 \begin{lemma}[Index set splitting]\label[lemma]{lem:split}
@@ -133,9 +132,9 @@ truth value at both ends of a piece can be replaced by the truth value in the pi
 \end{lemma}
 
 \begin{proof}
-For ascending $D$, the pieces run the iterations in the original order, and a monotone branch condition takes its endpoint value between
-the endpoints. For \code|i*i < N| with $i \ge 0$, $N > 0$, and $K = \lceil\sqrt{N}\rceil$
-(computed over integers as $\lfloor\sqrt{N-1}\rfloor + 1$), every $i < K$ satisfies $i^2 < N$ (condition true) and every
+This is index set splitting~\cite{griebl_splitting_2000}. For ascending $D$, the pieces run the iterations in the original order, and a monotone branch condition takes its endpoint value between
+the endpoints. For \code|i*i < N| with $i \ge 0$ and $K$ the least $k$ with $N \le k^2$
+(for $N > 0$ the closed form is $K = \lfloor\sqrt{N-1}\rfloor + 1$), every $i < K$ satisfies $i^2 < N$ (condition true) and every
 $i \ge K$ satisfies $i^2 \ge N$ (condition false).
 \end{proof}
 
@@ -165,8 +164,8 @@ applies only under the pointwise rule (\emph{Parallel} loops) or the fusion-prev
 For the three core lifted-operator families and two composite lifts in \Cref{ssec:lift}, ``equal''
 means equal under the floating-point contract of \Cref{sec:model}: up to reassociation of the recognized operators,
 distribution of products over sums in affine scans, and, for bulk operators, equal as real-valued functions.
-\emph{Reduce.} The contributions do not read the accumulator, which is read nowhere else. The loop's value is therefore
-$x_s \oplus a_1 \oplus \dots \oplus a_n$ in some bracketing and order, equal to every other because $\oplus$ is associative and commutative. A conditional accumulation adds the
+\emph{Reduce.} The contributions do not read the accumulator, which is read nowhere else, so the loop folds them with an associative and commutative operator
+in any bracketing and order~\cite{pottenger_idiom_1995,ginsbach_reductions_2017,ginsbach_idl_2018}. A conditional accumulation adds the
 identity where its test fails, which the rule makes safe by requiring a total (defined on every admissible input) and
 trap-free (raising no floating-point exception) contribution. Argmin and argmax reduce (value, index) pairs by the
 loop's extremum, breaking equal values toward the smallest index for a strict update (first hit) and the largest index
@@ -174,21 +173,20 @@ for a non-strict update (last hit).
 \emph{Scan.} When the output array $y$ does not alias the recurrence input $\delta$ and each stored element satisfies
 $y_m = y_{m-1} \oplus \delta_m$ symbolically, the loop computes the prefix fold realized by a parallel prefix
 scan (Ladner and Fischer~\cite{ladner_parallel_1980}, Blelloch~\cite{blelloch_scans_1989}). A dependence distance $d$ (the recurrence reads $y_{m-d}$) splits the
-indices into $d$ residue classes, each such a recurrence. For a \emph{finite-state scan},
-$s_n = (f_{d_{n-1}} \circ \dots \circ f_{d_0})(s_0)$ and composition is
-associative (Kogge and Stone~\cite{kogge_parallel_1973}, Fisher and Ghuloum~\cite{fisher_scans_1994}, Mytkowicz~\cite{mytkowicz_data-parallel_2014}). The solver verifies that
+indices into $d$ residue classes, each such a recurrence. For affine and \emph{finite-state scans}, composition of the step functions is associative
+\cite{blelloch_scans_1989,kogge_parallel_1973,fisher_scans_1994,mytkowicz_data-parallel_2014}. The solver verifies that
 compositions stay within a finite table of end states or an affine map over $\mathbb{R}$ or $\mathrm{GF}(2)$. Block
 summaries (per-block state-transition functions) thus compose in order.
 \emph{Bulk operators.} The symbolic check verifies that every stored element equals the operator's
 definition over values no iteration changes. Loop and operator therefore compute the same real-valued function, and
 an implementation of the operator may round differently, as the contract permits.
 \emph{Composite lifts.} For \emph{find-first}, the exit predicate reads nothing the loop writes and is
-side-effect-free, memory-safe, and trap-free over $[0, N)$. The statements before the \texttt{break} run once more at the first hit, and the statements after it do not. The first hit is thus the minimum firing index over fixed values. If the prefix iterations are conflict-free, the loop bounded to $[0,m)$, with the pre-\texttt{break} statements run once at the first hit $m$, writes
+side-effect-free, memory-safe, and trap-free over $[0, N)$. The statements before the \texttt{break} run once more at the first hit, and the statements after it do not. The first hit is thus the minimum firing index over fixed values, without the speculation of WHILE-loop parallelization~\cite{rauchwerger_while_1995}. If the prefix iterations are conflict-free, the loop bounded to $[0,m)$, with the pre-\texttt{break} statements run once at the first hit $m$, writes
 exactly the elements the sequential prefix writes, and otherwise the bounded loop retains its sequential schedule. The
 min-index reduction reproduces the sequential exit value. For \emph{stream compaction}, the rule requires a nonzero cursor step, and a filter predicate and stored value that
 are side-effect-free, read nothing the loop writes (the output array and the cursor included), and are memory-safe
-over $[0, N)$. By induction the cursor at iteration $i$ then equals its initial value plus the step times the exclusive
-prefix sum of earlier taken predicates. Each taken iteration therefore writes the slot the sequential loop writes, and because
+over $[0, N)$. The cursor at iteration $i$ then equals its initial value plus the step times the exclusive
+prefix count of earlier taken predicates~\cite{billeter_stream_2009}. Each taken iteration therefore writes the slot the sequential loop writes, and because
 the step is nonzero, distinct taken iterations write disjoint slots.
 \end{proof}
 
