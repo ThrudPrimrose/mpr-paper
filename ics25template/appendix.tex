@@ -211,7 +211,7 @@ equal the outputs of \Cref{sfig:spec-input}.
 \end{lemma}
 
 \begin{proof}
-The guard gives $N-K>K(T+1)\ge2K$ which keeps every saved buffer row within $A$ and yields $\operatorname{start}(0)=K$. The chunk
+The condition $N-K>K(T+1)\ge2K$ keeps every saved buffer row within $A$ and yields $\operatorname{start}(0)=K$. The chunk
 width gives $TW\ge N-2K$, hence $\operatorname{start}(T)=N-K$, and every intermediate boundary lies in $[K,N-K]$ by
 construction. In the sequential loop, iteration $i$ reads $A[i+K]$ before iteration $i+K>i$ writes $A[i+K]$ and therefore sees the
 value held before the loop. In the prologue $[0,K)$, $i+K\in[K,2K)$ is the range saved in $\texttt{buffer}[0]$. Every
