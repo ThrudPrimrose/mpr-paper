@@ -43,12 +43,11 @@ $\sigma$ states. Such a loop lies outside the \acd and stays \emph{Unknown}.
 Stage~3 asks three queries under the premises $\Pi$. A \emph{Proven} premise follows statically from the producing code, a \emph{Declared} premise comes from the caller, and a \emph{Guarded} premise is the entry guard of a \emph{Conditionally Parallel} version. The \emph{conflict query}
 $\exists \sigma.\; \Pi(\sigma) \land C_L(\sigma)$ makes $L$ \emph{Parallel} when \unsat. The \emph{reduction query} is the
 conflict query without the accesses to accumulators matched by the \texttt{Reduce} rules. The \emph{counterexample query} is the conflict query restricted to what a concrete run can fix. The free variables of the counterexample query
-are the two iterations, size parameters (each at least~1), and the elements of input arrays that the two accesses'
-path predicates read. Each access holds under its own path predicate, both accesses lie inside the array extents, no write of the same
+are the two iterations, size parameters (each at least~1), and the elements of input arrays that the two accesses' path predicates, domains, and subscripts read. Each access holds under its own path predicate, both accesses lie inside the array extents, no write of the same
 iteration overwrites the element before the later access, and the satisfying assignment meets every Declared premise on the
 chosen elements. A parameter other than a size enters only when the conflict holds for every value of the parameter, and an
 array the program computes before the loop only when the conflict holds for every content its premises allow. A satisfying assignment
-gives sizes, path-predicate array elements, and two conflicting iterations refuting unrestricted \texttt{doall} legality.
+gives sizes, the elements of arrays read by path predicates, domains, and subscripts, and two conflicting iterations refuting unrestricted \texttt{doall} legality.
 
 \subsection{Soundness of the Levels}
 \label{app:levels}
@@ -59,7 +58,7 @@ Levels~1 and~2 mark a loop parallel only if the conflict query is \unsat.
 
 \begin{proof}
 With negative strides already normalized to positive steps, Level~1 decides a pair of accesses without the solver when
-one dimension carries the same index $a\,i + b$ with $a \ne 0$ on both sides, when a greatest-common-divisor test over
+one dimension carries the same index $a\,i + b$ with $a \ne 0$ and $b$ free of inner-loop iterators on both sides, when a greatest-common-divisor test over
 the loop's start and step proves the two subscripts disjoint~\cite{banerjee_dependence_1988}, or when a linear bound on
 $i-i'$, combined with subscript equality, forces $i=i'$. Equality then holds
 only for equal iterations. Each makes the pair's disjunct of $C_L$ false for $i \ne i'$. Level~2 (\SMT) passes the
@@ -88,14 +87,13 @@ and points within each line in parallel thus respects all dependences.
 observed. The final value folds the iterations' contributions with a recognized associative and commutative operator. Every order and
 association therefore yields the final value up to reassociation.
 \emph{Conditionally Parallel.} The entry guard evaluates the predicate on the input. If the predicate holds, the lifted loop waives only the guarded conflict and every other access pair passes the dependence tests, so the parallel case applies. Otherwise, the original loop runs.
-\emph{Sequential.} A satisfying assignment of the counterexample query gives sizes, path-predicate array elements, and iterations $i \ne i'$
+\emph{Sequential.} A satisfying assignment of the counterexample query gives sizes, the elements of arrays read by path predicates, domains, and subscripts, and iterations $i \ne i'$
 whose accesses reach one element, one of them a write. An input with the chosen sizes and elements is admissible: every
-access stays inside its array by the definition of admissible input in \Cref{sec:model}, the remaining elements of each path-predicate array
+access stays inside its array by the definition of admissible input in \Cref{sec:model}, the remaining elements of each such array
 are filled to satisfy its Declared premises (nondecreasing, nonnegative, and injective premises extend from the chosen
 elements when the array's value range is not bounded by its length, and the solver checks the premises on the chosen
 pairs), and every other parameter or computed array conflicts for each of its values. On the chosen input both path predicates hold,
-both iterations run, and both accesses reach the element, refuting unrestricted \texttt{doall} legality. The two matched
-patterns (constant-offset array and loop-carried scalar dependences) admit only accesses and assignments outside every
+both iterations run, and both accesses reach the element, refuting unrestricted \texttt{doall} legality. Stage~3 classifies a loop \emph{Sequential} only under two matched patterns (constant-offset array and loop-carried scalar dependences), which admit only accesses and assignments outside every
 branch: a write and a read whose subscripts differ by a constant $c$ in $i$ reach one element in iterations $c$ apart
 when the step divides $c$ and the trip count exceeds $c/\mathit{step}$, and a symbol assigned on every iteration is
 read by the next one when the loop runs at least two iterations.
@@ -122,7 +120,7 @@ $X[\psi(i)]$ that iteration $i$ reads, reading the element from a copy of $X$ ta
 \end{lemma}
 
 \begin{proof}
-The sequential read of iteration $i$ sees the value held before $L$, which the copy holds. For a read at
+$L$ ascends, since Stage~1 normalizes negative strides. The sequential read of iteration $i$ sees the value held before $L$, which the copy holds. For a read at
 $\psi(i) = i + K$ against the writes $X[i']$, earlier iterations write only $X[i']$ with $i' < i \le i + K$ when
 $K \ge 1$, and the entry guard requires $K \ge 1$. The case $K = 0$ reads the element its own iteration writes. The
 hypothesis then holds only when the read precedes the write in the body, and the rewrite then needs no copy. Scalar expansion is the case of a scalar written before it
@@ -135,7 +133,7 @@ truth value at both ends of a piece can be replaced by the truth value in the pi
 \end{lemma}
 
 \begin{proof}
-The pieces run the iterations of $D$ in the original order, and a monotone branch condition takes its endpoint value between
+For ascending $D$, the pieces run the iterations in the original order, and a monotone branch condition takes its endpoint value between
 the endpoints. For \code|i*i < N| with $i \ge 0$, $N > 0$, and $K = \lceil\sqrt{N}\rceil$
 (computed over integers as $\lfloor\sqrt{N-1}\rfloor + 1$), every $i < K$ satisfies $i^2 < N$ (condition true) and every
 $i \ge K$ satisfies $i^2 \ge N$ (condition false).
@@ -157,7 +155,7 @@ Loop interchange requires dependence vectors to stay lexicographically positive 
 renaming and index set splitting preserve outputs by \Cref{lem:renaming,lem:split}. Loop distribution preserves outputs
 because the distribution graph keeps every statement pair the dependence tests cannot separate~\cite{wolfe_optimizing_1990}. Lifting preserves
 outputs by the lifting case of \Cref{thm:soundness}. The loop classes and loop fusion preserve outputs by the Stage~3 case of \Cref{thm:soundness}, since loop fusion
-applies only under the pointwise rule (\emph{Parallel} loops) or the fusion-preventing rule (\emph{Sequential} loops).
+applies only under the pointwise rule (\emph{Parallel} loops) or the fusion-preventing rule (\emph{Sequential} loops). Contraction replaces a private temporary by a scalar when every iteration writes it before reading it, hoisting moves only guards whose operands no iteration writes, and loop versioning runs the original loop when the entry guard fails.
 \end{proof}
 
 \subsection{Expanded Lifting Proof for \texorpdfstring{\Cref{thm:soundness}}{Theorem 1}}
@@ -168,7 +166,7 @@ For the three core lifted-operator families and two composite lifts in \Cref{sse
 means equal under the floating-point contract of \Cref{sec:model}: up to reassociation of the recognized operators,
 distribution of products over sums in affine scans, and, for bulk operators, equal as real-valued functions.
 \emph{Reduce.} The contributions do not read the accumulator, which is read nowhere else. The loop's value is therefore
-$x_s \oplus a_1 \oplus \dots \oplus a_n$ in some bracketing, equal to every other. A conditional accumulation adds the
+$x_s \oplus a_1 \oplus \dots \oplus a_n$ in some bracketing and order, equal to every other because $\oplus$ is associative and commutative. A conditional accumulation adds the
 identity where its test fails, which the rule makes safe by requiring a total (defined on every admissible input) and
 trap-free (raising no floating-point exception) contribution. Argmin and argmax reduce (value, index) pairs by the
 loop's extremum, breaking equal values toward the smallest index for a strict update (first hit) and the largest index
@@ -185,7 +183,7 @@ summaries (per-block state-transition functions) thus compose in order.
 definition over values no iteration changes. Loop and operator therefore compute the same real-valued function, and
 an implementation of the operator may round differently, as the contract permits.
 \emph{Composite lifts.} For \emph{find-first}, the exit predicate reads nothing the loop writes and is
-side-effect-free, memory-safe, and trap-free over $[0, N)$. The statements before the \texttt{break} run once more at the first hit, and the statements after it do not. The first hit is thus the minimum firing index over fixed values. If the prefix iterations are conflict-free, the bounded \emph{Parallel} loop writes
+side-effect-free, memory-safe, and trap-free over $[0, N)$. The statements before the \texttt{break} run once more at the first hit, and the statements after it do not. The first hit is thus the minimum firing index over fixed values. If the prefix iterations are conflict-free, the loop bounded to $[0,m)$, with the pre-\texttt{break} statements run once at the first hit $m$, writes
 exactly the elements the sequential prefix writes, and otherwise the bounded loop retains its sequential schedule. The
 min-index reduction reproduces the sequential exit value. For \emph{stream compaction}, the rule requires a nonzero cursor step, and a filter predicate and stored value that
 are side-effect-free, read nothing the loop writes (the output array and the cursor included), and are memory-safe
@@ -198,23 +196,23 @@ the step is nonzero, distinct taken iterations write disjoint slots.
 \label{app:chunks}
 
 \begin{lemma}\label[lemma]{lem:chunks}
-Let $1 \le K \le N$, $T \ge 1$, and $N-K>K(T+1)$. Set $W=\max(K,\lceil (N-2K)/T \rceil)$ and
+Let $1 \le K \le N$, $T \ge 1$, and $p=\min(K,N-K)$. Set $W=\max(K,\lceil (N-2K)/T \rceil)$ and
 $\operatorname{start}(c)=\min(K+cW,N-K)$ for $c=0,\dots,T$. Then
-$K=\operatorname{start}(0)\le\operatorname{start}(1)\le\dots\le\operatorname{start}(T)=N-K$. Let
+$p=\operatorname{start}(0)\le\operatorname{start}(1)\le\dots\le\operatorname{start}(T)=N-K$. Let
 \Cref{sfig:spec-cpu} save row $c$ of \texttt{buffer} as $A[\operatorname{start}(c)],\dots,A[\operatorname{start}(c)+K-1]$ for
-every $c\in[0,T]$, run the prologue $[0,K)$ and the $T$ outer chunks
+every $c\in[0,T]$, run the prologue $[0,p)$ and the $T$ outer chunks
 $[\operatorname{start}(c),\operatorname{start}(c+1))$ for $c=0,\dots,T-1$ in parallel, and run the iterations within
-each chunk in order. If prologue iteration $i\in[0,K)$ reads $\texttt{buffer}[0][i]$, and chunk iteration
+each chunk in order. If prologue iteration $i\in[0,p)$ reads $\texttt{buffer}[0][i+K-p]$, and chunk iteration
 $i\in[\operatorname{start}(c),\operatorname{start}(c+1))$ reads $A[i+K]$ from $A$ when
 $i+K<\operatorname{start}(c+1)$ and from $\texttt{buffer}[c+1][i+K-\operatorname{start}(c+1)]$ otherwise, the outputs
 equal the outputs of \Cref{sfig:spec-input}.
 \end{lemma}
 
 \begin{proof}
-The condition $N-K>K(T+1)\ge2K$ keeps every saved buffer row within $A$ and yields $\operatorname{start}(0)=K$. The chunk
-width gives $TW\ge N-2K$, hence $\operatorname{start}(T)=N-K$, and every intermediate boundary lies in $[K,N-K]$ by
+Every saved row lies within $A$ because $\operatorname{start}(c)\le N-K$, and $\operatorname{start}(0)=p$. If $2K>N$, every chunk is empty and the prologue runs the whole loop. The chunk
+width gives $TW\ge N-2K$, hence $\operatorname{start}(T)=N-K$, and every intermediate boundary lies in $[p,N-K]$ by
 construction. In the sequential loop, iteration $i$ reads $A[i+K]$ before iteration $i+K>i$ writes $A[i+K]$ and therefore sees the
-value held before the loop. In the prologue $[0,K)$, $i+K\in[K,2K)$ is the range saved in $\texttt{buffer}[0]$. Every
+value held before the loop. In the prologue $[0,p)$, $i+K\in[K,K+p)$ lies in the range saved in $\texttt{buffer}[0]$ at offset $i+K-p$. Every
 read thus comes from $\texttt{buffer}[0]$. Inside chunk $c$, if $i+K<\operatorname{start}(c+1)$, iteration $i+K$ lies later in the
 same chunk and has not run. Otherwise, $\operatorname{start}(c+1)\le i+K<\operatorname{start}(c+1)+K$, which was
 saved in $\texttt{buffer}[c+1]$ before any write. The prologue and chunks partition $[0,N-K)$, and each iteration writes

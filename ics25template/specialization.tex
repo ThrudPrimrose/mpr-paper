@@ -10,10 +10,10 @@ plain OpenMP C loops for unmodified C compilers (\Cref{fig:e5-spellings}), while
 (\Cref{ssec:eval-compilers}).
 
 \paragraph{Evidence-aware CPU and GPU specialization}
-Persisted evidence selects the schedule of each loop in \dacecpf. \dacecpf maps \emph{Parallel} loops to OpenMP or GPU kernels, lowers lifted operators to privatized arrays, block reductions/scans, or vendor BLAS, and tiles wavefronts along the recorded skew (\Cref{thm:soundness}). For \emph{Conditionally Parallel} loops, \dacecpf versions on the Guarded premise and collapses the branch statically whenever the entry guard is known. When a Proven or Declared premise guarantees distinct writes, \dacecpf emits a plain \texttt{doall} without a runtime check. Without such a premise, \dacecpf falls back to atomics or full-grid privatization for accumulating loops. An injective index map selects an \emph{owner-computes} schedule that moves the owner axis outside the reduction loops so each thread owns one output element without atomics (as on QE scatter, \Cref{fig:qe-addus}).
+Persisted evidence selects the schedule of each loop in \dacecpf. \dacecpf maps \emph{Parallel} loops to OpenMP or GPU kernels, lowers lifted operators to privatized arrays, block reductions/scans, or vendor BLAS, and tiles wavefronts along the recorded skew (\Cref{thm:soundness}). For \emph{Conditionally Parallel} loops, \dacecpf versions on the Guarded premise and collapses the branch statically whenever the entry guard is known. When a Proven or Declared premise guarantees distinct writes and every other access pair passes the dependence tests, \dacecpf emits a plain \texttt{doall} without a runtime check. Without such a premise, \dacecpf falls back to atomics or full-grid privatization for accumulating loops. An injective index map selects an \emph{owner-computes} schedule that moves the owner axis outside the reduction loops so each thread owns one output element without atomics (as on QE scatter, \Cref{fig:qe-addus}).
 
 \paragraph{Per-target specialization of one \cpf loop}
-A copy tag recorded once lets each target specialize the same snapshot copy differently (\Cref{fig:specialize-antidep}). The loop-carried anti-dependence of \Cref{sfig:spec-input} shows how. Canonicalization copies \code|A[K:N]| into \code|snap| so all iterations become independent, and tags the copy with the anti-dependence the copy broke, which the copied code no longer shows (\Cref{sfig:spec-snap}). On the GPU, the full copy keeps all $N-K$ iterations independent, so GPU specialization maps the loop to a kernel and keeps the copy. CPU specialization reads the copy tag and splits the loop into $T$ parallel chunks for $T$ CPU threads, which save only $K(T+1)$ boundary values, independent of $N$, and clamp the chunk width for small $N$. Across the corpora, 17 kernels carry a copy tag (16 LLR, 1 SciComp), and CPU specialization chunks 10 of them (\Cref{sfig:spec-cpu}\ifsubmission\else, \Cref{app:chunks}\fi).
+A copy tag recorded once lets each target specialize the same snapshot copy differently (\Cref{fig:specialize-antidep}). The loop-carried anti-dependence of \Cref{sfig:spec-input} shows how. Canonicalization copies \code|A[K:N]| into \code|snap| so all iterations become independent, and tags the copy with the anti-dependence the copy broke, which the copied code no longer shows (\Cref{sfig:spec-snap}). On the GPU, the full copy keeps all $N-K$ iterations independent, so GPU specialization maps the loop to a kernel and keeps the copy. CPU specialization reads the copy tag and splits the loop into $T$ parallel chunks for $T$ CPU threads, which save only $K(T+1)$ boundary values, independent of $N$, and clamp the chunk width to at least $K$ for small $N$. Across the corpora, 17 kernels carry a copy tag (16 LLR, 1 SciComp), and CPU specialization chunks 10 of them (\Cref{sfig:spec-cpu}\ifsubmission\else, \Cref{app:chunks}\fi).
 
 \begin{figure}[t]
 \centering
@@ -43,17 +43,19 @@ doall i in [0:N-K]:
 \begin{subfigure}{\linewidth}
 \begin{lstlisting}[style=codekernel]
 W = max(K, ceil((N - 2*K) / T))
+p = min(K, N - K)
+
 (*\codedesc{\# save K cells at each of the T+1 chunk boundaries}*)
 doall c in [0:T+1]:
   lo = min(K + c*W, N - K)
-  buf[c] = A[lo : lo+K]
-(*\codedesc{\# prologue [0:K) in parallel, chunks parallel, inner seq.}*)
-doall i in [0:K]:
-  A[i] = f(A[i], buf[0][i])
+    buffer[c] = A[lo : lo+K]
+(*\codedesc{\# prologue [0:p) in parallel, chunks parallel, inner seq.}*)
+doall i in [0:p]:
+    A[i] = f(A[i], buffer[0][i+K-p])
 doall c in [0:T]:
   lo = min(K + c*W, N - K); hi = min(K + (c+1)*W, N - K)
   for i in [lo:hi]:
-    v = A[i+K] if i+K < hi else buf[c+1][i+K-hi]
+    v = A[i+K] if i+K < hi else buffer[c+1][i+K-hi]
     A[i] = f(A[i], v)
 \end{lstlisting}
 \caption{CPU specialization splits into prologue and parallel chunks, saving $K(T{+}1)$ boundary cells.}

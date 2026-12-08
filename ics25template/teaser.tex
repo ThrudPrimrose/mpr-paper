@@ -37,7 +37,7 @@ for t in [0:T]:
   y[0:min(K,N)] = s[0:min(K,N)]
   # CPF: parallel (lifted prefix scan, K >= 1)
 (*\codehlline[Lifted Scan]*)  if K < N:
-(*\codehlline*)    y[K:N] = scan(+, s[K:N], seed=y[K-1])
+(*\codehlline*)    y[K:N] = @scan(+, s[K:N], seed=y[K-1])
   x[:] = y
 \end{lstlisting}
 \par\vspace{0.5pt}
