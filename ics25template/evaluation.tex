@@ -112,7 +112,7 @@ All-parallel kernels (every loop \emph{Parallel}) cover \nWholeLLRCPUPct\% of LL
 \begin{figure}[!b]
 \centering
 \includegraphics[width=\linewidth]{figs/e4-cost}
-\caption{\textbf{Canonicalization takes a median $0.21$\,s per LLR kernel and $1.21$\,s per SciComp kernel, and its time grows with the final loop regions.} MI300A, log axes, lower is better: (a)~median build time per LLR kernel, (b)~canonicalization time per kernel (180 of \nSciComp{} SciComp kernels with cost data), (c)~against final loop regions, with LULESH~\cite{karlin2013lulesh} and CloudSC~\cite{noauthor_ecmwf-ifsdwarf-p-cloudsc_2025} named.}
+\caption{\textbf{Canonicalization takes a median $0.21$\,s per LLR kernel and $1.21$\,s per SciComp kernel, and its time grows with the final loop regions.} MI300A, log axes, lower is better: (a)~median build time per LLR kernel, (b)~canonicalization time per kernel, (c)~against final loop regions, with LULESH~\cite{karlin2013lulesh} and CloudSC~\cite{noauthor_ecmwf-ifsdwarf-p-cloudsc_2025} named.}
 \label{fig:cost}
 \Description{Left, box plots of build seconds per LLR kernel for GCC, GCC auto-parallel, Polly, Pluto, Numba, DaCe auto-optimize and DaCe-CPF on the CPU and PPCG, Triton, DaCe auto-optimize and DaCe-CPF on the GPU. Middle, box plots of canonicalization seconds for LLR and SciComp kernels. Right, a log-log scatter of canonicalization seconds against final loop regions, rising with region count, with LULESH and CloudSC at the top right.}
 \end{figure}
