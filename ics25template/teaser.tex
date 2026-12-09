@@ -45,7 +45,7 @@ for t in [0:T]:
 \includegraphics[width=\columnwidth]{figs/fig1-lower}\par\vspace{0.5pt}
 \figpanel{(c) Speed-Up of SpMV + Scan}
 \includegraphics[width=\columnwidth]{figs/fig1-speedups}
-\caption{\textbf{On SpMV + Scan, \dacecpf reaches $24.5\times$ on the CPU and $192\times$ on the GPU over single-thread GCC \texttt{-O3}.} (a)~Sequential input. (b)~\cpf with lifted operators shaded (ACD: Analyzable Control Domain). (c)~Speed-ups on one MI300A (higher is better, log axis). Agent bars show solved-run geometric means of 20 runs with 95\% CIs over the faster of 24-core Numba and single-thread GCC \texttt{-O3} (\Cref{fig:e3-aa-cells}), so bars compare within a group.}
+\caption{\textbf{On SpMV + Scan, \dacecpf reaches $24.5\times$ on CPU and $192\times$ on GPU over 1-thread GCC \texttt{-O3}.} (a)~Sequential input. (b)~\cpf with lifted operators shaded (ACD: Analyzable Control Domain). (c)~MI300A speed-ups (log scale, higher is better); agent bars show solved-run geometric means with 95\% CIs (\Cref{fig:e3-aa-cells}).}
 \label{fig:teaser}
 \Description{Three panels and a compact horizontal three-stage pipeline stacked top to bottom. (a) Sequential SpMV + Scan input. Below it, a horizontal three-stage chevron strip: 1 Normalize (untile, hoist induction variables, expand and distribute), 2 Lift (reduce, scan, bulk, early-exit and compact), and 3 Derive (Level 1 subscript tests, Level 2 isl dependences and wavefronts, Level 3 Z3 SMT queries), leading to (b) Canonical Parallel Form with doall loops, lifted reduction and prefix scan shaded and tagged, and per-loop legality comments. (c) Log-scale speed-up bars over 1-thread GCC -O3 for CPU and GPU compilers and over the baseline for C agents and HIP agents.}
 \end{figure}
